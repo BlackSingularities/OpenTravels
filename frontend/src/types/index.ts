@@ -1,0 +1,272 @@
+export interface TravelSummary {
+  id: string
+  name: string
+  description?: string
+  startDate: string
+  endDate: string
+  coverImage?: string
+  coverThumbnail?: string
+  countries: string[]
+  participants: string[]
+  durationDays: number
+  accommodationCount: number
+  timelineCount: number
+  citiesCount: number
+  tags: string[]
+  flightCount?: number
+  photoCount?: number
+  mapArcs?: Array<{ from: [number, number]; to: [number, number] }>
+}
+
+export interface Accommodation {
+  name: string
+  city: string
+  address: string
+  timezone?: string
+  checkIn: string
+  checkOut: string
+  price: number
+  currency: string
+  coordinates?: string
+  usługodawca?: string
+  photos: string[]
+  beds?: number
+  kitchen: boolean
+  wifi: boolean
+  airConditioning: boolean
+  washingMachine: boolean
+  offerlink?: string
+  checkInType?: string
+  floor?: number
+  elevator: boolean
+  balcony: boolean
+  travelId?: string
+  travelName?: string
+}
+
+export interface TimelineEvent {
+  type: 'activity' | 'flight' | 'transport' | 'accommodation-checkin' | 'accommodation-checkout'
+  date: string
+  time?: string
+  name?: string
+  description?: string
+  address?: string
+  location?: string
+  coordinates?: string
+  photos?: string[]
+  price?: number
+  currency?: string
+  category?: string
+  subcategory?: string
+  paymentMethod?: string
+  notes?: string
+  // flight-specific
+  flightNumber?: string
+  airline?: string
+  from?: FlightEndpoint | string
+  to?: FlightEndpoint | string
+  departureTime?: string
+  arrivalTime?: string
+  duration?: number
+  // transport-specific
+  transportType?: string
+  operator?: string
+  vehicle?: string
+  distance?: number
+  _sortKey?: string
+}
+
+export interface OdwiedzoneMiasto {
+  kraj: string
+  miasto: string
+  daty: string[]
+}
+
+export interface Travel {
+  id: string
+  name: string
+  description?: string
+  startDate: string
+  endDate: string
+  coverImage?: string
+  'cover-thumbnail'?: string
+  countries: string[]
+  participants: string[]
+  accommodation: Accommodation[]
+  timeline: TimelineEvent[]
+  tags: string[]
+  odwiedzone_miasta: OdwiedzoneMiasto[]
+}
+
+export interface FlightEndpoint {
+  airport: string
+  city: string
+  country: string
+  location?: string
+  timezone?: string
+  coordinates?: [number, number]
+}
+
+export interface Flight {
+  id: string
+  travelId: string
+  flightNumber?: string
+  callsign?: string
+  airline?: string
+  from: FlightEndpoint
+  to: FlightEndpoint
+  departureTime: string
+  arrivalTime: string
+  duration?: number
+  distance?: number
+  aircraft?: string
+  registration?: string
+  seatNumber?: string
+  price: number
+  currency: string
+  class?: string
+  notes?: string
+}
+
+export interface CarTrip {
+  id: string
+  travelId: string
+  from: string
+  to: string
+  date: string
+  vehicle?: string
+  distance?: number
+  rentalCost?: number
+  fuelCost?: number
+  notes?: string
+}
+
+export interface OtherTransport {
+  id: string
+  type: string
+  travelId: string
+  from: string
+  to: string
+  fromCoordinates?: [number, number]
+  toCoordinates?: [number, number]
+  timezone?: string
+  departureTime?: string
+  arrivalTime?: string
+  duration?: string
+  distance?: number
+  operator?: string
+  price: number
+  currency: string
+  notes?: string
+}
+
+export interface Photo {
+  id: string
+  travelId: string
+  filename: string
+  imagePath: string
+  thumbnailPath: string
+  location?: string
+  coordinates?: string
+  date?: string
+  time?: string
+  timezone?: string
+  description?: string
+  tags?: string[]
+  camera?: string
+  lens?: string
+  focalLength?: string
+  aperture?: string
+  shutterSpeed?: string
+  iso?: number
+  people?: string[]
+}
+
+export interface Souvenir {
+  id: string
+  travelId: string
+  name: string
+  type: string
+  location?: string
+  country?: string
+  coordinates?: string
+  date: string
+  price: number
+  currency: string
+  shop?: string
+  description?: string
+  imagePath?: string
+  thumbnailPath?: string
+  tags?: string[]
+  recipient?: string
+  notes?: string
+}
+
+export interface Expense {
+  id: string
+  travelId: string
+  category: string
+  subcategory: string
+  name: string
+  amount: number
+  currency: string
+  amountPln: number
+  date: string
+  location?: string
+  coordinates?: string | [number, number]
+  paymentMethod: string
+  description?: string
+  notes?: string
+  _source: string
+}
+
+export interface PaginatedResponse<T> {
+  total: number
+  page: number
+  perPage: number
+  totalPages: number
+  items: T[]
+}
+
+export interface Statistics {
+  general: {
+    totalTravels: number
+    totalCountries: number
+    totalCities: number
+    totalDays: number
+    totalDistanceKm: number
+    totalSouvenirs: number
+  }
+  dashboard: {
+    topCountries: Array<{ name: string; visits: number; totalDays: number; lastVisit?: string }>
+    longestTravels: Array<{ id: string; name: string; startDate: string; endDate: string; countries: string[]; daysTotal: number }>
+    continentStats: Array<{ name: string; countriesCount: number; travels: number; totalDays: number; totalExpenses: number; totalPhotos: number }>
+  }
+  transport: {
+    totalFlights: number
+    totalFlightKm: number
+    totalFlightMinutes: number
+    totalCarKm: number
+    topAirports: Array<{ code: string; visits: number }>
+    breakdown: Record<string, number>
+  }
+  financial: {
+    totalPln: number
+    byCategory: Record<string, number>
+    byTravel: Record<string, number>
+    avgPerDay: number
+  }
+  locations: {
+    countries: string[]
+    continents: Record<string, string[]>
+    citiesByCountry: Record<string, string[]>
+  }
+  photos: {
+    total: number
+    byCameras: Record<string, number>
+  }
+  records: {
+    longestTravel?: { id: string; name: string }
+    mostExpensiveTravel?: { id: string; amountPln: number }
+  }
+}

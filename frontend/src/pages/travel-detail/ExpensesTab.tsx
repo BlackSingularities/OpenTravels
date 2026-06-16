@@ -1,0 +1,172 @@
+import { useQuery } from '@tanstack/react-query'
+import { travelsApi } from '../../api/travels'
+import { queryKeys } from '../../config/queryKeys'
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts'
+import { formatCurrency, formatDate } from '../../utils/formatters'
+import { EXPENSE_CATEGORIES } from '../../config/constants'
+import { CreditCard, TrendingUp, Hash } from 'lucide-react'
+import EmptyState from '../../components/ui/EmptyState'
+
+interface Props { travelId: string }
+
+export default function ExpensesTab({ travelId }: Props) {
+  const { data: expenses = [], isLoading } = useQuery({
+    queryKey: queryKeys.travels.expenses(travelId),
+    queryFn: () => travelsApi.expenses(travelId),
+  })
+
+  if (isLoading) return (
+    <div className="info-section" style={{ height: 260, animation: 'pulse 2s infinite' }} />
+  )
+  if (!expenses.length) return <EmptyState icon={CreditCard} title="Brak wydatków" description="Brak zarejestrowanych wydatków" />
+
+  // Aggregate by category
+  const byCategory: Record<string, { total: number; count: number }> = {}
+  for (const e of expenses) {
+    if (!byCategory[e.category]) byCategory[e.category] = { total: 0, count: 0 }
+    byCategory[e.category].total += e.amountPln ?? 0
+    byCategory[e.category].count++
+  }
+
+  const total = Object.values(byCategory).reduce((a, b) => a + b.total, 0)
+  const maxCat = Math.max(...Object.values(byCategory).map(v => v.total))
+
+  const pieData = Object.entries(byCategory)
+    .sort((a, b) => b[1].total - a[1].total)
+    .map(([cat, val]) => ({
+      name: EXPENSE_CATEGORIES[cat]?.label ?? cat,
+      value: Math.round(val.total * 100) / 100,
+      color: EXPENSE_CATEGORIES[cat]?.color ?? '#a0aec0',
+      icon: '💰',
+      count: val.count,
+      cat,
+    }))
+
+  const sortedExpenses = [...expenses].sort((a: any, b: any) =>
+    (b.date > a.date ? 1 : b.date < a.date ? -1 : 0)
+  )
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+
+      {/* ── Overview cards ── */}
+      <div className="expenses-overview-grid">
+        <div className="overview-card">
+          <CreditCard size={22} style={{ color: 'var(--accent-primary)' }} />
+          <div>
+            <div className="overview-value">{formatCurrency(total)}</div>
+            <div className="overview-label">Łącznie (PLN)</div>
+          </div>
+        </div>
+        <div className="overview-card">
+          <Hash size={22} style={{ color: 'var(--accent-secondary)' }} />
+          <div>
+            <div className="overview-value">{expenses.length}</div>
+            <div className="overview-label">Pozycji</div>
+          </div>
+        </div>
+        <div className="overview-card">
+          <TrendingUp size={22} style={{ color: 'var(--color-warning)' }} />
+          <div>
+            <div className="overview-value">{formatCurrency(total / Math.max(expenses.length, 1))}</div>
+            <div className="overview-label">Średnia</div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Chart + breakdown ── */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
+
+        {/* Pie chart */}
+        <div className="info-section">
+          <div className="info-section-title">
+            <CreditCard size={16} />
+            Rozkład wydatków
+          </div>
+          <ResponsiveContainer width="100%" height={240}>
+            <PieChart>
+              <Pie
+                data={pieData} cx="50%" cy="50%" outerRadius={85} dataKey="value"
+                label={({ percent }) => `${((percent ?? 0) * 100).toFixed(0)}%`}
+                labelLine={false}
+              >
+                {pieData.map((entry, i) => (
+                  <Cell key={i} fill={entry.color} />
+                ))}
+              </Pie>
+              <Tooltip formatter={(value) => [formatCurrency(value as number), 'Kwota']} />
+              <Legend
+                formatter={(value) => (
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{value}</span>
+                )}
+              />
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* Category breakdown */}
+        <div className="info-section">
+          <div className="info-section-title">
+            <TrendingUp size={16} />
+            Kategorie
+          </div>
+          <div className="category-list">
+            {pieData.map(cat => (
+              <div key={cat.cat} className="category-item">
+                <div className="category-header">
+                  <div className="category-icon" style={{ background: `${cat.color}22` }}>
+                    <span style={{ fontSize: '1.1rem' }}>{cat.icon}</span>
+                  </div>
+                  <div className="category-info">
+                    <div className="category-name">{cat.name}</div>
+                    <div className="category-stats">{cat.count} pozycji</div>
+                  </div>
+                  <div className="category-amount">{formatCurrency(cat.value)}</div>
+                </div>
+                <div className="category-bar">
+                  <div
+                    className="category-bar-fill"
+                    style={{ width: `${(cat.value / maxCat) * 100}%`, background: cat.color }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* ── Top expenses list ── */}
+      <div className="info-section">
+        <div className="info-section-title">
+          <CreditCard size={16} />
+          Lista wydatków ({expenses.length})
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+          {sortedExpenses.map((e: any, i: number) => {
+            const catCfg = EXPENSE_CATEGORIES[e.category]
+            return (
+              <div key={e.id ?? i} className="budget-expense-item">
+                <div className="budget-expense-rank">{i + 1}</div>
+                <div className="budget-expense-details">
+                  <div className="budget-expense-name">{e.name}</div>
+                  <div className="budget-expense-meta">
+                    <span>{formatDate(e.date)}</span>
+                    <span>{catCfg?.label ?? e.category}</span>
+                    {e.paymentMethod && <span>{e.paymentMethod}</span>}
+                  </div>
+                </div>
+                <div className="budget-expense-amount">
+                  {formatCurrency(e.amount, e.currency)}
+                  {e.currency !== 'PLN' && (
+                    <div className="budget-expense-currency">{formatCurrency(e.amountPln)} PLN</div>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+
+    </div>
+  )
+}

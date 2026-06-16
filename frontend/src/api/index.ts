@@ -1,0 +1,56 @@
+import client from './client'
+export { authApi } from './auth'
+export { travelsApi } from './travels'
+
+export const photosApi = {
+  list: (params?: object) => client.get('/photos', { params }).then(r => r.data),
+  meta: () => client.get('/photos/meta').then(r => r.data),
+  get: (id: string) => client.get(`/photos/${id}`).then(r => r.data),
+}
+
+export const transportApi = {
+  flights: (params?: object) => client.get('/transport/flights', { params }).then(r => r.data),
+  carTrips: (params?: object) => client.get('/transport/car-trips', { params }).then(r => r.data),
+  other: (params?: object) => client.get('/transport/other', { params }).then(r => r.data),
+  all: (params?: object) => client.get('/transport/all', { params }).then(r => r.data),
+}
+
+export const souvenirsApi = {
+  list: (params?: object) => client.get('/souvenirs', { params }).then(r => r.data),
+  meta: () => client.get('/souvenirs/meta').then(r => r.data),
+  get: (id: string) => client.get(`/souvenirs/${id}`).then(r => r.data),
+}
+
+export const expensesApi = {
+  list: (params?: object) => client.get('/expenses', { params }).then(r => r.data),
+  summary: () => client.get('/expenses/summary').then(r => r.data),
+}
+
+export const accommodationsApi = {
+  list: (params?: object) => client.get('/accommodations', { params }).then(r => r.data),
+  meta: () => client.get('/accommodations/meta').then(r => r.data),
+}
+
+export const placesApi = {
+  list: (params?: object) => client.get('/places', { params }).then(r => r.data),
+  meta: () => client.get('/places/meta').then(r => r.data),
+}
+
+export const statisticsApi = {
+  general: () => client.get('/statistics').then(r => r.data),
+  airports: () => client.get('/statistics/airports').then(r => r.data),
+}
+
+export const mapApi = {
+  world: (params?: { year?: number; travel_id?: string }) =>
+    client.get('/map/world', { params }).then(r => r.data),
+  travel: (id: string) => client.get(`/map/travel/${id}`).then(r => r.data),
+}
+
+export const exchangeRatesApi = {
+  get: () => client.get('/exchange-rates').then(r => r.data),
+}
+
+export const weatherApi = {
+  travel: (id: string) => client.get(`/weather/travel/${id}`).then(r => r.data),
+}

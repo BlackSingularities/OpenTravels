@@ -1,0 +1,232 @@
+from typing import List, Optional
+
+from .currency_service import currency_service
+
+
+_SUBCATEGORY_MAP = {
+    "train": "pociąg",
+    "bus": "autobus",
+    "taxi": "taxi",
+    "ferry": "prom",
+    "tuk-tuk": "taxi",
+    "scooter": "wynajem",
+    "bicycle": "wynajem",
+    "walk": "inne",
+}
+
+_TRANSPORT_NAMES = {
+    "train": "Pociąg",
+    "bus": "Autobus",
+    "taxi": "Taxi",
+    "ferry": "Prom",
+    "tuk-tuk": "Tuk-tuk",
+    "scooter": "Wynajem skutera",
+    "bicycle": "Rower",
+    "walk": "Pieszo",
+    "car": "Samochód",
+}
+
+
+def _determine_acc_type(name: str) -> str:
+    n = name.lower()
+    if "hotel" in n:
+        return "hotel"
+    if "resort" in n:
+        return "resort"
+    if "villa" in n or "willa" in n:
+        return "willa"
+    if "hostel" in n:
+        return "hostel"
+    if "apartament" in n or "apartment" in n or "studio" in n:
+        return "apartament"
+    return "hotel"
+
+
+def _accommodation_expense(acc: dict, travel_id: str) -> Optional[dict]:
+    if not acc.get("name") or not acc.get("checkIn"):
+        return None
+    name = acc["name"]
+    return {
+        "id": f"acc_{travel_id}_{name.replace(' ', '_')[:40]}",
+        "travelId": travel_id,
+        "category": "zakwaterowanie",
+        "subcategory": _determine_acc_type(name),
+        "name": name,
+        "amount": acc.get("price", 0) or 0,
+        "currency": acc.get("currency", "PLN"),
+        "date": acc["checkIn"].split("T")[0] if "T" in acc["checkIn"] else acc["checkIn"],
+        "location": acc.get("address", ""),
+        "coordinates": acc.get("coordinates"),
+        "paymentMethod": "karta",
+        "description": f"Pobyt: {acc.get('checkIn', '')} – {acc.get('checkOut', '')}",
+        "notes": acc.get("notes", ""),
+        "_source": "accommodation",
+    }
+
+
+def _flight_expense(flight: dict) -> Optional[dict]:
+    from_city = flight.get("from", {}).get("city", "")
+    to_city = flight.get("to", {}).get("city", "")
+    dep = flight.get("departureTime", "")
+    if not from_city or not to_city or not dep:
+        return None
+    return {
+        "id": f"flight_{flight.get('id', dep)}",
+        "travelId": flight.get("travelId", ""),
+        "category": "transport",
+        "subcategory": "loty",
+        "name": f"Lot {from_city} → {to_city}",
+        "amount": flight.get("price", 0) or 0,
+        "currency": flight.get("currency", "PLN"),
+        "date": dep.split("T")[0],
+        "location": from_city,
+        "coordinates": flight.get("from", {}).get("coordinates"),
+        "paymentMethod": "karta",
+        "description": f"{flight.get('airline', '')} {flight.get('flightNumber', '')}".strip(),
+        "notes": flight.get("notes", ""),
+        "_source": "flight",
+    }
+
+
+def _car_trip_expense(car: dict) -> Optional[dict]:
+    if not car.get("from") or not car.get("to") or not car.get("date"):
+        return None
+    total = (car.get("rentalCost") or 0) + (car.get("fuelCost") or 0)
+    return {
+        "id": f"car_{car.get('id', car['date'])}",
+        "travelId": car.get("travelId", ""),
+        "category": "transport",
+        "subcategory": "wynajem",
+        "name": f"Wynajem samochodu: {car['from']} → {car['to']}",
+        "amount": total,
+        "currency": "PLN",
+        "date": car["date"],
+        "location": car["from"],
+        "coordinates": car.get("fromCoordinates"),
+        "paymentMethod": "karta",
+        "description": f"{car.get('vehicle', 'Samochód')} — {car.get('distance', 0)} km",
+        "notes": car.get("notes", ""),
+        "_source": "car",
+    }
+
+
+def _other_transport_expense(t: dict) -> Optional[dict]:
+    dep_date = t.get("date") or t.get("departureTime")
+    if not t.get("from") or not t.get("to") or not dep_date:
+        return None
+    date_str = dep_date.split("T")[0] if "T" in dep_date else dep_date
+    t_type = t.get("type", "")
+    is_cash = t_type in ("taxi", "tuk-tuk")
+    return {
+        "id": f"transport_{t.get('id', date_str)}",
+        "travelId": t.get("travelId", ""),
+        "category": "transport",
+        "subcategory": _SUBCATEGORY_MAP.get(t_type, "inne"),
+        "name": f"{_TRANSPORT_NAMES.get(t_type, 'Transport')}: {t['from']} → {t['to']}",
+        "amount": t.get("price", 0) or 0,
+        "currency": t.get("currency", "PLN"),
+        "date": date_str,
+        "location": t["from"],
+        "coordinates": t.get("fromCoordinates"),
+        "paymentMethod": "gotówka" if is_cash else "karta",
+        "description": t.get("operator") or t.get("vehicleType") or "",
+        "notes": t.get("notes", ""),
+        "_source": "transport",
+    }
+
+
+def _souvenir_expense(s: dict) -> Optional[dict]:
+    if not s.get("name") or not s.get("date"):
+        return None
+    return {
+        "id": f"souvenir_{s.get('id', s['date'])}",
+        "travelId": s.get("travelId", ""),
+        "category": "pamiątki",
+        "subcategory": "prezenty",
+        "name": s["name"],
+        "amount": s.get("price", 0) or 0,
+        "currency": s.get("currency", "PLN"),
+        "date": s["date"],
+        "location": s.get("location", ""),
+        "coordinates": s.get("coordinates"),
+        "paymentMethod": "karta",
+        "description": s.get("description", ""),
+        "notes": s.get("notes", ""),
+        "_source": "souvenir",
+    }
+
+
+def _timeline_expense(entry: dict, travel_id: str) -> Optional[dict]:
+    if not entry.get("price") or entry["price"] <= 0:
+        return None
+    name = entry.get("name") or entry.get("description", "Aktywność")
+    return {
+        "id": f"timeline_{travel_id}_{entry.get('date', '')}_{name.replace(' ', '_')[:30]}",
+        "travelId": travel_id,
+        "category": entry.get("category", "atrakcje"),
+        "subcategory": entry.get("subcategory", "bilety"),
+        "name": name,
+        "amount": entry["price"],
+        "currency": entry.get("currency", "PLN"),
+        "date": entry.get("date", ""),
+        "location": entry.get("location", ""),
+        "coordinates": entry.get("coordinates"),
+        "paymentMethod": entry.get("paymentMethod", "karta"),
+        "description": entry.get("description", ""),
+        "notes": entry.get("notes", ""),
+        "_source": "timeline",
+    }
+
+
+def build_all_expenses(
+    travels: list,
+    flights: list,
+    car_trips: list,
+    other_transports: list,
+    souvenirs: list,
+) -> List[dict]:
+    expenses = []
+
+    for travel in travels:
+        for acc in travel.get("accommodation", []):
+            exp = _accommodation_expense(acc, travel["id"])
+            if exp:
+                expenses.append(exp)
+        for entry in travel.get("timeline", []):
+            if entry.get("type") == "activity":
+                exp = _timeline_expense(entry, travel["id"])
+                if exp:
+                    expenses.append(exp)
+
+    for flight in flights:
+        exp = _flight_expense(flight)
+        if exp:
+            expenses.append(exp)
+
+    for car in car_trips:
+        exp = _car_trip_expense(car)
+        if exp:
+            expenses.append(exp)
+
+    for t in other_transports:
+        exp = _other_transport_expense(t)
+        if exp:
+            expenses.append(exp)
+
+    for s in souvenirs:
+        exp = _souvenir_expense(s)
+        if exp:
+            expenses.append(exp)
+
+    # Enrich with PLN amounts
+    for exp in expenses:
+        try:
+            amount = float(exp["amount"] or 0)
+        except (TypeError, ValueError):
+            amount = 0.0
+        exp["amount"] = amount
+        exp["amountPln"] = currency_service.convert_to_pln(
+            amount, exp["currency"], exp.get("date")
+        )
+
+    return expenses

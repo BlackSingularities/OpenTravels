@@ -1,0 +1,32 @@
+# Python venv
+venv/
+Include/
+Lib/
+Scripts/
+__pycache__/
+*.pyc
+*.pyo
+
+# Dane użytkownika — nie wchodzą do repo, wgrywane ręcznie na serwer
+backend/data/
+assets/images/
+
+# Sekret środowiskowy
+backend/.env
+.env
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env*
+
+# Artefakty budowania
+dist/
+build/
+*.egg-info/
+
+# Logi lokalne
+*.log
+
+# Docker
+.docker/

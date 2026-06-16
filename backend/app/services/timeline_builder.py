@@ -1,0 +1,111 @@
+from typing import List, Optional
+
+
+def build_timeline(travel: dict, flights: list, car_trips: list, other_transports: list) -> List[dict]:
+    timeline = []
+
+    # Activities from travel.timeline
+    for entry in travel.get("timeline", []):
+        if entry.get("type") == "activity":
+            timeline.append({
+                **entry,
+                "_sortKey": _sort_key(entry.get("date"), entry.get("time")),
+            })
+
+    # Flights
+    for flight in flights:
+        dep = flight.get("departureTime", "")
+        date_str = dep.split("T")[0] if "T" in dep else dep
+        time_str = dep.split("T")[1][:5] if "T" in dep else None
+        timeline.append({
+            "type": "flight",
+            "date": date_str,
+            "time": time_str,
+            "flightNumber": flight.get("flightNumber"),
+            "airline": flight.get("airline"),
+            "from": flight.get("from"),
+            "to": flight.get("to"),
+            "departureTime": flight.get("departureTime"),
+            "arrivalTime": flight.get("arrivalTime"),
+            "duration": flight.get("duration"),
+            "price": flight.get("price"),
+            "currency": flight.get("currency", "PLN"),
+            "notes": flight.get("notes"),
+            "_sortKey": _sort_key(date_str, time_str),
+        })
+
+    # Other transports
+    for t in other_transports:
+        dep = t.get("departureTime") or t.get("date", "")
+        date_str = dep.split("T")[0] if "T" in dep else dep
+        time_str = dep.split("T")[1][:5] if "T" in dep else None
+        timeline.append({
+            "type": "transport",
+            "transportType": t.get("type"),
+            "date": date_str,
+            "time": time_str,
+            "from": t.get("from"),
+            "to": t.get("to"),
+            "operator": t.get("operator"),
+            "price": t.get("price"),
+            "currency": t.get("currency", "PLN"),
+            "notes": t.get("notes"),
+            "_sortKey": _sort_key(date_str, time_str),
+        })
+
+    # Car trips
+    for car in car_trips:
+        date_str = car.get("date", "")
+        timeline.append({
+            "type": "transport",
+            "transportType": "car",
+            "date": date_str,
+            "time": None,
+            "from": car.get("from"),
+            "to": car.get("to"),
+            "vehicle": car.get("vehicle"),
+            "distance": car.get("distance"),
+            "price": (car.get("rentalCost") or 0) + (car.get("fuelCost") or 0),
+            "currency": "PLN",
+            "notes": car.get("notes"),
+            "_sortKey": _sort_key(date_str, None),
+        })
+
+    # Accommodation check-ins / check-outs
+    for acc in travel.get("accommodation", []):
+        check_in = acc.get("checkIn", "")
+        check_out = acc.get("checkOut", "")
+        ci_date = check_in.split("T")[0] if "T" in check_in else check_in
+        ci_time = check_in.split("T")[1][:5] if "T" in check_in else None
+        co_date = check_out.split("T")[0] if "T" in check_out else check_out
+        co_time = check_out.split("T")[1][:5] if "T" in check_out else None
+
+        timeline.append({
+            "type": "accommodation-checkin",
+            "date": ci_date,
+            "time": ci_time,
+            "name": acc.get("name"),
+            "address": acc.get("address"),
+            "price": acc.get("price"),
+            "currency": acc.get("currency", "PLN"),
+            "coordinates": acc.get("coordinates"),
+            "_sortKey": _sort_key(ci_date, ci_time or "14:00"),
+        })
+        timeline.append({
+            "type": "accommodation-checkout",
+            "date": co_date,
+            "time": co_time,
+            "name": acc.get("name"),
+            "address": acc.get("address"),
+            "coordinates": acc.get("coordinates"),
+            "_sortKey": _sort_key(co_date, co_time or "11:00"),
+        })
+
+    timeline.sort(key=lambda e: e.get("_sortKey", ""))
+    return timeline
+
+
+def _sort_key(date: Optional[str], time: Optional[str]) -> str:
+    d = date or "0000-00-00"
+    t = time or "00:00"
+    return f"{d}T{t}"

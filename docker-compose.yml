@@ -1,0 +1,32 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: travels_backend
+    restart: unless-stopped
+    environment:
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_ALGORITHM: HS256
+      JWT_EXPIRE_HOURS: "24"
+    volumes:
+      - ./persist/data:/app/backend/data
+      - ./persist/images:/app/assets/images
+    networks:
+      - webproxy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_BASE_PATH: /travels/
+    container_name: travels_frontend
+    restart: unless-stopped
+    networks:
+      - webproxy
+
+networks:
+  webproxy:
+    name: webproxy
+    external: true

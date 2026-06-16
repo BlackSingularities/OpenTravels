@@ -1,0 +1,246 @@
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { travelsApi } from '../../api/travels'
+import { queryKeys } from '../../config/queryKeys'
+import {
+  Plane, Building, LogOut, Car, MapPin, Utensils, Train,
+  Clock, Calendar, Minimize2, Maximize2, Bus, Ship, Bike
+} from 'lucide-react'
+import { formatCurrency, formatDuration } from '../../utils/formatters'
+import { TRANSPORT_CONFIG } from '../../config/constants'
+import { imgUrl } from '../../utils/imageUrl'
+import EmptyState from '../../components/ui/EmptyState'
+
+interface Props { travelId: string }
+
+const EVENT_COLORS: Record<string, string> = {
+  flight: '#e53e3e',
+  'accommodation-checkin': '#3182ce',
+  'accommodation-checkout': '#4299e1',
+  transport: '#805ad5',
+  activity: '#38a169',
+  food: '#d69e2e',
+}
+
+const EVENT_TYPE_LABELS: Record<string, string> = {
+  flight: 'Lot',
+  'accommodation-checkin': 'Check-in',
+  'accommodation-checkout': 'Check-out',
+  transport: 'Transport',
+  activity: 'Aktywność',
+}
+
+function getEventColor(type: string, category?: string): string {
+  if (type === 'activity' && (category === 'jedzenie' || category === 'food')) return EVENT_COLORS.food
+  return EVENT_COLORS[type] ?? '#718096'
+}
+
+function getEventTypeLabel(type: string, transportType?: string): string {
+  if (type === 'transport' && transportType) {
+    return TRANSPORT_CONFIG[transportType]?.label ?? 'Transport'
+  }
+  return EVENT_TYPE_LABELS[type] ?? type
+}
+
+function getEventTitle(event: any): string {
+  if (event.type === 'flight') return `${event.airline ?? ''} ${event.flightNumber ?? ''}`.trim() || 'Lot'
+  if (event.type === 'accommodation-checkin') return event.name ?? 'Check-in'
+  if (event.type === 'accommodation-checkout') return event.name ?? 'Check-out'
+  if (event.type === 'transport') {
+    return TRANSPORT_CONFIG[event.transportType]?.label ?? 'Transport'
+  }
+  return event.name ?? event.description ?? ''
+}
+
+function getEventSubtitle(event: any): string {
+  if (event.type === 'flight') {
+    const from = event.from?.city ?? (typeof event.from === 'string' ? event.from : '')
+    const to = event.to?.city ?? (typeof event.to === 'string' ? event.to : '')
+    return from && to ? `${from} → ${to}` : ''
+  }
+  if (event.type === 'transport') {
+    const from = event.from ?? ''
+    const to = event.to ?? ''
+    return from && to ? `${from} → ${to}` : ''
+  }
+  return event.location ?? ''
+}
+
+function EventIcon({ type, transportType }: { type: string; transportType?: string }) {
+  if (type === 'flight') return <Plane size={18} />
+  if (type === 'accommodation-checkin') return <Building size={18} />
+  if (type === 'accommodation-checkout') return <LogOut size={18} />
+  if (type === 'transport') {
+    if (transportType === 'train' || transportType === 'metro') return <Train size={18} />
+    if (transportType === 'bus') return <Bus size={18} />
+    if (transportType === 'ferry') return <Ship size={18} />
+    if (transportType === 'bicycle') return <Bike size={18} />
+    return <Car size={18} />
+  }
+  if (transportType === 'jedzenie' || transportType === 'food') return <Utensils size={18} />
+  return <MapPin size={18} />
+}
+
+export default function TimelineTab({ travelId }: Props) {
+  const [collapsed, setCollapsed] = useState(false)
+
+  const { data: timeline = [], isLoading } = useQuery({
+    queryKey: queryKeys.travels.timeline(travelId),
+    queryFn: () => travelsApi.timeline(travelId),
+  })
+
+  if (isLoading) {
+    return (
+      <div className="timeline-modern-container">
+        <div style={{ height: 56, background: 'var(--bg-tertiary)', borderRadius: 8, animation: 'pulse 2s infinite', marginBottom: '1.5rem' }} />
+        <div style={{ display: 'flex', gap: '2rem', overflow: 'hidden', paddingTop: '5rem' }}>
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} style={{ minWidth: 280, height: 200, background: 'var(--bg-tertiary)', borderRadius: 12, animation: 'pulse 2s infinite', flexShrink: 0 }} />
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  if (!timeline.length) {
+    return <EmptyState icon={Calendar} title="Brak wydarzeń" description="Brak wydarzeń w timeline tej podróży" />
+  }
+
+  // Group by date, sorted chronologically
+  const grouped: Record<string, any[]> = {}
+  for (const event of timeline) {
+    const date = event.date ?? 'Brak daty'
+    if (!grouped[date]) grouped[date] = []
+    grouped[date].push(event)
+  }
+
+  const sortedDates = Object.keys(grouped).sort((a, b) => {
+    const da = new Date(a).getTime()
+    const db = new Date(b).getTime()
+    if (isNaN(da) && isNaN(db)) return 0
+    if (isNaN(da)) return 1
+    if (isNaN(db)) return -1
+    return da - db
+  })
+
+  // Sort events within each day by time
+  for (const date of sortedDates) {
+    grouped[date].sort((a, b) => {
+      const ta = a.time ?? '00:00'
+      const tb = b.time ?? '00:00'
+      return ta.localeCompare(tb)
+    })
+  }
+
+  const totalDays = sortedDates.length
+  const totalEvents = timeline.length
+
+  return (
+    <div className="timeline-modern-container">
+
+      {/* ── Filter bar ── */}
+      <div className="timeline-filter-bar">
+        <div className="timeline-stats">
+          <div className="timeline-stat">
+            <Calendar size={15} />
+            <span>{totalDays} {totalDays === 1 ? 'dzień' : 'dni'}</span>
+          </div>
+          <div className="timeline-stat">
+            <MapPin size={15} />
+            <span>{totalEvents} {totalEvents === 1 ? 'wydarzenie' : 'wydarzeń'}</span>
+          </div>
+        </div>
+        <button className="timeline-collapse-toggle" onClick={() => setCollapsed(c => !c)}>
+          {collapsed ? <Maximize2 size={14} /> : <Minimize2 size={14} />}
+          <span>{collapsed ? 'Rozwiń wszystko' : 'Zwiń wszystko'}</span>
+        </button>
+      </div>
+
+      {/* ── Horizontal axis ── */}
+      <div className="timeline-axis-container">
+        <div className="timeline-axis-wrapper">
+          {sortedDates.map((date, dayIndex) => {
+            const events = grouped[date]
+            const dateObj = new Date(date)
+            const isValidDate = !isNaN(dateObj.getTime())
+            const dayOfMonth = isValidDate ? dateObj.getDate() : '?'
+            const dayOfWeek = isValidDate
+              ? dateObj.toLocaleDateString('pl-PL', { weekday: 'short' })
+              : ''
+
+            return (
+              <div key={date} className="timeline-day-block" data-date={date}>
+                <div className="timeline-day-marker">
+                  <div className="timeline-day-dot" />
+                  <div className="timeline-day-label">
+                    <div className="timeline-day-number">{dayOfMonth}</div>
+                    <div className="timeline-day-name">{dayOfWeek}</div>
+                  </div>
+                </div>
+
+                <div className="timeline-events-column">
+                  {events.map((event: any, eventIndex: number) => {
+                    const color = getEventColor(event.type, event.category)
+                    const title = getEventTitle(event)
+                    const subtitle = getEventSubtitle(event)
+                    const typeLabel = getEventTypeLabel(event.type, event.transportType)
+
+                    const meta: string[] = []
+                    if (event.price != null && event.price > 0)
+                      meta.push(formatCurrency(event.price, event.currency))
+                    if (event.duration)
+                      meta.push(formatDuration(event.duration))
+
+                    return (
+                      <div
+                        key={eventIndex}
+                        className={`timeline-event-card${collapsed ? ' collapsed' : ''}`}
+                        data-type={event.type}
+                        data-day={dayIndex}
+                        data-event={eventIndex}
+                        style={{ '--event-color': color } as React.CSSProperties}
+                      >
+                        <div className="timeline-event-indicator" />
+                        <div className="timeline-event-icon" style={{ backgroundColor: color }}>
+                          <EventIcon type={event.type} transportType={event.transportType ?? event.category} />
+                        </div>
+                        <div className="timeline-event-body">
+                          <div className="timeline-event-header">
+                            <span
+                              className="timeline-event-type-badge"
+                              style={{ backgroundColor: `${color}22`, color }}
+                            >
+                              {typeLabel}
+                            </span>
+                            <span className="timeline-event-time">
+                              <Clock size={10} /> {event.time ?? '—'}
+                            </span>
+                          </div>
+                          {title && <h4 className="timeline-event-title">{title}</h4>}
+                          {subtitle && <p className="timeline-event-subtitle">{subtitle}</p>}
+                          {meta.length > 0 && (
+                            <div className="timeline-event-meta">{meta.join(' · ')}</div>
+                          )}
+                          {!collapsed && event.photos?.length > 0 && (
+                            <div className="timeline-event-photos">
+                              {(event.photos as string[]).slice(0, 4).map((p, pi) => (
+                                <div key={pi} className="timeline-event-photo">
+                                  <img src={imgUrl(p)} alt="" loading="lazy" />
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+        <div className="timeline-axis-line" />
+      </div>
+    </div>
+  )
+}
