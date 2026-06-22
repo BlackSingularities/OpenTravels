@@ -4,7 +4,7 @@ import { transportApi, travelsApi } from '../api/index'
 import { queryKeys } from '../config/queryKeys'
 import {
   Plane, Train, Bus, Car, Ship, Clock, Ruler,
-  LayoutGrid, List, Calendar, CreditCard, Bike,
+  Calendar, CreditCard, Bike,
   Search, AlertCircle, Briefcase, Building2
 } from 'lucide-react'
 import { formatDate, formatPriceWithPln } from '../utils/formatters'
@@ -13,6 +13,7 @@ import Pagination from '../components/ui/Pagination'
 import { TRANSPORT_CONFIG } from '../config/constants'
 import { TransportModal } from '../components/transport/TransportModal'
 import { FlightCard } from '../components/transport/FlightCard'
+import { useUIStore } from '../stores/uiStore'
 
 const TAB_CONFIG = [
   { key: 'all',     label: 'Wszystkie' },
@@ -205,9 +206,7 @@ function TransportTable({ items, getTravelName, onRowClick }: {
 
 export default function TransportPage() {
   const [tab, setTab] = useState('all')
-  const [layout, setLayout] = useState<'grid' | 'table'>(
-    () => (localStorage.getItem('transport-layout') as 'grid' | 'table') || 'grid'
-  )
+  const { transportLayout: layout } = useUIStore()
   const [search, setSearch] = useState('')
   const [travelFilter, setTravelFilter] = useState('')
   const [dateFrom, setDateFrom] = useState('')
@@ -332,10 +331,6 @@ export default function TransportPage() {
   }
 
   const changeTab = (key: string) => { setTab(key); setPage(1) }
-  const changeLayout = (l: 'grid' | 'table') => {
-    setLayout(l)
-    localStorage.setItem('transport-layout', l)
-  }
 
   const getTravelName = (travelId: any) => travelsMap[String(travelId)]?.name || ''
 
@@ -463,20 +458,6 @@ export default function TransportPage() {
             {hasFilters && (
               <button className="filter-clear-btn" onClick={resetFilters}>✕ Resetuj</button>
             )}
-            <div className="layout-toggle-group">
-              <button
-                className={`layout-toggle-btn${layout === 'grid' ? ' active' : ''}`}
-                onClick={() => changeLayout('grid')} title="Kafelki"
-              >
-                <LayoutGrid size={14} />
-              </button>
-              <button
-                className={`layout-toggle-btn${layout === 'table' ? ' active' : ''}`}
-                onClick={() => changeLayout('table')} title="Tabela"
-              >
-                <List size={14} />
-              </button>
-            </div>
           </div>
         </div>
       </div>

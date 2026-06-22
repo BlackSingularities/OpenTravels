@@ -1,7 +1,6 @@
-import { useState } from 'react'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
-import { Images, LayoutGrid, Rows3 } from 'lucide-react'
+import { Images } from 'lucide-react'
 import { photosApi } from '../api/index'
 import { queryKeys } from '../config/queryKeys'
 import { useUIStore } from '../stores/uiStore'
@@ -9,15 +8,9 @@ import EmptyState from '../components/ui/EmptyState'
 import PhotoMasonryGrid from '../components/ui/PhotoMasonryGrid'
 import type { PaginatedResponse, Photo } from '../types'
 
-type Layout = 'grid' | 'compact'
-
 export default function GalleryPage() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const [layout, setLayout] = useState<Layout>(() => {
-    const saved = localStorage.getItem('gallery-layout')
-    return saved === 'compact' ? 'compact' : 'grid'
-  })
-  const openLightbox = useUIStore((s) => s.openLightbox)
+  const { openLightbox, galleryLayout: layout } = useUIStore()
 
   const travelId = searchParams.get('travel') ?? undefined
   const tag = searchParams.get('tag') ?? undefined
@@ -61,40 +54,10 @@ export default function GalleryPage() {
     })
   }
 
-  const setLayoutMode = (nextLayout: Layout) => {
-    setLayout(nextLayout)
-    localStorage.setItem('gallery-layout', nextLayout)
-  }
-
   const photos = data?.pages.flatMap(page => page.items) ?? []
-  const total = data?.pages[0]?.total ?? 0
 
   return (
     <div className="page-container gallery-page-container">
-      <div className="view-header gallery-view-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {!isLoading && total > 0 && <span className="filter-badge">{total} zdjęć</span>}
-        </div>
-        <div className="layout-toggle-group">
-          <button
-            className={`layout-toggle-btn${layout === 'grid' ? ' active' : ''}`}
-            onClick={() => setLayoutMode('grid')}
-            title="Większe miniatury"
-            type="button"
-          >
-            <LayoutGrid size={15} />
-          </button>
-          <button
-            className={`layout-toggle-btn${layout === 'compact' ? ' active' : ''}`}
-            onClick={() => setLayoutMode('compact')}
-            title="Gęstsza siatka"
-            type="button"
-          >
-            <Rows3 size={15} />
-          </button>
-        </div>
-      </div>
-
       <div className="dashboard-filters gallery-filter-bar">
         <input
           type="text"
