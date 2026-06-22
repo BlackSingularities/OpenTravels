@@ -94,10 +94,7 @@ function TransportCard({ t, onClick }: { t: any; onClick: () => void }) {
     <div className="transport-card" onClick={onClick}>
       <div className="transport-card-header" style={{ background: `linear-gradient(135deg, ${cfg.color}, ${cfg.color}dd)` }}>
         <div className="transport-card-icon">
-          <TransportIcon type={t.type} size={20} />
-        </div>
-        <div className="transport-card-type">
-          <span className="type-label">{cfg.label}</span>
+          <TransportIcon type={t.type} size={16} />
         </div>
       </div>
       <div className="transport-card-body">

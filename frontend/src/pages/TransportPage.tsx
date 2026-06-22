@@ -128,12 +128,9 @@ function TransportCard({ item, travelName, onClick }: {
     <div className="transport-card" onClick={onClick}>
       <div className="transport-card-header" style={{ background: `linear-gradient(135deg, ${cfg.color}, ${cfg.color}dd)` }}>
         <div className="transport-card-icon">
-          <TransportIcon type={item.category} size={20} />
+          <TransportIcon type={item.category} size={16} />
         </div>
-        <div className="transport-card-type">
-          <span className="type-label">{cfg.label}</span>
-          {travelName && <span className="travel-name">{travelName}</span>}
-        </div>
+        {travelName && <span className="transport-card-travel-name">{travelName}</span>}
       </div>
       <div className="transport-card-body">
         <h4 className="transport-card-title">{route.main}</h4>
