@@ -37,24 +37,20 @@ export default function TravelCard({ travel, expensePln }: TravelCardProps) {
         {/* Country flags — top right, max 4 w jednej linii */}
         {travel.countries.length > 0 && (
           <div className="travel-card-flags">
-            {travel.countries.slice(0, 4).map(c => {
+            {travel.countries.slice(0, 5).map(c => {
               const url = getFlagUrl(c, 'h20')
               return url ? (
-                <img
-                  key={c}
-                  src={url}
-                  alt={c}
-                  title={c}
-                  className="travel-card-flag-img"
-                />
+                <div key={c} className="travel-card-flag-slot" title={c}>
+                  <img src={url} alt={c} className="travel-card-flag-img" />
+                </div>
               ) : (
-                <span key={c} className="travel-card-flag-badge" title={c}>{c.slice(0, 2).toUpperCase()}</span>
+                <div key={c} className="travel-card-flag-badge" title={c}>{c.slice(0, 2).toUpperCase()}</div>
               )
             })}
-            {travel.countries.length > 4 && (
-              <span className="travel-card-flag-badge" title={travel.countries.slice(4).join(', ')}>
-                +{travel.countries.length - 4}
-              </span>
+            {travel.countries.length > 5 && (
+              <div className="travel-card-flag-badge" title={travel.countries.slice(5).join(', ')}>
+                +{travel.countries.length - 5}
+              </div>
             )}
           </div>
         )}

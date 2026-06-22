@@ -1150,26 +1150,43 @@ body {
   align-items: center;
 }
 
-.travel-card-flag-badge {
-  padding: 2px 5px;
-  background: rgba(0,0,0,0.55);
-  backdrop-filter: blur(6px);
-  border: 1px solid rgba(255,255,255,0.2);
-  border-radius: var(--radius-sm);
-  font-size: 0.6rem;
-  font-weight: 600;
-  color: rgba(255,255,255,0.95);
+.travel-card-flag-slot {
+  width: 28px;
+  height: 18px;
   flex-shrink: 0;
+  flex-grow: 0;
+  border-radius: 2px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.travel-card-flag-badge {
+  width: 28px;
+  height: 18px;
+  flex-shrink: 0;
+  flex-grow: 0;
+  background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255,255,255,0.25);
+  border-radius: 2px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.7);
+  font-size: 0.55rem;
+  font-weight: 700;
+  color: rgba(255,255,255,0.95);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.02em;
 }
 
 .travel-card-flag-img {
-  width: 28px;
-  height: 18px;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  border-radius: 2px;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.7);
   display: block;
-  flex-shrink: 0;
 }
 
 .travel-card-expense {
