@@ -9,7 +9,7 @@ import {
 import { accommodationsApi, travelsApi } from '../api/index'
 import { queryKeys } from '../config/queryKeys'
 import { formatDate, formatPriceWithPln } from '../utils/formatters'
-import { getFlagUrl } from '../utils/countryUtils'
+import { getFlagUrl } from '../utils/countryFlags'
 import { imgUrl } from '../utils/imageUrl'
 import ImageWithFallback from '../components/ui/ImageWithFallback'
 import EmptyState from '../components/ui/EmptyState'
@@ -329,7 +329,9 @@ function AccommodationCard({ acc, onClick }: { acc: any; onClick: () => void }) 
           <ImageWithFallback src={imgUrl(firstPhoto)} alt={acc.name} />
           {flagUrl && (
             <div className="travel-card-flags accommodation-flag-badge">
-              <img src={flagUrl} alt={acc.country} className="country-flag-img" title={acc.country} />
+              <div className="travel-card-flag-slot" title={acc.country}>
+                <img src={flagUrl} alt={acc.country} className="travel-card-flag-img" />
+              </div>
             </div>
           )}
           {logo && (

@@ -2963,43 +2963,40 @@ body {
   height: 100%;
   object-fit: cover;
 }
-.accommodation-card-image .travel-card-flags,
-.accommodation-card-image .souvenir-type-badge {
+.accommodation-card-image .travel-card-flags {
   top: var(--spacing-sm);
-  width: 34px;
-  height: 28px;
-  padding: 0;
-  border-radius: var(--radius-xs);
-  display: flex;
-  align-items: center;
-  justify-content: center;
   z-index: 5;
-  box-shadow: var(--shadow-xs);
 }
 .accommodation-card-image .travel-card-flags {
   right: var(--spacing-sm);
 }
-.accommodation-card-image .souvenir-type-badge {
-  left: var(--spacing-sm);
-}
-.accommodation-card-image .country-flag-img {
-  width: 34px;
-  height: 28px;
-  min-height: 28px;
-  max-height: 28px;
-  object-fit: cover;
-  border-radius: var(--radius-xs);
-  box-shadow: none;
-}
 .accommodation-provider-badge {
-  background: rgba(255,255,255,0.9);
+  position: absolute;
+  top: var(--spacing-sm);
+  left: var(--spacing-sm);
+  width: 40px;
+  height: 26px;
+  padding: 0;
+  border-radius: 3px;
+  background: rgba(255,255,255,0.94);
   backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 5;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.35);
 }
 .accommodation-provider-badge img {
-  max-height: 20px;
-  max-width: 28px;
+  height: auto;
+  max-height: 18px;
+  max-width: 30px;
   width: auto;
+  object-fit: contain;
   display: block;
+  transform: none !important;
+}
+.accommodation-card-image .travel-card-flag-img {
+  transform: none !important;
 }
 .accommodation-card-amenities {
   display: flex;
