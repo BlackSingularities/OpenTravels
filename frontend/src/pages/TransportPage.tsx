@@ -130,10 +130,9 @@ function TransportCard({ item, travelName, onClick }: {
         <div className="transport-card-icon">
           <TransportIcon type={item.category} size={16} />
         </div>
-        {travelName && <span className="transport-card-travel-name">{travelName}</span>}
+        <span className="transport-card-travel-name">{route.main}</span>
       </div>
       <div className="transport-card-body">
-        <h4 className="transport-card-title">{route.main}</h4>
         <div className="transport-card-meta">
           <span><Calendar size={11} /> {dateStr}{timeStr ? ` ${timeStr}` : ''}</span>
           {item.distance ? <span><Ruler size={11} /> {item.distance.toLocaleString('pl-PL')} km</span> : null}

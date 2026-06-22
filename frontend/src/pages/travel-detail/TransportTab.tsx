@@ -96,9 +96,9 @@ function TransportCard({ t, onClick }: { t: any; onClick: () => void }) {
         <div className="transport-card-icon">
           <TransportIcon type={t.type} size={16} />
         </div>
+        <span className="transport-card-travel-name">{route}</span>
       </div>
       <div className="transport-card-body">
-        <h4 className="transport-card-title">{route}</h4>
         <div className="transport-card-meta">
           <span><Calendar size={11} /> {dateStr}{timeStr ? ` ${timeStr}` : ''}</span>
           {t.distance ? <span><Ruler size={11} /> {t.distance.toLocaleString('pl-PL')} km</span> : null}
