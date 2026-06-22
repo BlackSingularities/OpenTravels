@@ -5,23 +5,33 @@ import ImageWithFallback from '../../components/ui/ImageWithFallback'
 import EmptyState from '../../components/ui/EmptyState'
 import { imgUrl } from '../../utils/imageUrl'
 import { formatCurrency, formatPriceWithPln } from '../../utils/formatters'
-import { Gift, MapPin, Users } from 'lucide-react'
+import {
+  Gift, MapPin, Users,
+  Magnet, Stamp, Trophy, Shirt, UtensilsCrossed, Diamond,
+  Heart, Palette, Wine, Sparkles, Coffee, Scissors, BookOpen,
+} from 'lucide-react'
 import { SOUVENIR_TYPES } from '../../config/constants'
 
 interface Props { travelId: string }
 
-const SOUVENIR_ICONS: Record<string, string> = {
-  magnet: '🧲',
-  figurine: '🗿',
-  clothing: '👕',
-  food: '🍫',
-  drink: '🍷',
-  art: '🎨',
-  book: '📚',
-  jewellery: '💍',
-  cosmetics: '💄',
-  toy: '🧸',
-  other: '🎁',
+function SouvenirIcon({ type, size = 18 }: { type?: string; size?: number }) {
+  const p = { size }
+  switch (type?.toLowerCase()) {
+    case 'magnesy': case 'magnet':                        return <Magnet {...p} />
+    case 'pocztówki': case 'postcards':                   return <Stamp {...p} />
+    case 'figurki': case 'figurine': case 'figurka':      return <Trophy {...p} />
+    case 'tkaniny': case 'odzież': case 'clothing':       return <Shirt {...p} />
+    case 'jedzenie': case 'food':                         return <UtensilsCrossed {...p} />
+    case 'akcesoria': case 'accessory': case 'jewellery': return <Diamond {...p} />
+    case 'pluszak': case 'toy':                           return <Heart {...p} />
+    case 'sztuka': case 'art':                            return <Palette {...p} />
+    case 'alkohol': case 'drink':                         return <Wine {...p} />
+    case 'kosmetyki': case 'cosmetics':                   return <Sparkles {...p} />
+    case 'kubek':                                         return <Coffee {...p} />
+    case 'rękodzieło':                                    return <Scissors {...p} />
+    case 'book':                                          return <BookOpen {...p} />
+    default:                                              return <Gift {...p} />
+  }
 }
 
 export default function SouvenirsTab({ travelId }: Props) {
@@ -69,7 +79,6 @@ export default function SouvenirsTab({ travelId }: Props) {
       <div className="souvenirs-grid">
         {souvenirs.map((s: any) => {
           const hasImage = !!(s.thumbnailPath || s.imagePath)
-          const icon = SOUVENIR_ICONS[s.type] ?? '🎁'
 
           return (
             <div key={s.id} className="souvenir-card">
@@ -81,11 +90,11 @@ export default function SouvenirsTab({ travelId }: Props) {
                   />
                 ) : (
                   <div className="souvenir-image-placeholder">
-                    <span style={{ fontSize: '3rem', opacity: 0.35 }}>{icon}</span>
+                    <SouvenirIcon type={s.type} size={40} />
                   </div>
                 )}
                 <div className="souvenir-category-badge" title={SOUVENIR_TYPES[s.type] ?? s.type}>
-                  {icon}
+                  <SouvenirIcon type={s.type} size={16} />
                 </div>
               </div>
               <div className="souvenir-content">

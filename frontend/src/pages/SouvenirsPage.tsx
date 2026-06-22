@@ -4,6 +4,8 @@ import { useSearchParams, Link } from 'react-router-dom'
 import {
   Gift, MapPin, Users, X, Calendar, Store, CreditCard,
   Search, Tag, Maximize2,
+  Magnet, Stamp, Trophy, Shirt, UtensilsCrossed, Diamond,
+  Heart, Palette, Wine, Sparkles, Coffee, Scissors,
 } from 'lucide-react'
 import { souvenirsApi } from '../api/index'
 import { queryKeys } from '../config/queryKeys'
@@ -15,20 +17,23 @@ import { imgUrl, modelUrl } from '../utils/imageUrl'
 import { SOUVENIR_TYPES } from '../config/constants'
 import { getFlagUrl } from '../utils/countryFlags'
 
-const SOUVENIR_ICONS: Record<string, string> = {
-  magnesy: '🧲', magnet: '🧲',
-  pocztówki: '📮', postcards: '📮',
-  figurki: '🗿', figurine: '🗿', figurka: '🗿',
-  tkaniny: '🧵', clothing: '👕', odzież: '👕',
-  jedzenie: '🍫', food: '🍫',
-  akcesoria: '💎', accessory: '💎',
-  pluszak: '🧸', toy: '🧸',
-  sztuka: '🎨', art: '🎨',
-  alkohol: '🍷',
-  kosmetyki: '💄',
-  kubek: '☕',
-  rękodzieło: '🪆',
-  other: '🎁',
+function SouvenirIcon({ type, size = 18 }: { type?: string; size?: number }) {
+  const p = { size }
+  switch (type?.toLowerCase()) {
+    case 'magnesy': case 'magnet':                        return <Magnet {...p} />
+    case 'pocztówki': case 'postcards':                   return <Stamp {...p} />
+    case 'figurki': case 'figurine': case 'figurka':      return <Trophy {...p} />
+    case 'tkaniny': case 'odzież': case 'clothing':       return <Shirt {...p} />
+    case 'jedzenie': case 'food':                         return <UtensilsCrossed {...p} />
+    case 'akcesoria': case 'accessory':                   return <Diamond {...p} />
+    case 'pluszak': case 'toy':                           return <Heart {...p} />
+    case 'sztuka': case 'art':                            return <Palette {...p} />
+    case 'alkohol':                                       return <Wine {...p} />
+    case 'kosmetyki':                                     return <Sparkles {...p} />
+    case 'kubek':                                         return <Coffee {...p} />
+    case 'rękodzieło':                                    return <Scissors {...p} />
+    default:                                              return <Gift {...p} />
+  }
 }
 
 function field(label: string, value: React.ReactNode, icon?: React.ReactNode) {
@@ -84,7 +89,6 @@ function SouvenirMedia({ s, fullscreen = false }: { s: any; fullscreen?: boolean
 
 function SouvenirModal({ s, onClose }: { s: any; onClose: () => void }) {
   const [fullscreen, setFullscreen] = useState(false)
-  const icon = SOUVENIR_ICONS[s.type?.toLowerCase()] ?? '🎁'
   const typeLabel = SOUVENIR_TYPES[s.type] ?? s.type
   const flagUrl = s.country ? getFlagUrl(s.country) : null
   const hasMedia = !!(s.model3dPath || s.imagePath)
@@ -114,8 +118,8 @@ function SouvenirModal({ s, onClose }: { s: any; onClose: () => void }) {
             <button className="expense-modal-close" onClick={onClose} title="Zamknij" type="button">
               <X size={15} />
             </button>
-            <div className="expense-modal-icon" style={{ fontSize: '1.8rem', lineHeight: 1, position: 'relative' }}>
-              {icon}
+            <div className="expense-modal-icon" style={{ position: 'relative' }}>
+              <SouvenirIcon type={s.type} size={22} />
               {flagUrl && (
                 <img src={flagUrl} alt={s.country} style={{
                   position: 'absolute', bottom: -4, right: -4,
@@ -362,7 +366,6 @@ export default function SouvenirsPage() {
           {souvenirs.map((s: any) => {
             const hasImage = !!(s.thumbnailPath || s.imagePath)
             const has3d = !!s.model3dPath
-            const icon = SOUVENIR_ICONS[s.type?.toLowerCase()] ?? '🎁'
             const src3d = modelUrl(s.model3dPath)
 
             const flagUrl = s.country ? getFlagUrl(s.country) : null
@@ -390,12 +393,12 @@ export default function SouvenirsPage() {
                     <ImageWithFallback src={imgUrl(s.thumbnailPath ?? s.imagePath)} alt={s.name} />
                   ) : (
                     <div className="souvenir-image-placeholder">
-                      <span style={{ fontSize: '3rem', opacity: 0.3 }}>{icon}</span>
+                      <SouvenirIcon type={s.type} size={40} />
                     </div>
                   )}
                   {/* Type icon — top left */}
                   <div className="souvenir-category-badge" title={SOUVENIR_TYPES[s.type] ?? s.type}>
-                    {icon}
+                    <SouvenirIcon type={s.type} size={16} />
                   </div>
                   {/* Country flag — top right */}
                   {flagUrl && (
