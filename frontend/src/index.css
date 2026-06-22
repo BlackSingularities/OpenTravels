@@ -827,7 +827,8 @@ body {
   display: flex;
   align-items: flex-end;
   padding: var(--spacing-md);
-  z-index: 1;
+  z-index: 1000;
+  pointer-events: none;
 }
 
 .travel-card:hover .travel-card-overlay {
@@ -1145,7 +1146,7 @@ body {
   flex-direction: row;
   flex-wrap: nowrap;
   gap: 4px;
-  z-index: 5;
+  z-index: 1001;
   align-items: center;
 }
 
