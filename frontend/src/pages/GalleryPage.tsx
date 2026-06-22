@@ -70,7 +70,7 @@ export default function GalleryPage() {
   const total = data?.pages[0]?.total ?? 0
 
   return (
-    <div className="page-container">
+    <div className="page-container gallery-page-container">
       <div className="view-header gallery-view-header">
         <div className="gallery-title">
           <Images size={18} />

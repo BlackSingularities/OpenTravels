@@ -26,14 +26,36 @@ export default function PhotoMasonryGrid({
   onOpenPhoto,
 }: Props) {
   const [visibleCount, setVisibleCount] = useState(initialCount ?? photos.length)
+  const [columnCount, setColumnCount] = useState(4)
   const sentinelRef = useRef<HTMLDivElement | null>(null)
   const photoIds = useMemo(() => photos.map(photo => photo.id), [photos])
   const visiblePhotos = photos.slice(0, Math.min(visibleCount, photos.length))
   const canRevealLocal = visibleCount < photos.length
+  const columns = useMemo(() => {
+    return visiblePhotos.reduce<Photo[][]>((acc, photo, index) => {
+      acc[index % columnCount].push(photo)
+      return acc
+    }, Array.from({ length: columnCount }, () => []))
+  }, [columnCount, visiblePhotos])
 
   useEffect(() => {
     setVisibleCount(initialCount ?? photos.length)
   }, [initialCount, photos.length])
+
+  useEffect(() => {
+    const updateColumnCount = () => {
+      const width = window.innerWidth
+      if (width <= 460) setColumnCount(1)
+      else if (width <= 760) setColumnCount(2)
+      else if (width <= 1100) setColumnCount(compact ? 4 : 3)
+      else if (width <= 1600) setColumnCount(compact ? 5 : 4)
+      else setColumnCount(compact ? 7 : 6)
+    }
+
+    updateColumnCount()
+    window.addEventListener('resize', updateColumnCount)
+    return () => window.removeEventListener('resize', updateColumnCount)
+  }, [compact])
 
   useEffect(() => {
     const sentinel = sentinelRef.current
@@ -55,27 +77,31 @@ export default function PhotoMasonryGrid({
   return (
     <>
       <div className={clsx('photo-masonry-grid', compact && 'photo-masonry-grid-compact', className)}>
-        {visiblePhotos.map(photo => (
-          <button
-            key={photo.id}
-            className="photo-masonry-item"
-            type="button"
-            onClick={() => onOpenPhoto(photo.id, photoIds)}
-          >
-            <img
-              src={imgUrl(photo.thumbnailPath ?? photo.imagePath)}
-              alt={photo.description || photo.filename}
-              loading="lazy"
-            />
-            <span className="photo-masonry-shade" />
-            <span className="photo-masonry-zoom"><ZoomIn size={18} /></span>
-            {(photo.location || photo.description) && (
-              <span className="photo-masonry-caption">
-                {photo.location && <MapPin size={11} />}
-                {photo.location || photo.description}
-              </span>
-            )}
-          </button>
+        {columns.map((column, columnIndex) => (
+          <div key={columnIndex} className="photo-masonry-column">
+            {column.map(photo => (
+              <button
+                key={photo.id}
+                className="photo-masonry-item"
+                type="button"
+                onClick={() => onOpenPhoto(photo.id, photoIds)}
+              >
+                <img
+                  src={imgUrl(photo.thumbnailPath ?? photo.imagePath)}
+                  alt={photo.description || photo.filename}
+                  loading="lazy"
+                />
+                <span className="photo-masonry-shade" />
+                <span className="photo-masonry-zoom"><ZoomIn size={18} /></span>
+                {(photo.location || photo.description) && (
+                  <span className="photo-masonry-caption">
+                    {photo.location && <MapPin size={11} />}
+                    {photo.location || photo.description}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
         ))}
       </div>
 
