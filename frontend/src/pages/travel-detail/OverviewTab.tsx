@@ -334,7 +334,7 @@ export default function OverviewTab({ travel, travelId }: Props) {
         {/* Gallery */}
         <div className="gallery-section">
           <div className="photo-gallery-preview">
-            {photos.slice(0, 8).map((p: Photo) => (
+            {(photos.length > 12 ? photos.slice(0, 11) : photos).map((p: Photo) => (
               <div key={p.id} className="photo-preview-item">
                 <img
                   src={imgUrl(p.thumbnailPath ?? p.imagePath) ?? ''}
@@ -351,11 +351,11 @@ export default function OverviewTab({ travel, travelId }: Props) {
                 )}
               </div>
             ))}
-            {photos.length > 8 && (
+            {photos.length > 12 && (
               <div className="photo-preview-item photo-preview-more">
                 <div className="photo-preview-more-content">
                   <Camera size={22} />
-                  <span>+{photos.length - 8}</span>
+                  <span>+{photos.length - 11}</span>
                   <div style={{ fontSize: '0.7rem', marginTop: 2, opacity: 0.8 }}>więcej zdjęć</div>
                 </div>
               </div>
