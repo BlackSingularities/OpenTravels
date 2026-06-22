@@ -11,17 +11,18 @@ import { queryKeys } from '../config/queryKeys'
 import { formatDate, formatPriceWithPln } from '../utils/formatters'
 import { getFlagUrl } from '../utils/countryFlags'
 import { imgUrl } from '../utils/imageUrl'
+import { withBase } from '../config/env'
 import ImageWithFallback from '../components/ui/ImageWithFallback'
 import EmptyState from '../components/ui/EmptyState'
 
 const PROVIDER_LOGO: Record<string, string> = {
-  airbnb: '/icons/platforms/airbnb.svg',
-  booking: '/icons/platforms/booking.svg',
-  'hotels.com': '/icons/platforms/hotels.svg',
-  expedia: '/icons/platforms/expedia.svg',
-  hostelworld: '/icons/platforms/hostelworld.svg',
-  vrbo: '/icons/platforms/vrbo.svg',
-  agoda: '/icons/platforms/agoda.svg',
+  airbnb: withBase('/icons/platforms/airbnb.svg'),
+  booking: withBase('/icons/platforms/booking.svg'),
+  'hotels.com': withBase('/icons/platforms/hotels.svg'),
+  expedia: withBase('/icons/platforms/expedia.svg'),
+  hostelworld: withBase('/icons/platforms/hostelworld.svg'),
+  vrbo: withBase('/icons/platforms/vrbo.svg'),
+  agoda: withBase('/icons/platforms/agoda.svg'),
 }
 
 function nightsBetween(acc: any): number {
@@ -32,7 +33,7 @@ function nightsBetween(acc: any): number {
 function providerLogo(provider?: string): string | null {
   const key = (provider ?? '').toLowerCase()
   if (!key) return null
-  return Object.entries(PROVIDER_LOGO).find(([name]) => key.includes(name))?.[1] ?? '/icons/platforms/default.svg'
+  return Object.entries(PROVIDER_LOGO).find(([name]) => key.includes(name))?.[1] ?? withBase('/icons/platforms/default.svg')
 }
 
 function field(label: string, value: React.ReactNode, icon?: React.ReactNode) {
