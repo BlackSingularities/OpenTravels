@@ -123,23 +123,9 @@ export default function AttractionsPage() {
   }
 
   const places = data?.items ?? []
-  const total = data?.total ?? 0
 
   return (
     <div className="page-container">
-
-      {/* ── Toolbar ── */}
-      <div className="view-header" style={{ marginBottom: '1rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <Star size={18} style={{ color: 'var(--accent-primary)' }} />
-          <span style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--text-primary)' }}>
-            Atrakcje i miejsca
-          </span>
-          {!isLoading && total > 0 && (
-            <span className="filter-badge">{total} miejsc</span>
-          )}
-        </div>
-      </div>
 
       {/* ── Filters ── */}
       <div className="dashboard-filters" style={{ marginBottom: '1.25rem', flexWrap: 'wrap' }}>

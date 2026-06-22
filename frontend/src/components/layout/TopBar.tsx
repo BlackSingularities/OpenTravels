@@ -12,6 +12,7 @@ const pageTitles: Record<string, string> = {
   '/attractions': 'Atrakcje',
   '/souvenirs': 'Pamiątki',
   '/expenses': 'Wydatki',
+  '/countries': 'Kraje',
   '/statistics/airports': 'Statystyki lotnisk',
   '/statistics': 'Statystyki',
 }

@@ -72,9 +72,7 @@ export default function GalleryPage() {
   return (
     <div className="page-container gallery-page-container">
       <div className="view-header gallery-view-header">
-        <div className="gallery-title">
-          <Images size={18} />
-          <span>Galeria</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           {!isLoading && total > 0 && <span className="filter-badge">{total} zdjęć</span>}
         </div>
         <div className="layout-toggle-group">

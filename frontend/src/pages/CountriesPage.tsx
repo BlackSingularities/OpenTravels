@@ -230,15 +230,6 @@ export default function CountriesPage() {
 
       {/* ── Filters ── */}
       <div className="view-header" style={{ marginBottom: '1.25rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <Globe size={18} style={{ color: 'var(--accent-primary)' }} />
-          <span style={{ fontWeight: 700, fontSize: '1.1rem', color: 'var(--text-primary)' }}>
-            Odwiedzone kraje
-          </span>
-          {sorted.length !== allCountries.length && (
-            <span className="filter-badge">{sorted.length} z {allCountries.length}</span>
-          )}
-        </div>
         <div className="dashboard-filters">
           <div style={{ position: 'relative' }}>
             <Search size={13} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
