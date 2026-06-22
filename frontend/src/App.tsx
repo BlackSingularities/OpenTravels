@@ -15,7 +15,6 @@ const AdminPage = lazy(() => import('./pages/AdminPage'))
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
 const GalleryPage = lazy(() => import('./pages/GalleryPage'))
 const Map2DPage = lazy(() => import('./pages/Map2DPage'))
-const Map3DPage = lazy(() => import('./pages/Map3DPage'))
 const TravelDetailPage = lazy(() => import('./pages/TravelDetailPage'))
 const AccommodationsPage = lazy(() => import('./pages/AccommodationsPage'))
 const AttractionsPage = lazy(() => import('./pages/AttractionsPage'))
@@ -59,7 +58,6 @@ function DemoInit() {
     if (!token && !initialized) {
       authApi.demo()
         .then((data: any) => {
-          // decode user_id from JWT
           try {
             const payload = JSON.parse(atob(data.access_token.split('.')[1]))
             setDemo(data.access_token, Number(payload.sub) || 0)
@@ -89,7 +87,6 @@ export default function App() {
               <Route path="admin" element={<AdminPage />} />
               <Route path="gallery" element={<GalleryPage />} />
               <Route path="map" element={<Map2DPage />} />
-              <Route path="map3d" element={<Map3DPage />} />
               <Route path="travel/:travelId" element={<TravelDetailPage />} />
               <Route path="transport" element={<TransportPage />} />
               <Route path="expenses" element={<ExpensesPage />} />

@@ -5,7 +5,6 @@ import { useLocation } from 'react-router-dom'
 const pageTitles: Record<string, string> = {
   '/': 'Dashboard',
   '/gallery': 'Galeria',
-  '/map3d': 'Mapa 3D',
   '/map': 'Mapa świata',
   '/transport': 'Transport',
   '/accommodations': 'Noclegi',

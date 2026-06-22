@@ -4,7 +4,7 @@ import Sidebar from './Sidebar'
 import TopBar from './TopBar'
 import Lightbox from '../ui/Lightbox'
 
-const FULLWIDTH_ROUTES = ['/map', '/map3d']
+const FULLWIDTH_ROUTES = ['/map']
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { sidebarOpen, setSidebarOpen } = useUIStore()
