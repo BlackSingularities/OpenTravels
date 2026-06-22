@@ -29,6 +29,47 @@ interface ApproveResult {
   message?: string
 }
 
+const s = {
+  header: {
+    display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '2rem',
+  } as React.CSSProperties,
+  headerIcon: {
+    width: 44, height: 44, borderRadius: 'var(--radius-xl)',
+    background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    flexShrink: 0,
+  } as React.CSSProperties,
+  title: {
+    margin: 0, fontSize: '1.5rem', fontWeight: 700,
+    color: 'var(--text-primary)',
+  } as React.CSSProperties,
+  subtitle: {
+    margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)',
+  } as React.CSSProperties,
+  tabBar: {
+    display: 'flex', gap: 4, marginBottom: '1.5rem',
+    background: 'var(--bg-secondary)', borderRadius: 'var(--radius-xl)',
+    padding: 4, width: 'fit-content',
+  } as React.CSSProperties,
+  emptyState: {
+    display: 'flex', flexDirection: 'column', alignItems: 'center',
+    justifyContent: 'center', padding: '3rem 2rem', gap: '0.75rem',
+    color: 'var(--text-secondary)',
+  } as React.CSSProperties,
+}
+
+function tabStyle(active: boolean): React.CSSProperties {
+  return {
+    display: 'flex', alignItems: 'center', gap: 6,
+    padding: '8px 16px', borderRadius: 'var(--radius-lg)',
+    border: 'none', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 500,
+    transition: 'all 0.15s',
+    background: active ? 'var(--bg-primary)' : 'transparent',
+    color: active ? 'var(--accent-primary)' : 'var(--text-secondary)',
+    boxShadow: active ? '0 1px 4px rgba(0,0,0,0.1)' : 'none',
+  }
+}
+
 export default function AdminPage() {
   const { isAdmin } = useAuthStore()
   const navigate = useNavigate()
@@ -89,33 +130,34 @@ export default function AdminPage() {
 
   return (
     <div className="page-container" style={{ maxWidth: 900 }}>
-      <div className="flex items-center gap-3 mb-8">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center">
-          <Shield size={20} className="text-white" />
+
+      {/* Header */}
+      <div style={s.header}>
+        <div style={s.headerIcon}>
+          <Shield size={20} color="white" />
         </div>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Panel administratora</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400">Zarządzanie użytkownikami i ustawieniami</p>
+          <h1 style={s.title}>Panel administratora</h1>
+          <p style={s.subtitle}>Zarządzanie użytkownikami i ustawieniami</p>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 mb-6 bg-gray-100 dark:bg-gray-800 rounded-xl p-1 w-fit">
+      <div style={s.tabBar}>
         {([
           { id: 'pending', label: 'Oczekujące', icon: AlertCircle },
           { id: 'users', label: 'Użytkownicy', icon: Users },
           { id: 'smtp', label: 'SMTP', icon: Settings },
         ] as const).map(({ id, label, icon: Icon }) => (
-          <button key={id} onClick={() => setTab(id)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-              tab === id
-                ? 'bg-white dark:bg-gray-700 text-primary-600 dark:text-primary-400 shadow-sm'
-                : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
-            }`}>
+          <button key={id} onClick={() => setTab(id)} style={tabStyle(tab === id)}>
             <Icon size={15} />
             {label}
             {id === 'pending' && pending.length > 0 && (
-              <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-red-500 text-white text-xs">
+              <span style={{
+                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                width: 18, height: 18, borderRadius: '50%',
+                background: 'var(--color-danger)', color: 'white', fontSize: '0.7rem', fontWeight: 700,
+              }}>
                 {pending.length}
               </span>
             )}
@@ -123,61 +165,82 @@ export default function AdminPage() {
         ))}
       </div>
 
+      {/* Tab: Oczekujące */}
       {tab === 'pending' && (
         <div>
           {loadingPending ? (
-            <div className="text-center py-12 text-gray-400">Ładowanie…</div>
+            <div className="card" style={s.emptyState}>
+              <span style={{ color: 'var(--text-tertiary)' }}>Ładowanie…</span>
+            </div>
           ) : pending.length === 0 ? (
-            <div className="card p-12 text-center">
-              <CheckCircle size={40} className="mx-auto mb-3 text-green-500" />
-              <p className="text-gray-600 dark:text-gray-400">Brak oczekujących kont</p>
+            <div className="card" style={s.emptyState}>
+              <CheckCircle size={40} color="var(--color-success, #22c55e)" />
+              <span style={{ fontSize: '0.95rem' }}>Brak oczekujących kont</span>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               {pending.map(user => (
-                <div key={user.id} className="card p-5">
-                  <div className="flex items-start justify-between gap-4">
+                <div key={user.id} className="card" style={{ padding: '1.25rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem' }}>
                     <div>
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="font-semibold text-gray-900 dark:text-gray-100">{user.username}</span>
-                        <span className="text-xs bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 px-2 py-0.5 rounded-full">
-                          oczekuje
-                        </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                        <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{user.username}</span>
+                        <span style={{
+                          fontSize: '0.7rem', padding: '2px 8px', borderRadius: 99,
+                          background: 'rgba(245,158,11,0.15)', color: '#d97706', fontWeight: 600,
+                        }}>oczekuje</span>
                       </div>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">{user.email}</p>
-                      <p className="text-xs text-gray-400 mt-1">Zarejestrowany: {fmtDate(user.created_at)}</p>
+                      <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: 0 }}>{user.email}</p>
+                      <p style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)', marginTop: 4 }}>
+                        Zarejestrowany: {fmtDate(user.created_at)}
+                      </p>
                     </div>
-                    <div className="flex gap-2 shrink-0">
-                      <button onClick={() => approve.mutate(user.id)}
-                        disabled={approve.isPending}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-green-500 hover:bg-green-600 text-white text-sm font-medium transition-colors">
+                    <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+                      <button onClick={() => approve.mutate(user.id)} disabled={approve.isPending}
+                        style={{
+                          display: 'flex', alignItems: 'center', gap: 6,
+                          padding: '6px 14px', borderRadius: 'var(--radius-lg)', border: 'none',
+                          background: '#22c55e', color: 'white', fontSize: '0.85rem', fontWeight: 600,
+                          cursor: 'pointer',
+                        }}>
                         <CheckCircle size={14} /> Zatwierdź
                       </button>
-                      <button onClick={() => reject.mutate(user.id)}
-                        disabled={reject.isPending}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-100 dark:bg-red-900/30 hover:bg-red-200 text-red-700 dark:text-red-400 text-sm font-medium transition-colors">
+                      <button onClick={() => reject.mutate(user.id)} disabled={reject.isPending}
+                        style={{
+                          display: 'flex', alignItems: 'center', gap: 6,
+                          padding: '6px 14px', borderRadius: 'var(--radius-lg)',
+                          border: '1px solid rgba(239,68,68,0.3)',
+                          background: 'rgba(239,68,68,0.08)', color: '#ef4444',
+                          fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer',
+                        }}>
                         <XCircle size={14} /> Odrzuć
                       </button>
                     </div>
                   </div>
 
                   {activationLinks[user.id] && (
-                    <div className="mt-4 p-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800">
-                      <div className="flex items-start gap-2">
-                        <Mail size={15} className="text-amber-600 shrink-0 mt-0.5" />
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm text-amber-800 dark:text-amber-300 font-medium mb-1">
+                    <div style={{
+                      marginTop: '1rem', padding: '0.75rem 1rem', borderRadius: 'var(--radius-lg)',
+                      background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)',
+                    }}>
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+                        <Mail size={15} color="#d97706" style={{ flexShrink: 0, marginTop: 2 }} />
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <p style={{ fontSize: '0.8rem', color: '#d97706', fontWeight: 600, marginBottom: 4 }}>
                             SMTP nie skonfigurowane — skopiuj link i wyślij ręcznie
                           </p>
-                          <p className="text-xs font-mono text-amber-700 dark:text-amber-400 break-all">
+                          <p style={{ fontSize: '0.75rem', fontFamily: 'monospace', color: 'var(--text-secondary)', wordBreak: 'break-all' }}>
                             {activationLinks[user.id]}
                           </p>
                         </div>
                         <button onClick={() => copyLink(user.id, activationLinks[user.id])}
-                          className="shrink-0 p-1.5 rounded-lg hover:bg-amber-100 dark:hover:bg-amber-800 transition-colors">
+                          style={{
+                            flexShrink: 0, padding: 6, borderRadius: 'var(--radius-md)',
+                            border: 'none', background: 'transparent', cursor: 'pointer',
+                          }}>
                           {copied === user.id
-                            ? <CheckCircle size={15} className="text-green-600" />
-                            : <Copy size={15} className="text-amber-600" />}
+                            ? <CheckCircle size={15} color="#22c55e" />
+                            : <Copy size={15} color="#d97706" />}
                         </button>
                       </div>
                     </div>
@@ -189,54 +252,60 @@ export default function AdminPage() {
         </div>
       )}
 
+      {/* Tab: Użytkownicy */}
       {tab === 'users' && (
         <div>
           {loadingUsers ? (
-            <div className="text-center py-12 text-gray-400">Ładowanie…</div>
+            <div className="card" style={s.emptyState}>
+              <span style={{ color: 'var(--text-tertiary)' }}>Ładowanie…</span>
+            </div>
           ) : (
-            <div className="card overflow-hidden">
-              <table className="w-full text-sm">
+            <div className="card" style={{ overflow: 'hidden', padding: 0 }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
                 <thead>
-                  <tr className="border-b border-gray-100 dark:border-gray-700">
-                    <th className="text-left p-3 text-gray-500 font-medium">Użytkownik</th>
-                    <th className="text-left p-3 text-gray-500 font-medium">Email</th>
-                    <th className="text-left p-3 text-gray-500 font-medium">Status</th>
-                    <th className="text-left p-3 text-gray-500 font-medium">Data reg.</th>
-                    <th className="text-right p-3 text-gray-500 font-medium">Akcje</th>
+                  <tr style={{ borderBottom: '1px solid var(--glass-border)' }}>
+                    {['Użytkownik', 'Email', 'Status', 'Data reg.', 'Akcje'].map((h, i) => (
+                      <th key={h} style={{
+                        padding: '0.75rem 1rem', fontWeight: 600, fontSize: '0.8rem',
+                        color: 'var(--text-secondary)', textAlign: i === 4 ? 'right' : 'left',
+                      }}>{h}</th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {users.map(user => (
-                    <tr key={user.id} className="border-b border-gray-50 dark:border-gray-800 hover:bg-gray-50/50 dark:hover:bg-gray-800/30">
-                      <td className="p-3">
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium text-gray-900 dark:text-gray-100">{user.username}</span>
+                  {users.map((user, idx) => (
+                    <tr key={user.id} style={{
+                      borderBottom: idx < users.length - 1 ? '1px solid var(--glass-border)' : 'none',
+                    }}>
+                      <td style={{ padding: '0.75rem 1rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{user.username}</span>
                           {user.is_admin && (
-                            <span className="text-xs bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-400 px-1.5 py-0.5 rounded-md">admin</span>
+                            <span style={{
+                              fontSize: '0.65rem', padding: '1px 6px', borderRadius: 4,
+                              background: 'rgba(99,102,241,0.15)', color: 'var(--accent-primary)',
+                              fontWeight: 700,
+                            }}>admin</span>
                           )}
                         </div>
                       </td>
-                      <td className="p-3 text-gray-500">{user.email}</td>
-                      <td className="p-3">
+                      <td style={{ padding: '0.75rem 1rem', color: 'var(--text-secondary)' }}>{user.email}</td>
+                      <td style={{ padding: '0.75rem 1rem' }}>
                         {!user.is_approved
-                          ? <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">oczekuje</span>
+                          ? <Badge color="#d97706" bg="rgba(245,158,11,0.12)">oczekuje</Badge>
                           : !user.is_active
-                            ? <span className="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded-full">zablokowane</span>
-                            : <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">aktywne</span>
+                            ? <Badge color="#ef4444" bg="rgba(239,68,68,0.12)">zablokowane</Badge>
+                            : <Badge color="#22c55e" bg="rgba(34,197,94,0.12)">aktywne</Badge>
                         }
                       </td>
-                      <td className="p-3 text-gray-500 text-xs">{fmtDate(user.created_at)}</td>
-                      <td className="p-3 text-right">
+                      <td style={{ padding: '0.75rem 1rem', color: 'var(--text-tertiary)', fontSize: '0.8rem' }}>
+                        {fmtDate(user.created_at)}
+                      </td>
+                      <td style={{ padding: '0.75rem 1rem', textAlign: 'right' }}>
                         {!user.is_admin && (
                           user.is_active
-                            ? <button onClick={() => block.mutate(user.id)}
-                                className="inline-flex items-center gap-1 text-xs text-red-600 hover:text-red-700 px-2 py-1 rounded hover:bg-red-50 dark:hover:bg-red-900/20">
-                                <Ban size={12} /> Zablokuj
-                              </button>
-                            : <button onClick={() => unblock.mutate(user.id)}
-                                className="inline-flex items-center gap-1 text-xs text-green-600 hover:text-green-700 px-2 py-1 rounded hover:bg-green-50 dark:hover:bg-green-900/20">
-                                <Unlock size={12} /> Odblokuj
-                              </button>
+                            ? <ActionBtn onClick={() => block.mutate(user.id)} color="#ef4444" icon={<Ban size={12} />}>Zablokuj</ActionBtn>
+                            : <ActionBtn onClick={() => unblock.mutate(user.id)} color="#22c55e" icon={<Unlock size={12} />}>Odblokuj</ActionBtn>
                         )}
                       </td>
                     </tr>
@@ -250,6 +319,31 @@ export default function AdminPage() {
 
       {tab === 'smtp' && <SmtpSettings />}
     </div>
+  )
+}
+
+function Badge({ children, color, bg }: { children: string; color: string; bg: string }) {
+  return (
+    <span style={{
+      fontSize: '0.7rem', padding: '2px 8px', borderRadius: 99,
+      background: bg, color, fontWeight: 600,
+    }}>{children}</span>
+  )
+}
+
+function ActionBtn({ children, onClick, color, icon }: {
+  children: string; onClick: () => void; color: string; icon: React.ReactNode
+}) {
+  return (
+    <button onClick={onClick} style={{
+      display: 'inline-flex', alignItems: 'center', gap: 4,
+      fontSize: '0.8rem', color,
+      padding: '4px 10px', borderRadius: 'var(--radius-md)',
+      border: `1px solid ${color}30`, background: `${color}0d`,
+      cursor: 'pointer',
+    }}>
+      {icon} {children}
+    </button>
   )
 }
 
@@ -289,51 +383,76 @@ function SmtpSettings() {
     onError: (err: any) => setTestResult({ success: false, error: err.message }),
   })
 
-  const field = (key: keyof typeof form, label: string, type = 'text', placeholder = '') => (
-    <div>
-      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{label}</label>
-      <input type={type} value={form[key]} onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))}
-        className="input" placeholder={placeholder} />
+  if (isLoading) return (
+    <div className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '3rem', color: 'var(--text-tertiary)' }}>
+      Ładowanie…
     </div>
   )
 
-  if (isLoading) return <div className="text-center py-12 text-gray-400">Ładowanie…</div>
+  const fieldStyle: React.CSSProperties = {
+    display: 'flex', flexDirection: 'column', gap: 6,
+  }
+  const labelStyle: React.CSSProperties = {
+    fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-secondary)',
+  }
+  const inputStyle: React.CSSProperties = {
+    padding: '0.5rem 0.75rem', borderRadius: 'var(--radius-lg)',
+    border: '1px solid var(--glass-border)', background: 'var(--bg-secondary)',
+    color: 'var(--text-primary)', fontSize: '0.875rem', outline: 'none',
+  }
 
   return (
-    <div className="card p-6">
-      <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-1">Konfiguracja SMTP</h3>
-      <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">
-        Skonfiguruj serwer SMTP, aby wysyłać emaile aktywacyjne. Bez konfiguracji linki będą wyświetlane w panelu.
+    <div className="card" style={{ padding: '1.5rem' }}>
+      <h3 style={{ margin: '0 0 0.25rem', fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+        Konfiguracja SMTP
+      </h3>
+      <p style={{ margin: '0 0 1.5rem', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+        Skonfiguruj serwer SMTP, aby wysyłać emaile aktywacyjne.
       </p>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-        {field('smtp_host', 'Serwer SMTP', 'text', 'smtp.gmail.com')}
-        {field('smtp_port', 'Port', 'number', '587')}
-        {field('smtp_user', 'Nazwa użytkownika / login', 'text', 'twoj@email.com')}
-        {field('smtp_password', 'Hasło', 'password', '••••••••')}
-        {field('smtp_from', 'Adres nadawcy', 'email', 'travels@twojadomena.pl')}
-        {field('smtp_admin_email', 'Email admina (do powiadomień)', 'email', 'admin@twojadomena.pl')}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
+        {([
+          ['smtp_host', 'Serwer SMTP', 'text', 'smtp.gmail.com'],
+          ['smtp_port', 'Port', 'number', '587'],
+          ['smtp_user', 'Login', 'text', 'twoj@email.com'],
+          ['smtp_password', 'Hasło', 'password', '••••••••'],
+          ['smtp_from', 'Adres nadawcy', 'email', 'travels@domena.pl'],
+          ['smtp_admin_email', 'Email admina', 'email', 'admin@domena.pl'],
+        ] as const).map(([key, label, type, placeholder]) => (
+          <div key={key} style={fieldStyle}>
+            <label style={labelStyle}>{label}</label>
+            <input
+              type={type}
+              value={form[key as keyof typeof form]}
+              onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))}
+              placeholder={placeholder}
+              style={inputStyle}
+            />
+          </div>
+        ))}
       </div>
 
       {testResult && (
-        <div className={`mb-4 p-3 rounded-xl border text-sm flex items-center gap-2 ${
-          testResult.success
-            ? 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800 text-green-700 dark:text-green-400'
-            : 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800 text-red-700 dark:text-red-400'
-        }`}>
+        <div style={{
+          marginBottom: '1rem', padding: '0.75rem 1rem', borderRadius: 'var(--radius-lg)',
+          border: `1px solid ${testResult.success ? 'rgba(34,197,94,0.3)' : 'rgba(239,68,68,0.3)'}`,
+          background: testResult.success ? 'rgba(34,197,94,0.08)' : 'rgba(239,68,68,0.08)',
+          display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.875rem',
+          color: testResult.success ? '#22c55e' : '#ef4444',
+        }}>
           {testResult.success
             ? <><CheckCircle size={14} /> Email testowy wysłany na {testResult.to}</>
             : <><XCircle size={14} /> {testResult.error || 'Wysyłanie nie powiodło się'}</>}
         </div>
       )}
 
-      <div className="flex gap-3">
-        <button onClick={() => save.mutate()} disabled={save.isPending}
-          className="btn-primary">
+      <div style={{ display: 'flex', gap: '0.75rem' }}>
+        <button onClick={() => save.mutate()} disabled={save.isPending} className="btn btn-primary">
           {save.isPending ? 'Zapisywanie…' : 'Zapisz ustawienia'}
         </button>
         <button onClick={() => { setTestResult(null); test.mutate() }} disabled={test.isPending}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-sm font-medium hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
+          className="btn"
+          style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <Send size={14} />
           {test.isPending ? 'Testowanie…' : 'Wyślij testowy email'}
         </button>
