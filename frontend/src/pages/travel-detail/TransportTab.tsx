@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { travelsApi } from '../../api/travels'
 import { queryKeys } from '../../config/queryKeys'
-import { Plane, Clock, Ruler, Car, Train, Bus, Ship, Bike, X, Calendar, Building2 } from 'lucide-react'
+import { Plane, Clock, Ruler, Car, Train, Bus, Ship, Bike, Calendar, Building2 } from 'lucide-react'
 import { formatDate, formatDuration, formatDistance, formatPriceWithPln, formatCurrency } from '../../utils/formatters'
 import { TRANSPORT_CONFIG } from '../../config/constants'
 import EmptyState from '../../components/ui/EmptyState'
+import { TransportModal } from '../../components/transport/TransportModal'
 
 interface Props { travelId: string }
 
@@ -62,196 +63,6 @@ function getDate(t: any): string {
   return t.departureTime || t.startDate || t.date || ''
 }
 
-// ── Modal ─────────────────────────────────────────────────────────────────────
-
-function ModalField({ label, value }: { label: string; value?: string | number | null }) {
-  if (value == null || value === '' || value === 0) return null
-  return (
-    <div className="detail-field">
-      <div className="detail-field-label">{label}</div>
-      <div className="detail-field-value">{String(value)}</div>
-    </div>
-  )
-}
-
-function TransportDetailModal({ item, onClose }: { item: any; onClose: () => void }) {
-  const cfg = TRANSPORT_CONFIG[item.type] || { label: item.type || '-', color: '#718096' }
-  const route = getRoute(item)
-  const price = item.price ?? item.rentalCost ?? 0
-  const currency = item.currency || 'PLN'
-  const priceStr = price > 0 ? formatPriceWithPln(price, currency, item.pricePln) : null
-
-  const renderFields = () => {
-    const t = item
-    switch (t.type) {
-      case 'flight': {
-        const dep = t.departureTime ? formatDate(t.departureTime, 'd MMM yyyy HH:mm') : null
-        const arr = t.arrivalTime ? formatDate(t.arrivalTime, 'd MMM yyyy HH:mm') : null
-        return (
-          <>
-            <ModalField label="Wylot" value={dep} />
-            <ModalField label="Przylot" value={arr} />
-            <ModalField label="Czas lotu" value={t.duration ? fmtDurMin(t.duration) : null} />
-            <ModalField label="Dystans" value={t.distance ? `${t.distance.toLocaleString('pl-PL')} km` : null} />
-            <ModalField label="Linia lotnicza" value={t.airline} />
-            <ModalField label="Nr lotu" value={t.flightNumber} />
-            <ModalField label="Samolot" value={t.aircraft} />
-            <ModalField label="Rejestracja" value={t.registration} />
-            <ModalField label="Miejsce" value={t.seatNumber} />
-            <ModalField label="Klasa" value={t.class} />
-            <ModalField label="Cena" value={priceStr} />
-          </>
-        )
-      }
-      case 'train': {
-        const dep = t.departureTime ? formatDate(t.departureTime, 'd MMM yyyy HH:mm') : null
-        const arr = t.arrivalTime ? formatDate(t.arrivalTime, 'd MMM yyyy HH:mm') : null
-        return (
-          <>
-            <ModalField label="Odjazd" value={dep} />
-            <ModalField label="Przyjazd" value={arr} />
-            <ModalField label="Czas" value={t.duration ? fmtDurMin(t.duration) : null} />
-            <ModalField label="Dystans" value={t.distance ? `${t.distance.toLocaleString('pl-PL')} km` : null} />
-            <ModalField label="Klasa" value={t.class} />
-            <ModalField label="Nr pociągu" value={t.trainNumber} />
-            <ModalField label="Miejsce" value={t.seatNumber} />
-            <ModalField label="Cena" value={priceStr} />
-          </>
-        )
-      }
-      case 'bus': {
-        const dep = t.departureTime ? formatDate(t.departureTime, 'd MMM yyyy HH:mm') : null
-        const arr = t.arrivalTime ? formatDate(t.arrivalTime, 'd MMM yyyy HH:mm') : null
-        return (
-          <>
-            <ModalField label="Data" value={formatDate(t.date)} />
-            <ModalField label="Odjazd" value={dep || t.departureTime} />
-            <ModalField label="Przyjazd" value={arr || t.arrivalTime} />
-            <ModalField label="Czas podróży" value={t.duration ? fmtDurMin(t.duration) : null} />
-            <ModalField label="Dystans" value={t.distance ? `${t.distance.toLocaleString('pl-PL')} km` : null} />
-            <ModalField label="Przewoźnik" value={t.company || t.operator} />
-            <ModalField label="Nr autobusu" value={t.busNumber} />
-            <ModalField label="Miejsce" value={t.seatNumber} />
-            <ModalField label="Cena" value={priceStr} />
-          </>
-        )
-      }
-      case 'car':
-        return (
-          <>
-            <ModalField label="Data" value={formatDate(t.date)} />
-            <ModalField label="Dystans" value={t.distance ? `${t.distance.toLocaleString('pl-PL')} km` : null} />
-            <ModalField label="Model samochodu" value={t.carModel} />
-            <ModalField label="Koszt wynajmu" value={t.rentalCost ? formatCurrency(t.rentalCost, currency) : null} />
-            <ModalField label="Koszt paliwa" value={t.fuelCost ? formatCurrency(t.fuelCost, currency) : null} />
-            <ModalField label="Wypożyczalnia" value={t.rentalCompany} />
-          </>
-        )
-      case 'taxi': {
-        const dep = t.departureTime ? formatDate(t.departureTime, 'd MMM yyyy HH:mm') : null
-        const arr = t.arrivalTime ? formatDate(t.arrivalTime, 'd MMM yyyy HH:mm') : null
-        return (
-          <>
-            <ModalField label="Data" value={formatDate(t.date)} />
-            <ModalField label="Odjazd" value={dep || t.departureTime} />
-            <ModalField label="Przyjazd" value={arr || t.arrivalTime} />
-            <ModalField label="Czas podróży" value={t.duration ? fmtDurMin(t.duration) : null} />
-            <ModalField label="Dystans" value={t.distance ? `${t.distance.toLocaleString('pl-PL')} km` : null} />
-            <ModalField label="Operator" value={t.operator} />
-            <ModalField label="Typ pojazdu" value={t.vehicleType} />
-            <ModalField label="Cena" value={priceStr} />
-          </>
-        )
-      }
-      case 'ferry': {
-        const dep = t.departureTime ? formatDate(t.departureTime, 'd MMM yyyy HH:mm') : null
-        const arr = t.arrivalTime ? formatDate(t.arrivalTime, 'd MMM yyyy HH:mm') : null
-        return (
-          <>
-            <ModalField label="Data" value={formatDate(t.date)} />
-            <ModalField label="Wypłynięcie" value={dep || t.departureTime} />
-            <ModalField label="Dopłynięcie" value={arr || t.arrivalTime} />
-            <ModalField label="Czas podróży" value={t.duration ? fmtDurMin(t.duration) : null} />
-            <ModalField label="Dystans" value={t.distance ? `${t.distance.toLocaleString('pl-PL')} km` : null} />
-            <ModalField label="Typ promu" value={t.ferryType} />
-            <ModalField label="Pojemność" value={t.capacity ? `${t.capacity} osób` : null} />
-            <ModalField label="Cena" value={priceStr} />
-          </>
-        )
-      }
-      case 'scooter': {
-        const dep = t.departureTime ? formatDate(t.departureTime, 'd MMM yyyy HH:mm') : null
-        const arr = t.arrivalTime ? formatDate(t.arrivalTime, 'd MMM yyyy HH:mm') : null
-        return (
-          <>
-            <ModalField label="Data" value={formatDate(t.date)} />
-            <ModalField label="Odjazd" value={dep || t.departureTime} />
-            <ModalField label="Przyjazd" value={arr || t.arrivalTime} />
-            <ModalField label="Czas podróży" value={t.duration ? fmtDurMin(t.duration) : null} />
-            <ModalField label="Dystans" value={t.distance ? `${t.distance.toLocaleString('pl-PL')} km` : null} />
-            <ModalField label="Pojazd" value={t.vehicleType} />
-            <ModalField label="Kierowca" value={t.driver} />
-            <ModalField label="Dni wynajmu" value={t.rentalDays} />
-            <ModalField label="Koszt/dzień" value={t.rentalCostPerDay ? formatCurrency(t.rentalCostPerDay, currency) : null} />
-            <ModalField label="Koszt paliwa" value={t.fuelCost ? formatCurrency(t.fuelCost, currency) : null} />
-            <ModalField label="Cena całkowita" value={priceStr} />
-            <ModalField label="Kask" value={t.helmet != null ? (t.helmet ? 'Tak' : 'Nie') : null} />
-          </>
-        )
-      }
-      case 'tuk-tuk': {
-        const dep = t.departureTime ? formatDate(t.departureTime, 'd MMM yyyy HH:mm') : null
-        const arr = t.arrivalTime ? formatDate(t.arrivalTime, 'd MMM yyyy HH:mm') : null
-        return (
-          <>
-            <ModalField label="Data" value={formatDate(t.date)} />
-            <ModalField label="Odjazd" value={dep || t.departureTime} />
-            <ModalField label="Przyjazd" value={arr || t.arrivalTime} />
-            <ModalField label="Czas podróży" value={t.duration ? fmtDurMin(t.duration) : null} />
-            <ModalField label="Dystans" value={t.distance ? `${t.distance.toLocaleString('pl-PL')} km` : null} />
-            <ModalField label="Kierowca" value={t.driver} />
-            <ModalField label="Typ pojazdu" value={t.vehicleType} />
-            <ModalField label="Cena" value={priceStr} />
-          </>
-        )
-      }
-      default:
-        return (
-          <>
-            <ModalField label="Data" value={formatDate(t.date)} />
-            <ModalField label="Dystans" value={t.distance ? `${t.distance.toLocaleString('pl-PL')} km` : null} />
-            <ModalField label="Operator" value={t.operator || t.company} />
-            <ModalField label="Cena" value={priceStr} />
-          </>
-        )
-    }
-  }
-
-  return (
-    <div className="detail-modal-overlay" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="detail-modal">
-        <div className="detail-modal-header" style={{ background: `linear-gradient(135deg, ${cfg.color}, ${cfg.color}cc)` }}>
-          <div className="detail-modal-header-icon">
-            <TransportIcon type={item.type} size={22} />
-          </div>
-          <div className="detail-modal-header-info">
-            <div className="detail-modal-type">{cfg.label}</div>
-            <div className="detail-modal-route">{route}</div>
-          </div>
-          <button className="detail-modal-close" onClick={onClose}><X size={18} /></button>
-        </div>
-        <div className="detail-modal-body">
-          <div className="detail-fields-grid">{renderFields()}</div>
-          {item.notes && (
-            <div className="detail-modal-section">
-              <div className="detail-notes">{item.notes}</div>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  )
-}
 
 // ── Transport Card ─────────────────────────────────────────────────────────────
 
@@ -426,7 +237,7 @@ export default function TransportTab({ travelId }: Props) {
 
       {/* ── Modal ── */}
       {selected && (
-        <TransportDetailModal item={selected} onClose={() => setSelected(null)} />
+        <TransportModal item={selected} onClose={() => setSelected(null)} />
       )}
     </div>
   )

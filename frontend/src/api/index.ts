@@ -13,6 +13,9 @@ export const transportApi = {
   carTrips: (params?: object) => client.get('/transport/car-trips', { params }).then(r => r.data),
   other: (params?: object) => client.get('/transport/other', { params }).then(r => r.data),
   all: (params?: object) => client.get('/transport/all', { params }).then(r => r.data),
+  flightRoute: (id: string) => client.get(`/transport/flights/${id}/route`).then(r => r.data),
+  carTripRoute: (id: string) => client.get(`/transport/car-trips/${id}/route`).then(r => r.data),
+  otherRoute: (id: string) => client.get(`/transport/other/${id}/route`).then(r => r.data),
 }
 
 export const souvenirsApi = {

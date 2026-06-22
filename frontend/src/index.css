@@ -3068,6 +3068,125 @@ body {
 }
 
 /* ================================================
+   EXPENSE MODAL (transport detail — matches Travels 1.0)
+   ================================================ */
+.expense-modal {
+  position: fixed; inset: 0; z-index: 10000;
+  background: rgba(0,0,0,0.55);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  display: none; align-items: flex-start; justify-content: center;
+  padding: 1rem; overflow-y: auto;
+}
+.expense-modal.active { display: flex; }
+.expense-modal-content {
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-xl);
+  max-width: 900px; width: 100%;
+  position: relative;
+  margin: auto;
+  animation: modal-in 0.2s ease;
+}
+.expense-modal-header {
+  padding: 1.1rem 1.25rem;
+  border-bottom: 2px solid rgba(255,255,255,0.1);
+  display: flex; align-items: flex-start; gap: 1rem;
+  position: sticky; top: 0; z-index: 1;
+  background: var(--bg-tertiary);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+}
+.expense-modal-icon {
+  min-width: 56px; width: 56px; height: 56px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; border-radius: var(--radius-lg); color: white;
+}
+.expense-modal-title-section { flex: 1; min-width: 0; }
+.expense-modal-title {
+  margin: 0 0 0.25rem; font-size: 1.45rem; font-weight: 700;
+  color: var(--text-primary); line-height: 1.15;
+}
+.expense-modal-amount {
+  font-size: 1.15rem; font-weight: 800;
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  letter-spacing: -0.3px;
+}
+.expense-modal-close {
+  position: absolute; top: 1rem; right: 1rem;
+  width: 34px; height: 34px; border: none;
+  background: var(--bg-secondary); color: var(--text-primary);
+  border-radius: 50%; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s ease; flex-shrink: 0;
+}
+.expense-modal-close:hover { background: var(--accent-primary); color: white; transform: rotate(90deg); }
+.expense-modal-body { padding: 1.25rem; }
+.expense-modal-section { margin-bottom: 1rem; }
+.expense-modal-section:last-child { margin-bottom: 0; }
+.expense-modal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0.1rem;
+}
+.expense-modal-field {
+  padding: 0.5rem;
+  border-radius: var(--radius-md);
+  display: flex; flex-direction: column;
+}
+.expense-modal-field:hover { background: var(--bg-secondary); }
+.expense-modal-field-label {
+  font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em;
+  font-weight: 600; color: var(--text-muted); margin-bottom: 0.2rem;
+}
+.expense-modal-field-value {
+  font-size: 0.9rem; font-weight: 600;
+  color: var(--text-primary); line-height: 1.3;
+}
+.expense-modal-description {
+  background: linear-gradient(135deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+  border: 1px solid rgba(255,255,255,0.1);
+  padding: 1rem 1rem 1rem 2.5rem;
+  border-radius: var(--radius-lg);
+  font-size: 0.9rem; line-height: 1.7; color: var(--text-secondary);
+  position: relative;
+}
+.expense-modal-description::before {
+  content: '"'; position: absolute; top: 6px; left: 12px;
+  font-size: 3rem; color: var(--accent-primary); opacity: 0.15;
+  font-family: Georgia, serif; line-height: 1;
+}
+
+/* Transport route map inside expense-modal */
+.expense-modal-map-wrapper {
+  position: relative; border-radius: var(--radius-lg); overflow: hidden;
+  box-shadow: var(--shadow-md);
+}
+.expense-modal-map-wrapper .transport-route-map {
+  height: 350px; width: 100%;
+  border-radius: var(--radius-lg);
+}
+.expense-modal-map-wrapper.fullscreen {
+  position: fixed; inset: 0; z-index: 20000; border-radius: 0;
+}
+.expense-modal-map-wrapper.fullscreen .transport-route-map { height: 100vh; border-radius: 0; }
+.transport-modal-fullscreen-btn {
+  position: absolute; top: 0.75rem; right: 0.75rem; z-index: 1000;
+  width: 34px; height: 34px; background: var(--bg-secondary); border: none;
+  border-radius: var(--radius-md); color: var(--text-primary); cursor: pointer;
+  box-shadow: var(--shadow-md); transition: all 0.2s ease;
+  display: flex; align-items: center; justify-content: center;
+}
+.transport-modal-fullscreen-btn:hover { background: var(--accent-primary); color: white; }
+.transport-modal-no-coords {
+  text-align: center; color: var(--text-muted);
+  padding: 2rem 1rem; font-size: 0.875rem;
+  background: var(--bg-secondary); border-radius: var(--radius-lg);
+  border: 1px dashed var(--border-color);
+}
+
+/* ================================================
    EXPENSES PAGE
    ================================================ */
 .expenses-grid {
