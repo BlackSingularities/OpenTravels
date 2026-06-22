@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { NavLink, useNavigate, Link } from 'react-router-dom'
 import {
   LayoutDashboard, Images, Map, Globe, Plane, CreditCard, Gift,
-  Building2, Star, BarChart3, X, Trophy,
+  Building2, Star, BarChart3, ChevronLeft, Trophy, X,
   Search, Settings, Moon, Sun, LogOut, Shield, UserPlus, LogIn
 } from 'lucide-react'
 import { useUIStore } from '../../stores/uiStore'
@@ -90,14 +90,14 @@ export default function Sidebar() {
         {/* Header */}
         <div className="sidebar-header">
           <div className="sidebar-logo">
-            <div className="sidebar-logo-icon">✈️</div>
+            <img src="/favicon.svg" alt="Podróżownik" className="sidebar-logo-icon" style={{ width: 32, height: 32, borderRadius: 8 }} />
             <div>
               <div className="sidebar-logo-text">Podróżownik</div>
               <div className="sidebar-logo-version">v2.0</div>
             </div>
           </div>
-          <button onClick={() => setSidebarOpen(false)} className="sidebar-toggle" aria-label="Zamknij menu">
-            <X size={16} />
+          <button onClick={() => setSidebarOpen(false)} className="sidebar-toggle" aria-label="Schowaj menu">
+            <ChevronLeft size={18} />
           </button>
         </div>
 

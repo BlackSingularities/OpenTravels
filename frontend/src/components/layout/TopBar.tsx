@@ -1,4 +1,4 @@
-import { Menu, LayoutGrid, Rows3, List } from 'lucide-react'
+import { PanelLeftOpen, PanelLeftClose, LayoutGrid, Rows3, List } from 'lucide-react'
 import { useUIStore } from '../../stores/uiStore'
 import { useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -41,7 +41,7 @@ function ToggleBtn({ active, onClick, title, children }: {
 }
 
 export default function TopBar() {
-  const { toggleSidebar, galleryLayout, setGalleryLayout, transportLayout, setTransportLayout } = useUIStore()
+  const { toggleSidebar, sidebarOpen, galleryLayout, setGalleryLayout, transportLayout, setTransportLayout } = useUIStore()
   const { token } = useAuthStore()
   const location = useLocation()
 
@@ -64,8 +64,8 @@ export default function TopBar() {
   return (
     <header className="top-bar">
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-        <button onClick={toggleSidebar} className="mobile-menu-btn" aria-label="Menu">
-          <Menu size={18} />
+        <button onClick={toggleSidebar} className="sidebar-toggle-btn" aria-label={sidebarOpen ? 'Schowaj menu' : 'Pokaż menu'}>
+          {sidebarOpen ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
         </button>
         <h1 className="top-bar-title">{title}</h1>
         {isGallery && photoMeta?.total > 0 && (
