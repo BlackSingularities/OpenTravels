@@ -60,8 +60,16 @@ function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => void })
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (fullscreenPhoto && e.key === 'Escape') setFullscreenPhoto(null)
-      else if (e.key === 'Escape') onClose()
+      if (fullscreenPhoto) {
+        if (e.key === 'Escape') setFullscreenPhoto(null)
+        else if (photos.length > 1 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+          const current = Math.max(0, photos.indexOf(fullscreenPhoto))
+          const direction = e.key === 'ArrowLeft' ? -1 : 1
+          const next = (current + direction + photos.length) % photos.length
+          setPhotoIndex(next)
+          setFullscreenPhoto(photos[next])
+        }
+      } else if (e.key === 'Escape') onClose()
       else if (photos.length > 1 && e.key === 'ArrowLeft') setPhotoIndex(i => (i - 1 + photos.length) % photos.length)
       else if (photos.length > 1 && e.key === 'ArrowRight') setPhotoIndex(i => (i + 1) % photos.length)
     }
@@ -71,7 +79,7 @@ function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => void })
       document.removeEventListener('keydown', handler)
       document.body.style.overflow = ''
     }
-  }, [fullscreenPhoto, onClose, photos.length])
+  }, [fullscreenPhoto, onClose, photos])
 
   const amenities = [
     acc.wifi && { label: 'WiFi', icon: <Wifi size={13} /> },
@@ -83,6 +91,17 @@ function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => void })
   ].filter(Boolean) as Array<{ label: string; icon: React.ReactNode }>
 
   const goToPhoto = (index: number) => setPhotoIndex((index + photos.length) % photos.length)
+  const openFullscreenPhoto = (index: number) => {
+    const next = (index + photos.length) % photos.length
+    setPhotoIndex(next)
+    setFullscreenPhoto(photos[next])
+  }
+  const goToFullscreenPhoto = (index: number) => {
+    const next = (index + photos.length) % photos.length
+    setPhotoIndex(next)
+    setFullscreenPhoto(photos[next])
+  }
+  const fullscreenIndex = fullscreenPhoto ? photos.indexOf(fullscreenPhoto) : -1
 
   return (
     <>
@@ -118,7 +137,7 @@ function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => void })
                     <img
                       src={imgUrl(photos[photoIndex])}
                       alt={acc.name}
-                      onClick={() => setFullscreenPhoto(photos[photoIndex])}
+                      onClick={() => openFullscreenPhoto(photoIndex)}
                     />
                     {photos.length > 1 && (
                       <>
@@ -197,6 +216,27 @@ function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => void })
           <button className="fullscreen-close" type="button" onClick={() => setFullscreenPhoto(null)}>
             <X size={24} />
           </button>
+          {photos.length > 1 && fullscreenIndex >= 0 && (
+            <>
+              <button
+                className="fullscreen-nav fullscreen-prev"
+                type="button"
+                onClick={() => goToFullscreenPhoto(fullscreenIndex - 1)}
+                title="Poprzednie zdjęcie"
+              >
+                <ArrowLeft size={26} />
+              </button>
+              <button
+                className="fullscreen-nav fullscreen-next"
+                type="button"
+                onClick={() => goToFullscreenPhoto(fullscreenIndex + 1)}
+                title="Następne zdjęcie"
+              >
+                <ArrowRight size={26} />
+              </button>
+              <div className="fullscreen-counter">{fullscreenIndex + 1} / {photos.length}</div>
+            </>
+          )}
           <img src={imgUrl(fullscreenPhoto)} alt="Zdjęcie noclegu" />
         </div>
       )}
@@ -220,14 +260,20 @@ export default function AccommodationsPage() {
     queryFn: () => travelsApi.list(),
   })
 
-  const filtered = (accommodations as any[]).filter((a: any) => {
-    const q = search.toLowerCase()
-    if (q && ![a.name, a.city, a.address].some(v => String(v ?? '').toLowerCase().includes(q))) return false
-    if (country && a.country !== country) return false
-    if (travelFilter && String(a.travelId) !== travelFilter) return false
-    if (provider && a.provider !== provider) return false
-    return true
-  })
+  const filtered = (accommodations as any[])
+    .filter((a: any) => {
+      const q = search.toLowerCase()
+      if (q && ![a.name, a.city, a.address].some(v => String(v ?? '').toLowerCase().includes(q))) return false
+      if (country && a.country !== country) return false
+      if (travelFilter && String(a.travelId) !== travelFilter) return false
+      if (provider && a.provider !== provider) return false
+      return true
+    })
+    .sort((a: any, b: any) => {
+      const aTime = a.checkIn ? new Date(a.checkIn).getTime() : Number.MAX_SAFE_INTEGER
+      const bTime = b.checkIn ? new Date(b.checkIn).getTime() : Number.MAX_SAFE_INTEGER
+      return aTime - bTime
+    })
 
   const countries = [...new Set((accommodations as any[]).map((a: any) => a.country).filter(Boolean))].sort() as string[]
   const providers = [...new Set((accommodations as any[]).map((a: any) => a.provider).filter(Boolean))].sort() as string[]
@@ -357,7 +403,9 @@ function AccommodationCard({ acc, onClick }: { acc: any; onClick: () => void }) 
           <div className="souvenir-meta accommodation-stay-row">
             {acc.checkIn && <span><LogIn size={13} /> {formatDate(acc.checkIn.split('T')[0])}</span>}
             {acc.checkOut && <span><LogOut size={13} /> {formatDate(acc.checkOut.split('T')[0])}</span>}
-            {nights > 0 && <span><Moon size={13} /> {nights} {nights === 1 ? 'noc' : 'noce'}</span>}
+            {nights > 0 && <span title={`${nights} ${nights === 1 ? 'noc' : 'noce'}`}><Moon size={13} /> {nights}</span>}
+            {acc.beds && <span title="Łóżka"><Bed size={13} /> {acc.beds}</span>}
+            {acc.floor != null && acc.floor !== '' && <span title="Piętro"><Building2 size={13} /> {Number(acc.floor) === 0 ? 'parter' : acc.floor}</span>}
           </div>
         )}
 
@@ -376,11 +424,6 @@ function AccommodationCard({ acc, onClick }: { acc: any; onClick: () => void }) 
             {nights > 0 && <span className="souvenir-location">{formatPriceWithPln(acc.price / nights, acc.currency || 'PLN')}/noc</span>}
           </div>
         ) : null}
-
-        <div className="souvenir-meta">
-          {acc.beds && <span><Bed size={13} /> {acc.beds}</span>}
-          {acc.floor != null && acc.floor !== '' && <span><Building2 size={13} /> {Number(acc.floor) === 0 ? 'parter' : acc.floor}</span>}
-        </div>
 
         {acc.travelName && (
           <div className="souvenir-travel-link">

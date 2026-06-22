@@ -3008,7 +3008,6 @@ body {
   font-size: 1.2em;
   margin-top: auto;
   padding-top: var(--spacing-sm);
-  border-top: 1px solid var(--border-color);
 }
 .accommodation-card-amenities span {
   display: inline-flex;
@@ -3293,10 +3292,48 @@ body {
   background: rgba(255,255,255,0.2);
   transform: scale(1.1);
 }
+.fullscreen-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 54px;
+  height: 54px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.12);
+  backdrop-filter: blur(10px);
+  color: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+.fullscreen-nav:hover {
+  background: rgba(255,255,255,0.22);
+  transform: translateY(-50%) scale(1.08);
+}
+.fullscreen-prev { left: 24px; }
+.fullscreen-next { right: 24px; }
+.fullscreen-counter {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  background: rgba(0,0,0,0.55);
+  color: white;
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--radius-full);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
 
 @media (max-width: 767px) {
   .carousel-main-image { height: 250px; }
   .carousel-nav { width: 40px; height: 40px; }
+  .fullscreen-nav { width: 44px; height: 44px; }
+  .fullscreen-prev { left: 10px; }
+  .fullscreen-next { right: 10px; }
   .carousel-prev { left: var(--spacing-sm); }
   .carousel-next { right: var(--spacing-sm); }
   .carousel-counter {
@@ -3577,7 +3614,9 @@ body {
 .expense-modal-field-label {
   font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em;
   font-weight: 600; color: var(--text-muted); margin-bottom: 0.2rem;
+  display: flex; align-items: center; gap: 0.28rem;
 }
+.expense-modal-field-label svg { flex-shrink: 0; }
 .expense-modal-field-value {
   font-size: 0.9rem; font-weight: 600;
   color: var(--text-primary); line-height: 1.3;
