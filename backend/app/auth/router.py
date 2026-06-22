@@ -6,7 +6,7 @@ from ..dependencies import get_current_user
 from ..services.user_service import (
     User, create_user, get_user_by_username, get_user_by_email,
     get_user_by_activation_token, activate_user, has_any_admin,
-    verify_password, get_smtp_settings,
+    verify_password, get_smtp_settings, get_demo_user,
 )
 from ..services.email_service import send_registration_notification
 from ..config import settings
@@ -17,6 +17,14 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 @router.get("/status", response_model=AuthStatus)
 async def auth_status():
     return AuthStatus(setup_required=not has_any_admin())
+
+
+@router.get("/demo", response_model=TokenResponse)
+async def demo_login():
+    demo = get_demo_user()
+    if not demo:
+        raise HTTPException(503, "Demo user not initialized")
+    return TokenResponse(access_token=create_access_token(demo))
 
 
 @router.post("/register")

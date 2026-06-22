@@ -8,7 +8,7 @@ import {
 } from 'lucide-react'
 import { accommodationsApi, travelsApi } from '../api/index'
 import { queryKeys } from '../config/queryKeys'
-import { formatDate, formatPriceWithPln } from '../utils/formatters'
+import { formatCurrency, formatDate, formatPriceWithPln } from '../utils/formatters'
 import { getFlagUrl } from '../utils/countryFlags'
 import { imgUrl } from '../utils/imageUrl'
 import { withBase } from '../config/env'
@@ -40,6 +40,31 @@ function accommodationAddress(acc: any): string {
   return acc.address || [acc.city, acc.country].filter(Boolean).join(', ')
 }
 
+function formatNumericDate(value?: string): string | null {
+  if (!value) return null
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return null
+  return date.toLocaleDateString('pl-PL', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  })
+}
+
+function stayDateRange(acc: any): string | null {
+  const checkIn = formatNumericDate(acc.checkIn)
+  const checkOut = formatNumericDate(acc.checkOut)
+  if (checkIn && checkOut) return `${checkIn} — ${checkOut}`
+  return checkIn || checkOut
+}
+
+function pricePerNightPln(acc: any, nights: number): number | null {
+  if (nights <= 0) return null
+  const totalPln = Number(acc.pricePln ?? (acc.currency === 'PLN' ? acc.price : null))
+  if (!Number.isFinite(totalPln) || totalPln <= 0) return null
+  return totalPln / nights
+}
+
 function field(label: string, value: React.ReactNode, icon?: React.ReactNode) {
   if (value == null || value === '' || value === false) return null
   return (
@@ -55,7 +80,7 @@ function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => void })
   const [fullscreenPhoto, setFullscreenPhoto] = useState<string | null>(null)
   const photos: string[] = acc.photos ?? []
   const nights = nightsBetween(acc)
-  const pricePerNight = acc.price && nights > 0 ? acc.price / nights : null
+  const pricePerNight = pricePerNightPln(acc, nights)
   const flagUrl = acc.country ? getFlagUrl(acc.country) : null
 
   useEffect(() => {
@@ -178,7 +203,7 @@ function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => void })
                 {field('Piętro', acc.floor != null && acc.floor !== '' ? (Number(acc.floor) === 0 ? 'Parter' : `Piętro ${acc.floor}`) : null, <Building2 size={12} />)}
                 {field('Usługodawca', acc.provider, <Hotel size={12} />)}
                 {field('Koszt całkowity', acc.price ? formatPriceWithPln(acc.price, acc.currency || 'PLN', acc.pricePln) : null)}
-                {field('Cena za noc', pricePerNight ? `${formatPriceWithPln(pricePerNight, acc.currency || 'PLN')}/noc` : null, <Calculator size={12} />)}
+                {field('Cena za noc', pricePerNight ? `${formatCurrency(pricePerNight, 'PLN')}/noc` : null, <Calculator size={12} />)}
               </div>
             </div>
 
@@ -272,7 +297,7 @@ export default function AccommodationsPage() {
     .sort((a: any, b: any) => {
       const aTime = a.checkIn ? new Date(a.checkIn).getTime() : Number.MAX_SAFE_INTEGER
       const bTime = b.checkIn ? new Date(b.checkIn).getTime() : Number.MAX_SAFE_INTEGER
-      return aTime - bTime
+      return bTime - aTime
     })
 
   const countries = [...new Set((accommodations as any[]).map((a: any) => a.country).filter(Boolean))].sort() as string[]
@@ -372,6 +397,8 @@ function AccommodationCard({ acc, onClick }: { acc: any; onClick: () => void }) 
   const nights = nightsBetween(acc)
   const flagUrl = acc.country ? getFlagUrl(acc.country) : null
   const logo = providerLogo(acc.provider)
+  const dateRange = stayDateRange(acc)
+  const perNightPln = pricePerNightPln(acc, nights)
 
   return (
     <button className="souvenir-card accommodation-card accommodation-list-card" type="button" onClick={onClick}>
@@ -399,10 +426,9 @@ function AccommodationCard({ acc, onClick }: { acc: any; onClick: () => void }) 
           <span>{accommodationAddress(acc)}</span>
         </div>
 
-        {(acc.checkIn || acc.checkOut) && (
+        {(dateRange || nights > 0 || acc.beds || (acc.floor != null && acc.floor !== '')) && (
           <div className="souvenir-meta accommodation-stay-row">
-            {acc.checkIn && <span><LogIn size={13} /> {formatDate(acc.checkIn.split('T')[0])}</span>}
-            {acc.checkOut && <span><LogOut size={13} /> {formatDate(acc.checkOut.split('T')[0])}</span>}
+            {dateRange && <span><LogIn size={13} /> {dateRange}</span>}
             {nights > 0 && <span title={`${nights} ${nights === 1 ? 'noc' : 'noce'}`}><Moon size={13} /> {nights}</span>}
             {acc.beds && <span title="Łóżka"><Bed size={13} /> {acc.beds}</span>}
             {acc.floor != null && acc.floor !== '' && <span title="Piętro"><Building2 size={13} /> {Number(acc.floor) === 0 ? 'parter' : acc.floor}</span>}
@@ -421,7 +447,7 @@ function AccommodationCard({ acc, onClick }: { acc: any; onClick: () => void }) 
         {acc.price ? (
           <div className="souvenir-footer">
             <div className="souvenir-price">{formatPriceWithPln(acc.price, acc.currency || 'PLN', acc.pricePln)}</div>
-            {nights > 0 && <span className="souvenir-location">{formatPriceWithPln(acc.price / nights, acc.currency || 'PLN')}/noc</span>}
+            {perNightPln && <span className="souvenir-location">{formatCurrency(perNightPln, 'PLN')}/noc</span>}
           </div>
         ) : null}
 

@@ -9,6 +9,7 @@ export const authApi = {
   activate: (token: string) =>
     client.get(`/auth/activate?token=${token}`).then(r => r.data),
   me: () => client.get('/auth/me').then(r => r.data),
+  demo: () => client.get('/auth/demo').then(r => r.data),
 }
 
 export const adminApi = {

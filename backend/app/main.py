@@ -61,6 +61,11 @@ async def startup():
     from .database import init_db
     from .services.currency_service import currency_service
     init_db()
+    from .services.demo_seed import seed_demo
+    try:
+        seed_demo()
+    except Exception as e:
+        print(f"Demo seed warning: {e}")
     rates_path = settings.data_path / "data" / "exchange-rates.json"
     if rates_path.exists():
         try:

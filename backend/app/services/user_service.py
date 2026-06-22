@@ -14,6 +14,7 @@ class User:
     is_active: bool
     is_approved: bool
     is_admin: bool
+    is_demo: bool
     created_at: str
     approved_at: Optional[str]
     activated_at: Optional[str]
@@ -26,7 +27,9 @@ def _row_to_user(row) -> User:
         id=row["id"], email=row["email"], username=row["username"],
         hashed_password=row["hashed_password"],
         is_active=bool(row["is_active"]), is_approved=bool(row["is_approved"]),
-        is_admin=bool(row["is_admin"]), created_at=row["created_at"],
+        is_admin=bool(row["is_admin"]),
+        is_demo=bool(row["is_demo"]) if "is_demo" in row.keys() else False,
+        created_at=row["created_at"],
         approved_at=row["approved_at"], activated_at=row["activated_at"],
         activation_token=row["activation_token"], approval_token=row["approval_token"],
     )
@@ -131,6 +134,23 @@ def block_user(user_id: int) -> None:
 def unblock_user(user_id: int) -> None:
     with db() as conn:
         conn.execute("UPDATE users SET is_active=1 WHERE id=?", (user_id,))
+
+
+def get_demo_user() -> Optional[User]:
+    with db() as conn:
+        row = conn.execute("SELECT * FROM users WHERE is_demo=1 LIMIT 1").fetchone()
+        return _row_to_user(row) if row else None
+
+
+def create_demo_user() -> User:
+    with db() as conn:
+        cur = conn.execute(
+            """INSERT INTO users (email, username, hashed_password, is_active, is_approved,
+               is_admin, is_demo) VALUES (?,?,?,1,1,0,1)""",
+            ("demo@travels.app", "demo", "demo_no_login")
+        )
+        new_id = cur.lastrowid
+    return get_user_by_id(new_id)
 
 
 def has_any_admin() -> bool:

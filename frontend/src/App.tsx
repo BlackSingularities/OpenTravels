@@ -2,8 +2,10 @@ import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'rea
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import { useAuthStore } from './stores/authStore'
+import { authApi } from './api/auth'
 import AppLayout from './components/layout/AppLayout'
 import { BASE_PATH } from './config/env'
+import { useEffect } from 'react'
 
 import { lazy, Suspense } from 'react'
 const LoginPage = lazy(() => import('./pages/LoginPage'))
@@ -30,19 +32,18 @@ const queryClient = new QueryClient({
 
 function LoadingSpinner() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-950">
-      <div className="w-10 h-10 border-4 border-primary-500 border-t-transparent rounded-full animate-spin" />
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary, #0f172a)' }}>
+      <div style={{ width: 40, height: 40, border: '4px solid rgba(99,102,241,0.3)', borderTopColor: '#6366f1', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
     </div>
   )
 }
 
 function PrivateRoute() {
-  const token = useAuthStore((s) => s.token)
+  const { token, initialized } = useAuthStore()
   const location = useLocation()
 
-  if (!token) {
-    return <Navigate to="/login" state={{ from: location }} replace />
-  }
+  if (!initialized) return <LoadingSpinner />
+  if (!token) return <Navigate to="/login" state={{ from: location }} replace />
 
   return (
     <AppLayout>
@@ -51,10 +52,33 @@ function PrivateRoute() {
   )
 }
 
+function DemoInit() {
+  const { token, initialized, setDemo, markInitialized } = useAuthStore()
+
+  useEffect(() => {
+    if (!token && !initialized) {
+      authApi.demo()
+        .then((data: any) => {
+          // decode user_id from JWT
+          try {
+            const payload = JSON.parse(atob(data.access_token.split('.')[1]))
+            setDemo(data.access_token, Number(payload.sub) || 0)
+          } catch {
+            setDemo(data.access_token, 0)
+          }
+        })
+        .catch(() => markInitialized())
+    }
+  }, [token, initialized, setDemo, markInitialized])
+
+  return null
+}
+
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter basename={BASE_PATH === '/' ? undefined : BASE_PATH.replace(/\/$/, '')}>
+        <DemoInit />
         <Suspense fallback={<LoadingSpinner />}>
           <Routes>
             <Route path="/login" element={<LoginPage />} />

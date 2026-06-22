@@ -9,7 +9,7 @@ import { Globe, Eye, EyeOff } from 'lucide-react'
 export default function LoginPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const { setToken, setUserInfo, token } = useAuthStore()
+  const { setToken, setUserInfo, token, isDemo } = useAuthStore()
   const [username, setUsernameInput] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -22,18 +22,18 @@ export default function LoginPage() {
   })
 
   useEffect(() => {
-    if (token && !status?.setup_required) {
+    if (token && !isDemo && !status?.setup_required) {
       navigate('/', { replace: true })
     }
-  }, [token, status, navigate])
+  }, [token, isDemo, status, navigate])
 
   const mutation = useMutation({
     mutationFn: () => authApi.login(username, password),
     onSuccess: async (data) => {
       setToken(data.access_token)
       const me = await authApi.me()
-      setUserInfo({ username: me.username, isAdmin: me.is_admin, userId: me.id })
-      queryClient.invalidateQueries({ queryKey: queryKeys.auth.status() })
+      setUserInfo({ username: me.username, isAdmin: me.is_admin, userId: me.id, isDemo: false })
+      queryClient.clear()
       navigate('/', { replace: true })
     },
     onError: (err: any) => {
