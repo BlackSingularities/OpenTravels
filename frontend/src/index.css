@@ -1151,11 +1151,11 @@ body {
 }
 
 .travel-card-flag-slot {
-  width: 28px;
-  height: 18px;
+  width: 40px;
+  height: 26px;
   flex-shrink: 0;
   flex-grow: 0;
-  border-radius: 2px;
+  border-radius: 3px;
   overflow: hidden;
   box-shadow: 0 1px 4px rgba(0,0,0,0.7);
   display: flex;
@@ -1164,8 +1164,8 @@ body {
 }
 
 .travel-card-flag-badge {
-  width: 28px;
-  height: 18px;
+  width: 40px;
+  height: 26px;
   flex-shrink: 0;
   flex-grow: 0;
   background: rgba(0,0,0,0.6);
