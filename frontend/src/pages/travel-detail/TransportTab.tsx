@@ -71,7 +71,8 @@ function TransportCard({ t, onClick }: { t: any; onClick: () => void }) {
   const cfg = TRANSPORT_CONFIG[t.type] || { label: t.type || 'Inne', color: '#718096' }
   const route = getRoute(t)
   const dateStr = formatDate(getDate(t))
-  const price = t.price ?? t.rentalCost ?? 0
+  const priceRaw = t.pricePln ?? t.price ?? t.rentalCost ?? 0
+  const price = typeof priceRaw === 'string' ? parseFloat(priceRaw) || 0 : (Number(priceRaw) || 0)
   const currency = t.currency || 'PLN'
 
   let timeStr = ''
@@ -165,7 +166,10 @@ export default function TransportTab({ travelId }: Props) {
   const totalTrips      = allTransport.length
   const totalDistance   = allTransport.reduce((s, t) => s + (t.distance ?? 0), 0)
   const totalFlightMins = flights.reduce((s: number, f: any) => s + (typeof f.duration === 'number' ? f.duration : 0), 0)
-  const totalCost       = allTransport.reduce((s, t) => s + (t.pricePln ?? t.price ?? t.rentalCost ?? 0), 0)
+  const totalCost = allTransport.reduce((s, t) => {
+    const raw = t.pricePln ?? t.price ?? t.rentalCost ?? 0
+    return s + (typeof raw === 'string' ? parseFloat(raw) || 0 : (Number(raw) || 0))
+  }, 0)
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>

@@ -86,7 +86,8 @@ function getDate(item: any): string {
 }
 
 function getPrice(item: any): number {
-  return item.price || item.rentalCost || 0
+  const raw = item.pricePln ?? item.price ?? item.rentalCost ?? 0
+  return typeof raw === 'string' ? parseFloat(raw) || 0 : (Number(raw) || 0)
 }
 
 function getCurrency(item: any): string {

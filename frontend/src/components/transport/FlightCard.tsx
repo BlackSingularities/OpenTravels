@@ -1,4 +1,4 @@
-import { Plane, Calendar, Ruler, Briefcase } from 'lucide-react'
+import { Plane, Calendar, Ruler, Clock, Briefcase } from 'lucide-react'
 import { formatDate, formatPriceWithPln } from '../../utils/formatters'
 import { TRANSPORT_CONFIG } from '../../config/constants'
 
@@ -30,21 +30,16 @@ export function FlightCard({ item, travelName, onClick }: {
 }) {
   const cfg = TRANSPORT_CONFIG['flight'] || { label: 'Lot', color: '#e53e3e' }
 
-  const fromCity    = item.from?.city || item.from || ''
-  const toCity      = item.to?.city   || item.to   || ''
-  const fromIATA    = item.from?.airport || ''
-  const toIATA      = item.to?.airport   || ''
-  const fromAirport = item.from?.location?.split(',')[0] || fromCity
-  const toAirport   = item.to?.location?.split(',')[0]   || toCity
-
+  const fromCity = item.from?.city || item.from || ''
+  const toCity   = item.to?.city   || item.to   || ''
   const depTime  = fmtTime(item.departureTime)
   const arrTime  = fmtTime(item.arrivalTime)
-  const duration = item.duration ? fmtMin(item.duration) : ''
   const date     = formatDate((item.departureTime || '').substring(0, 10))
-  const price    = item.pricePln ?? item.price ?? 0
+  const price    = typeof item.price === 'string' ? parseFloat(item.price) || 0 : (item.price || 0)
+  const pricePln = typeof item.pricePln === 'number' ? item.pricePln : price
 
   return (
-    <div className="transport-card flight-card" onClick={onClick} style={{ cursor: 'pointer' }}>
+    <div className="transport-card" onClick={onClick} style={{ cursor: 'pointer' }}>
       <div className="transport-card-header" style={{ background: `linear-gradient(135deg, ${cfg.color}, ${cfg.color}dd)` }}>
         <div className="transport-card-icon">
           <Plane size={16} />
@@ -53,42 +48,18 @@ export function FlightCard({ item, travelName, onClick }: {
       </div>
 
       <div className="transport-card-body">
-        <div className="flight-card-route">
-          <div className="flight-card-endpoint">
-            <div className="flight-card-iata">{fromIATA}</div>
-            <div className="flight-card-airport">{fromAirport}</div>
-            {depTime && <div className="flight-card-time">{depTime}</div>}
-          </div>
-
-          <div className="flight-card-mid">
-            {duration && <span className="flight-card-dur">{duration}</span>}
-            <div className="flight-card-arrow">
-              <Plane size={10} style={{ margin: '0 2px' }} />
-            </div>
-          </div>
-
-          <div className="flight-card-endpoint">
-            <div className="flight-card-iata">{toIATA}</div>
-            <div className="flight-card-airport">{toAirport}</div>
-            {arrTime && <div className="flight-card-time">{arrTime}</div>}
-          </div>
-        </div>
-
-        <div className="transport-card-meta" style={{ marginTop: '0.5rem', gridTemplateColumns: 'repeat(4, 1fr)' }}>
-          <span><Calendar size={11} /> {date}</span>
+        <div className="transport-card-meta">
+          <span><Calendar size={11} /> {date}{depTime ? ` ${depTime}` : ''}{arrTime ? ` → ${arrTime}` : ''}</span>
           {item.distance ? <span><Ruler size={11} /> {item.distance.toLocaleString('pl-PL')} km</span> : null}
-          {item.airline && item.flightNumber
-            ? <span><Plane size={11} /> {item.airline} {item.flightNumber}</span>
-            : item.airline ? <span><Plane size={11} /> {item.airline}</span> : null}
-          {item.aircraft ? <span>✈ {item.aircraft}</span> : null}
-          {item.class    ? <span>🪑 {item.class}</span> : null}
-          {item.seatNumber ? <span>💺 {item.seatNumber}</span> : null}
+          {item.duration ? <span><Clock size={11} /> {fmtMin(item.duration)}</span> : null}
+          {(item.airline || item.flightNumber)
+            ? <span><Plane size={11} /> {[item.airline, item.flightNumber].filter(Boolean).join(' ')}</span>
+            : null}
           {travelName && <span><Briefcase size={11} /> {travelName}</span>}
         </div>
-
         <div className="transport-card-footer">
           <div className="transport-card-amount">
-            {price > 0 ? formatPriceWithPln(price, item.currency || 'PLN', item.pricePln) : '-'}
+            {price > 0 ? formatPriceWithPln(price, item.currency || 'PLN', pricePln) : '-'}
           </div>
         </div>
       </div>
