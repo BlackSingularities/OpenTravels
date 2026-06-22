@@ -10,7 +10,7 @@ import {
 } from 'lucide-react'
 import ImageWithFallback from '../../components/ui/ImageWithFallback'
 import TripCalendar from '../../components/travel/TripCalendar'
-import TravelMiniMap from '../../components/travel/TravelMiniMap'
+import TravelMiniMap, { type Route as MapRoute } from '../../components/travel/TravelMiniMap'
 import { imgUrl } from '../../utils/imageUrl'
 import { formatDate, formatCurrency, formatDuration, formatDistance, pluralize } from '../../utils/formatters'
 import type { Photo } from '../../types'
@@ -302,10 +302,37 @@ export default function OverviewTab({ travel, travelId }: Props) {
     .sort((a, b) => b[1].length - a[1].length)
     .slice(0, 2)
 
-  // Mini map arcs from flight map data
-  const miniMapArcs = (mapData?.flights ?? [])
-    .filter((f: any) => f.from?.coordinates && f.to?.coordinates)
-    .map((f: any) => ({ from: f.from.coordinates as [number, number], to: f.to.coordinates as [number, number] }))
+  // Mini map routes — wszystkie transporty, GPS gdzie dostępne
+  const TYPE_COLORS: Record<string, string> = {
+    flight: '#e53e3e', car: '#3182ce', train: '#38a169', bus: '#dd6b20',
+    ferry: '#805ad5', taxi: '#f59e0b', 'tuk-tuk': '#f97316', scooter: '#8b5cf6',
+  }
+  const miniMapRoutes: MapRoute[] = [
+    ...(mapData?.flights ?? [])
+      .filter((f: any) => f.from?.coordinates && f.to?.coordinates)
+      .map((f: any) => ({
+        from: f.from.coordinates as [number, number],
+        to: f.to.coordinates as [number, number],
+        gpsPoints: f.hasGPS ? (f.gpsCoordinates as [number, number][]) : undefined,
+        color: TYPE_COLORS.flight,
+      })),
+    ...(mapData?.carTrips ?? [])
+      .filter((c: any) => c.fromCoordinates && c.toCoordinates)
+      .map((c: any) => ({
+        from: c.fromCoordinates as [number, number],
+        to: c.toCoordinates as [number, number],
+        gpsPoints: c.hasGPS ? (c.gpsCoordinates as [number, number][]) : undefined,
+        color: TYPE_COLORS.car,
+      })),
+    ...(mapData?.otherTransports ?? [])
+      .filter((t: any) => t.fromCoordinates && t.toCoordinates)
+      .map((t: any) => ({
+        from: t.fromCoordinates as [number, number],
+        to: t.toCoordinates as [number, number],
+        gpsPoints: t.hasGPS ? (t.gpsCoordinates as [number, number][]) : undefined,
+        color: TYPE_COLORS[t.type] ?? '#718096',
+      })),
+  ]
 
   // Souvenirs
   const souvenirsArr = souvenirs as any[]
@@ -364,9 +391,9 @@ export default function OverviewTab({ travel, travelId }: Props) {
         </div>
 
         {/* Mini map */}
-        {miniMapArcs.length > 0 && (
+        {miniMapRoutes.length > 0 && (
           <div className="map-section">
-            <TravelMiniMap arcs={miniMapArcs} />
+            <TravelMiniMap routes={miniMapRoutes} />
           </div>
         )}
       </div>

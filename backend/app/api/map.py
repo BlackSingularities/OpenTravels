@@ -109,11 +109,13 @@ def _build_car_trips(car_trips):
         tc = _parse_coords(c.get("toCoordinates"))
         if not fc or not tc:
             continue
+        gps = _load_transport_gps(c)
         result.append({
             "id": c.get("id"), "from": c.get("from"), "to": c.get("to"),
             "fromCoordinates": fc, "toCoordinates": tc, "distance": c.get("distance"),
             "duration": c.get("duration"), "date": c.get("date") or c.get("departureTime"),
             "vehicle": c.get("vehicle"), "travelId": c.get("travelId"), "notes": c.get("notes"),
+            "hasGPS": len(gps) > 1, "gpsCoordinates": gps,
         })
     return result
 

@@ -3,26 +3,48 @@ import { MapContainer, TileLayer, Polyline, CircleMarker, useMap } from 'react-l
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
+export interface Route {
+  from: [number, number]
+  to: [number, number]
+  gpsPoints?: [number, number][]
+  color?: string
+}
+
 interface Arc {
   from: [number, number]
   to: [number, number]
 }
 
-function BoundsFitter({ arcs }: { arcs: Arc[] }) {
+interface Props {
+  arcs?: Arc[]
+  routes?: Route[]
+}
+
+function BoundsFitter({ points }: { points: [number, number][] }) {
   const map = useMap()
   useEffect(() => {
-    const pts: [number, number][] = arcs.flatMap(a => [a.from, a.to])
-    if (pts.length > 0) {
+    if (points.length > 0) {
       try {
-        map.fitBounds(L.latLngBounds(pts), { padding: [18, 18], maxZoom: 8 })
+        map.fitBounds(L.latLngBounds(points), { padding: [18, 18], maxZoom: 8 })
       } catch {}
     }
-  }, [map, arcs])
+  }, [map, points])
   return null
 }
 
-export default function TravelMiniMap({ arcs }: { arcs: Arc[] }) {
-  if (arcs.length === 0) return null
+export default function TravelMiniMap({ arcs, routes }: Props) {
+  const resolved: Route[] = routes
+    ?? (arcs ?? []).map(a => ({ from: a.from, to: a.to }))
+
+  if (resolved.length === 0) return null
+
+  const allPoints: [number, number][] = resolved.flatMap(r =>
+    r.gpsPoints && r.gpsPoints.length > 1
+      ? r.gpsPoints
+      : [r.from, r.to]
+  )
+
+  const endpoints = resolved.flatMap(r => [r.from, r.to])
 
   return (
     <MapContainer
@@ -40,21 +62,42 @@ export default function TravelMiniMap({ arcs }: { arcs: Arc[] }) {
       <TileLayer
         url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png"
       />
-      <BoundsFitter arcs={arcs} />
-      {arcs.map((arc, i) => (
-        <Polyline
+      <BoundsFitter points={allPoints} />
+
+      {resolved.map((r, i) => {
+        const color = r.color ?? '#e53e3e'
+        const hasGps = r.gpsPoints && r.gpsPoints.length > 1
+        return hasGps ? (
+          <Polyline
+            key={i}
+            positions={r.gpsPoints!}
+            color={color}
+            weight={2.5}
+            opacity={0.9}
+          />
+        ) : (
+          <Polyline
+            key={i}
+            positions={[r.from, r.to]}
+            color={color}
+            weight={2}
+            opacity={0.85}
+            dashArray="6 10"
+          />
+        )
+      })}
+
+      {endpoints.map((pt, i) => (
+        <CircleMarker
           key={i}
-          positions={[arc.from, arc.to]}
-          color="#e53e3e"
-          weight={2}
-          opacity={0.85}
-          dashArray="6 10"
+          center={pt}
+          radius={3.5}
+          color="white"
+          fillColor={resolved[Math.floor(i / 2)]?.color ?? '#e53e3e'}
+          fillOpacity={1}
+          weight={1.5}
         />
       ))}
-      {arcs.flatMap((arc, i) => [
-        <CircleMarker key={`f${i}`} center={arc.from} radius={3.5} color="white" fillColor="#e53e3e" fillOpacity={1} weight={1.5} />,
-        <CircleMarker key={`t${i}`} center={arc.to}   radius={3.5} color="white" fillColor="#e53e3e" fillOpacity={1} weight={1.5} />,
-      ])}
     </MapContainer>
   )
 }
