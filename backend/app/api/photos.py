@@ -54,7 +54,7 @@ async def photos_meta(current_user: User = Depends(get_current_user)):
     cameras = sorted({p.get("camera") for p in photos if p.get("camera")})
     tags = sorted({t for p in photos for t in (p.get("tags") or [])})
     years = sorted({(p.get("date") or "")[:4] for p in photos if p.get("date")}, reverse=True)
-    return {"cameras": cameras, "tags": tags, "years": years}
+    return {"total": len(photos), "cameras": cameras, "tags": tags, "years": years}
 
 
 @router.get("/{photo_id}")
