@@ -61,7 +61,7 @@ async def register(request: RegisterRequest, bg: BackgroundTasks):
 
 @router.post("/login", response_model=TokenResponse)
 async def login(request: LoginRequest):
-    user = get_user_by_username(request.username)
+    user = get_user_by_username(request.username) or get_user_by_email(request.username)
     if not user or not verify_password(request.password, user.hashed_password):
         raise HTTPException(401, "Nieprawidłowa nazwa użytkownika lub hasło")
     if not user.is_approved:
