@@ -6,17 +6,21 @@ import { queryKeys } from '../config/queryKeys'
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts'
 import { formatCurrency, formatDate } from '../utils/formatters'
 import { EXPENSE_CATEGORIES } from '../config/constants'
-import { CreditCard, MapPin, Calendar, X, Tag, Wallet, Search, Plane } from 'lucide-react'
+import { CreditCard, MapPin, Calendar, X, Tag, Wallet, Search, Plane, Building2, UtensilsCrossed, Ticket, Gift, Bookmark, Briefcase } from 'lucide-react'
 import EmptyState from '../components/ui/EmptyState'
 import Pagination from '../components/ui/Pagination'
 
-const CATEGORY_ICONS: Record<string, string> = {
-  transport: '✈️',
-  zakwaterowanie: '🏨',
-  jedzenie: '🍽️',
-  atrakcje: '🎭',
-  'pamiątki': '🎁',
-  inne: '🔖',
+function ExpenseIcon({ category, size = 16 }: { category?: string; size?: number }) {
+  const p = { size }
+  switch (category) {
+    case 'transport':      return <Plane {...p} />
+    case 'zakwaterowanie': return <Building2 {...p} />
+    case 'jedzenie':       return <UtensilsCrossed {...p} />
+    case 'atrakcje':       return <Ticket {...p} />
+    case 'pamiątki':       return <Gift {...p} />
+    case 'inne':           return <Bookmark {...p} />
+    default:               return <CreditCard {...p} />
+  }
 }
 
 function field(label: string, value: React.ReactNode, icon?: React.ReactNode) {
@@ -38,7 +42,6 @@ function ExpenseModal({ expense, travelName, travelId, onClose }: {
   onClose: () => void
 }) {
   const cfg = EXPENSE_CATEGORIES[expense.category]
-  const icon = CATEGORY_ICONS[expense.category] ?? '💳'
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
@@ -57,8 +60,8 @@ function ExpenseModal({ expense, travelName, travelId, onClose }: {
           <button className="expense-modal-close" onClick={onClose} title="Zamknij" type="button">
             <X size={15} />
           </button>
-          <div className="expense-modal-icon" style={{ fontSize: '1.8rem', lineHeight: 1, background: `${cfg?.color ?? '#718096'}22`, border: `2px solid ${cfg?.color ?? '#718096'}66` }}>
-            {icon}
+          <div className="expense-modal-icon" style={{ background: `${cfg?.color ?? '#718096'}22`, border: `2px solid ${cfg?.color ?? '#718096'}66`, color: cfg?.color ?? 'var(--accent-primary)' }}>
+            <ExpenseIcon category={expense.category} size={22} />
           </div>
           <div className="expense-modal-title-section">
             <h3 className="expense-modal-title">{expense.name}</h3>
@@ -163,7 +166,6 @@ export default function ExpensesPage() {
           name: EXPENSE_CATEGORIES[cat]?.label ?? cat,
           value: Math.round(Number(val) * 100) / 100,
           color: EXPENSE_CATEGORIES[cat]?.color ?? '#a0aec0',
-          icon: CATEGORY_ICONS[cat] ?? '💳',
         }))
         .filter(d => d.value > 0)
         .sort((a, b) => b.value - a.value)
@@ -278,7 +280,7 @@ export default function ExpensesPage() {
                 return (
                   <div key={d.name} className="breakdown-item">
                     <div className="breakdown-row">
-                      <span style={{ fontSize: '1rem' }}>{d.icon}</span>
+                      <span style={{ width: 14, height: 14, borderRadius: '50%', background: d.color, display: 'inline-block', flexShrink: 0 }} />
                       <span className="breakdown-name">{d.name}</span>
                       <span className="breakdown-pct">{pct.toFixed(1)}%</span>
                       <span className="breakdown-amount">{formatCurrency(d.value)}</span>
@@ -296,73 +298,52 @@ export default function ExpensesPage() {
 
       {/* Grid */}
       {isLoading ? (
-        <div className="souvenirs-container grid accommodations-container">
+        <div className="transport-grid">
           {Array.from({ length: 12 }).map((_, i) => (
-            <div key={i} className="souvenir-card accommodation-card" style={{ height: 160, animation: 'pulse 2s infinite' }} />
+            <div key={i} className="transport-card" style={{ height: 160, animation: 'pulse 2s infinite' }} />
           ))}
         </div>
       ) : expenses.length === 0 ? (
         <EmptyState icon={CreditCard} title="Brak wydatków" description="Zmień kryteria filtrowania" />
       ) : (
-        <div className="souvenirs-container grid accommodations-container">
+        <div className="transport-grid">
           {expenses.map((e: any) => {
             const cfg = EXPENSE_CATEGORIES[e.category]
-            const icon = CATEGORY_ICONS[e.category] ?? '💳'
             const travel = travelsMap[String(e.travelId)]
+            const color = cfg?.color ?? '#718096'
             return (
-              <button
-                key={e.id}
-                className="souvenir-card accommodation-card accommodation-list-card"
-                type="button"
-                onClick={() => setSelected(e)}
-              >
-                {/* kolorowy header jak w oryginalnym expense-card */}
-                <div
-                  className="souvenir-image accommodation-card-image"
-                  style={{
-                    background: `linear-gradient(135deg, ${cfg?.color ?? '#718096'}, ${cfg?.color ?? '#718096'}bb)`,
-                    display: 'flex', flexDirection: 'column',
-                    alignItems: 'center', justifyContent: 'center', gap: 6,
-                  }}
-                >
-                  <span style={{ fontSize: '2.2rem', lineHeight: 1 }}>{icon}</span>
-                  <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'rgba(255,255,255,0.9)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
-                    {cfg?.label ?? e.category}
-                  </span>
-                </div>
-
-                <div className="souvenir-content">
-                  <h3 className="souvenir-name">{e.name}</h3>
-
-                  <div className="souvenir-meta">
-                    {e.date && <><Calendar size={12} /><span>{formatDate(e.date)}</span></>}
+              <div key={e.id} className="transport-card" onClick={() => setSelected(e)} style={{ cursor: 'pointer' }}>
+                <div className="transport-card-header" style={{ background: `linear-gradient(135deg, ${color}, ${color}cc)` }}>
+                  <div className="transport-card-icon">
+                    <ExpenseIcon category={e.category} size={16} />
                   </div>
-
-                  {e.location && (
-                    <div className="souvenir-meta">
-                      <MapPin size={12} /><span>{e.location}</span>
-                    </div>
-                  )}
-
-                  <div className="souvenir-footer" style={{ marginTop: 'auto' }}>
-                    <div className="souvenir-price">
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div className="transport-card-travel-name">
                       {formatCurrency(e.amount, e.currency)}
-                      {e.currency !== 'PLN' && e.amountPln && (
-                        <span style={{ fontSize: '0.75rem', fontWeight: 500, opacity: 0.65, marginLeft: 4 }}>
-                          ({formatCurrency(e.amountPln)})
-                        </span>
-                      )}
                     </div>
+                    {e.currency !== 'PLN' && e.amountPln && (
+                      <div style={{ fontSize: '0.7rem', opacity: 0.8, marginTop: 1 }}>≈ {formatCurrency(e.amountPln)}</div>
+                    )}
                   </div>
-
-                  {travel && (
-                    <div className="souvenir-travel-link">
-                      <Plane size={14} />
-                      {travel.name}
-                    </div>
-                  )}
                 </div>
-              </button>
+                <div className="transport-card-body">
+                  <div className="transport-card-title">{e.name}</div>
+                  <div className="transport-card-meta">
+                    {e.date && <span><Calendar size={11} /> {formatDate(e.date)}</span>}
+                    {e.location && <span><MapPin size={11} /> {e.location}</span>}
+                    {travel && <span><Briefcase size={11} /> {travel.name}</span>}
+                  </div>
+                  <div className="transport-card-footer">
+                    <span style={{
+                      fontSize: '0.7rem', fontWeight: 600, padding: '2px 8px',
+                      borderRadius: 99, background: `${color}18`, color,
+                      border: `1px solid ${color}44`,
+                    }}>
+                      {cfg?.label ?? e.category}
+                    </span>
+                  </div>
+                </div>
+              </div>
             )
           })}
         </div>
