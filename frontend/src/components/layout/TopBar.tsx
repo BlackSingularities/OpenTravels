@@ -1,6 +1,9 @@
 import { Menu, LayoutGrid, Rows3, List } from 'lucide-react'
 import { useUIStore } from '../../stores/uiStore'
 import { useLocation } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { photosApi } from '../../api/index'
+import { useAuthStore } from '../../stores/authStore'
 
 const pageTitles: Record<string, string> = {
   '/admin': 'Panel administratora',
@@ -39,16 +42,24 @@ function ToggleBtn({ active, onClick, title, children }: {
 
 export default function TopBar() {
   const { toggleSidebar, galleryLayout, setGalleryLayout, transportLayout, setTransportLayout } = useUIStore()
+  const { token } = useAuthStore()
   const location = useLocation()
+
+  const isGallery = location.pathname === '/gallery'
+  const isTransport = location.pathname === '/transport'
+
+  const { data: photoMeta } = useQuery({
+    queryKey: ['photos', 'meta'],
+    queryFn: photosApi.meta,
+    enabled: isGallery && !!token,
+    staleTime: 10 * 60 * 1000,
+  })
 
   const title = Object.entries(pageTitles)
     .sort(([a], [b]) => b.length - a.length)
     .find(([path]) =>
       path === '/' ? location.pathname === '/' : location.pathname.startsWith(path)
     )?.[1] ?? 'Podróżownik'
-
-  const isGallery = location.pathname === '/gallery'
-  const isTransport = location.pathname === '/transport'
 
   return (
     <header className="top-bar">
@@ -57,6 +68,15 @@ export default function TopBar() {
           <Menu size={18} />
         </button>
         <h1 className="top-bar-title">{title}</h1>
+        {isGallery && photoMeta?.total > 0 && (
+          <span style={{
+            fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-tertiary)',
+            background: 'var(--glass-bg-light)', padding: '2px 8px',
+            borderRadius: 99,
+          }}>
+            {photoMeta.total.toLocaleString('pl-PL')} zdjęć
+          </span>
+        )}
       </div>
 
       {isGallery && (

@@ -5,8 +5,6 @@ import {
   Building2, Star, BarChart3, X, Trophy,
   Search, Settings, Moon, Sun, LogOut, Shield, UserPlus, LogIn
 } from 'lucide-react'
-import { useQuery } from '@tanstack/react-query'
-import { photosApi } from '../../api/index'
 import { useUIStore } from '../../stores/uiStore'
 import { useAuthStore } from '../../stores/authStore'
 
@@ -80,16 +78,9 @@ function SettingsModal({ onClose }: { onClose: () => void }) {
 
 export default function Sidebar() {
   const { sidebarOpen, setSidebarOpen } = useUIStore()
-  const { isAdmin, isDemo, token } = useAuthStore()
+  const { isAdmin, isDemo } = useAuthStore()
   const [searchQuery, setSearchQuery] = useState('')
   const [settingsOpen, setSettingsOpen] = useState(false)
-
-  const { data: photoMeta } = useQuery({
-    queryKey: ['photos', 'meta'],
-    queryFn: photosApi.meta,
-    enabled: !!token,
-    staleTime: 10 * 60 * 1000,
-  })
 
   const closeOnMobile = () => window.innerWidth < 1024 && setSidebarOpen(false)
 
@@ -145,18 +136,7 @@ export default function Sidebar() {
               onClick={closeOnMobile}
             >
               <Icon size={18} strokeWidth={1.8} />
-              <span style={{ flex: 1 }}>{label}</span>
-              {to === '/gallery' && photoMeta?.total > 0 && (
-                <span style={{
-                  fontSize: '0.65rem', fontWeight: 700,
-                  background: 'var(--glass-bg-light)',
-                  color: 'var(--text-tertiary)',
-                  padding: '1px 6px', borderRadius: 99,
-                  minWidth: 24, textAlign: 'center',
-                }}>
-                  {photoMeta.total > 999 ? `${Math.floor(photoMeta.total / 1000)}k` : photoMeta.total}
-                </span>
-              )}
+              <span>{label}</span>
             </NavLink>
           ))}
         </nav>
