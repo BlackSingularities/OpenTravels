@@ -6,7 +6,7 @@ import { queryKeys } from '../config/queryKeys'
 import {
   Plane, Train, Bus, Car, Ship, Clock, Ruler,
   LayoutGrid, List, X, Calendar, CreditCard, Bike,
-  Search, AlertCircle
+  Search, AlertCircle, Briefcase, Building2
 } from 'lucide-react'
 import { formatDate, formatDuration, formatCurrency, formatPriceWithPln } from '../utils/formatters'
 import EmptyState from '../components/ui/EmptyState'
@@ -103,42 +103,40 @@ function TransportCard({ item, travelName, onClick }: {
     }
   }
 
-  let additionalInfo = ''
+  let additionalInfo: React.ReactNode = null
   if (item.category === 'flight' && item.flightNumber) {
-    additionalInfo = `${item.airline || ''} ${item.flightNumber}`.trim()
+    additionalInfo = <span><Plane size={11} /> {`${item.airline || ''} ${item.flightNumber}`.trim()}</span>
   } else if (item.category === 'car' && item.carModel) {
-    additionalInfo = item.carModel
-  } else if (item.operator) {
-    additionalInfo = item.operator
-  } else if (item.company) {
-    additionalInfo = item.company
+    additionalInfo = <span><Car size={11} /> {item.carModel}</span>
+  } else if (item.operator || item.company) {
+    additionalInfo = <span><Building2 size={11} /> {item.operator || item.company}</span>
   }
 
   return (
-    <div className="tp-card" onClick={onClick} style={{ cursor: 'pointer' }}>
-      <div className="tp-card-header" style={{ background: `linear-gradient(135deg, ${cfg.color}, ${cfg.color}dd)` }}>
-        <div className="tp-card-header-icon">
+    <div className="transport-card" onClick={onClick}>
+      <div className="transport-card-header" style={{ background: `linear-gradient(135deg, ${cfg.color}, ${cfg.color}dd)` }}>
+        <div className="transport-card-icon">
           <TransportIcon type={item.category} size={20} />
         </div>
-        <div className="tp-card-header-info">
-          <span className="tp-card-type">{cfg.label}</span>
-          {travelName && <span className="tp-card-travel">{travelName}</span>}
+        <div className="transport-card-type">
+          <span className="type-label">{cfg.label}</span>
+          {travelName && <span className="travel-name">{travelName}</span>}
         </div>
       </div>
-      <div className="tp-card-body">
-        <h4 className="tp-card-title">{route.main}</h4>
-        {route.detail && <div className="tp-card-subtitle">{route.detail}</div>}
-        <div className="tp-card-meta">
+      <div className="transport-card-body">
+        <h4 className="transport-card-title">{route.main}</h4>
+        <div className="transport-card-meta">
           <span><Calendar size={11} /> {dateStr}{timeStr ? ` ${timeStr}` : ''}</span>
           {item.distance ? <span><Ruler size={11} /> {item.distance.toLocaleString('pl-PL')} km</span> : null}
           {item.duration ? <span><Clock size={11} /> {fmtDurMin(item.duration)}</span> : null}
-          {additionalInfo && <span>{additionalInfo}</span>}
+          {additionalInfo}
+          {travelName && <span><Briefcase size={11} /> {travelName}</span>}
         </div>
-        {price > 0 && (
-          <div className="tp-card-footer">
-            <span className="tp-card-price">{formatPriceWithPln(price, currency, item.pricePln)}</span>
+        <div className="transport-card-footer">
+          <div className="transport-card-amount">
+            {price > 0 ? formatPriceWithPln(price, currency, item.pricePln) : '-'}
           </div>
-        )}
+        </div>
       </div>
     </div>
   )
@@ -152,8 +150,8 @@ function TransportTable({ items, getTravelName, onRowClick }: {
   onRowClick: (item: any) => void
 }) {
   return (
-    <div className="tp-table-wrap">
-      <table className="tp-table">
+    <div className="transport-table-wrapper">
+      <table className="transport-table">
         <thead>
           <tr>
             <th>Typ</th>
@@ -178,8 +176,8 @@ function TransportTable({ items, getTravelName, onRowClick }: {
                     {cfg.label}
                   </span>
                 </td>
-                <td className="tp-route-cell">{route.main}</td>
-                <td className="tp-date-cell">{formatDate(getDate(item))}</td>
+                <td><strong>{route.main}</strong></td>
+                <td>{formatDate(getDate(item))}</td>
                 <td>{item.distance ? `${item.distance.toLocaleString('pl-PL')} km` : '-'}</td>
                 <td>{item.duration ? fmtDurMin(item.duration) : '-'}</td>
                 <td>{price > 0 ? formatPriceWithPln(price, getCurrency(item), item.pricePln) : '-'}</td>
@@ -697,15 +695,15 @@ export default function TransportPage() {
 
       {/* Content */}
       {isLoading ? (
-        <div className="tp-grid">
+        <div className="transport-grid">
           {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="tp-card" style={{ height: 160, animation: 'pulse 2s infinite' }} />
+            <div key={i} className="transport-card" style={{ height: 160, animation: 'pulse 2s infinite' }} />
           ))}
         </div>
       ) : paginated.length === 0 ? (
         <EmptyState icon={AlertCircle} title="Brak transportu" description="Zmień kryteria filtrowania" />
       ) : layout === 'grid' ? (
-        <div className="tp-grid">
+        <div className="transport-grid">
           {paginated.map((item: any, i: number) => (
             <TransportCard
               key={item.id ?? i}
