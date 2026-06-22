@@ -3,11 +3,10 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Images, Map, Globe, Plane, CreditCard, Gift,
   Building2, Star, BarChart3, X, Trophy,
-  Search, Settings, Moon, Sun, LogOut, UserPlus, AlertTriangle
+  Search, Settings, Moon, Sun, LogOut, Shield
 } from 'lucide-react'
 import { useUIStore } from '../../stores/uiStore'
 import { useAuthStore } from '../../stores/authStore'
-import { authApi } from '../../api/auth'
 
 const navItems = [
   { to: '/', icon: LayoutDashboard, label: 'Dashboard', end: true },
@@ -28,17 +27,8 @@ function SettingsModal({ onClose }: { onClose: () => void }) {
   const { darkMode, toggleDarkMode } = useUIStore()
   const { logout } = useAuthStore()
   const navigate = useNavigate()
-  const [confirmReset, setConfirmReset] = useState(false)
 
   const handleLogout = () => {
-    logout()
-    navigate('/login')
-    onClose()
-  }
-
-  const handleNewAccount = async () => {
-    if (!confirmReset) { setConfirmReset(true); return }
-    try { await authApi.deleteAccount() } catch {}
     logout()
     navigate('/login')
     onClose()
@@ -127,47 +117,6 @@ function SettingsModal({ onClose }: { onClose: () => void }) {
             <span>Wyloguj</span>
           </button>
 
-          <div style={{ height: 1, background: 'var(--glass-border)', margin: '4px 8px' }} />
-
-          {/* New account */}
-          {confirmReset ? (
-            <div style={{ padding: '8px 12px' }}>
-              <p style={{ fontSize: '0.75rem', color: 'var(--color-danger)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4, marginBottom: 8 }}>
-                <AlertTriangle size={12} /> Konto zostanie usunięte!
-              </p>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button
-                  onClick={handleNewAccount}
-                  style={{ flex: 1, padding: '0.4rem', borderRadius: 'var(--radius-md)', background: 'var(--color-danger)', border: 'none', color: 'white', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer' }}
-                >
-                  Potwierdź
-                </button>
-                <button
-                  onClick={() => setConfirmReset(false)}
-                  style={{ flex: 1, padding: '0.4rem', borderRadius: 'var(--radius-md)', background: 'var(--glass-bg-medium)', border: '1px solid var(--glass-border)', color: 'var(--text-secondary)', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer' }}
-                >
-                  Anuluj
-                </button>
-              </div>
-            </div>
-          ) : (
-            <button
-              onClick={handleNewAccount}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 10,
-                padding: '10px 12px', borderRadius: 'var(--radius-lg)',
-                border: 'none', background: 'none', cursor: 'pointer',
-                color: 'var(--text-secondary)', fontSize: '0.875rem', fontWeight: 500,
-                width: '100%', textAlign: 'left',
-                transition: 'background 0.15s',
-              }}
-              onMouseEnter={e => (e.currentTarget.style.background = 'var(--glass-bg-light)')}
-              onMouseLeave={e => (e.currentTarget.style.background = 'none')}
-            >
-              <UserPlus size={18} strokeWidth={1.8} />
-              <span>Utwórz nowe konto</span>
-            </button>
-          )}
         </div>
       </div>
     </>
@@ -176,6 +125,7 @@ function SettingsModal({ onClose }: { onClose: () => void }) {
 
 export default function Sidebar() {
   const { sidebarOpen, setSidebarOpen } = useUIStore()
+  const { isAdmin } = useAuthStore()
   const [searchQuery, setSearchQuery] = useState('')
   const [settingsOpen, setSettingsOpen] = useState(false)
 
@@ -225,6 +175,16 @@ export default function Sidebar() {
               <span>{label}</span>
             </NavLink>
           ))}
+          {isAdmin && (
+            <NavLink
+              to="/admin"
+              className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+              onClick={() => window.innerWidth < 1024 && setSidebarOpen(false)}
+            >
+              <Shield size={18} strokeWidth={1.8} />
+              <span>Admin</span>
+            </NavLink>
+          )}
         </nav>
 
         {/* Footer — single settings button */}

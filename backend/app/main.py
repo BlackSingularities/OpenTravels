@@ -15,6 +15,8 @@ from .api.statistics import router as statistics_router
 from .api.map import router as map_router
 from .api.exchange_rates import router as exchange_rates_router
 from .api.weather import router as weather_router
+from .api.admin import router as admin_router
+from .api.app_settings import router as settings_router
 
 app = FastAPI(title="Podróżownik API", version="2.0.0")
 
@@ -49,12 +51,24 @@ app.include_router(statistics_router)
 app.include_router(map_router)
 app.include_router(exchange_rates_router)
 app.include_router(weather_router)
+app.include_router(admin_router)
+app.include_router(settings_router)
 
 
 @app.on_event("startup")
 async def startup():
-    from .services.data_loader import get_data_loader
-    get_data_loader()
+    import json
+    from .database import init_db
+    from .services.currency_service import currency_service
+    init_db()
+    rates_path = settings.data_path / "data" / "exchange-rates.json"
+    if rates_path.exists():
+        try:
+            with open(rates_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            currency_service.load(data.get("rates", []))
+        except Exception:
+            pass
 
 
 @app.get("/api/health")

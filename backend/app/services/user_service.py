@@ -1,0 +1,154 @@
+import secrets
+from dataclasses import dataclass
+from typing import Optional
+from ..database import db
+import bcrypt
+
+
+@dataclass
+class User:
+    id: int
+    email: str
+    username: str
+    hashed_password: str
+    is_active: bool
+    is_approved: bool
+    is_admin: bool
+    created_at: str
+    approved_at: Optional[str]
+    activated_at: Optional[str]
+    activation_token: Optional[str]
+    approval_token: Optional[str]
+
+
+def _row_to_user(row) -> User:
+    return User(
+        id=row["id"], email=row["email"], username=row["username"],
+        hashed_password=row["hashed_password"],
+        is_active=bool(row["is_active"]), is_approved=bool(row["is_approved"]),
+        is_admin=bool(row["is_admin"]), created_at=row["created_at"],
+        approved_at=row["approved_at"], activated_at=row["activated_at"],
+        activation_token=row["activation_token"], approval_token=row["approval_token"],
+    )
+
+
+def hash_password(password: str) -> str:
+    return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+
+
+def verify_password(plain: str, hashed: str) -> bool:
+    return bcrypt.checkpw(plain.encode(), hashed.encode())
+
+
+def create_user(username: str, email: str, password: str, is_admin: bool = False,
+                is_active: bool = False, is_approved: bool = False) -> User:
+    hashed = hash_password(password)
+    approval_token = secrets.token_urlsafe(32) if not is_approved else None
+    with db() as conn:
+        cur = conn.execute(
+            """INSERT INTO users (email, username, hashed_password, is_active, is_approved,
+               is_admin, approval_token) VALUES (?,?,?,?,?,?,?)""",
+            (email, username, hashed, int(is_active), int(is_approved),
+             int(is_admin), approval_token)
+        )
+        new_id = cur.lastrowid
+    # Query after commit
+    return get_user_by_id(new_id)
+
+
+def get_user_by_id(user_id: int) -> Optional[User]:
+    with db() as conn:
+        row = conn.execute("SELECT * FROM users WHERE id=?", (user_id,)).fetchone()
+        return _row_to_user(row) if row else None
+
+
+def get_user_by_username(username: str) -> Optional[User]:
+    with db() as conn:
+        row = conn.execute("SELECT * FROM users WHERE username=?", (username,)).fetchone()
+        return _row_to_user(row) if row else None
+
+
+def get_user_by_email(email: str) -> Optional[User]:
+    with db() as conn:
+        row = conn.execute("SELECT * FROM users WHERE email=?", (email,)).fetchone()
+        return _row_to_user(row) if row else None
+
+
+def get_user_by_activation_token(token: str) -> Optional[User]:
+    with db() as conn:
+        row = conn.execute("SELECT * FROM users WHERE activation_token=?", (token,)).fetchone()
+        return _row_to_user(row) if row else None
+
+
+def get_all_users() -> list[User]:
+    with db() as conn:
+        rows = conn.execute("SELECT * FROM users ORDER BY created_at DESC").fetchall()
+        return [_row_to_user(r) for r in rows]
+
+
+def get_pending_users() -> list[User]:
+    with db() as conn:
+        rows = conn.execute(
+            "SELECT * FROM users WHERE is_approved=0 ORDER BY created_at ASC"
+        ).fetchall()
+        return [_row_to_user(r) for r in rows]
+
+
+def approve_user(user_id: int) -> Optional[str]:
+    """Approve user, generate activation token, return token."""
+    token = secrets.token_urlsafe(32)
+    with db() as conn:
+        conn.execute(
+            """UPDATE users SET is_approved=1,
+               approved_at=strftime('%Y-%m-%dT%H:%M:%SZ','now'),
+               activation_token=?, approval_token=NULL
+               WHERE id=?""",
+            (token, user_id)
+        )
+    return token
+
+
+def activate_user(user_id: int) -> None:
+    with db() as conn:
+        conn.execute(
+            """UPDATE users SET is_active=1,
+               activated_at=strftime('%Y-%m-%dT%H:%M:%SZ','now'),
+               activation_token=NULL WHERE id=?""",
+            (user_id,)
+        )
+
+
+def reject_user(user_id: int) -> None:
+    with db() as conn:
+        conn.execute("DELETE FROM users WHERE id=? AND is_active=0", (user_id,))
+
+
+def block_user(user_id: int) -> None:
+    with db() as conn:
+        conn.execute("UPDATE users SET is_active=0 WHERE id=?", (user_id,))
+
+
+def unblock_user(user_id: int) -> None:
+    with db() as conn:
+        conn.execute("UPDATE users SET is_active=1 WHERE id=?", (user_id,))
+
+
+def has_any_admin() -> bool:
+    with db() as conn:
+        row = conn.execute("SELECT 1 FROM users WHERE is_admin=1 LIMIT 1").fetchone()
+        return row is not None
+
+
+def get_smtp_settings() -> dict:
+    with db() as conn:
+        rows = conn.execute("SELECT key, value FROM app_settings WHERE key LIKE 'smtp_%'").fetchall()
+        return {r["key"]: r["value"] for r in rows}
+
+
+def save_smtp_settings(settings_dict: dict) -> None:
+    with db() as conn:
+        for key, value in settings_dict.items():
+            conn.execute(
+                "INSERT OR REPLACE INTO app_settings (key, value) VALUES (?,?)",
+                (key, str(value) if value is not None else "")
+            )

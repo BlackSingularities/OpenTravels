@@ -2,21 +2,23 @@ from fastapi import APIRouter, Depends, Query
 from typing import Optional
 
 from ..dependencies import get_current_user
-from ..services.data_loader import get_data_loader
+from ..services.user_service import User
+from ..services.data_service import get_data_service
 from ..services.currency_service import currency_service
 
 router = APIRouter(prefix="/api/accommodations", tags=["accommodations"])
 
 
 def _with_pln(item: dict) -> dict:
-    price = item.get("price")
+    try:
+        price = float(item.get("price")) if item.get("price") is not None else None
+    except (TypeError, ValueError):
+        price = None
     currency = item.get("currency", "PLN")
     date = (item.get("checkIn") or "")[:10] or None
     if price and currency and currency != "PLN":
-        item = {**item, "pricePln": currency_service.convert_to_pln(price, currency, date)}
-    else:
-        item = {**item, "pricePln": price}
-    return item
+        return {**item, "pricePln": currency_service.convert_to_pln(price, currency, date)}
+    return {**item, "pricePln": price}
 
 
 @router.get("")
@@ -25,35 +27,27 @@ async def list_accommodations(
     country: Optional[str] = Query(None),
     provider: Optional[str] = Query(None),
     search: Optional[str] = Query(None),
-    _: str = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
-    loader = get_data_loader()
-    accommodations = loader.get_accommodations()
-
+    ds = get_data_service(current_user.id)
+    accs = ds.get_accommodations()
     if travel_id:
-        accommodations = [a for a in accommodations if a.get("travelId") == travel_id]
+        accs = [a for a in accs if a.get("travelId") == travel_id]
     if country:
-        accommodations = [
-            a for a in accommodations
-            if country.lower() in (a.get("address") or "").lower()
-        ]
+        accs = [a for a in accs if country.lower() in (a.get("address") or "").lower()]
     if provider:
-        accommodations = [a for a in accommodations if a.get("usługodawca") == provider]
+        accs = [a for a in accs if a.get("usługodawca") == provider]
     if search:
         q = search.lower()
-        accommodations = [
-            a for a in accommodations
-            if q in (a.get("name") or "").lower()
-            or q in (a.get("city") or "").lower()
-            or q in (a.get("address") or "").lower()
+        accs = [
+            a for a in accs
+            if q in (a.get("name") or "").lower() or q in (a.get("city") or "").lower()
         ]
-
-    return [_with_pln(a) for a in accommodations]
+    return [_with_pln(a) for a in accs]
 
 
 @router.get("/meta")
-async def accommodations_meta(_: str = Depends(get_current_user)):
-    loader = get_data_loader()
-    accs = loader.get_accommodations()
+async def accommodations_meta(current_user: User = Depends(get_current_user)):
+    accs = get_data_service(current_user.id).get_accommodations()
     providers = sorted({a.get("usługodawca") for a in accs if a.get("usługodawca")})
     return {"providers": providers}

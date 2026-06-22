@@ -2,7 +2,8 @@ from fastapi import APIRouter, Depends, Query
 from typing import Optional
 
 from ..dependencies import get_current_user
-from ..services.data_loader import get_data_loader
+from ..services.user_service import User
+from ..services.data_service import get_data_service
 
 router = APIRouter(prefix="/api/places", tags=["places"])
 
@@ -16,11 +17,9 @@ async def list_places(
     search: Optional[str] = Query(None),
     page: int = Query(1, ge=1),
     per_page: int = Query(100, ge=1, le=500),
-    _: str = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
-    loader = get_data_loader()
-    places = loader.get_all_places()
-
+    places = get_data_service(current_user.id).get_all_places()
     if travel_id:
         places = [p for p in places if p.get("travelId") == travel_id]
     if category:
@@ -29,35 +28,23 @@ async def list_places(
         places = [p for p in places if p.get("subcategory") == subcategory]
     if country:
         q = country.lower()
-        places = [
-            p for p in places
-            if q in (p.get("location") or "").lower()
-            or q in (p.get("address") or "").lower()
-        ]
+        places = [p for p in places if q in (p.get("location") or "").lower()]
     if search:
         q = search.lower()
-        places = [
-            p for p in places
-            if q in (p.get("name") or "").lower()
-            or q in (p.get("description") or "").lower()
-            or q in (p.get("location") or "").lower()
-        ]
+        places = [p for p in places if q in (p.get("name") or "").lower() or q in (p.get("location") or "").lower()]
 
     total = len(places)
     start = (page - 1) * per_page
     return {
-        "total": total,
-        "page": page,
-        "perPage": per_page,
+        "total": total, "page": page, "perPage": per_page,
         "totalPages": (total + per_page - 1) // per_page,
         "items": places[start:start + per_page],
     }
 
 
 @router.get("/meta")
-async def places_meta(_: str = Depends(get_current_user)):
-    loader = get_data_loader()
-    places = loader.get_all_places()
-    categories = sorted({p.get("category") for p in places if p.get("category")})
-    subcategories = sorted({p.get("subcategory") for p in places if p.get("subcategory")})
-    return {"categories": categories, "subcategories": subcategories}
+async def places_meta(current_user: User = Depends(get_current_user)):
+    places = get_data_service(current_user.id).get_all_places()
+    cats = sorted({p.get("category") for p in places if p.get("category")})
+    subcats = sorted({p.get("subcategory") for p in places if p.get("subcategory")})
+    return {"categories": cats, "subcategories": subcats}

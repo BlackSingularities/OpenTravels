@@ -1,16 +1,15 @@
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
-import { useQuery } from '@tanstack/react-query'
-import { authApi } from './api/auth'
 import { useAuthStore } from './stores/authStore'
-import { queryKeys } from './config/queryKeys'
 import AppLayout from './components/layout/AppLayout'
 import { BASE_PATH } from './config/env'
 
-// Lazy imports for pages
 import { lazy, Suspense } from 'react'
 const LoginPage = lazy(() => import('./pages/LoginPage'))
+const RegisterPage = lazy(() => import('./pages/RegisterPage'))
+const ActivatePage = lazy(() => import('./pages/ActivatePage'))
+const AdminPage = lazy(() => import('./pages/AdminPage'))
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
 const GalleryPage = lazy(() => import('./pages/GalleryPage'))
 const Map2DPage = lazy(() => import('./pages/Map2DPage'))
@@ -26,12 +25,7 @@ const AirportStatisticsPage = lazy(() => import('./pages/AirportStatisticsPage')
 const CountriesPage = lazy(() => import('./pages/CountriesPage'))
 
 const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 5 * 60 * 1000,
-      retry: 1,
-    },
-  },
+  defaultOptions: { queries: { staleTime: 5 * 60 * 1000, retry: 1 } },
 })
 
 function LoadingSpinner() {
@@ -40,22 +34,6 @@ function LoadingSpinner() {
       <div className="w-10 h-10 border-4 border-primary-500 border-t-transparent rounded-full animate-spin" />
     </div>
   )
-}
-
-function AuthGate({ children }: { children: React.ReactNode }) {
-  const { data: authStatus, isLoading } = useQuery({
-    queryKey: queryKeys.auth.status(),
-    queryFn: authApi.status,
-    staleTime: Infinity,
-  })
-
-  if (isLoading) return <LoadingSpinner />
-
-  if (authStatus?.setup_required) {
-    return <Navigate to="/login?setup=1" replace />
-  }
-
-  return <>{children}</>
 }
 
 function PrivateRoute() {
@@ -67,11 +45,9 @@ function PrivateRoute() {
   }
 
   return (
-    <AuthGate>
-      <AppLayout>
-        <Outlet />
-      </AppLayout>
-    </AuthGate>
+    <AppLayout>
+      <Outlet />
+    </AppLayout>
   )
 }
 
@@ -82,8 +58,11 @@ export default function App() {
         <Suspense fallback={<LoadingSpinner />}>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/activate" element={<ActivatePage />} />
             <Route element={<PrivateRoute />}>
               <Route index element={<DashboardPage />} />
+              <Route path="admin" element={<AdminPage />} />
               <Route path="gallery" element={<GalleryPage />} />
               <Route path="map" element={<Map2DPage />} />
               <Route path="map3d" element={<Map3DPage />} />

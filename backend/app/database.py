@@ -1,0 +1,100 @@
+import sqlite3
+from contextlib import contextmanager
+from .config import settings
+
+
+def get_connection() -> sqlite3.Connection:
+    conn = sqlite3.connect(str(settings.db_path), check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA foreign_keys=ON")
+    return conn
+
+
+@contextmanager
+def db():
+    conn = get_connection()
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT UNIQUE NOT NULL,
+    username TEXT UNIQUE NOT NULL,
+    hashed_password TEXT NOT NULL,
+    is_active INTEGER NOT NULL DEFAULT 0,
+    is_approved INTEGER NOT NULL DEFAULT 0,
+    is_admin INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+    approved_at TEXT,
+    activated_at TEXT,
+    activation_token TEXT,
+    approval_token TEXT
+);
+
+CREATE TABLE IF NOT EXISTS app_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS travels (
+    id TEXT NOT NULL,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    data TEXT NOT NULL,
+    PRIMARY KEY (id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS flights (
+    id TEXT NOT NULL,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    travel_id TEXT,
+    data TEXT NOT NULL,
+    PRIMARY KEY (id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS car_trips (
+    id TEXT NOT NULL,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    travel_id TEXT,
+    data TEXT NOT NULL,
+    PRIMARY KEY (id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS other_transports (
+    id TEXT NOT NULL,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    travel_id TEXT,
+    data TEXT NOT NULL,
+    PRIMARY KEY (id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS photos (
+    id TEXT NOT NULL,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    travel_id TEXT,
+    data TEXT NOT NULL,
+    PRIMARY KEY (id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS souvenirs (
+    id TEXT NOT NULL,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    travel_id TEXT,
+    data TEXT NOT NULL,
+    PRIMARY KEY (id, user_id)
+);
+"""
+
+
+def init_db() -> None:
+    settings.db_path.parent.mkdir(parents=True, exist_ok=True)
+    with db() as conn:
+        conn.executescript(SCHEMA)

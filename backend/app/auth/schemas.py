@@ -1,4 +1,5 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, EmailStr
+from typing import Optional
 
 
 class LoginRequest(BaseModel):
@@ -8,6 +9,7 @@ class LoginRequest(BaseModel):
 
 class RegisterRequest(BaseModel):
     username: str
+    email: str
     password: str
 
 
@@ -22,4 +24,9 @@ class AuthStatus(BaseModel):
 
 
 class UserInfo(BaseModel):
+    id: int
     username: str
+    email: str
+    is_admin: bool
+    is_active: bool
+    is_approved: bool

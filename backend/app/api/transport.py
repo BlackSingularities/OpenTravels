@@ -5,7 +5,8 @@ from fastapi import APIRouter, Depends, Query, HTTPException
 from typing import Optional
 
 from ..dependencies import get_current_user
-from ..services.data_loader import get_data_loader
+from ..services.user_service import User
+from ..services.data_service import get_data_service
 from ..services.currency_service import currency_service
 from ..config import settings
 
@@ -37,7 +38,6 @@ def _add_pln(item: dict, date_key: str = "departureTime") -> dict:
         result["pricePln"] = currency_service.convert_to_pln(price, currency, date)
     else:
         result["pricePln"] = price
-    # Rewrite ticket file paths
     tf = result.get("ticketFile")
     if isinstance(tf, list):
         result["ticketFile"] = [_rewrite_ticket(t) for t in tf if t]
@@ -53,52 +53,42 @@ async def list_flights(
     search: Optional[str] = Query(None),
     page: int = Query(1, ge=1),
     per_page: int = Query(50, ge=1, le=10000),
-    _: str = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
-    loader = get_data_loader()
-    flights = loader.flights
-
+    flights = get_data_service(current_user.id).flights
     if travel_id:
         flights = [f for f in flights if f.get("travelId") == travel_id]
     if airline:
         flights = [f for f in flights if f.get("airline") == airline]
     if search:
         q = search.lower()
-        flights = [
-            f for f in flights
-            if q in (f.get("flightNumber") or "").lower()
-            or q in (f.get("airline") or "").lower()
-            or q in (f.get("from", {}).get("city") or "").lower()
-            or q in (f.get("to", {}).get("city") or "").lower()
-        ]
-
+        flights = [f for f in flights if q in (f.get("flightNumber") or "").lower()
+                   or q in (f.get("airline") or "").lower()
+                   or q in (f.get("from", {}).get("city") or "").lower()
+                   or q in (f.get("to", {}).get("city") or "").lower()]
     total = len(flights)
     start = (page - 1) * per_page
     return {
-        "total": total,
-        "page": page,
-        "perPage": per_page,
+        "total": total, "page": page, "perPage": per_page,
         "totalPages": (total + per_page - 1) // per_page,
         "items": [_add_pln(f) for f in flights[start:start + per_page]],
     }
 
 
 @router.get("/flights/{flight_id}")
-async def get_flight(flight_id: str, _: str = Depends(get_current_user)):
-    loader = get_data_loader()
-    flight = next((f for f in loader.flights if f.get("id") == flight_id), None)
+async def get_flight(flight_id: str, current_user: User = Depends(get_current_user)):
+    flight = next((f for f in get_data_service(current_user.id).flights if f.get("id") == flight_id), None)
     if not flight:
-        raise HTTPException(status_code=404, detail="Flight not found")
+        raise HTTPException(404, "Flight not found")
     return flight
 
 
 @router.get("/car-trips")
 async def list_car_trips(
     travel_id: Optional[str] = Query(None),
-    _: str = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
-    loader = get_data_loader()
-    trips = loader.car_trips
+    trips = get_data_service(current_user.id).car_trips
     if travel_id:
         trips = [c for c in trips if c.get("travelId") == travel_id]
     return trips
@@ -108,10 +98,10 @@ async def list_car_trips(
 async def list_other_transports(
     travel_id: Optional[str] = Query(None),
     type_: Optional[str] = Query(None, alias="type"),
-    _: str = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
-    loader = get_data_loader()
-    transports = loader.other_transports
+    ds = get_data_service(current_user.id)
+    transports = ds.other_transports
     if travel_id:
         transports = [t for t in transports if t.get("travelId") == travel_id]
     if type_:
@@ -122,35 +112,28 @@ async def list_other_transports(
 @router.get("/all")
 async def list_all_transport(
     travel_id: Optional[str] = Query(None),
-    _: str = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
-    loader = get_data_loader()
-    flights = loader.flights
-    cars = loader.car_trips
-    others = loader.other_transports
-
+    ds = get_data_service(current_user.id)
+    flights = ds.flights
+    cars = ds.car_trips
+    others = ds.other_transports
     if travel_id:
         flights = [f for f in flights if f.get("travelId") == travel_id]
         cars = [c for c in cars if c.get("travelId") == travel_id]
         others = [t for t in others if t.get("travelId") == travel_id]
-
     return {
         "flights": [_add_pln(f) for f in flights],
         "carTrips": cars,
         "other": [_add_pln(t) for t in others],
-        "totals": {
-            "flights": len(flights),
-            "carTrips": len(cars),
-            "other": len(others),
-        }
+        "totals": {"flights": len(flights), "carTrips": len(cars), "other": len(others)},
     }
 
 
 def _sample_gps(points: list, max_pts: int = 500) -> list:
     if len(points) <= max_pts:
         return points
-    step = math.ceil(len(points) / max_pts)
-    return points[::step]
+    return points[::math.ceil(len(points) / max_pts)]
 
 
 def _load_flight_gps(flight: dict) -> list:
@@ -163,8 +146,7 @@ def _load_flight_gps(flight: dict) -> list:
     coords = []
     try:
         with open(csv_path, "r", encoding="utf-8") as f:
-            reader = csv.DictReader(f)
-            for row in reader:
+            for row in csv.DictReader(f):
                 pos = row.get("Position", "").strip('"')
                 if pos:
                     parts = pos.split(",")
@@ -189,12 +171,9 @@ def _load_transport_gps(transport: dict) -> list:
     try:
         tree = ET.parse(gpx_path)
         root = tree.getroot()
-        ns = ""
-        if root.tag.startswith("{"):
-            ns = root.tag.split("}")[0] + "}"
+        ns = root.tag.split("}")[0] + "}" if root.tag.startswith("{") else ""
         for trkpt in root.findall(f".//{ns}trkpt"):
-            lat = trkpt.get("lat")
-            lon = trkpt.get("lon")
+            lat, lon = trkpt.get("lat"), trkpt.get("lon")
             if lat and lon:
                 coords.append([float(lat), float(lon)])
     except Exception:
@@ -203,27 +182,60 @@ def _load_transport_gps(transport: dict) -> list:
 
 
 @router.get("/flights/{flight_id}/route")
-async def get_flight_route(flight_id: str, _: str = Depends(get_current_user)):
-    loader = get_data_loader()
-    flight = next((f for f in loader.flights if f.get("id") == flight_id), None)
+async def get_flight_route(flight_id: str, current_user: User = Depends(get_current_user)):
+    flight = next((f for f in get_data_service(current_user.id).flights if f.get("id") == flight_id), None)
     if not flight:
-        raise HTTPException(status_code=404, detail="Flight not found")
+        raise HTTPException(404, "Flight not found")
     return _load_flight_gps(flight)
 
 
 @router.get("/car-trips/{trip_id}/route")
-async def get_car_trip_route(trip_id: str, _: str = Depends(get_current_user)):
-    loader = get_data_loader()
-    trip = next((c for c in loader.car_trips if c.get("id") == trip_id), None)
+async def get_car_trip_route(trip_id: str, current_user: User = Depends(get_current_user)):
+    trip = next((c for c in get_data_service(current_user.id).car_trips if c.get("id") == trip_id), None)
     if not trip:
-        raise HTTPException(status_code=404, detail="Car trip not found")
+        raise HTTPException(404, "Car trip not found")
     return _load_transport_gps(trip)
 
 
 @router.get("/other/{transport_id}/route")
-async def get_other_transport_route(transport_id: str, _: str = Depends(get_current_user)):
-    loader = get_data_loader()
-    transport = next((t for t in loader.other_transports if t.get("id") == transport_id), None)
-    if not transport:
-        raise HTTPException(status_code=404, detail="Transport not found")
-    return _load_transport_gps(transport)
+async def get_other_transport_route(transport_id: str, current_user: User = Depends(get_current_user)):
+    t = next((t for t in get_data_service(current_user.id).other_transports if t.get("id") == transport_id), None)
+    if not t:
+        raise HTTPException(404, "Transport not found")
+    return _load_transport_gps(t)
+
+
+@router.get("")
+async def list_all_transport_combined(
+    travel_id: Optional[str] = Query(None),
+    type_: Optional[str] = Query(None, alias="type"),
+    search: Optional[str] = Query(None),
+    page: int = Query(1, ge=1),
+    per_page: int = Query(50, ge=1, le=10000),
+    current_user: User = Depends(get_current_user),
+):
+    ds = get_data_service(current_user.id)
+    flights = [{"category": "flight", **f} for f in ds.flights]
+    cars = [{"category": "car", **c} for c in ds.car_trips]
+    others = [{"category": t.get("type", "other"), **t} for t in ds.other_transports]
+    all_items = flights + others + cars
+
+    if travel_id:
+        all_items = [i for i in all_items if i.get("travelId") == travel_id]
+    if type_:
+        all_items = [i for i in all_items if i.get("category") == type_]
+    if search:
+        q = search.lower()
+        all_items = [i for i in all_items if q in (i.get("from", {}).get("city") or i.get("from") or "").lower()
+                     or q in (i.get("to", {}).get("city") or i.get("to") or "").lower()
+                     or q in (i.get("airline") or "").lower()
+                     or q in (i.get("operator") or "").lower()]
+
+    all_items.sort(key=lambda x: x.get("departureTime") or x.get("date") or "", reverse=True)
+    total = len(all_items)
+    start = (page - 1) * per_page
+    return {
+        "total": total, "page": page, "perPage": per_page,
+        "totalPages": (total + per_page - 1) // per_page,
+        "items": [_add_pln(i) for i in all_items[start:start + per_page]],
+    }
