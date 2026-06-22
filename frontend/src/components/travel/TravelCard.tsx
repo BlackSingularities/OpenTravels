@@ -23,21 +23,15 @@ export default function TravelCard({ travel, expensePln }: TravelCardProps) {
     <Link to={`/travel/${travel.id}`} className="travel-card">
       <div className="travel-card-image">
 
-        {/* Background: cover photo OR mini map OR gradient */}
-        {travel.coverThumbnail || travel.coverImage ? (
-          <img
-            src={travel.coverThumbnail || travel.coverImage}
-            alt={travel.name}
-            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-          />
-        ) : hasMap ? (
+        {/* Background: zawsze mapa lub gradient */}
+        {hasMap ? (
           <div style={{ position: 'absolute', inset: 0 }}>
             <Suspense fallback={<div style={{ width: '100%', height: '100%', background: '#c8d8e8' }} />}>
               <TravelMiniMap arcs={arcs} />
             </Suspense>
           </div>
         ) : (
-          <div style={{ width: '100%', height: '100%', background: 'linear-gradient(135deg, #667eea, #764ba2)' }} />
+          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, #667eea, #764ba2)' }} />
         )}
 
         {/* Country flags — top right, max 4 w jednej linii */}
