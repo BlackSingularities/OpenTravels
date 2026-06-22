@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { travelsApi } from '../api/travels'
 import { statisticsApi } from '../api/index'
 import { queryKeys } from '../config/queryKeys'
-import { Globe, Search, Calendar, Building2, Plane, ArrowRight, X } from 'lucide-react'
+import { Globe, Search, Calendar, Building2, Plane, X } from 'lucide-react'
 import { getCountryCode, getContinent } from '../utils/countryUtils'
 import EmptyState from '../components/ui/EmptyState'
 import type { TravelSummary } from '../types'
@@ -33,52 +33,59 @@ const SORT_OPTIONS = [
 
 function CountryModal({ country, onClose }: { country: CountryData; onClose: () => void }) {
   const flagUrl = country.code ? `https://flagcdn.com/${country.code}.svg` : null
+  const firstYear = country.firstVisit ? new Date(country.firstVisit).getFullYear() : null
+  const lastYear  = country.lastVisit  ? new Date(country.lastVisit).getFullYear()  : null
 
   return (
-    <div className="detail-modal-overlay" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="detail-modal">
-        <div className="detail-modal-header" style={{ background: 'linear-gradient(135deg, #2b6cb0, #1a365d)' }}>
-          <div className="detail-modal-header-icon" style={{ overflow: 'hidden', borderRadius: 'var(--radius-md)', padding: 0 }}>
+    <div className="expense-modal active" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="expense-modal-content">
+        <div className="expense-modal-header">
+          <button className="expense-modal-close" onClick={onClose} title="Zamknij" type="button">
+            <X size={15} />
+          </button>
+          <div className="expense-modal-icon" style={{ padding: 0, overflow: 'hidden', borderRadius: 'var(--radius-md)' }}>
             {flagUrl
-              ? <img src={flagUrl} alt={country.name} style={{ width: 44, height: 44, objectFit: 'cover' }} />
+              ? <img src={flagUrl} alt={country.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               : <Globe size={22} />}
           </div>
-          <div className="detail-modal-header-info">
-            {country.continent && <div className="detail-modal-type">{country.continent}</div>}
-            <div className="detail-modal-route">{country.name}</div>
+          <div className="expense-modal-title-section">
+            <h3 className="expense-modal-title">{country.name}</h3>
+            {country.continent && (
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: 3 }}>{country.continent}</div>
+            )}
           </div>
-          <button className="detail-modal-close" onClick={onClose}><X size={18} /></button>
         </div>
-        <div className="detail-modal-body">
-          <div className="detail-fields-grid">
-            <div className="detail-field">
-              <div className="detail-field-label"><Plane size={10} /> Liczba wizyt</div>
-              <div className="detail-field-value">{country.visits} {country.visits === 1 ? 'wizyta' : 'wizyt'}</div>
-            </div>
-            <div className="detail-field">
-              <div className="detail-field-label"><Calendar size={10} /> Łączne dni</div>
-              <div className="detail-field-value">{country.totalDays} {country.totalDays === 1 ? 'dzień' : 'dni'}</div>
-            </div>
-            {country.citiesCount > 0 && (
-              <div className="detail-field">
-                <div className="detail-field-label"><Building2 size={10} /> Odwiedzone miasta</div>
-                <div className="detail-field-value">{country.citiesCount}</div>
+
+        <div className="expense-modal-body">
+          <div className="expense-modal-section">
+            <div className="expense-modal-grid">
+              <div className="expense-modal-field">
+                <div className="expense-modal-field-label"><Plane size={12} />Liczba wizyt</div>
+                <div className="expense-modal-field-value">{country.visits} {country.visits === 1 ? 'wizyta' : 'wizyt'}</div>
               </div>
-            )}
-            {country.firstVisit && (
-              <div className="detail-field">
-                <div className="detail-field-label">Pierwsza wizyta</div>
-                <div className="detail-field-value">
-                  {new Date(country.firstVisit).getFullYear()}
-                  {country.firstVisit !== country.lastVisit && country.lastVisit && (
-                    <> <ArrowRight size={11} style={{ display: 'inline', verticalAlign: 'middle' }} /> {new Date(country.lastVisit).getFullYear()}</>
-                  )}
+              <div className="expense-modal-field">
+                <div className="expense-modal-field-label"><Calendar size={12} />Łączne dni</div>
+                <div className="expense-modal-field-value">{country.totalDays} {country.totalDays === 1 ? 'dzień' : 'dni'}</div>
+              </div>
+              {country.citiesCount > 0 && (
+                <div className="expense-modal-field">
+                  <div className="expense-modal-field-label"><Building2 size={12} />Odwiedzone miasta</div>
+                  <div className="expense-modal-field-value">{country.citiesCount}</div>
                 </div>
-              </div>
-            )}
+              )}
+              {firstYear && (
+                <div className="expense-modal-field">
+                  <div className="expense-modal-field-label"><Calendar size={12} />Lata wizyt</div>
+                  <div className="expense-modal-field-value">
+                    {firstYear}{lastYear && lastYear !== firstYear ? ` → ${lastYear}` : ''}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
+
           {country.travels.length > 0 && (
-            <div className="detail-modal-section">
+            <div className="expense-modal-section">
               <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '0.5rem' }}>
                 Podróże
               </div>
@@ -276,73 +283,63 @@ export default function CountriesPage() {
 function CountryCard({ country, onClick }: { country: CountryData; onClick: () => void }) {
   const flagUrl = country.code ? `https://flagcdn.com/${country.code}.svg` : null
 
+  const firstYear = country.firstVisit ? new Date(country.firstVisit).getFullYear() : null
+  const lastYear  = country.lastVisit  ? new Date(country.lastVisit).getFullYear()  : null
+
   return (
-    <div className="country-card" onClick={onClick} style={{ cursor: 'pointer' }}>
-      {/* Flag header */}
-      <div className="country-card-flag-area">
+    <div className="travel-card country-card-new" onClick={onClick}>
+      <div className="travel-card-image">
+        {/* Flag as full-bleed background */}
         {flagUrl ? (
-          <img
-            src={flagUrl}
-            alt={country.name}
-            className="country-flag-large"
-            loading="lazy"
-          />
+          <img src={flagUrl} alt={country.name} style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.5s ease' }} loading="lazy" />
         ) : (
-          <div className="country-flag-placeholder">🌍</div>
+          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, #2b6cb0, #1a365d)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '4rem', opacity: 0.4 }}>🌍</div>
         )}
+
+        {/* Continent badge — top right */}
         {country.continent && (
-          <span className="country-continent-badge">{country.continent}</span>
+          <div className="country-continent-badge" style={{ zIndex: 10 }}>{country.continent}</div>
         )}
-      </div>
 
-      {/* Info */}
-      <div className="country-card-body">
-        <h3 className="country-card-name">{country.name}</h3>
-
-        <div className="country-card-stats">
-          <div className="country-stat" title="Wizyty">
-            <Plane size={13} />
-            <span>{country.visits}</span>
-          </div>
-          <div className="country-stat" title="Łączne dni">
-            <Calendar size={13} />
-            <span>{country.totalDays}d</span>
-          </div>
-          {country.citiesCount > 0 && (
-            <div className="country-stat" title="Odwiedzone miasta">
-              <Building2 size={13} />
-              <span>{country.citiesCount}</span>
+        {/* Overlay — title + stats at bottom */}
+        <div className="travel-card-overlay">
+          <div className="travel-card-overlay-content">
+            {firstYear && (
+              <div className="travel-card-year">
+                {firstYear}{lastYear && lastYear !== firstYear ? ` → ${lastYear}` : ''}
+              </div>
+            )}
+            <h3 className="travel-card-title" style={{ fontSize: '1.4rem' }}>{country.name}</h3>
+            <div className="travel-card-stats">
+              <div className="card-stat" title="Wizyty">
+                <span className="card-stat-icon">✈️</span>
+                <span className="card-stat-value">{country.visits}</span>
+              </div>
+              <div className="card-stat" title="Łączne dni">
+                <span className="card-stat-icon">📅</span>
+                <span className="card-stat-value">{country.totalDays}d</span>
+              </div>
+              {country.citiesCount > 0 && (
+                <div className="card-stat" title="Odwiedzone miasta">
+                  <span className="card-stat-icon">🏙️</span>
+                  <span className="card-stat-value">{country.citiesCount}</span>
+                </div>
+              )}
             </div>
-          )}
+            {country.travels.length > 0 && (
+              <div className="country-travels" style={{ marginTop: '0.4rem' }}>
+                {country.travels.slice(0, 3).map(t => (
+                  <Link key={t.id} to={`/travel/${t.id}`} className="country-travel-chip" onClick={e => e.stopPropagation()}>
+                    {t.name}
+                  </Link>
+                ))}
+                {country.travels.length > 3 && (
+                  <span className="country-travel-chip more">+{country.travels.length - 3}</span>
+                )}
+              </div>
+            )}
+          </div>
         </div>
-
-        {(country.firstVisit || country.lastVisit) && (
-          <div className="country-card-dates">
-            {country.firstVisit && (
-              <span>{new Date(country.firstVisit).getFullYear()}</span>
-            )}
-            {country.firstVisit !== country.lastVisit && country.lastVisit && (
-              <>
-                <ArrowRight size={11} />
-                <span>{new Date(country.lastVisit).getFullYear()}</span>
-              </>
-            )}
-          </div>
-        )}
-
-        {/* Recent travels */}
-        {country.travels.length > 0 && (
-          <div className="country-travels">
-            {country.travels.slice(0, 3).map(t => (
-              <Link key={t.id} to={`/travel/${t.id}`} className="country-travel-chip">
-                {t.name}
-              </Link>
-            ))}
-            {country.travels.length > 3 && (
-              <span className="country-travel-chip more">+{country.travels.length - 3}</span>
-            )}
-          </div>
-        )}
       </div>
     </div>
   )
