@@ -84,6 +84,8 @@ function TransportCard({ t, onClick }: { t: any; onClick: () => void }) {
   let additionalInfo: React.ReactNode = null
   if (t.type === 'flight' && t.flightNumber) {
     additionalInfo = <span><Plane size={11} /> {`${t.airline || ''} ${t.flightNumber}`.trim()}</span>
+  } else if (t.type === 'train' && t.trainNumber) {
+    additionalInfo = <span><Train size={11} /> {`${t.operator || ''} ${t.trainNumber}`.trim()}</span>
   } else if (t.operator || t.company) {
     additionalInfo = <span><Building2 size={11} /> {t.operator || t.company}</span>
   }

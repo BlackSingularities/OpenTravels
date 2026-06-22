@@ -31,10 +31,20 @@ const CO2_FACTORS: Record<string, number> = {
 
 const PER_PAGE = 50
 
-function fmtDurMin(minutes: number): string {
-  if (!minutes || minutes <= 0) return '-'
-  const h = Math.floor(minutes / 60)
-  const m = minutes % 60
+function fmtDurMin(minutes: number | string): string {
+  if (typeof minutes === 'string') {
+    const match = minutes.match(/(\d+)h\s*(\d*)/)
+    if (match) {
+      const h = parseInt(match[1])
+      const m = parseInt(match[2] || '0')
+      minutes = h * 60 + m
+    } else {
+      return minutes || '-'
+    }
+  }
+  if (!minutes || Number(minutes) <= 0) return '-'
+  const h = Math.floor(Number(minutes) / 60)
+  const m = Number(minutes) % 60
   if (h === 0) return `${m}min`
   if (m === 0) return `${h}h`
   return `${h}h ${m}min`
@@ -106,6 +116,8 @@ function TransportCard({ item, travelName, onClick }: {
   let additionalInfo: React.ReactNode = null
   if (item.category === 'flight' && item.flightNumber) {
     additionalInfo = <span><Plane size={11} /> {`${item.airline || ''} ${item.flightNumber}`.trim()}</span>
+  } else if (item.category === 'train' && item.trainNumber) {
+    additionalInfo = <span><Train size={11} /> {`${item.operator || ''} ${item.trainNumber}`.trim()}</span>
   } else if (item.category === 'car' && item.carModel) {
     additionalInfo = <span><Car size={11} /> {item.carModel}</span>
   } else if (item.operator || item.company) {
