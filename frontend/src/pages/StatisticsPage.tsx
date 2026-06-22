@@ -136,18 +136,18 @@ export default function StatisticsPage() {
   return (
     <div className="page-container">
       <div className="global-stats" style={{ marginBottom: '1.5rem' }}>
-        <StatCard emoji="🌍" value={g.totalCountries ?? 0} label="Krajów" idx={0} />
-        <StatCard emoji="🏙️" value={g.totalCities ?? 0} label="Miast" idx={1} />
-        <StatCard emoji="🛣️" value={formatDistance(g.totalDistanceKm ?? 0)} label="Kilometrów" idx={2} />
-        <StatCard emoji="📅" value={g.totalDays ?? 0} label="Dni w podróży" idx={3} />
-        <StatCard emoji="✈️" value={tr.totalFlights ?? 0} label="Lotów" idx={4} />
-        <StatCard emoji="🚗" value={tr.totalCarRentals ?? 0} label="Wynajmów aut" idx={5} />
-        <StatCard emoji="💰" value={formatCurrency(fin.totalPln ?? 0)} label="Wydatków PLN" idx={0} />
-        <StatCard emoji="🏨" value={acc.totalStays ?? 0} label="Noclegów" idx={1} />
-        <StatCard emoji="📷" value={pho.total ?? 0} label="Zdjęć" idx={2} />
-        <StatCard emoji="⭐" value={act.total ?? 0} label="Atrakcji" idx={3} />
-        <StatCard emoji="🎁" value={g.totalSouvenirs ?? 0} label="Pamiątek" idx={4} />
-        {air.totalAirlines > 0 && <StatCard emoji="🛩️" value={air.totalAirlines} label="Linii lotniczych" idx={5} />}
+        <StatCard emoji="🌍" value={g.totalCountries ?? 0} label="Krajów" sub={Object.keys(loc.continents ?? {}).length > 0 ? `${Object.keys(loc.continents).length} kontynentów` : undefined} idx={0} />
+        <StatCard emoji="🏙️" value={g.totalCities ?? 0} label="Miast" sub="odwiedzonych" idx={1} />
+        <StatCard emoji="🛣️" value={formatDistance(g.totalDistanceKm ?? 0)} label="Kilometrów" sub={g.totalDistanceKm > 0 ? `${((g.totalDistanceKm) / 40075).toFixed(1)}× wokół Ziemi` : undefined} idx={2} />
+        <StatCard emoji="📅" value={g.totalDays ?? 0} label="Dni w podróży" sub={g.totalTravels > 0 ? `${g.totalTravels} podróży` : undefined} idx={3} />
+        <StatCard emoji="✈️" value={tr.totalFlights ?? 0} label="Lotów" sub={tr.totalFlightMinutes > 0 ? `${formatMinutes(tr.totalFlightMinutes)} w powietrzu` : undefined} idx={4} />
+        <StatCard emoji="🚗" value={tr.totalCarRentals ?? 0} label="Wynajmów aut" sub={tr.totalCarKm > 0 ? `${formatDistance(tr.totalCarKm)} km` : undefined} idx={5} />
+        <StatCard emoji="💰" value={formatCurrency(fin.totalPln ?? 0)} label="PLN wydanych" sub={fin.avgPerDay > 0 ? `${formatCurrency(fin.avgPerDay)} PLN/dzień` : undefined} idx={0} />
+        <StatCard emoji="🏨" value={acc.totalStays ?? 0} label="Noclegów" sub={acc.totalCost > 0 ? `${formatCurrency(acc.totalCost)} PLN` : undefined} idx={1} />
+        <StatCard emoji="📷" value={pho.total ?? 0} label="Zdjęć" sub={g.totalTravels > 0 ? `${Math.round((pho.total ?? 0) / g.totalTravels)} śr./podróż` : undefined} idx={2} />
+        <StatCard emoji="📍" value={act.total ?? 0} label="Atrakcji" sub="zwiedzonych miejsc" idx={3} />
+        <StatCard emoji="🎁" value={g.totalSouvenirs ?? 0} label="Pamiątek" sub={sov.totalCost > 0 ? `${formatCurrency(sov.totalCost)} PLN` : 'zebranych'} idx={4} />
+        {air.totalAirlines > 0 && <StatCard emoji="🛩️" value={air.totalAirlines} label="Linii lotniczych" sub="użytych" idx={5} />}
         {tr.totalAirports > 0 && <StatCard emoji="🛬" value={tr.totalAirports} label="Lotnisk" idx={0} />}
         {tr.mostFrequentRoute && <StatCard emoji="🔁" value={tr.mostFrequentRoute.count + 'x'} label="Najcz. trasa" sub={tr.mostFrequentRoute.route} idx={1} />}
         {tr.totalFlightMinutes > 0 && <StatCard emoji="⏱️" value={formatMinutes(tr.totalFlightMinutes)} label="Czas lotów" idx={2} />}
@@ -155,20 +155,30 @@ export default function StatisticsPage() {
         {tr.mostUsedAirport && <StatCard emoji="⭐" value={tr.mostUsedAirport.code} label="Najcz. lotnisko" sub={`${tr.mostUsedAirport.city} (${tr.mostUsedAirport.total}x)`} idx={4} />}
         {air.longestFlight?.distance > 0 && <StatCard emoji="🌐" value={`${(air.longestFlight.distance as number).toLocaleString('pl-PL')} km`} label="Najdłuższy lot" sub={air.longestFlight.route ?? ''} idx={5} />}
         {tr.avgFlightCost > 0 && <StatCard emoji="💵" value={formatCurrency(tr.avgFlightCost)} label="PLN/lot średnio" idx={0} />}
-        {acc.totalNights > 0 && <StatCard emoji="🌙" value={acc.totalNights} label="Nocy" idx={1} />}
+        {tr.flightClasses && Object.keys(tr.flightClasses).length > 0 && (() => {
+          const [topClass, topCount] = Object.entries(tr.flightClasses as Record<string, number>).sort((a, b) => b[1] - a[1])[0]
+          return <StatCard emoji="💺" value={`${topCount}x`} label={`Klasa ${topClass}`} sub="najczęściej" idx={1} />
+        })()}
+        {acc.totalNights > 0 && <StatCard emoji="🌙" value={acc.totalNights} label="Nocy" idx={2} />}
         {acc.avgCostPerNight > 0 && <StatCard emoji="💵" value={formatCurrency(acc.avgCostPerNight)} label="PLN/noc" idx={2} />}
         {acc.topProvider && <StatCard emoji="🏢" value={acc.topProvider.count + 'x'} label="Ulubiony nocleg" sub={acc.topProvider.name} idx={3} />}
         {acc.longestStay?.nights > 0 && <StatCard emoji="📆" value={acc.longestStay.nights + ' nocy'} label="Najdłuższy pobyt" sub={acc.longestStay.city} idx={4} />}
         {acc.avgNightsPerStay > 0 && <StatCard emoji="🛏️" value={acc.avgNightsPerStay} label="Nocy/pobyt śr." idx={5} />}
+        {acc.amenities && Object.keys(acc.amenities).length > 0 && (() => {
+          const AMENITY_LABELS: Record<string, string> = { wifi: 'WiFi', kitchen: 'Kuchnia', airConditioning: 'Klimatyzacja', washingMachine: 'Pralka', balcony: 'Balkon', elevator: 'Winda', parking: 'Parking' }
+          const [topAmenity, topCount] = Object.entries(acc.amenities as Record<string, number>).sort((a, b) => b[1] - a[1])[0]
+          const pct = acc.totalStays > 0 ? Math.round((topCount / acc.totalStays) * 100) : 0
+          return <StatCard emoji="✨" value={topCount} label={AMENITY_LABELS[topAmenity] ?? topAmenity} sub={`${pct}% noclegów`} idx={0} />
+        })()}
         {sov.totalCost > 0 && <StatCard emoji="💸" value={formatCurrency(sov.totalCost)} label="PLN na pamiątki" idx={0} />}
         {sov.avgCost > 0 && <StatCard emoji="🧮" value={formatCurrency(sov.avgCost)} label="PLN/pamiątkę" idx={1} />}
         {sov.topType && <StatCard emoji="🏷️" value={sov.topType.count + 'x'} label="Ulubiony typ" sub={sov.topType.name} idx={2} />}
         {sov.topCountry && <StatCard emoji="🌍" value={sov.topCountry.count + 'x'} label="Kraj pamiątek" sub={sov.topCountry.name} idx={3} />}
         {sov.topRecipient && <StatCard emoji="🎁" value={sov.topRecipient.count + 'x'} label="Ulubiony odbiorca" sub={sov.topRecipient.name} idx={4} />}
         {pho.topCamera && <StatCard emoji="📸" value={pho.topCamera.count + 'x'} label="Aparat" sub={pho.topCamera.name} idx={5} />}
-        {act.freeCount > 0 && <StatCard emoji="🆓" value={act.freeCount} label="Atrakcji bezpł." idx={0} />}
-        {act.paidCount > 0 && <StatCard emoji="🎟️" value={act.paidCount} label="Atrakcji płatnych" idx={1} />}
-        {act.avgCost > 0 && <StatCard emoji="💵" value={formatCurrency(act.avgCost)} label="PLN/atrakcja śr." idx={2} />}
+        {act.freeCount > 0 && <StatCard emoji="✅" value={act.freeCount} label="Darmowe atrakcje" sub={act.total > 0 ? `${Math.round(act.freeCount / act.total * 100)}% ogółu` : undefined} idx={0} />}
+        {act.paidCount > 0 && <StatCard emoji="🎟️" value={act.paidCount} label="Płatne atrakcje" sub={act.totalCost > 0 ? `${formatCurrency(act.totalCost)} PLN` : undefined} idx={1} />}
+        {act.avgCost > 0 && <StatCard emoji="💵" value={formatCurrency(act.avgCost)} label="PLN średnio" sub="za atrakcję" idx={2} />}
         {act.topSubcategory && <StatCard emoji="🏆" value={act.topSubcategory.count + 'x'} label="Ulub. kategoria" sub={act.topSubcategory.name} idx={3} />}
         {oth.typesCount > 0 && <StatCard emoji="🚌" value={oth.typesCount} label="Typy transportu" sub={`${oth.total} przejazdów`} idx={4} />}
         {oth.avgCost > 0 && <StatCard emoji="💵" value={formatCurrency(oth.avgCost)} label="PLN/przejazd" idx={5} />}
