@@ -1,9 +1,10 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
-import { Images } from 'lucide-react'
+import { Images, Camera, MapPin, Calendar } from 'lucide-react'
 import { photosApi } from '../api/index'
 import { queryKeys } from '../config/queryKeys'
 import { useUIStore } from '../stores/uiStore'
+import { imgUrl } from '../utils/imageUrl'
 import EmptyState from '../components/ui/EmptyState'
 import PhotoMasonryGrid from '../components/ui/PhotoMasonryGrid'
 import type { PaginatedResponse, Photo } from '../types'
@@ -17,29 +18,19 @@ export default function GalleryPage() {
   const camera = searchParams.get('camera') ?? undefined
   const year = searchParams.get('year') ? Number(searchParams.get('year')) : undefined
   const search = searchParams.get('search') ?? undefined
-  const perPage = layout === 'compact' ? 72 : 48
+  const perPage = layout === 'list' ? 50 : 72
 
-  const {
-    data,
-    isLoading,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-  } = useInfiniteQuery<PaginatedResponse<Photo>>({
-    queryKey: queryKeys.photos.all({ travelId, tag, camera, year, search, perPage }),
-    queryFn: ({ pageParam }) => photosApi.list({
-      page: pageParam,
-      per_page: perPage,
-      travel_id: travelId,
-      tag,
-      camera,
-      year,
-      search,
-    }),
-    initialPageParam: 1,
-    getNextPageParam: (lastPage) =>
-      lastPage.page < lastPage.totalPages ? lastPage.page + 1 : undefined,
-  })
+  const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } =
+    useInfiniteQuery<PaginatedResponse<Photo>>({
+      queryKey: queryKeys.photos.all({ travelId, tag, camera, year, search, perPage }),
+      queryFn: ({ pageParam }) => photosApi.list({
+        page: pageParam, per_page: perPage,
+        travel_id: travelId, tag, camera, year, search,
+      }),
+      initialPageParam: 1,
+      getNextPageParam: (lastPage) =>
+        lastPage.page < lastPage.totalPages ? lastPage.page + 1 : undefined,
+    })
 
   const { data: meta } = useQuery({
     queryKey: queryKeys.photos.meta(),
@@ -82,31 +73,127 @@ export default function GalleryPage() {
         )}
         {(search || camera || year || tag) && (
           <button className="filter-clear-btn" onClick={() => {
-            setFilter('search', '')
-            setFilter('camera', '')
-            setFilter('year', '')
-            setFilter('tag', '')
+            setFilter('search', ''); setFilter('camera', '')
+            setFilter('year', ''); setFilter('tag', '')
           }} type="button">Wyczyść</button>
         )}
       </div>
 
       {isLoading ? (
         <div className="photo-masonry-grid photo-masonry-loading">
-          {Array.from({ length: perPage }).map((_, i) => (
+          {Array.from({ length: 24 }).map((_, i) => (
             <div key={i} className="gallery-photo-skeleton" />
           ))}
         </div>
       ) : photos.length === 0 ? (
         <EmptyState icon={Images} title="Brak zdjęć" description="Zmień kryteria filtrowania" />
+      ) : layout === 'list' ? (
+        <PhotoListView
+          photos={photos}
+          hasMore={!!hasNextPage}
+          isFetchingMore={isFetchingNextPage}
+          onLoadMore={() => fetchNextPage()}
+          onOpen={openLightbox}
+        />
       ) : (
         <PhotoMasonryGrid
           photos={photos}
-          compact={layout === 'compact'}
+          compact={true}
           hasMore={hasNextPage}
           isFetchingMore={isFetchingNextPage}
           onLoadMore={() => fetchNextPage()}
           onOpenPhoto={openLightbox}
         />
+      )}
+    </div>
+  )
+}
+
+function PhotoListView({ photos, hasMore, isFetchingMore, onLoadMore, onOpen }: {
+  photos: Photo[]
+  hasMore: boolean
+  isFetchingMore: boolean
+  onLoadMore: () => void
+  onOpen: (id: string, ids: string[]) => void
+}) {
+  const ids = photos.map(p => p.id)
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      {photos.map((photo) => (
+        <button
+          key={photo.id}
+          onClick={() => onOpen(photo.id, ids)}
+          style={{
+            display: 'flex', alignItems: 'center', gap: '0.75rem',
+            padding: '0.5rem 0.75rem', borderRadius: 'var(--radius-lg)',
+            border: 'none', background: 'transparent', cursor: 'pointer',
+            textAlign: 'left', width: '100%', transition: 'background 0.12s',
+          }}
+          onMouseEnter={e => (e.currentTarget.style.background = 'var(--glass-bg-light)')}
+          onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
+        >
+          <img
+            src={imgUrl(photo.thumbnailPath || photo.imagePath)}
+            alt={photo.filename}
+            style={{
+              width: 56, height: 56, objectFit: 'cover',
+              borderRadius: 'var(--radius-md)', flexShrink: 0,
+              background: 'var(--bg-secondary)',
+            }}
+            loading="lazy"
+          />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{
+              fontSize: '0.875rem', fontWeight: 500, color: 'var(--text-primary)',
+              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+            }}>
+              {photo.description || photo.filename}
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', marginTop: 3 }}>
+              {photo.date && (
+                <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.75rem', color: 'var(--text-tertiary)' }}>
+                  <Calendar size={11} /> {new Date(photo.date).toLocaleDateString('pl-PL')}
+                </span>
+              )}
+              {photo.location && (
+                <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.75rem', color: 'var(--text-tertiary)' }}>
+                  <MapPin size={11} /> {photo.location}
+                </span>
+              )}
+              {photo.camera && (
+                <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.75rem', color: 'var(--text-tertiary)' }}>
+                  <Camera size={11} /> {photo.camera}
+                </span>
+              )}
+            </div>
+          </div>
+          {photo.tags && photo.tags.length > 0 && (
+            <div style={{ display: 'flex', gap: 4, flexShrink: 0, flexWrap: 'wrap', maxWidth: 160, justifyContent: 'flex-end' }}>
+              {photo.tags.slice(0, 3).map(tag => (
+                <span key={tag} style={{
+                  fontSize: '0.65rem', padding: '2px 6px', borderRadius: 99,
+                  background: 'var(--glass-bg-light)', color: 'var(--text-secondary)',
+                }}>
+                  {tag}
+                </span>
+              ))}
+            </div>
+          )}
+        </button>
+      ))}
+
+      {hasMore && (
+        <div style={{ textAlign: 'center', padding: '1rem' }}>
+          <button
+            onClick={onLoadMore}
+            disabled={isFetchingMore}
+            className="btn"
+            style={{ minWidth: 160 }}
+          >
+            {isFetchingMore ? 'Ładowanie…' : 'Załaduj więcej'}
+          </button>
+        </div>
       )}
     </div>
   )

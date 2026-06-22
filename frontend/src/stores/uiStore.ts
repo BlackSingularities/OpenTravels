@@ -5,12 +5,12 @@ interface UIStore {
   darkMode: boolean
   lightboxPhotoId: string | null
   lightboxPhotoIds: string[]
-  galleryLayout: 'grid' | 'compact'
+  galleryLayout: 'thumbnails' | 'list'
   transportLayout: 'grid' | 'table'
   setSidebarOpen: (open: boolean) => void
   toggleSidebar: () => void
   toggleDarkMode: () => void
-  setGalleryLayout: (l: 'grid' | 'compact') => void
+  setGalleryLayout: (l: 'thumbnails' | 'list') => void
   setTransportLayout: (l: 'grid' | 'table') => void
   openLightbox: (photoId: string, photoIds?: string[]) => void
   showNextPhoto: () => void
@@ -21,7 +21,9 @@ interface UIStore {
 const savedDark = localStorage.getItem('dark_mode') === 'true'
 if (savedDark) document.documentElement.classList.add('dark')
 
-const savedGalleryLayout = (localStorage.getItem('gallery-layout') as 'grid' | 'compact') || 'grid'
+const rawGalleryLayout = localStorage.getItem('gallery-layout')
+const savedGalleryLayout: 'thumbnails' | 'list' =
+  rawGalleryLayout === 'list' ? 'list' : 'thumbnails'
 const savedTransportLayout = (localStorage.getItem('transport-layout') as 'grid' | 'table') || 'grid'
 
 export const useUIStore = create<UIStore>((set) => ({

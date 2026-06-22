@@ -3,8 +3,7 @@ import { NavLink, useNavigate, Link } from 'react-router-dom'
 import {
   LayoutDashboard, Images, Map, Globe, Plane, CreditCard, Gift,
   Building2, Star, BarChart3, X, Trophy,
-  Search, Settings, Moon, Sun, LogOut, Shield, UserPlus, LogIn,
-  LayoutGrid, Rows3, List
+  Search, Settings, Moon, Sun, LogOut, Shield, UserPlus, LogIn
 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { photosApi } from '../../api/index'
@@ -80,7 +79,7 @@ function SettingsModal({ onClose }: { onClose: () => void }) {
 }
 
 export default function Sidebar() {
-  const { sidebarOpen, setSidebarOpen, galleryLayout, setGalleryLayout, transportLayout, setTransportLayout } = useUIStore()
+  const { sidebarOpen, setSidebarOpen } = useUIStore()
   const { isAdmin, isDemo, token } = useAuthStore()
   const [searchQuery, setSearchQuery] = useState('')
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -138,66 +137,27 @@ export default function Sidebar() {
         {/* Navigation */}
         <nav className="sidebar-nav">
           {navItems.map(({ to, icon: Icon, label, end }) => (
-            <div key={to}>
-              <NavLink
-                to={to}
-                end={end}
-                className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
-                onClick={closeOnMobile}
-              >
-                <Icon size={18} strokeWidth={1.8} />
-                <span style={{ flex: 1 }}>{label}</span>
-                {to === '/gallery' && photoMeta?.total > 0 && (
-                  <span style={{
-                    fontSize: '0.65rem', fontWeight: 700,
-                    background: 'var(--glass-bg-light)',
-                    color: 'var(--text-tertiary)',
-                    padding: '1px 6px', borderRadius: 99,
-                    minWidth: 24, textAlign: 'center',
-                  }}>
-                    {photoMeta.total > 999 ? `${Math.floor(photoMeta.total / 1000)}k` : photoMeta.total}
-                  </span>
-                )}
-              </NavLink>
-
-              {to === '/gallery' && (
-                <div style={{ display: 'flex', gap: 4, paddingLeft: '2.75rem', marginTop: -2, marginBottom: 2 }}>
-                  {([
-                    { val: 'grid', icon: LayoutGrid, title: 'Większe' },
-                    { val: 'compact', icon: Rows3, title: 'Gęste' },
-                  ] as const).map(({ val, icon: Ic, title }) => (
-                    <button key={val} title={title} onClick={() => setGalleryLayout(val)} style={{
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      width: 26, height: 22, borderRadius: 'var(--radius-md)',
-                      border: 'none', cursor: 'pointer', transition: 'all 0.15s',
-                      background: galleryLayout === val ? 'var(--accent-primary)' : 'transparent',
-                      color: galleryLayout === val ? 'white' : 'var(--text-tertiary)',
-                    }}>
-                      <Ic size={12} />
-                    </button>
-                  ))}
-                </div>
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+              onClick={closeOnMobile}
+            >
+              <Icon size={18} strokeWidth={1.8} />
+              <span style={{ flex: 1 }}>{label}</span>
+              {to === '/gallery' && photoMeta?.total > 0 && (
+                <span style={{
+                  fontSize: '0.65rem', fontWeight: 700,
+                  background: 'var(--glass-bg-light)',
+                  color: 'var(--text-tertiary)',
+                  padding: '1px 6px', borderRadius: 99,
+                  minWidth: 24, textAlign: 'center',
+                }}>
+                  {photoMeta.total > 999 ? `${Math.floor(photoMeta.total / 1000)}k` : photoMeta.total}
+                </span>
               )}
-
-              {to === '/transport' && (
-                <div style={{ display: 'flex', gap: 4, paddingLeft: '2.75rem', marginTop: -2, marginBottom: 2 }}>
-                  {([
-                    { val: 'grid', icon: LayoutGrid, title: 'Kafelki' },
-                    { val: 'table', icon: List, title: 'Tabela' },
-                  ] as const).map(({ val, icon: Ic, title }) => (
-                    <button key={val} title={title} onClick={() => setTransportLayout(val)} style={{
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      width: 26, height: 22, borderRadius: 'var(--radius-md)',
-                      border: 'none', cursor: 'pointer', transition: 'all 0.15s',
-                      background: transportLayout === val ? 'var(--accent-primary)' : 'transparent',
-                      color: transportLayout === val ? 'white' : 'var(--text-tertiary)',
-                    }}>
-                      <Ic size={12} />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            </NavLink>
           ))}
         </nav>
 
