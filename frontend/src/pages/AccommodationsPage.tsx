@@ -15,8 +15,13 @@ import ImageWithFallback from '../components/ui/ImageWithFallback'
 import EmptyState from '../components/ui/EmptyState'
 
 const PROVIDER_LOGO: Record<string, string> = {
-  airbnb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/Airbnb_Logo_B%C3%A9lo.svg/120px-Airbnb_Logo_B%C3%A9lo.svg.png',
-  booking: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/be/Booking.com_logo.svg/120px-Booking.com_logo.svg.png',
+  airbnb: '/icons/platforms/airbnb.svg',
+  booking: '/icons/platforms/booking.svg',
+  'hotels.com': '/icons/platforms/hotels.svg',
+  expedia: '/icons/platforms/expedia.svg',
+  hostelworld: '/icons/platforms/hostelworld.svg',
+  vrbo: '/icons/platforms/vrbo.svg',
+  agoda: '/icons/platforms/agoda.svg',
 }
 
 function nightsBetween(acc: any): number {
@@ -26,7 +31,8 @@ function nightsBetween(acc: any): number {
 
 function providerLogo(provider?: string): string | null {
   const key = (provider ?? '').toLowerCase()
-  return Object.entries(PROVIDER_LOGO).find(([name]) => key.includes(name))?.[1] ?? null
+  if (!key) return null
+  return Object.entries(PROVIDER_LOGO).find(([name]) => key.includes(name))?.[1] ?? '/icons/platforms/default.svg'
 }
 
 function field(label: string, value: React.ReactNode, icon?: React.ReactNode) {
@@ -322,7 +328,7 @@ function AccommodationCard({ acc, onClick }: { acc: any; onClick: () => void }) 
         <div className="souvenir-image accommodation-card-image">
           <ImageWithFallback src={imgUrl(firstPhoto)} alt={acc.name} />
           {flagUrl && (
-            <div className="travel-card-flags">
+            <div className="travel-card-flags accommodation-flag-badge">
               <img src={flagUrl} alt={acc.country} className="country-flag-img" title={acc.country} />
             </div>
           )}
@@ -341,7 +347,7 @@ function AccommodationCard({ acc, onClick }: { acc: any; onClick: () => void }) 
         </div>
 
         {(acc.checkIn || acc.checkOut) && (
-          <div className="souvenir-meta">
+          <div className="souvenir-meta accommodation-stay-row">
             {acc.checkIn && <span><LogIn size={13} /> {formatDate(acc.checkIn.split('T')[0])}</span>}
             {acc.checkOut && <span><LogOut size={13} /> {formatDate(acc.checkOut.split('T')[0])}</span>}
             {nights > 0 && <span><Moon size={13} /> {nights} {nights === 1 ? 'noc' : 'noce'}</span>}
