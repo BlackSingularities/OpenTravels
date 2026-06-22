@@ -17,6 +17,7 @@ from .api.exchange_rates import router as exchange_rates_router
 from .api.weather import router as weather_router
 from .api.admin import router as admin_router
 from .api.app_settings import router as settings_router
+from .api.editor import router as editor_router
 
 app = FastAPI(title="Podróżownik API", version="2.0.0")
 
@@ -28,10 +29,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Serve images
+# Serve images (always create directory so uploaded files are accessible)
 images_path = settings.images_path
-if images_path.exists():
-    app.mount("/api/images", StaticFiles(directory=str(images_path)), name="images")
+images_path.mkdir(parents=True, exist_ok=True)
+(images_path / "uploads").mkdir(parents=True, exist_ok=True)
+app.mount("/api/images", StaticFiles(directory=str(images_path)), name="images")
 
 # Serve ticket PDFs
 tickets_path = settings.data_path / "data" / "tickets"
@@ -58,6 +60,7 @@ app.include_router(exchange_rates_router)
 app.include_router(weather_router)
 app.include_router(admin_router)
 app.include_router(settings_router)
+app.include_router(editor_router)
 
 
 @app.on_event("startup")

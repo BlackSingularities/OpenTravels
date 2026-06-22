@@ -1,0 +1,307 @@
+import { useState, useEffect, useCallback } from 'react'
+import { travelsApi } from '../../api/travels'
+import { editorApi } from '../../api/editor'
+import type { Accommodation } from '../../types'
+
+interface StepAccommodationProps {
+  travelId: string
+  initialData?: Array<Record<string, unknown>>
+  onDataChange?: () => void
+}
+
+const CURRENCIES = ['PLN', 'EUR', 'USD', 'GBP', 'NOK', 'SEK', 'DKK', 'CZK', 'CHF', 'HUF', 'RON']
+
+const AMENITIES = [
+  { key: 'wifi', label: 'WiFi' },
+  { key: 'kitchen', label: 'Kuchnia' },
+  { key: 'airConditioning', label: 'Klimatyzacja' },
+  { key: 'washingMachine', label: 'Pralka' },
+  { key: 'elevator', label: 'Winda' },
+  { key: 'balcony', label: 'Balkon' },
+]
+
+interface AccForm {
+  name: string
+  city: string
+  address: string
+  checkIn: string
+  checkOut: string
+  price: string
+  currency: string
+  usługodawca: string
+  offerlink: string
+  wifi: boolean
+  kitchen: boolean
+  airConditioning: boolean
+  washingMachine: boolean
+  elevator: boolean
+  balcony: boolean
+}
+
+const emptyForm = (): AccForm => ({
+  name: '',
+  city: '',
+  address: '',
+  checkIn: '',
+  checkOut: '',
+  price: '',
+  currency: 'EUR',
+  usługodawca: '',
+  offerlink: '',
+  wifi: false,
+  kitchen: false,
+  airConditioning: false,
+  washingMachine: false,
+  elevator: false,
+  balcony: false,
+})
+
+export default function StepAccommodation({ travelId, onDataChange }: StepAccommodationProps) {
+  const [items, setItems] = useState<(Accommodation & { _id?: string })[]>([])
+  const [loading, setLoading] = useState(true)
+  const [showForm, setShowForm] = useState(false)
+  const [editId, setEditId] = useState<string | null>(null)
+  const [form, setForm] = useState<AccForm>(emptyForm())
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const loadItems = useCallback(async () => {
+    try {
+      const data = await travelsApi.accommodations(travelId)
+      setItems(Array.isArray(data) ? data : data.items ?? [])
+    } catch {
+      // silently fail — items stay empty
+    } finally {
+      setLoading(false)
+    }
+  }, [travelId])
+
+  useEffect(() => { loadItems() }, [loadItems])
+
+  const openAdd = () => {
+    setEditId(null)
+    setForm(emptyForm())
+    setShowForm(true)
+    setError(null)
+  }
+
+  const openEdit = (item: Accommodation & { _id?: string }) => {
+    setEditId(item._id ?? null)
+    setForm({
+      name: item.name ?? '',
+      city: item.city ?? '',
+      address: item.address ?? '',
+      checkIn: item.checkIn ?? '',
+      checkOut: item.checkOut ?? '',
+      price: item.price != null ? String(item.price) : '',
+      currency: item.currency ?? 'EUR',
+      usługodawca: item.usługodawca ?? '',
+      offerlink: item.offerlink ?? '',
+      wifi: item.wifi ?? false,
+      kitchen: item.kitchen ?? false,
+      airConditioning: item.airConditioning ?? false,
+      washingMachine: item.washingMachine ?? false,
+      elevator: item.elevator ?? false,
+      balcony: item.balcony ?? false,
+    })
+    setShowForm(true)
+    setError(null)
+  }
+
+  const handleCancel = () => {
+    setShowForm(false)
+    setEditId(null)
+    setError(null)
+  }
+
+  const setField = <K extends keyof AccForm>(key: K, value: AccForm[K]) => {
+    setForm(prev => ({ ...prev, [key]: value }))
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!form.name.trim() || !form.city.trim()) {
+      setError('Nazwa obiektu i miasto są wymagane.')
+      return
+    }
+    setSaving(true)
+    setError(null)
+    const payload: Record<string, unknown> = {
+      name: form.name.trim(),
+      city: form.city.trim(),
+      address: form.address,
+      checkIn: form.checkIn,
+      checkOut: form.checkOut,
+      price: form.price ? parseFloat(form.price) : 0,
+      currency: form.currency,
+      usługodawca: form.usługodawca,
+      offerlink: form.offerlink,
+      wifi: form.wifi,
+      kitchen: form.kitchen,
+      airConditioning: form.airConditioning,
+      washingMachine: form.washingMachine,
+      elevator: form.elevator,
+      balcony: form.balcony,
+    }
+    try {
+      if (editId) {
+        await editorApi.updateAccommodation(travelId, editId, payload)
+      } else {
+        await editorApi.createAccommodation(travelId, payload)
+      }
+      await loadItems()
+      setShowForm(false)
+      setEditId(null)
+      onDataChange?.()
+    } catch {
+      setError('Błąd podczas zapisu noclegu.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleDelete = async (id: string) => {
+    if (!window.confirm('Usunąć ten nocleg?')) return
+    try {
+      await editorApi.deleteAccommodation(travelId, id)
+      await loadItems()
+      onDataChange?.()
+    } catch {
+      setError('Błąd podczas usuwania.')
+    }
+  }
+
+  return (
+    <div>
+      <div className="editor-step-header">
+        <h2>Noclegi</h2>
+        <p>Hotele, apartamenty i inne miejsca noclegowe</p>
+      </div>
+
+      <div className="items-section">
+        <div className="items-header">
+          <h3>Noclegi ({items.length})</h3>
+          {!showForm && (
+            <button className="btn-primary" type="button" onClick={openAdd}>
+              + Dodaj nocleg
+            </button>
+          )}
+        </div>
+
+        {loading ? (
+          <div className="empty-state">Ładowanie...</div>
+        ) : items.length === 0 && !showForm ? (
+          <div className="empty-state">Brak noclegów. Dodaj pierwszy nocleg klikając przycisk powyżej.</div>
+        ) : (
+          <div className="items-list">
+            {items.map((item, idx) => (
+              <div key={item._id ?? idx} className="item-card">
+                <div className="item-card-icon">🏨</div>
+                <div className="item-card-body">
+                  <div className="item-card-title">{item.name}</div>
+                  <div className="item-card-sub">
+                    {item.city}
+                    {item.checkIn && item.checkOut ? ` · ${item.checkIn} – ${item.checkOut}` : ''}
+                    {item.price ? ` · ${item.price} ${item.currency}` : ''}
+                  </div>
+                </div>
+                <div className="item-card-actions">
+                  <button className="btn-icon" type="button" onClick={() => openEdit(item)}>Edytuj</button>
+                  {item._id && (
+                    <button className="btn-danger" type="button" onClick={() => handleDelete(item._id!)}>Usuń</button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {showForm && (
+          <form className="inline-form" onSubmit={handleSubmit}>
+            <div className="inline-form-header">
+              {editId ? 'Edytuj nocleg' : 'Nowy nocleg'}
+            </div>
+
+            <div className="form-row">
+              <div className="field">
+                <label>Nazwa obiektu *</label>
+                <input type="text" value={form.name} onChange={e => setField('name', e.target.value)} placeholder="np. Hotel Ibis" required />
+              </div>
+              <div className="field">
+                <label>Miasto *</label>
+                <input type="text" value={form.city} onChange={e => setField('city', e.target.value)} placeholder="np. Oslo" required />
+              </div>
+            </div>
+
+            <div className="field">
+              <label>Adres</label>
+              <input type="text" value={form.address} onChange={e => setField('address', e.target.value)} placeholder="Ulica i numer" />
+            </div>
+
+            <div className="form-row">
+              <div className="field">
+                <label>Data zameldowania</label>
+                <input type="date" value={form.checkIn} onChange={e => setField('checkIn', e.target.value)} />
+              </div>
+              <div className="field">
+                <label>Data wymeldowania</label>
+                <input type="date" value={form.checkOut} onChange={e => setField('checkOut', e.target.value)} />
+              </div>
+            </div>
+
+            <div className="form-row">
+              <div className="field">
+                <label>Cena</label>
+                <input type="number" min="0" step="0.01" value={form.price} onChange={e => setField('price', e.target.value)} placeholder="0.00" />
+              </div>
+              <div className="field">
+                <label>Waluta</label>
+                <select value={form.currency} onChange={e => setField('currency', e.target.value)}>
+                  {CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
+            </div>
+
+            <div className="form-row">
+              <div className="field">
+                <label>Usługodawca</label>
+                <input type="text" value={form.usługodawca} onChange={e => setField('usługodawca', e.target.value)} placeholder="np. Booking.com, Airbnb" />
+              </div>
+              <div className="field">
+                <label>Link do oferty</label>
+                <input type="url" value={form.offerlink} onChange={e => setField('offerlink', e.target.value)} placeholder="https://..." />
+              </div>
+            </div>
+
+            <div className="field">
+              <label>Udogodnienia</label>
+              <div className="amenities-grid">
+                {AMENITIES.map(a => (
+                  <label key={a.key} className="amenity-check">
+                    <input
+                      type="checkbox"
+                      checked={form[a.key as keyof AccForm] as boolean}
+                      onChange={e => setField(a.key as keyof AccForm, e.target.checked as AccForm[keyof AccForm])}
+                    />
+                    {a.label}
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            {error && (
+              <div style={{ color: 'var(--color-danger)', fontSize: '0.875rem' }}>{error}</div>
+            )}
+
+            <div className="editor-actions">
+              <button type="submit" className="btn-primary" disabled={saving}>
+                {saving ? 'Zapisywanie...' : (editId ? 'Zapisz zmiany' : 'Dodaj nocleg')}
+              </button>
+              <button type="button" className="btn-secondary" onClick={handleCancel}>Anuluj</button>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+  )
+}
