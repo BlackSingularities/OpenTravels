@@ -3,6 +3,7 @@ import { useUIStore } from '../../stores/uiStore'
 import { useLocation } from 'react-router-dom'
 
 const pageTitles: Record<string, string> = {
+  '/admin': 'Panel administratora',
   '/': 'Dashboard',
   '/gallery': 'Galeria',
   '/map': 'Mapa świata',

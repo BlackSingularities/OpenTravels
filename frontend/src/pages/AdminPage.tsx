@@ -4,7 +4,7 @@ import { adminApi } from '../api/auth'
 import { useAuthStore } from '../stores/authStore'
 import { useNavigate } from 'react-router-dom'
 import {
-  Users, Settings, Shield, CheckCircle, XCircle, Ban, Unlock,
+  Users, Settings, CheckCircle, XCircle, Ban, Unlock,
   Copy, Mail, AlertCircle, Send
 } from 'lucide-react'
 
@@ -30,22 +30,6 @@ interface ApproveResult {
 }
 
 const s = {
-  header: {
-    display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '2rem',
-  } as React.CSSProperties,
-  headerIcon: {
-    width: 44, height: 44, borderRadius: 'var(--radius-xl)',
-    background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
-    flexShrink: 0,
-  } as React.CSSProperties,
-  title: {
-    margin: 0, fontSize: '1.5rem', fontWeight: 700,
-    color: 'var(--text-primary)',
-  } as React.CSSProperties,
-  subtitle: {
-    margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)',
-  } as React.CSSProperties,
   tabBar: {
     display: 'flex', gap: 4, marginBottom: '1.5rem',
     background: 'var(--bg-secondary)', borderRadius: 'var(--radius-xl)',
@@ -130,17 +114,6 @@ export default function AdminPage() {
 
   return (
     <div className="page-container" style={{ maxWidth: 900 }}>
-
-      {/* Header */}
-      <div style={s.header}>
-        <div style={s.headerIcon}>
-          <Shield size={20} color="white" />
-        </div>
-        <div>
-          <h1 style={s.title}>Panel administratora</h1>
-          <p style={s.subtitle}>Zarządzanie użytkownikami i ustawieniami</p>
-        </div>
-      </div>
 
       {/* Tabs */}
       <div style={s.tabBar}>
