@@ -6,6 +6,27 @@ from .currency_service import currency_service
 from .expense_aggregator import build_all_expenses
 
 
+MONTH_TO_SEASON = {
+    1: "Zima", 2: "Zima", 3: "Wiosna", 4: "Wiosna", 5: "Wiosna",
+    6: "Lato", 7: "Lato", 8: "Lato", 9: "Jesień", 10: "Jesień",
+    11: "Jesień", 12: "Zima",
+}
+
+MONTH_NAMES = [
+    "Sty", "Lut", "Mar", "Kwi", "Maj", "Cze",
+    "Lip", "Sie", "Wrz", "Paź", "Lis", "Gru",
+]
+
+
+def _days(t: dict) -> int:
+    if not t.get("startDate") or not t.get("endDate"):
+        return 0
+    try:
+        return max(0, (date.fromisoformat(t["endDate"]) - date.fromisoformat(t["startDate"])).days + 1)
+    except Exception:
+        return 0
+
+
 def calculate_statistics(
     travels: list,
     flights: list,
@@ -24,92 +45,270 @@ def calculate_statistics(
             all_countries.add(c)
         for miasto in t.get("odwiedzone_miasta", []):
             all_cities.add(f"{miasto.get('miasto', '')}, {miasto.get('kraj', '')}")
-        start = t.get("startDate", "")
-        end = t.get("endDate", "")
-        if start and end:
-            try:
-                d = (date.fromisoformat(end) - date.fromisoformat(start)).days + 1
-                total_days += max(d, 0)
-            except Exception:
-                pass
+        total_days += _days(t)
 
-    # Flight stats
+    # ── Transport ────────────────────────────────────────────────────────────
     total_flight_km = sum(f.get("distance", 0) or 0 for f in flights)
     total_flight_min = sum(f.get("duration", 0) or 0 for f in flights)
     total_car_km = sum(c.get("distance", 0) or 0 for c in car_trips)
     total_other_km = sum(t.get("distance", 0) or 0 for t in other_transports)
     total_km = total_flight_km + total_car_km + total_other_km
 
-    transport_counts = defaultdict(int)
+    transport_counts: dict = defaultdict(int)
     transport_counts["flight"] = len(flights)
     for t in other_transports:
         transport_counts[t.get("type", "other")] += 1
     transport_counts["car"] = len(car_trips)
 
-    # Airport stats
-    airport_visits = defaultdict(int)
+    # ── Airlines & aircraft ──────────────────────────────────────────────────
+    airlines: dict = defaultdict(int)
+    aircraft_types: dict = defaultdict(int)
+    longest_flight_data = None
+    most_expensive_flight_data = None
+    max_flight_dist = -1
+    max_flight_cost = -1.0
+    routes: dict = defaultdict(int)
+    flight_classes: dict = defaultdict(int)
+    flight_costs_total = 0.0
+
     for f in flights:
-        from_airport = f.get("from", {}).get("airport")
-        to_airport = f.get("to", {}).get("airport")
-        if from_airport:
-            airport_visits[from_airport] += 1
-        if to_airport:
-            airport_visits[to_airport] += 1
+        if f.get("airline"):
+            airlines[f["airline"]] += 1
+        if f.get("aircraft"):
+            aircraft_types[f["aircraft"]] += 1
+        fc = f.get("class") or f.get("flightClass") or "economy"
+        flight_classes[fc] += 1
+        dist = f.get("distance") or 0
+        cost = f.get("pricePln") or 0
+        flight_costs_total += cost
+        from_info = f.get("from") or {}
+        to_info = f.get("to") or {}
+        from_city = from_info.get("city", "")
+        to_city = to_info.get("city", "")
+        from_code = from_info.get("airport", "")
+        to_code = to_info.get("airport", "")
+        if from_code and to_code:
+            routes[f"{from_code}–{to_code}"] += 1
+        route_str = f"{from_city} → {to_city}" if from_city and to_city else (
+            f"{from_code} → {to_code}" if from_code and to_code else None
+        )
+        if dist > max_flight_dist:
+            max_flight_dist = dist
+            longest_flight_data = {
+                "distance": dist,
+                "route": route_str,
+                "duration": f.get("duration"),
+                "from": from_city or from_code,
+                "to": to_city or to_code,
+            }
+        if cost > max_flight_cost:
+            max_flight_cost = cost
+            most_expensive_flight_data = {
+                "pricePln": cost,
+                "route": route_str,
+            }
+
+    top_airlines = sorted(airlines.items(), key=lambda x: x[1], reverse=True)[:10]
+    top_aircraft = sorted(aircraft_types.items(), key=lambda x: x[1], reverse=True)[:8]
+    most_frequent_route = max(routes.items(), key=lambda x: x[1]) if routes else None
+    avg_flight_cost = round(flight_costs_total / len(flights), 2) if flights else 0
+
+    # ── Airport stats ────────────────────────────────────────────────────────
+    airport_visits: dict = defaultdict(int)
+    airport_info: dict = {}
+    for f in flights:
+        from_info = f.get("from") or {}
+        to_info = f.get("to") or {}
+        from_code = from_info.get("airport")
+        to_code = to_info.get("airport")
+        if from_code:
+            airport_visits[from_code] += 1
+            airport_info[from_code] = from_info
+        if to_code:
+            airport_visits[to_code] += 1
+            airport_info[to_code] = to_info
 
     top_airports = sorted(airport_visits.items(), key=lambda x: x[1], reverse=True)[:10]
+    most_used_airport = None
+    if top_airports:
+        code, cnt = top_airports[0]
+        most_used_airport = {
+            "code": code,
+            "city": airport_info.get(code, {}).get("city", ""),
+            "total": cnt,
+        }
 
-    # Expenses
+    # ── Geographic extremes from flights ─────────────────────────────────────
+    max_lat, min_lat = -90.0, 90.0
+    max_lon, min_lon = -180.0, 180.0
+    max_lat_loc = min_lat_loc = max_lon_loc = min_lon_loc = None
+
+    for f in flights:
+        for endpoint in [f.get("from") or {}, f.get("to") or {}]:
+            coords = endpoint.get("coordinates")
+            if coords and len(coords) == 2:
+                try:
+                    lat, lon = float(coords[0]), float(coords[1])
+                    city = endpoint.get("city") or endpoint.get("airport", "")
+                    if lat > max_lat:
+                        max_lat = lat
+                        max_lat_loc = city
+                    if lat < min_lat:
+                        min_lat = lat
+                        min_lat_loc = city
+                    if lon > max_lon:
+                        max_lon = lon
+                        max_lon_loc = city
+                    if lon < min_lon:
+                        min_lon = lon
+                        min_lon_loc = city
+                except Exception:
+                    pass
+
+    geographic_extremes = {
+        "north": {"lat": round(max_lat, 2), "location": max_lat_loc} if max_lat_loc else None,
+        "south": {"lat": round(min_lat, 2), "location": min_lat_loc} if min_lat_loc else None,
+        "east": {"lon": round(max_lon, 2), "location": max_lon_loc} if max_lon_loc else None,
+        "west": {"lon": round(min_lon, 2), "location": min_lon_loc} if min_lon_loc else None,
+    }
+
+    # ── Expenses ─────────────────────────────────────────────────────────────
     expenses = build_all_expenses(travels, flights, car_trips, other_transports, souvenirs)
     total_pln = sum(e.get("amountPln", 0) or 0 for e in expenses)
-    by_category = defaultdict(float)
+    by_category: dict = defaultdict(float)
     by_travel: dict = defaultdict(float)
     for e in expenses:
         by_category[e["category"]] += e.get("amountPln", 0) or 0
         by_travel[e["travelId"]] += e.get("amountPln", 0) or 0
 
     avg_per_day = round(total_pln / total_days, 2) if total_days > 0 else 0
+    avg_per_country = round(total_pln / len(all_countries), 0) if all_countries else 0
 
-    # Photos
-    camera_counts = defaultdict(int)
+    # ── Accommodation (from travels) ─────────────────────────────────────────
+    total_stays = 0
+    total_nights = 0
+    provider_counts: dict = defaultdict(int)
+    amenity_counts: dict = defaultdict(int)
+    accommodation_cost = 0.0
+    longest_stay = {"nights": 0, "city": ""}
+
+    for t in travels:
+        for acc in t.get("accommodation", []):
+            total_stays += 1
+            ci = (acc.get("checkIn") or "")[:10]
+            co = (acc.get("checkOut") or "")[:10]
+            nights = 0
+            if ci and co:
+                try:
+                    nights = max(0, (date.fromisoformat(co) - date.fromisoformat(ci)).days)
+                    total_nights += nights
+                except Exception:
+                    pass
+            prov = acc.get("provider") or acc.get("name", "")
+            if prov:
+                provider_counts[prov] += 1
+            for amenity in ["wifi", "kitchen", "airConditioning", "washingMachine", "balcony", "elevator", "parking"]:
+                if acc.get(amenity):
+                    amenity_counts[amenity] += 1
+            accommodation_cost += acc.get("pricePln") or 0
+            if nights > longest_stay["nights"]:
+                longest_stay = {"nights": nights, "city": acc.get("city", "")}
+
+    top_provider = max(provider_counts.items(), key=lambda x: x[1]) if provider_counts else None
+    avg_nights_per_stay = round(total_nights / total_stays, 1) if total_stays > 0 else 0
+    avg_cost_per_night = round(accommodation_cost / total_nights, 0) if total_nights > 0 else 0
+
+    # ── Activities (from timeline) ────────────────────────────────────────────
+    total_activities = 0
+    free_activities = 0
+    paid_activities = 0
+    activity_cost = 0.0
+    activity_subcategories: dict = defaultdict(int)
+
+    for t in travels:
+        for entry in t.get("timeline", []):
+            total_activities += 1
+            cost = entry.get("pricePln") or 0
+            if cost > 0:
+                paid_activities += 1
+                activity_cost += cost
+            else:
+                free_activities += 1
+            sub = entry.get("subcategory") or entry.get("category", "")
+            if sub:
+                activity_subcategories[sub] += 1
+
+    top_subcategory = max(activity_subcategories.items(), key=lambda x: x[1]) if activity_subcategories else None
+    avg_activity_cost = round(activity_cost / paid_activities, 2) if paid_activities > 0 else 0
+
+    # ── Other transport details ───────────────────────────────────────────────
+    other_type_counts: dict = defaultdict(int)
+    other_operator_counts: dict = defaultdict(int)
+    other_transport_cost = 0.0
+
+    for ot in other_transports:
+        tp = ot.get("type", "other")
+        other_type_counts[tp] += 1
+        op = ot.get("operator") or ot.get("company") or ot.get("airline") or ""
+        if op:
+            other_operator_counts[op] += 1
+        other_transport_cost += ot.get("pricePln") or 0
+
+    top_other_operator = max(other_operator_counts.items(), key=lambda x: x[1]) if other_operator_counts else None
+    top_other_type = max(other_type_counts.items(), key=lambda x: x[1]) if other_type_counts else None
+    avg_other_cost = round(other_transport_cost / len(other_transports), 2) if other_transports else 0
+
+    # ── Souvenir details ──────────────────────────────────────────────────────
+    souvenir_types: dict = defaultdict(int)
+    souvenir_countries: dict = defaultdict(int)
+    souvenir_recipients: dict = defaultdict(int)
+    souvenir_total_cost = 0.0
+
+    for s in souvenirs:
+        if s.get("type"):
+            souvenir_types[s["type"]] += 1
+        if s.get("country"):
+            souvenir_countries[s["country"]] += 1
+        if s.get("recipient"):
+            souvenir_recipients[s["recipient"]] += 1
+        souvenir_total_cost += s.get("pricePln") or s.get("price") or 0
+
+    top_souvenir_type = max(souvenir_types.items(), key=lambda x: x[1]) if souvenir_types else None
+    top_souvenir_country = max(souvenir_countries.items(), key=lambda x: x[1]) if souvenir_countries else None
+    top_souvenir_recipient = max(souvenir_recipients.items(), key=lambda x: x[1]) if souvenir_recipients else None
+    avg_souvenir_cost = round(souvenir_total_cost / len(souvenirs), 2) if souvenirs else 0
+
+    # ── Photos ────────────────────────────────────────────────────────────────
+    camera_counts: dict = defaultdict(int)
     for p in photos:
         cam = p.get("camera", "Nieznany")
         camera_counts[cam] += 1
+    top_camera = max(camera_counts.items(), key=lambda x: x[1]) if camera_counts else None
 
-    # Countries + continents
-    continent_map = {
-        "Polska": "Europa", "Włochy": "Europa", "Malta": "Europa", "Niemcy": "Europa",
-        "Austria": "Europa", "Czechy": "Europa", "Bułgaria": "Europa", "Cypr": "Europa",
-        "Portugalia": "Europa", "Chorwacja": "Europa", "Francja": "Europa",
-        "Japonia": "Azja", "Australia": "Australia i Oceania",
-        "Zjednoczone Emiraty Arabskie": "Azja", "Iran": "Azja", "Turcja": "Azja",
-        "USA": "Ameryka Północna", "Kanada": "Ameryka Północna",
-        "Meksyk": "Ameryka Północna", "Kuba": "Ameryka Środkowa i Karaiby",
-        "Tajlandia": "Azja", "Singapur": "Azja", "Indie": "Azja",
-    }
-    continents = defaultdict(list)
-    for country in all_countries:
-        cont = continent_map.get(country, "Inne")
-        continents[cont].append(country)
+    # ── Seasonal / monthly / yearly ───────────────────────────────────────────
+    seasonal_dist: dict = defaultdict(int)
+    monthly_dist: dict = defaultdict(int)
+    yearly_dist: dict = defaultdict(int)
 
-    # Cities per country
-    cities_by_country = defaultdict(list)
     for t in travels:
-        for miasto in t.get("odwiedzone_miasta", []):
-            kraj = miasto.get("kraj", "")
-            miasto_name = miasto.get("miasto", "")
-            if kraj and miasto_name and miasto_name not in cities_by_country[kraj]:
-                cities_by_country[kraj].append(miasto_name)
+        start = t.get("startDate", "")
+        if start:
+            try:
+                d = date.fromisoformat(start[:10])
+                seasonal_dist[MONTH_TO_SEASON[d.month]] += 1
+                monthly_dist[d.month] += 1
+                yearly_dist[d.year] += 1
+            except Exception:
+                pass
 
-    # Records
-    longest_travel = max(travels, key=lambda t: (
-        (date.fromisoformat(t["endDate"]) - date.fromisoformat(t["startDate"])).days
-        if t.get("startDate") and t.get("endDate") else 0
-    ), default=None)
-    most_expensive = max(
-        by_travel.items(), key=lambda x: x[1], default=(None, 0)
-    )
+    most_active_month_num = max(monthly_dist, key=lambda k: monthly_dist[k]) if monthly_dist else None
+    most_active_month_name = MONTH_NAMES[most_active_month_num - 1] if most_active_month_num else None
+    most_active_year = max(yearly_dist, key=lambda k: yearly_dist[k]) if yearly_dist else None
 
-    # Top countries by visit count
+    monthly_list = [{"month": MONTH_NAMES[m - 1], "count": monthly_dist.get(m, 0)} for m in range(1, 13)]
+    yearly_list = [{"year": str(y), "count": c} for y, c in sorted(yearly_dist.items())]
+
+    # ── Countries frequency ───────────────────────────────────────────────────
     country_visits: dict = defaultdict(int)
     country_days: dict = defaultdict(int)
     country_last: dict = {}
@@ -121,27 +320,53 @@ def calculate_statistics(
                     country_last[c] = t["startDate"]
         if t.get("startDate") and t.get("endDate"):
             try:
-                d = (date.fromisoformat(t["endDate"]) - date.fromisoformat(t["startDate"])).days + 1
+                d = max(0, (date.fromisoformat(t["endDate"]) - date.fromisoformat(t["startDate"])).days + 1)
                 for c in t.get("countries", []):
-                    country_days[c] += max(d, 0)
+                    country_days[c] += d
             except Exception:
                 pass
+
+    top_country_by_days = max(country_days.items(), key=lambda x: x[1]) if country_days else None
     top_countries_list = sorted(
         [{"name": c, "visits": country_visits[c], "totalDays": country_days[c], "lastVisit": country_last.get(c)} for c in country_visits],
         key=lambda x: (x["totalDays"], x["visits"]),
-        reverse=True
+        reverse=True,
     )[:5]
+    country_chart_data = [
+        {"name": c, "visits": country_visits[c]}
+        for c in sorted(country_visits, key=lambda k: country_visits[k], reverse=True)[:12]
+    ]
 
-    # Longest travels
-    def _travel_days(t: dict) -> int:
-        if not t.get("startDate") or not t.get("endDate"):
-            return 0
-        try:
-            return max(0, (date.fromisoformat(t["endDate"]) - date.fromisoformat(t["startDate"])).days + 1)
-        except Exception:
-            return 0
+    # ── Continent stats ───────────────────────────────────────────────────────
+    continent_map = {
+        "Polska": "Europa", "Włochy": "Europa", "Malta": "Europa", "Niemcy": "Europa",
+        "Austria": "Europa", "Czechy": "Europa", "Bułgaria": "Europa", "Cypr": "Europa",
+        "Portugalia": "Europa", "Chorwacja": "Europa", "Francja": "Europa",
+        "Hiszpania": "Europa", "Grecja": "Europa", "Węgry": "Europa", "Słowacja": "Europa",
+        "Japonia": "Azja", "Australia": "Australia i Oceania",
+        "Zjednoczone Emiraty Arabskie": "Azja", "Iran": "Azja", "Turcja": "Azja",
+        "USA": "Ameryka Północna", "Kanada": "Ameryka Północna",
+        "Meksyk": "Ameryka Północna", "Kuba": "Ameryka Środkowa i Karaiby",
+        "Tajlandia": "Azja", "Singapur": "Azja", "Indie": "Azja",
+    }
+    continents: dict = defaultdict(list)
+    for country in all_countries:
+        cont = continent_map.get(country, "Inne")
+        continents[cont].append(country)
 
-    longest_travels_list = sorted(travels, key=_travel_days, reverse=True)[:5]
+    cities_by_country: dict = defaultdict(list)
+    for t in travels:
+        for miasto in t.get("odwiedzone_miasta", []):
+            kraj = miasto.get("kraj", "")
+            mname = miasto.get("miasto", "")
+            if kraj and mname and mname not in cities_by_country[kraj]:
+                cities_by_country[kraj].append(mname)
+
+    # ── Records ───────────────────────────────────────────────────────────────
+    longest_travel_obj = max(travels, key=_days, default=None)
+    most_expensive_travel = max(by_travel.items(), key=lambda x: x[1], default=(None, 0))
+
+    longest_travels_list = sorted(travels, key=_days, reverse=True)[:5]
     longest_travels_out = [
         {
             "id": t.get("id"),
@@ -149,32 +374,30 @@ def calculate_statistics(
             "startDate": t.get("startDate"),
             "endDate": t.get("endDate"),
             "countries": t.get("countries", []),
-            "daysTotal": _travel_days(t),
+            "daysTotal": _days(t),
         }
-        for t in longest_travels_list if _travel_days(t) > 0
+        for t in longest_travels_list if _days(t) > 0
     ]
 
-    # Continent stats
     continent_stats_map: dict = defaultdict(lambda: {"countries": set(), "travels": set(), "totalDays": 0, "totalExpenses": 0.0, "totalPhotos": 0})
     photo_by_travel: dict = defaultdict(int)
     for p in photos:
         tid = p.get("travelId")
         if tid:
             photo_by_travel[tid] += 1
-    expense_by_travel = {k: v for k, v in by_travel.items()}
     for t in travels:
-        cont_for_countries = set()
+        cont_for_travel: set = set()
         for c in t.get("countries", []):
             cont = continent_map.get(c, "Inne")
             continent_stats_map[cont]["countries"].add(c)
             continent_stats_map[cont]["travels"].add(t.get("id"))
-            cont_for_countries.add(cont)
+            cont_for_travel.add(cont)
         if t.get("startDate") and t.get("endDate"):
             try:
                 d = max(0, (date.fromisoformat(t["endDate"]) - date.fromisoformat(t["startDate"])).days + 1)
-                for cont in cont_for_countries:
+                for cont in cont_for_travel:
                     continent_stats_map[cont]["totalDays"] += d
-                    continent_stats_map[cont]["totalExpenses"] += expense_by_travel.get(t.get("id"), 0.0) / max(len(cont_for_countries), 1)
+                    continent_stats_map[cont]["totalExpenses"] += by_travel.get(t.get("id"), 0.0) / max(len(cont_for_travel), 1)
                     continent_stats_map[cont]["totalPhotos"] += photo_by_travel.get(t.get("id"), 0)
             except Exception:
                 pass
@@ -192,6 +415,8 @@ def calculate_statistics(
     ]
     continent_stats_out.sort(key=lambda x: x["totalDays"], reverse=True)
 
+    avg_trip_days = round(total_days / len(travels), 1) if travels else 0
+
     return {
         "general": {
             "totalTravels": len(travels),
@@ -200,33 +425,109 @@ def calculate_statistics(
             "totalDays": total_days,
             "totalDistanceKm": round(total_km, 1),
             "totalSouvenirs": len(souvenirs),
+            "avgTripDays": avg_trip_days,
+            "totalActivities": total_activities,
         },
         "transport": {
             "totalFlights": len(flights),
             "totalFlightKm": round(total_flight_km, 1),
             "totalFlightMinutes": total_flight_min,
             "totalCarKm": round(total_car_km, 1),
+            "totalCarRentals": len(car_trips),
             "topAirports": [{"code": a, "visits": v} for a, v in top_airports],
             "breakdown": dict(transport_counts),
+            "mostUsedAirport": most_used_airport,
+            "mostFrequentRoute": {"route": most_frequent_route[0], "count": most_frequent_route[1]} if most_frequent_route else None,
+            "totalAirports": len(airport_visits),
+            "avgFlightCost": avg_flight_cost,
+            "flightClasses": dict(flight_classes),
         },
         "financial": {
             "totalPln": round(total_pln, 2),
             "byCategory": {k: round(v, 2) for k, v in by_category.items()},
             "byTravel": {k: round(v, 2) for k, v in by_travel.items()},
             "avgPerDay": avg_per_day,
+            "avgPerCountry": avg_per_country,
         },
         "locations": {
             "countries": sorted(all_countries),
             "continents": {k: sorted(v) for k, v in continents.items()},
             "citiesByCountry": {k: sorted(v) for k, v in cities_by_country.items()},
+            "topCountryByDays": {"name": top_country_by_days[0], "days": top_country_by_days[1]} if top_country_by_days else None,
         },
         "photos": {
             "total": len(photos),
             "byCameras": dict(camera_counts),
+            "topCamera": {"name": top_camera[0], "count": top_camera[1]} if top_camera else None,
+        },
+        "airlines": {
+            "topAirlines": [{"name": a, "count": c} for a, c in top_airlines],
+            "totalAirlines": len(airlines),
+            "topAircraft": [{"name": a, "count": c} for a, c in top_aircraft],
+            "longestFlight": longest_flight_data,
+            "mostExpensiveFlight": most_expensive_flight_data,
+        },
+        "accommodation": {
+            "totalStays": total_stays,
+            "totalNights": total_nights,
+            "avgNightsPerStay": avg_nights_per_stay,
+            "totalCost": round(accommodation_cost, 0),
+            "avgCostPerNight": avg_cost_per_night,
+            "topProvider": {"name": top_provider[0], "count": top_provider[1]} if top_provider else None,
+            "longestStay": longest_stay,
+            "amenities": dict(amenity_counts),
+        },
+        "activities": {
+            "total": total_activities,
+            "freeCount": free_activities,
+            "paidCount": paid_activities,
+            "totalCost": round(activity_cost, 0),
+            "avgCost": avg_activity_cost,
+            "topSubcategory": {"name": top_subcategory[0], "count": top_subcategory[1]} if top_subcategory else None,
+            "bySubcategory": dict(sorted(activity_subcategories.items(), key=lambda x: x[1], reverse=True)[:10]),
+        },
+        "otherTransport": {
+            "total": len(other_transports),
+            "typesCount": len(other_type_counts),
+            "totalCost": round(other_transport_cost, 0),
+            "avgCost": avg_other_cost,
+            "topOperator": {"name": top_other_operator[0], "count": top_other_operator[1]} if top_other_operator else None,
+            "topType": {"name": top_other_type[0], "count": top_other_type[1]} if top_other_type else None,
+            "byType": dict(sorted(other_type_counts.items(), key=lambda x: x[1], reverse=True)),
+        },
+        "souvenirStats": {
+            "totalCost": round(souvenir_total_cost, 0),
+            "avgCost": avg_souvenir_cost,
+            "topType": {"name": top_souvenir_type[0], "count": top_souvenir_type[1]} if top_souvenir_type else None,
+            "topCountry": {"name": top_souvenir_country[0], "count": top_souvenir_country[1]} if top_souvenir_country else None,
+            "topRecipient": {"name": top_souvenir_recipient[0], "count": top_souvenir_recipient[1]} if top_souvenir_recipient else None,
+            "byType": dict(sorted(souvenir_types.items(), key=lambda x: x[1], reverse=True)),
+        },
+        "patterns": {
+            "seasonalDistribution": dict(seasonal_dist),
+            "monthlyDistribution": monthly_list,
+            "yearlyDistribution": yearly_list,
+            "mostActiveMonth": most_active_month_name,
+            "mostActiveYear": str(most_active_year) if most_active_year else None,
+        },
+        "geographic": {
+            "extremes": geographic_extremes,
+            "topCountryByDays": {"name": top_country_by_days[0], "days": top_country_by_days[1]} if top_country_by_days else None,
         },
         "records": {
-            "longestTravel": {"id": longest_travel["id"], "name": longest_travel["name"]} if longest_travel else None,
-            "mostExpensiveTravel": {"id": most_expensive[0], "amountPln": round(most_expensive[1], 2)} if most_expensive[0] else None,
+            "longestTravel": {"id": longest_travel_obj["id"], "name": longest_travel_obj["name"], "days": _days(longest_travel_obj)} if longest_travel_obj else None,
+            "mostExpensiveTravel": {"id": most_expensive_travel[0], "amountPln": round(most_expensive_travel[1], 2)} if most_expensive_travel[0] else None,
+            "longestFlight": longest_flight_data,
+            "mostExpensiveFlight": most_expensive_flight_data,
+        },
+        "charts": {
+            "countryVisits": country_chart_data,
+            "airlineFlights": [{"name": a, "count": c} for a, c in top_airlines[:10]],
+            "aircraftTypes": [{"name": a, "count": c} for a, c in top_aircraft],
+            "otherTransportTypes": [
+                {"name": tp, "count": cnt}
+                for tp, cnt in sorted(other_type_counts.items(), key=lambda x: x[1], reverse=True)
+            ],
         },
         "dashboard": {
             "topCountries": top_countries_list,
@@ -240,11 +541,11 @@ def calculate_airport_statistics(flights: list) -> dict:
     from collections import defaultdict
 
     airport_data: dict = {}
-    connections = defaultdict(int)
+    connections: dict = defaultdict(int)
 
     for f in flights:
-        from_info = f.get("from", {})
-        to_info = f.get("to", {})
+        from_info = f.get("from") or {}
+        to_info = f.get("to") or {}
         from_code = from_info.get("airport")
         to_code = to_info.get("airport")
 
