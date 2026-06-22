@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams, Link } from 'react-router-dom'
 import { expensesApi, travelsApi } from '../api/index'
@@ -6,7 +6,7 @@ import { queryKeys } from '../config/queryKeys'
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts'
 import { formatCurrency, formatDate } from '../utils/formatters'
 import { EXPENSE_CATEGORIES } from '../config/constants'
-import { CreditCard, MapPin, Calendar, X, Tag, Wallet } from 'lucide-react'
+import { CreditCard, MapPin, Calendar, X, Tag, Wallet, Search, Plane } from 'lucide-react'
 import EmptyState from '../components/ui/EmptyState'
 import Pagination from '../components/ui/Pagination'
 
@@ -19,7 +19,17 @@ const CATEGORY_ICONS: Record<string, string> = {
   inne: '🔖',
 }
 
-// ── Expense Modal ────────────────────────────────────────────────────────────
+function field(label: string, value: React.ReactNode, icon?: React.ReactNode) {
+  if (value == null || value === '' || value === false) return null
+  return (
+    <div className="expense-modal-field">
+      <div className="expense-modal-field-label">{icon}{label}</div>
+      <div className="expense-modal-field-value">{value}</div>
+    </div>
+  )
+}
+
+// ── Expense Modal ─────────────────────────────────────────────────────────────
 
 function ExpenseModal({ expense, travelName, travelId, onClose }: {
   expense: any
@@ -30,66 +40,69 @@ function ExpenseModal({ expense, travelName, travelId, onClose }: {
   const cfg = EXPENSE_CATEGORIES[expense.category]
   const icon = CATEGORY_ICONS[expense.category] ?? '💳'
 
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', handler)
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', handler)
+      document.body.style.overflow = ''
+    }
+  }, [onClose])
+
   return (
-    <div className="detail-modal-overlay" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="detail-modal">
-        <div className="detail-modal-header" style={{ background: `linear-gradient(135deg, ${cfg?.color ?? '#718096'}, ${cfg?.color ?? '#718096'}cc)` }}>
-          <div className="detail-modal-header-icon" style={{ fontSize: '1.4rem', lineHeight: 1 }}>
+    <div className="expense-modal active" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="expense-modal-content">
+        <div className="expense-modal-header">
+          <button className="expense-modal-close" onClick={onClose} title="Zamknij" type="button">
+            <X size={15} />
+          </button>
+          <div className="expense-modal-icon" style={{ fontSize: '1.8rem', lineHeight: 1, background: `${cfg?.color ?? '#718096'}22`, border: `2px solid ${cfg?.color ?? '#718096'}66` }}>
             {icon}
           </div>
-          <div className="detail-modal-header-info">
-            <div className="detail-modal-type">{cfg?.label ?? expense.category}</div>
-            <div className="detail-modal-route">{expense.name}</div>
-            <div className="detail-modal-subtitle" style={{ fontWeight: 700, fontSize: '1rem', opacity: 1 }}>
+          <div className="expense-modal-title-section">
+            <h3 className="expense-modal-title">{expense.name}</h3>
+            <div className="expense-modal-amount" style={{ color: cfg?.color ?? 'var(--accent-primary)' }}>
               {formatCurrency(expense.amount, expense.currency)}
               {expense.currency !== 'PLN' && expense.amountPln && (
-                <span style={{ opacity: 0.7, fontSize: '0.8rem', marginLeft: 6 }}>
+                <span style={{ opacity: 0.65, fontSize: '0.82rem', marginLeft: 6, fontWeight: 600 }}>
                   ({formatCurrency(expense.amountPln)})
                 </span>
               )}
             </div>
           </div>
-          <button className="detail-modal-close" onClick={onClose}><X size={18} /></button>
         </div>
-        <div className="detail-modal-body">
-          <div className="detail-fields-grid">
-            {expense.date && (
-              <div className="detail-field">
-                <div className="detail-field-label"><Calendar size={10} /> Data</div>
-                <div className="detail-field-value">{formatDate(expense.date)}</div>
-              </div>
-            )}
-            {expense.location && (
-              <div className="detail-field">
-                <div className="detail-field-label"><MapPin size={10} /> Lokalizacja</div>
-                <div className="detail-field-value">{expense.location}</div>
-              </div>
-            )}
-            {expense.category && (
-              <div className="detail-field">
-                <div className="detail-field-label"><Tag size={10} /> Kategoria</div>
-                <div className="detail-field-value">{cfg?.label ?? expense.category}</div>
-              </div>
-            )}
-            {expense.paymentMethod && (
-              <div className="detail-field">
-                <div className="detail-field-label"><Wallet size={10} /> Płatność</div>
-                <div className="detail-field-value">{expense.paymentMethod}</div>
-              </div>
-            )}
+
+        <div className="expense-modal-body">
+          <div className="expense-modal-section">
+            <div className="expense-modal-grid">
+              {field('Kategoria', cfg?.label ?? expense.category, <Tag size={12} />)}
+              {field('Data', expense.date ? formatDate(expense.date) : null, <Calendar size={12} />)}
+              {field('Lokalizacja', expense.location, <MapPin size={12} />)}
+              {field('Metoda płatności', expense.paymentMethod, <Wallet size={12} />)}
+            </div>
           </div>
+
           {expense.description && (
-            <div className="detail-notes">{expense.description}</div>
+            <div className="expense-modal-section">
+              <div className="expense-modal-description">{expense.description}</div>
+            </div>
           )}
+
           {travelName && (
-            <div className="detail-modal-section">
-              <div className="detail-field">
-                <div className="detail-field-label">Podróż</div>
-                <div className="detail-field-value">
-                  {travelId
-                    ? <Link to={`/travel/${travelId}`} className="acc-page-travel-link" onClick={onClose}>{travelName}</Link>
-                    : travelName}
-                </div>
+            <div className="expense-modal-section">
+              <div className="expense-modal-links">
+                <Link
+                  to={`/travel/${travelId}`}
+                  className="expense-modal-link"
+                  onClick={onClose}
+                >
+                  <Plane size={18} />
+                  <div>
+                    <div className="font-weight-600">{travelName}</div>
+                    <div className="font-size-0-75">Kliknij, aby przejść do podróży</div>
+                  </div>
+                </Link>
               </div>
             </div>
           )}
@@ -99,13 +112,14 @@ function ExpenseModal({ expense, travelName, travelId, onClose }: {
   )
 }
 
-// ── Main Page ────────────────────────────────────────────────────────────────
+// ── Main Page ─────────────────────────────────────────────────────────────────
 
 export default function ExpensesPage() {
   const [selected, setSelected] = useState<any>(null)
   const [searchParams, setSearchParams] = useSearchParams()
   const page     = Number(searchParams.get('page') ?? 1)
   const category = searchParams.get('category') ?? undefined
+  const travelId = searchParams.get('travel') ?? undefined
   const search   = searchParams.get('search') ?? undefined
 
   const { data: summary } = useQuery({
@@ -136,26 +150,72 @@ export default function ExpensesPage() {
     })
   }
 
+  const resetFilters = () => {
+    setSearchParams(prev => {
+      prev.delete('search'); prev.delete('category'); prev.delete('travel'); prev.set('page', '1')
+      return prev
+    })
+  }
+
   const pieData = summary
     ? Object.entries(summary.byCategory as Record<string, number>)
         .map(([cat, val]) => ({
           name: EXPENSE_CATEGORIES[cat]?.label ?? cat,
           value: Math.round(Number(val) * 100) / 100,
           color: EXPENSE_CATEGORIES[cat]?.color ?? '#a0aec0',
+          icon: CATEGORY_ICONS[cat] ?? '💳',
         }))
         .filter(d => d.value > 0)
+        .sort((a, b) => b.value - a.value)
     : []
 
   const totalPie = pieData.reduce((s, d) => s + d.value, 0)
-
   const expenses = data?.items ?? []
+  const hasFilters = !!(search || category || travelId)
 
   return (
-    <div className="page-container">
+    <div className="page-container accommodations-view">
+
+      {/* Filters */}
+      <div className="filter-panel">
+        <div className="filter-row">
+          <div className="filter-group">
+            <label><Search size={12} /> Szukaj</label>
+            <input
+              type="text"
+              value={search ?? ''}
+              onChange={e => setFilter('search', e.target.value)}
+              placeholder="Nazwa wydatku..."
+              className="filter-select"
+            />
+          </div>
+          <div className="filter-group">
+            <label><Tag size={12} /> Kategoria</label>
+            <select value={category ?? ''} onChange={e => setFilter('category', e.target.value)} className="filter-select">
+              <option value="">Wszystkie kategorie</option>
+              {Object.entries(EXPENSE_CATEGORIES).map(([k, v]) => (
+                <option key={k} value={k}>{v.label}</option>
+              ))}
+            </select>
+          </div>
+          <div className="filter-group">
+            <label><Plane size={12} /> Podróż</label>
+            <select value={travelId ?? ''} onChange={e => setFilter('travel', e.target.value)} className="filter-select">
+              <option value="">Wszystkie podróże</option>
+              {(travelsList as any[]).map((t: any) => (
+                <option key={t.id} value={t.id}>{t.name}</option>
+              ))}
+            </select>
+          </div>
+          {hasFilters && (
+            <button className="filter-clear-btn accommodations-reset" type="button" onClick={resetFilters}>Wyczyść</button>
+          )}
+        </div>
+      </div>
 
       {/* Stats */}
       {summary && (
-        <div className="global-stats" style={{ marginBottom: '1.5rem' }}>
+        <div className="global-stats accommodations-stats">
           <div className="stat-card gradient-primary">
             <div className="stat-emoji">💰</div>
             <div className="stat-content">
@@ -187,7 +247,7 @@ export default function ExpensesPage() {
         </div>
       )}
 
-      {/* Category breakdown + pie */}
+      {/* Pie chart */}
       {pieData.length > 0 && (
         <div className="stats-row" style={{ marginBottom: '1.5rem' }}>
           <div className="stats-card">
@@ -204,21 +264,21 @@ export default function ExpensesPage() {
               {pieData.map(d => (
                 <span key={d.name} className="stats-legend-item">
                   <span className="stats-legend-dot" style={{ background: d.color }} />
-                  {d.name}: {formatCurrency(d.value)}
+                  {d.name}
                 </span>
               ))}
             </div>
           </div>
 
           <div className="stats-card">
-            <h3 className="stats-card-title">Breakdown</h3>
+            <h3 className="stats-card-title">Rozkład wydatków</h3>
             <div className="breakdown-list">
-              {pieData.sort((a, b) => b.value - a.value).map(d => {
+              {pieData.map(d => {
                 const pct = totalPie > 0 ? (d.value / totalPie * 100) : 0
                 return (
                   <div key={d.name} className="breakdown-item">
                     <div className="breakdown-row">
-                      <span className="breakdown-dot" style={{ background: d.color }} />
+                      <span style={{ fontSize: '1rem' }}>{d.icon}</span>
                       <span className="breakdown-name">{d.name}</span>
                       <span className="breakdown-pct">{pct.toFixed(1)}%</span>
                       <span className="breakdown-amount">{formatCurrency(d.value)}</span>
@@ -234,75 +294,75 @@ export default function ExpensesPage() {
         </div>
       )}
 
-      {/* Filters */}
-      <div className="dashboard-filters" style={{ marginBottom: '1.25rem', flexWrap: 'wrap' }}>
-        <input
-          type="text"
-          value={search ?? ''}
-          onChange={e => setFilter('search', e.target.value)}
-          placeholder="Szukaj wydatków..."
-          className="filter-select"
-        />
-        <select value={category ?? ''} onChange={e => setFilter('category', e.target.value)} className="filter-select">
-          <option value="">Wszystkie kategorie</option>
-          {Object.entries(EXPENSE_CATEGORIES).map(([k, v]) => (
-            <option key={k} value={k}>{v.label}</option>
-          ))}
-        </select>
-        {(search || category) && (
-          <button className="filter-clear-btn" onClick={() => { setFilter('search', ''); setFilter('category', '') }}>
-            ✕ Wyczyść
-          </button>
-        )}
-        {data && (
-          <span className="filter-badge">{data.total} wydatków · {formatCurrency(summary?.totalPln ?? 0)}</span>
-        )}
-      </div>
-
       {/* Grid */}
       {isLoading ? (
-        <div className="expenses-grid">
+        <div className="souvenirs-container grid accommodations-container">
           {Array.from({ length: 12 }).map((_, i) => (
-            <div key={i} className="expense-card" style={{ height: 140, animation: 'pulse 2s infinite' }} />
+            <div key={i} className="souvenir-card accommodation-card" style={{ height: 160, animation: 'pulse 2s infinite' }} />
           ))}
         </div>
       ) : expenses.length === 0 ? (
         <EmptyState icon={CreditCard} title="Brak wydatków" description="Zmień kryteria filtrowania" />
       ) : (
-        <div className="expenses-grid">
+        <div className="souvenirs-container grid accommodations-container">
           {expenses.map((e: any) => {
             const cfg = EXPENSE_CATEGORIES[e.category]
             const icon = CATEGORY_ICONS[e.category] ?? '💳'
             const travel = travelsMap[String(e.travelId)]
             return (
-              <div
+              <button
                 key={e.id}
-                className="expense-card"
+                className="souvenir-card accommodation-card accommodation-list-card"
+                type="button"
                 onClick={() => setSelected(e)}
-                style={{ cursor: 'pointer' }}
               >
+                {/* kolorowy header jak w oryginalnym expense-card */}
                 <div
-                  className="expense-card-header"
-                  style={{ background: `linear-gradient(135deg, ${cfg?.color ?? '#718096'}, ${cfg?.color ?? '#718096'}dd)` }}
+                  className="souvenir-image accommodation-card-image"
+                  style={{
+                    background: `linear-gradient(135deg, ${cfg?.color ?? '#718096'}, ${cfg?.color ?? '#718096'}bb)`,
+                    display: 'flex', flexDirection: 'column',
+                    alignItems: 'center', justifyContent: 'center', gap: 6,
+                  }}
                 >
-                  <div className="expense-card-icon">{icon}</div>
-                  <div className="expense-card-cat">{cfg?.label ?? e.category}</div>
+                  <span style={{ fontSize: '2.2rem', lineHeight: 1 }}>{icon}</span>
+                  <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'rgba(255,255,255,0.9)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                    {cfg?.label ?? e.category}
+                  </span>
                 </div>
-                <div className="expense-card-body">
-                  <h4 className="expense-card-title">{e.name}</h4>
-                  <div className="expense-card-meta">
-                    <span><Calendar size={10} /> {formatDate(e.date)}</span>
-                    {e.location && <span><MapPin size={10} /> {e.location}</span>}
-                    {travel && <span>{travel.name}</span>}
+
+                <div className="souvenir-content">
+                  <h3 className="souvenir-name">{e.name}</h3>
+
+                  <div className="souvenir-meta">
+                    {e.date && <><Calendar size={12} /><span>{formatDate(e.date)}</span></>}
                   </div>
-                  <div className="expense-card-footer">
-                    <span className="expense-card-amount">{formatCurrency(e.amount, e.currency)}</span>
-                    {e.currency !== 'PLN' && e.amountPln && (
-                      <span className="expense-card-pln">{formatCurrency(e.amountPln)}</span>
-                    )}
+
+                  {e.location && (
+                    <div className="souvenir-meta">
+                      <MapPin size={12} /><span>{e.location}</span>
+                    </div>
+                  )}
+
+                  <div className="souvenir-footer" style={{ marginTop: 'auto' }}>
+                    <div className="souvenir-price">
+                      {formatCurrency(e.amount, e.currency)}
+                      {e.currency !== 'PLN' && e.amountPln && (
+                        <span style={{ fontSize: '0.75rem', fontWeight: 500, opacity: 0.65, marginLeft: 4 }}>
+                          ({formatCurrency(e.amountPln)})
+                        </span>
+                      )}
+                    </div>
                   </div>
+
+                  {travel && (
+                    <div className="souvenir-travel-link">
+                      <Plane size={14} />
+                      {travel.name}
+                    </div>
+                  )}
                 </div>
-              </div>
+              </button>
             )
           })}
         </div>
