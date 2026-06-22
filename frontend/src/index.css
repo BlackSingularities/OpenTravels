@@ -2610,7 +2610,7 @@ body {
 .transport-card:hover .transport-card-icon { transform: scale(1.1) rotate(-5deg); }
 .transport-card-travel-name {
   font-size: 0.9rem; font-weight: 600; opacity: 0.95;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  overflow: hidden;
 }
 .transport-card-body {
   padding: var(--spacing-md);
@@ -2639,7 +2639,7 @@ body {
 }
 .transport-card-meta span {
   display: flex; align-items: center; gap: var(--spacing-xs);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  overflow: hidden;
 }
 .transport-card-meta svg { color: var(--accent-primary); flex-shrink: 0; }
 /* Flight card — full width in grid */
@@ -2940,8 +2940,9 @@ body {
   margin-bottom: 1.25rem; display: flex; flex-direction: column; gap: 0.75rem;
 }
 .filter-row {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0.6rem;
+  display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: flex-end;
 }
+.filter-row .filter-group { flex: 1; }
 .filter-group {
   display: flex; flex-direction: column; gap: 0.3rem;
 }

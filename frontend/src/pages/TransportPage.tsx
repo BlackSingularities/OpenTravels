@@ -392,7 +392,7 @@ export default function TransportPage() {
       {/* Filter panel */}
       <div className="filter-panel">
         <div className="filter-row">
-          <div className="filter-group">
+          <div className="filter-group" style={{ flex: 2, minWidth: 160 }}>
             <label><Search size={11} /> Szukaj</label>
             <input
               type="text" className="filter-select"
@@ -400,7 +400,7 @@ export default function TransportPage() {
               value={search} onChange={e => { setSearch(e.target.value); setPage(1) }}
             />
           </div>
-          <div className="filter-group">
+          <div className="filter-group" style={{ flex: 2, minWidth: 140 }}>
             <label>Podróż</label>
             <select className="filter-select" value={travelFilter}
               onChange={e => { setTravelFilter(e.target.value); setPage(1) }}>
@@ -410,35 +410,33 @@ export default function TransportPage() {
               ))}
             </select>
           </div>
-          <div className="filter-group">
+          <div className="filter-group" style={{ minWidth: 130 }}>
             <label><Calendar size={11} /> Data od</label>
             <input type="date" className="filter-select" value={dateFrom}
               onChange={e => { setDateFrom(e.target.value); setPage(1) }} />
           </div>
-          <div className="filter-group">
+          <div className="filter-group" style={{ minWidth: 130 }}>
             <label><Calendar size={11} /> Data do</label>
             <input type="date" className="filter-select" value={dateTo}
               onChange={e => { setDateTo(e.target.value); setPage(1) }} />
           </div>
-        </div>
-        <div className="filter-row">
-          <div className="filter-group">
-            <label><Ruler size={11} /> Min dystans (km)</label>
+          <div className="filter-group" style={{ minWidth: 100 }}>
+            <label><Ruler size={11} /> Min km</label>
             <input type="number" className="filter-select" placeholder="0"
               value={minDistance} onChange={e => { setMinDistance(e.target.value); setPage(1) }} />
           </div>
-          <div className="filter-group">
-            <label><Ruler size={11} /> Max dystans (km)</label>
+          <div className="filter-group" style={{ minWidth: 100 }}>
+            <label><Ruler size={11} /> Max km</label>
             <input type="number" className="filter-select" placeholder="∞"
               value={maxDistance} onChange={e => { setMaxDistance(e.target.value); setPage(1) }} />
           </div>
-          <div className="filter-group">
-            <label><CreditCard size={11} /> Min cena (PLN)</label>
+          <div className="filter-group" style={{ minWidth: 100 }}>
+            <label><CreditCard size={11} /> Min PLN</label>
             <input type="number" className="filter-select" placeholder="0"
               value={minPrice} onChange={e => { setMinPrice(e.target.value); setPage(1) }} />
           </div>
-          <div className="filter-group">
-            <label><CreditCard size={11} /> Max cena (PLN)</label>
+          <div className="filter-group" style={{ minWidth: 100 }}>
+            <label><CreditCard size={11} /> Max PLN</label>
             <input type="number" className="filter-select" placeholder="∞"
               value={maxPrice} onChange={e => { setMaxPrice(e.target.value); setPage(1) }} />
           </div>

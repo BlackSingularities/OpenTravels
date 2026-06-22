@@ -25,7 +25,11 @@ def _rewrite_ticket(path: str) -> str:
 
 
 def _add_pln(item: dict, date_key: str = "departureTime") -> dict:
-    price = item.get("price")
+    price_raw = item.get("price")
+    try:
+        price = float(price_raw) if price_raw is not None else None
+    except (TypeError, ValueError):
+        price = None
     currency = item.get("currency", "PLN")
     date = (item.get(date_key) or "")[:10] or None
     result = {**item}
