@@ -5,6 +5,7 @@ from ..config import settings
 
 
 _PREFIXES = ("./assets/images/", "assets/images/", "./assets\\images\\", "assets\\images\\")
+_3D_PREFIXES = ("./assets/3d/", "assets/3d/", "./assets\\3d\\", "assets\\3d\\")
 
 
 def rewrite_path(raw: Optional[str]) -> Optional[str]:
@@ -16,6 +17,18 @@ def rewrite_path(raw: Optional[str]) -> Optional[str]:
         if normalized.startswith(prefix_norm):
             rel = normalized[len(prefix_norm):]
             return f"/api/images/{rel}"
+    return raw
+
+
+def rewrite_model3d_path(raw: Optional[str]) -> Optional[str]:
+    if not raw:
+        return raw
+    normalized = raw.replace("\\", "/")
+    for prefix in _3D_PREFIXES:
+        prefix_norm = prefix.replace("\\", "/")
+        if normalized.startswith(prefix_norm):
+            rel = normalized[len(prefix_norm):]
+            return f"/api/models3d/{rel}"
     return raw
 
 

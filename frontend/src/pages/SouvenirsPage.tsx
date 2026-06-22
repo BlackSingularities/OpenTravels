@@ -1,14 +1,17 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams, Link } from 'react-router-dom'
-import { Gift, MapPin, Users, X, Calendar, Store, CreditCard, Search, Tag } from 'lucide-react'
+import {
+  Gift, MapPin, Users, X, Calendar, Store, CreditCard,
+  Search, Tag, Maximize2,
+} from 'lucide-react'
 import { souvenirsApi } from '../api/index'
 import { queryKeys } from '../config/queryKeys'
 import { formatDate, formatPriceWithPln } from '../utils/formatters'
 import ImageWithFallback from '../components/ui/ImageWithFallback'
 import EmptyState from '../components/ui/EmptyState'
 import Pagination from '../components/ui/Pagination'
-import { imgUrl } from '../utils/imageUrl'
+import { imgUrl, modelUrl } from '../utils/imageUrl'
 import { SOUVENIR_TYPES } from '../config/constants'
 
 const SOUVENIR_ICONS: Record<string, string> = {
@@ -37,99 +40,201 @@ function field(label: string, value: React.ReactNode, icon?: React.ReactNode) {
   )
 }
 
+// ── 3D / image media block ────────────────────────────────────────────────────
+
+function SouvenirMedia({ s, fullscreen = false }: { s: any; fullscreen?: boolean }) {
+  const src3d = modelUrl(s.model3dPath)
+  const srcImg = imgUrl(s.imagePath)
+
+  if (src3d) {
+    return (
+      <model-viewer
+        src={src3d}
+        alt={s.name}
+        auto-rotate=""
+        camera-controls=""
+        style={{
+          width: '100%',
+          height: fullscreen ? '100%' : 420,
+          background: 'transparent',
+          display: 'block',
+        }}
+      />
+    )
+  }
+  if (srcImg) {
+    return (
+      <img
+        src={srcImg}
+        alt={s.name}
+        style={{
+          width: '100%',
+          height: fullscreen ? '100%' : 420,
+          objectFit: fullscreen ? 'contain' : 'cover',
+          display: 'block',
+        }}
+      />
+    )
+  }
+  return null
+}
+
+// ── Modal ─────────────────────────────────────────────────────────────────────
+
 function SouvenirModal({ s, onClose }: { s: any; onClose: () => void }) {
+  const [fullscreen, setFullscreen] = useState(false)
   const icon = SOUVENIR_ICONS[s.type?.toLowerCase()] ?? '🎁'
   const typeLabel = SOUVENIR_TYPES[s.type] ?? s.type
+  const hasMedia = !!(s.model3dPath || s.imagePath)
+  const is3d = !!s.model3dPath
 
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (fullscreen) setFullscreen(false)
+        else onClose()
+      }
+    }
     document.addEventListener('keydown', handler)
     document.body.style.overflow = 'hidden'
     return () => {
       document.removeEventListener('keydown', handler)
       document.body.style.overflow = ''
     }
-  }, [onClose])
+  }, [fullscreen, onClose])
 
   return (
-    <div className="expense-modal active" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="expense-modal-content">
-        <div className="expense-modal-header">
-          <button className="expense-modal-close" onClick={onClose} title="Zamknij" type="button">
-            <X size={15} />
-          </button>
-          {s.thumbnailPath || s.imagePath ? (
-            <div className="expense-modal-icon" style={{ padding: 0, overflow: 'hidden', borderRadius: 'var(--radius-md)' }}>
-              <img
-                src={imgUrl(s.thumbnailPath ?? s.imagePath)}
-                alt={s.name}
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-              />
-            </div>
-          ) : (
-            <div className="expense-modal-icon" style={{ fontSize: '1.8rem', lineHeight: 1 }}>
-              {icon}
-            </div>
-          )}
-          <div className="expense-modal-title-section">
-            <h3 className="expense-modal-title">{s.name}</h3>
-            {typeLabel && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: 2 }}>
-                <Tag size={12} style={{ color: 'var(--accent-primary)' }} />
-                {typeLabel}
+    <>
+      <div className="expense-modal active" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+        <div className="expense-modal-content" style={{ maxWidth: 620 }}>
+
+          <div className="expense-modal-header">
+            <button className="expense-modal-close" onClick={onClose} title="Zamknij" type="button">
+              <X size={15} />
+            </button>
+            {s.thumbnailPath || s.imagePath ? (
+              <div className="expense-modal-icon" style={{ padding: 0, overflow: 'hidden', borderRadius: 'var(--radius-md)' }}>
+                <img
+                  src={imgUrl(s.thumbnailPath ?? s.imagePath)}
+                  alt={s.name}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                />
+              </div>
+            ) : (
+              <div className="expense-modal-icon" style={{ fontSize: '1.8rem', lineHeight: 1 }}>
+                {icon}
               </div>
             )}
-          </div>
-        </div>
-
-        <div className="expense-modal-body">
-          {s.imagePath && !s.thumbnailPath && (
-            <div className="expense-modal-section">
-              <div style={{ borderRadius: 'var(--radius-lg)', overflow: 'hidden' }}>
-                <img src={imgUrl(s.imagePath)} alt={s.name} style={{ width: '100%', maxHeight: 260, objectFit: 'cover', display: 'block' }} />
+            <div className="expense-modal-title-section">
+              <h3 className="expense-modal-title">{s.name}</h3>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 3, flexWrap: 'wrap' }}>
+                {typeLabel && (
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                    <Tag size={11} style={{ color: 'var(--accent-primary)' }} />
+                    {typeLabel}
+                  </span>
+                )}
+                {is3d && (
+                  <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--accent-primary)', background: 'rgba(99,102,241,0.12)', padding: '2px 6px', borderRadius: 4 }}>
+                    3D
+                  </span>
+                )}
               </div>
             </div>
-          )}
-
-          {(s.description || s.notes) && (
-            <div className="expense-modal-section">
-              <div className="expense-modal-description">{s.description || s.notes}</div>
-            </div>
-          )}
-
-          <div className="expense-modal-section">
-            <div className="expense-modal-grid">
-              {field('Cena', s.price != null && s.price > 0 ? formatPriceWithPln(s.price, s.currency, s.pricePln) : null, <CreditCard size={12} />)}
-              {field('Lokalizacja', s.location, <MapPin size={12} />)}
-              {field('Data zakupu', s.date ? formatDate(s.date) : null, <Calendar size={12} />)}
-              {field('Sklep', s.shop, <Store size={12} />)}
-              {field('Kraj', s.country, <MapPin size={12} />)}
-              {field('Dla osoby', s.recipient, <Users size={12} />)}
-            </div>
           </div>
 
-          {s.travelName && (
-            <div className="expense-modal-section">
-              <div className="expense-modal-links">
-                <Link
-                  to={`/travel/${s.travelId}`}
-                  className="expense-modal-link"
-                  onClick={onClose}
+          <div className="expense-modal-body" style={{ padding: 0 }}>
+            {/* Media blok — pełna szerokość */}
+            {hasMedia && (
+              <div style={{ position: 'relative', background: 'var(--bg-secondary)' }}>
+                <SouvenirMedia s={s} />
+                <button
+                  type="button"
+                  onClick={() => setFullscreen(true)}
+                  title={is3d ? 'Pełny ekran 3D' : 'Pełny ekran'}
+                  style={{
+                    position: 'absolute', bottom: 10, right: 10,
+                    background: 'rgba(0,0,0,0.5)', border: 'none', borderRadius: 8,
+                    color: 'white', cursor: 'pointer', padding: '6px 8px',
+                    display: 'flex', alignItems: 'center', gap: 5,
+                    fontSize: '0.75rem', fontWeight: 600, backdropFilter: 'blur(4px)',
+                  }}
                 >
-                  <Gift size={18} />
-                  <div>
-                    <div className="font-weight-600">{s.travelName}</div>
-                    <div className="font-size-0-75">Kliknij, aby przejść do podróży</div>
-                  </div>
-                </Link>
+                  <Maximize2 size={14} />
+                  {is3d ? 'Model 3D' : 'Powiększ'}
+                </button>
               </div>
+            )}
+
+            <div style={{ padding: '1.25rem' }}>
+              {(s.description || s.notes) && (
+                <div className="expense-modal-section">
+                  <div className="expense-modal-description">{s.description || s.notes}</div>
+                </div>
+              )}
+
+              <div className="expense-modal-section">
+                <div className="expense-modal-grid">
+                  {field('Cena', s.price != null && s.price > 0 ? formatPriceWithPln(s.price, s.currency, s.pricePln) : null, <CreditCard size={12} />)}
+                  {field('Lokalizacja', s.location, <MapPin size={12} />)}
+                  {field('Data zakupu', s.date ? formatDate(s.date) : null, <Calendar size={12} />)}
+                  {field('Sklep', s.shop, <Store size={12} />)}
+                  {field('Kraj', s.country, <MapPin size={12} />)}
+                  {field('Dla osoby', s.recipient, <Users size={12} />)}
+                </div>
+              </div>
+
+              {s.travelName && (
+                <div className="expense-modal-section">
+                  <div className="expense-modal-links">
+                    <Link to={`/travel/${s.travelId}`} className="expense-modal-link" onClick={onClose}>
+                      <Gift size={18} />
+                      <div>
+                        <div className="font-weight-600">{s.travelName}</div>
+                        <div className="font-size-0-75">Kliknij, aby przejść do podróży</div>
+                      </div>
+                    </Link>
+                  </div>
+                </div>
+              )}
             </div>
-          )}
+          </div>
+
         </div>
       </div>
-    </div>
+
+      {/* Fullscreen viewer */}
+      {fullscreen && (
+        <div
+          style={{
+            position: 'fixed', inset: 0, zIndex: 20000,
+            background: 'rgba(0,0,0,0.95)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+          }}
+          onClick={e => { if (e.target === e.currentTarget) setFullscreen(false) }}
+        >
+          <button
+            type="button"
+            onClick={() => setFullscreen(false)}
+            style={{
+              position: 'absolute', top: 16, right: 16, zIndex: 20001,
+              background: 'rgba(255,255,255,0.15)', border: 'none', borderRadius: 8,
+              color: 'white', cursor: 'pointer', padding: 10,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}
+          >
+            <X size={22} />
+          </button>
+          <div style={{ width: '100vw', height: '100vh' }}>
+            <SouvenirMedia s={s} fullscreen />
+          </div>
+        </div>
+      )}
+    </>
   )
 }
+
+// ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function SouvenirsPage() {
   const [selected, setSelected] = useState<any>(null)
@@ -170,8 +275,8 @@ export default function SouvenirsPage() {
   const hasFilters = !!(search || type || country)
 
   const stats = useMemo(() => {
-    const totalSpent = souvenirs.reduce((s: number, sv: any) => s + (Number(sv.pricePln ?? sv.price) || 0), 0)
-    return { totalSpent }
+    const total3d = souvenirs.filter((sv: any) => !!sv.model3dPath).length
+    return { total3d }
   }, [souvenirs])
 
   return (
@@ -235,10 +340,10 @@ export default function SouvenirsPage() {
           </div>
         </div>
         <div className="stat-card gradient-quaternary">
-          <div className="stat-emoji">💰</div>
+          <div className="stat-emoji">🎲</div>
           <div className="stat-content">
-            <div className="stat-value">{Math.round(stats.totalSpent).toLocaleString('pl-PL')}</div>
-            <div className="stat-label">PLN (strona)</div>
+            <div className="stat-value">{stats.total3d}</div>
+            <div className="stat-label">Modele 3D</div>
           </div>
         </div>
       </div>
@@ -247,7 +352,7 @@ export default function SouvenirsPage() {
       {isLoading ? (
         <div className="souvenirs-container grid accommodations-container">
           {Array.from({ length: 20 }).map((_, i) => (
-            <div key={i} className="souvenir-card" style={{ height: 220, animation: 'pulse 2s infinite' }} />
+            <div key={i} className="souvenir-card" style={{ height: 260, animation: 'pulse 2s infinite' }} />
           ))}
         </div>
       ) : souvenirs.length === 0 ? (
@@ -256,7 +361,10 @@ export default function SouvenirsPage() {
         <div className="souvenirs-container grid accommodations-container">
           {souvenirs.map((s: any) => {
             const hasImage = !!(s.thumbnailPath || s.imagePath)
+            const has3d = !!s.model3dPath
             const icon = SOUVENIR_ICONS[s.type?.toLowerCase()] ?? '🎁'
+            const src3d = modelUrl(s.model3dPath)
+
             return (
               <button
                 key={s.id}
@@ -265,7 +373,18 @@ export default function SouvenirsPage() {
                 onClick={() => setSelected(s)}
               >
                 <div className="souvenir-image accommodation-card-image">
-                  {hasImage ? (
+                  {has3d && src3d ? (
+                    <model-viewer
+                      src={src3d}
+                      alt={s.name}
+                      auto-rotate=""
+                      auto-rotate-delay="0"
+                      rotation-per-second="25deg"
+                      disable-zoom=""
+                      interaction-prompt="none"
+                      style={{ width: '100%', height: '100%', background: 'transparent', pointerEvents: 'none' }}
+                    />
+                  ) : hasImage ? (
                     <ImageWithFallback src={imgUrl(s.thumbnailPath ?? s.imagePath)} alt={s.name} />
                   ) : (
                     <div className="souvenir-image-placeholder">
@@ -275,6 +394,16 @@ export default function SouvenirsPage() {
                   <div className="souvenir-category-badge" title={SOUVENIR_TYPES[s.type] ?? s.type}>
                     {icon}
                   </div>
+                  {has3d && (
+                    <div style={{
+                      position: 'absolute', top: 8, left: 8,
+                      background: 'rgba(99,102,241,0.85)', color: 'white',
+                      fontSize: '0.65rem', fontWeight: 800, letterSpacing: '0.06em',
+                      padding: '3px 7px', borderRadius: 5, backdropFilter: 'blur(4px)',
+                    }}>
+                      3D
+                    </div>
+                  )}
                 </div>
 
                 <div className="souvenir-content">

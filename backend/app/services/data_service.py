@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Optional
 
 from ..database import db
 from ..config import settings
-from .image_service import ensure_thumbnail, rewrite_path, rewrite_paths
+from .image_service import ensure_thumbnail, rewrite_path, rewrite_paths, rewrite_model3d_path
 from .currency_service import currency_service
 
 
@@ -42,6 +42,7 @@ def _rewrite_photo(photo: dict) -> dict:
 def _rewrite_souvenir(souvenir: dict) -> dict:
     souvenir["imagePath"] = rewrite_path(souvenir.get("imagePath"))
     souvenir["thumbnailPath"] = rewrite_path(souvenir.get("thumbnailPath"))
+    souvenir["model3dPath"] = rewrite_model3d_path(souvenir.get("model3dPath"))
     return souvenir
 
 

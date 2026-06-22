@@ -38,6 +38,11 @@ tickets_path = settings.data_path / "data" / "tickets"
 if tickets_path.exists():
     app.mount("/api/tickets", StaticFiles(directory=str(tickets_path)), name="tickets")
 
+# Serve 3D models
+models3d_path = settings.data_path / "data" / "models3d"
+if models3d_path.exists():
+    app.mount("/api/models3d", StaticFiles(directory=str(models3d_path)), name="models3d")
+
 # Routers
 app.include_router(auth_router)
 app.include_router(travels_router)
