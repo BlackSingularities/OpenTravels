@@ -12,6 +12,7 @@ import EmptyState from '../components/ui/EmptyState'
 import Pagination from '../components/ui/Pagination'
 import { TRANSPORT_CONFIG } from '../config/constants'
 import { TransportModal } from '../components/transport/TransportModal'
+import { FlightCard } from '../components/transport/FlightCard'
 
 const TAB_CONFIG = [
   { key: 'all',     label: 'Wszystkie' },
@@ -493,12 +494,19 @@ export default function TransportPage() {
       ) : layout === 'grid' ? (
         <div className="transport-grid">
           {paginated.map((item: any, i: number) => (
-            <TransportCard
-              key={item.id ?? i}
-              item={item}
-              travelName={getTravelName(item.travelId)}
-              onClick={() => setSelected(item)}
-            />
+            item.category === 'flight'
+              ? <FlightCard
+                  key={item.id ?? i}
+                  item={item}
+                  travelName={getTravelName(item.travelId)}
+                  onClick={() => setSelected(item)}
+                />
+              : <TransportCard
+                  key={item.id ?? i}
+                  item={item}
+                  travelName={getTravelName(item.travelId)}
+                  onClick={() => setSelected(item)}
+                />
           ))}
         </div>
       ) : (

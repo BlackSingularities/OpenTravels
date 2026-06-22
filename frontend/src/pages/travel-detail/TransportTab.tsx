@@ -7,6 +7,7 @@ import { formatDate, formatDuration, formatDistance, formatPriceWithPln, formatC
 import { TRANSPORT_CONFIG } from '../../config/constants'
 import EmptyState from '../../components/ui/EmptyState'
 import { TransportModal } from '../../components/transport/TransportModal'
+import { FlightCard } from '../../components/transport/FlightCard'
 
 interface Props { travelId: string }
 
@@ -230,7 +231,9 @@ export default function TransportTab({ travelId }: Props) {
       {/* ── Transport grid ── */}
       <div className="transport-grid">
         {filtered.map((t: any, i: number) => (
-          <TransportCard key={t.id ?? i} t={t} onClick={() => setSelected(t)} />
+          t.type === 'flight'
+            ? <FlightCard key={t.id ?? i} item={t} onClick={() => setSelected(t)} />
+            : <TransportCard key={t.id ?? i} t={t} onClick={() => setSelected(t)} />
         ))}
       </div>
 

@@ -2633,14 +2633,45 @@ body {
   margin-bottom: 0.3rem; flex-wrap: wrap;
 }
 .transport-card-meta {
-  display: flex; flex-direction: column;
-  gap: var(--spacing-xs);
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 0.25rem var(--spacing-sm);
   font-size: 0.8rem; color: var(--text-secondary);
 }
 .transport-card-meta span {
   display: flex; align-items: center; gap: var(--spacing-xs);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.transport-card-meta svg { color: var(--accent-primary); width: 11px; flex-shrink: 0; }
+.transport-card-meta svg { color: var(--accent-primary); flex-shrink: 0; }
+/* Flight card */
+.flight-card-route {
+  display: flex; align-items: center; gap: 0.4rem;
+  padding: 0.75rem var(--spacing-md) 0.5rem;
+}
+.flight-card-endpoint {
+  flex: 1; display: flex; flex-direction: column; align-items: center; min-width: 0;
+}
+.flight-card-iata {
+  font-size: 1.55rem; font-weight: 800; letter-spacing: 1px; line-height: 1;
+  color: var(--text-primary);
+}
+.flight-card-airport {
+  font-size: 0.62rem; color: var(--text-secondary);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; text-align: center;
+  margin-top: 2px;
+}
+.flight-card-time {
+  font-size: 0.9rem; font-weight: 600; color: var(--text-primary); margin-top: 4px;
+}
+.flight-card-mid {
+  display: flex; flex-direction: column; align-items: center; flex-shrink: 0; width: 54px; gap: 3px;
+}
+.flight-card-dur { font-size: 0.68rem; color: var(--text-secondary); }
+.flight-card-arrow {
+  display: flex; align-items: center; width: 100%; color: var(--text-muted, #a0aec0);
+}
+.flight-card-arrow::before, .flight-card-arrow::after {
+  content: ''; flex: 1; height: 1px; background: var(--border-color);
+}
 .transport-card-footer {
   display: flex; justify-content: space-between; align-items: center;
   margin-top: auto;
