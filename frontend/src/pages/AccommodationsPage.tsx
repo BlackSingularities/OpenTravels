@@ -36,6 +36,10 @@ function providerLogo(provider?: string): string | null {
   return Object.entries(PROVIDER_LOGO).find(([name]) => key.includes(name))?.[1] ?? withBase('/icons/platforms/default.svg')
 }
 
+function accommodationAddress(acc: any): string {
+  return acc.address || [acc.city, acc.country].filter(Boolean).join(', ')
+}
+
 function field(label: string, value: React.ReactNode, icon?: React.ReactNode) {
   if (value == null || value === '' || value === false) return null
   return (
@@ -101,7 +105,7 @@ function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => void })
               <h3 className="expense-modal-title">{acc.name}</h3>
               <div className="accommodation-modal-address">
                 <MapPin size={14} />
-                {[acc.city, acc.address].filter(Boolean).join(', ')}
+                {accommodationAddress(acc)}
               </div>
             </div>
           </div>
@@ -346,7 +350,7 @@ function AccommodationCard({ acc, onClick }: { acc: any; onClick: () => void }) 
         <h3 className="souvenir-name">{acc.name}</h3>
 
         <div className="souvenir-meta">
-          <span>{[acc.city, acc.address].filter(Boolean).join(', ')}</span>
+          <span>{accommodationAddress(acc)}</span>
         </div>
 
         {(acc.checkIn || acc.checkOut) && (
