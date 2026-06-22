@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
-  AirVent, ArrowLeft, ArrowRight, Bed, Building2, Calculator, ExternalLink,
+  AirVent, ArrowLeft, ArrowRight, Bed, Building2, Calculator,
   Hotel, LogIn, LogOut, MapPin, Moon, Search, Trees, WashingMachine, Wifi,
   Utensils, X,
 } from 'lucide-react'
@@ -376,11 +376,6 @@ function AccommodationCard({ acc, onClick }: { acc: any; onClick: () => void }) 
           </div>
         )}
 
-        {acc.offerlink && (
-          <a className="accommodation-offer-link" href={acc.offerlink} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()}>
-            <ExternalLink size={14} />
-          </a>
-        )}
       </div>
     </button>
   )

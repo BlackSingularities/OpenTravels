@@ -3061,23 +3061,6 @@ body {
   font-weight: 600;
   text-decoration: none;
 }
-.accommodation-offer-link {
-  position: absolute;
-  right: 0.75rem;
-  bottom: 0.75rem;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--radius-full);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-muted);
-  background: var(--bg-tertiary);
-  border: 1px solid var(--border-color);
-}
-.accommodation-offer-link:hover {
-  color: var(--accent-primary);
-}
 .expense-modal-links {
   display: flex;
   flex-direction: column;
