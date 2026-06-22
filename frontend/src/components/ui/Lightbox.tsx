@@ -1,10 +1,60 @@
-import { useEffect, useCallback } from 'react'
-import { X, Camera, Aperture, Timer, Gauge, ChevronLeft, ChevronRight, MapPin } from 'lucide-react'
+﻿import { useEffect, useCallback } from 'react'
+import { MapContainer, TileLayer, CircleMarker } from 'react-leaflet'
+import 'leaflet/dist/leaflet.css'
+import {
+  X, Camera, Aperture, Timer, Gauge, ChevronLeft, ChevronRight,
+  MapPin, Calendar, Tag, Route, Image as ImageIcon,
+} from 'lucide-react'
 import { useUIStore } from '../../stores/uiStore'
 import { useQuery } from '@tanstack/react-query'
 import { photosApi } from '../../api/index'
 import { queryKeys } from '../../config/queryKeys'
 import { imgUrl } from '../../utils/imageUrl'
+import { formatDate } from '../../utils/formatters'
+import { getMapProvider } from '../../config/mapProviders'
+
+function parseCoordinates(raw?: string): [number, number] | null {
+  if (!raw) return null
+  const [latRaw, lonRaw] = raw.split(',').map(part => Number(part.trim()))
+  if (!Number.isFinite(latRaw) || !Number.isFinite(lonRaw)) return null
+  return [latRaw, lonRaw]
+}
+
+function DetailRow({ icon, label, value }: { icon: React.ReactNode; label: string; value?: React.ReactNode }) {
+  if (value == null || value === '') return null
+  return (
+    <div className="photo-lightbox-detail-row">
+      <div className="photo-lightbox-detail-label">{icon}{label}</div>
+      <div className="photo-lightbox-detail-value">{value}</div>
+    </div>
+  )
+}
+
+function PhotoLightboxMap({ coordinates }: { coordinates: [number, number] }) {
+  const providerKey = useUIStore(s => s.mapProvider)
+  const provider = getMapProvider(providerKey)
+
+  return (
+    <MapContainer
+      center={coordinates}
+      zoom={13}
+      className="photo-lightbox-map-leaflet"
+      zoomControl={false}
+      attributionControl={false}
+      scrollWheelZoom={false}
+    >
+      <TileLayer key={providerKey} url={provider.url} attribution={provider.attribution} />
+      <CircleMarker
+        center={coordinates}
+        radius={8}
+        color="white"
+        fillColor="#3b82f6"
+        fillOpacity={1}
+        weight={3}
+      />
+    </MapContainer>
+  )
+}
 
 export default function Lightbox() {
   const {
@@ -40,6 +90,16 @@ export default function Lightbox() {
   if (!lightboxPhotoId) return null
 
   const hasNavigation = lightboxPhotoIds.length > 1
+  const currentIndex = lightboxPhotoIds.indexOf(lightboxPhotoId)
+  const coordinates = parseCoordinates(photo?.coordinates)
+  const cameraParams = [
+    photo?.camera && { icon: <Camera size={13} />, label: 'Aparat', value: photo.camera },
+    photo?.lens && { icon: <ImageIcon size={13} />, label: 'Obiektyw', value: photo.lens },
+    photo?.focalLength && { icon: <Route size={13} />, label: 'Ogniskowa', value: photo.focalLength },
+    photo?.aperture && { icon: <Aperture size={13} />, label: 'Przysłona', value: photo.aperture },
+    photo?.shutterSpeed && { icon: <Timer size={13} />, label: 'Czas', value: photo.shutterSpeed },
+    photo?.iso && { icon: <Gauge size={13} />, label: 'ISO', value: photo.iso },
+  ].filter(Boolean) as Array<{ icon: React.ReactNode; label: string; value: React.ReactNode }>
 
   return (
     <div
@@ -69,50 +129,68 @@ export default function Lightbox() {
       <div className="photo-lightbox-content" onClick={(e) => e.stopPropagation()}>
         {photo && (
           <>
-            <img
-              src={imgUrl(photo.imagePath)}
-              alt={photo.description || photo.filename}
-              className="photo-lightbox-image"
-            />
-            <div className="photo-lightbox-info">
+            <div className="photo-lightbox-stage">
+              <img
+                src={imgUrl(photo.imagePath)}
+                alt={photo.description || photo.filename}
+                className="photo-lightbox-image"
+              />
+            </div>
+            <aside className="photo-lightbox-sidebar">
+              <div className="photo-lightbox-sidebar-header">
+                <span className="photo-lightbox-sidebar-kicker">Zdjęcie</span>
+                <strong>{currentIndex >= 0 ? `${currentIndex + 1} / ${lightboxPhotoIds.length}` : photo.filename}</strong>
+              </div>
+
               {photo.description && (
-                <p className="photo-lightbox-title">{photo.description}</p>
-              )}
-              {photo.location && (
-                <p className="photo-lightbox-location"><MapPin size={13} />{photo.location}</p>
-              )}
-              {(photo.camera || photo.aperture || photo.shutterSpeed || photo.iso) && (
-                <div className="photo-lightbox-meta">
-                  {photo.camera && (
-                    <span>
-                      <Camera size={13} />
-                      {photo.camera}
-                    </span>
-                  )}
-                  {photo.aperture && (
-                    <span>
-                      <Aperture size={13} />
-                      {photo.aperture}
-                    </span>
-                  )}
-                  {photo.shutterSpeed && (
-                    <span>
-                      <Timer size={13} />
-                      {photo.shutterSpeed}
-                    </span>
-                  )}
-                  {photo.iso && (
-                    <span>
-                      <Gauge size={13} />
-                      ISO {photo.iso}
-                    </span>
-                  )}
-                  {photo.focalLength && (
-                    <span>{photo.focalLength}</span>
-                  )}
+                <div className="photo-lightbox-description">
+                  {photo.description}
                 </div>
               )}
-            </div>
+
+              {coordinates ? (
+                <div className="photo-lightbox-map">
+                  <PhotoLightboxMap coordinates={coordinates} />
+                </div>
+              ) : photo.location ? (
+                <div className="photo-lightbox-map-placeholder">
+                  <MapPin size={18} />
+                  Brak współrzędnych mapy
+                </div>
+              ) : null}
+
+              <div className="photo-lightbox-details">
+                <DetailRow icon={<MapPin size={13} />} label="Lokalizacja" value={photo.location} />
+                <DetailRow icon={<Calendar size={13} />} label="Data" value={photo.date ? `${formatDate(photo.date)}${photo.time ? `, ${photo.time}` : ''}` : null} />
+                <DetailRow icon={<Route size={13} />} label="Współrzędne" value={coordinates ? `${coordinates[0].toFixed(5)}, ${coordinates[1].toFixed(5)}` : null} />
+                <DetailRow icon={<ImageIcon size={13} />} label="Plik" value={photo.filename} />
+              </div>
+
+              {cameraParams.length > 0 && (
+                <div className="photo-lightbox-section">
+                  <div className="photo-lightbox-section-title">Parametry</div>
+                  <div className="photo-lightbox-params">
+                    {cameraParams.map(param => (
+                      <div key={param.label} className="photo-lightbox-param">
+                        <span>{param.icon}{param.label}</span>
+                        <strong>{param.value}</strong>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {photo.tags && photo.tags.length > 0 && (
+                <div className="photo-lightbox-section">
+                  <div className="photo-lightbox-section-title">Tagi</div>
+                  <div className="photo-lightbox-tags">
+                    {photo.tags.map((tag: string) => (
+                      <span key={tag}><Tag size={11} />{tag}</span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </aside>
           </>
         )}
       </div>

@@ -8,6 +8,8 @@ import { useQuery } from '@tanstack/react-query'
 import { TRANSPORT_CONFIG } from '../../config/constants'
 import { formatDate, formatCurrency, formatPriceWithPln } from '../../utils/formatters'
 import { transportApi } from '../../api/index'
+import { useUIStore } from '../../stores/uiStore'
+import { getMapProvider } from '../../config/mapProviders'
 
 // ── Transport icon ────────────────────────────────────────────────
 function TransportIcon({ type, size = 22 }: { type: string; size?: number }) {
@@ -54,6 +56,8 @@ function BoundsFitter({ from, to, route }: {
 // ── Route map ────────────────────────────────────────────────────
 function TransportRouteMap({ item, typeKey }: { item: any; typeKey: string }) {
   const [fullscreen, setFullscreen] = useState(false)
+  const providerKey = useUIStore(s => s.mapProvider)
+  const provider = getMapProvider(providerKey)
 
   // Extract coordinates
   let fromCoords: [number, number] | null = null
@@ -109,7 +113,7 @@ function TransportRouteMap({ item, typeKey }: { item: any; typeKey: string }) {
       </button>
 
       <MapContainer center={fromCoords} zoom={6} className="transport-route-map" zoomControl>
-        <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="© OpenStreetMap" />
+        <TileLayer key={providerKey} url={provider.url} attribution={provider.attribution} />
         <BoundsFitter from={fromCoords} to={toCoords} route={routePoints} />
 
         {hasGPS

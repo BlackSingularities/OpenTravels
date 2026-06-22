@@ -7,6 +7,8 @@ import {
 } from 'lucide-react'
 import { useUIStore } from '../../stores/uiStore'
 import { useAuthStore } from '../../stores/authStore'
+import { MAP_PROVIDERS, type MapProviderKey } from '../../config/mapProviders'
+import { withBase } from '../../config/env'
 
 const navItems = [
   { to: '/', icon: LayoutDashboard, label: 'Dashboard', end: true },
@@ -23,7 +25,7 @@ const navItems = [
 ]
 
 function SettingsModal({ onClose }: { onClose: () => void }) {
-  const { darkMode, toggleDarkMode } = useUIStore()
+  const { darkMode, toggleDarkMode, mapProvider, setMapProvider } = useUIStore()
   const { logout } = useAuthStore()
   const navigate = useNavigate()
 
@@ -60,6 +62,30 @@ function SettingsModal({ onClose }: { onClose: () => void }) {
             {darkMode ? <Sun size={18} strokeWidth={1.8} style={{ color: '#f59e0b' }} /> : <Moon size={18} strokeWidth={1.8} style={{ color: '#6366f1' }} />}
             <span>{darkMode ? 'Jasny motyw' : 'Ciemny motyw'}</span>
           </button>
+          <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: 600 }}>
+              <Map size={18} strokeWidth={1.8} style={{ color: 'var(--color-accent)' }} />
+              Dostawca map
+            </label>
+            <select
+              value={mapProvider}
+              onChange={e => setMapProvider(e.target.value as MapProviderKey)}
+              style={{
+                width: '100%',
+                padding: '9px 10px',
+                borderRadius: 'var(--radius-lg)',
+                border: '1px solid var(--glass-border)',
+                background: 'var(--bg-secondary)',
+                color: 'var(--text-primary)',
+                fontSize: '0.875rem',
+                outline: 'none',
+              }}
+            >
+              {Object.entries(MAP_PROVIDERS).map(([key, provider]) => (
+                <option key={key} value={key}>{provider.name}</option>
+              ))}
+            </select>
+          </div>
           <div style={{ height: 1, background: 'var(--glass-border)', margin: '4px 8px' }} />
           <button
             onClick={handleLogout}
@@ -90,7 +116,7 @@ export default function Sidebar() {
         {/* Header */}
         <div className="sidebar-header">
           <div className="sidebar-logo">
-            <img src="/favicon.svg" alt="Podróżownik" className="sidebar-logo-icon" style={{ width: 32, height: 32, borderRadius: 8 }} />
+            <img src={withBase('/favicon.svg')} alt="Podróżownik" className="sidebar-logo-icon" style={{ width: 32, height: 32, borderRadius: 8 }} />
             <div>
               <div className="sidebar-logo-text">Podróżownik</div>
               <div className="sidebar-logo-version">v2.0</div>

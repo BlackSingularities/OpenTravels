@@ -3,6 +3,7 @@ import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useUIStore } from '../../stores/uiStore'
+import { getMapProvider } from '../../config/mapProviders'
 
 delete (L.Icon.Default.prototype as any)._getIconUrl
 L.Icon.Default.mergeOptions({
@@ -65,25 +66,6 @@ export interface MapData {
   visitedCountries?: string[]
   flightArcs?: Flight[]
 }
-
-// ─── Map providers ────────────────────────────────────────────────────────────
-
-const PROVIDERS = {
-  osm:          { name: 'OSM',          url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',                                                                 att: '© OpenStreetMap contributors' },
-  satellite:    { name: 'Satelita',     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',                      att: '© Esri' },
-  topo:         { name: 'Topografia',   url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',                                                                   att: '© OpenTopoMap' },
-  dark:         { name: 'Ciemna',       url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',                                                      att: '© CARTO' },
-  light:        { name: 'Jasna',        url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',                                                     att: '© CARTO' },
-  voyager:      { name: 'Voyager',      url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',                                           att: '© CARTO' },
-  cyclosm:      { name: 'Rowerowa',     url: 'https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png',                                                  att: '© CyclOSM' },
-  railway:      { name: 'Kolejowa',     url: 'https://{s}.tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png',                                                      att: '© OpenRailwayMap' },
-  esriStreets:  { name: 'Esri Streets', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',                  att: '© Esri' },
-  esriTerrain:  { name: 'Esri Teren',   url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Terrain_Base/MapServer/tile/{z}/{y}/{x}',                 att: '© Esri' },
-  esriOcean:    { name: 'Esri Ocean',   url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Ocean_Basemap/MapServer/tile/{z}/{y}/{x}',                      att: '© Esri' },
-  esriGray:     { name: 'Esri Szara',   url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',      att: '© Esri' },
-  humanitarian: { name: 'Humanitarna',  url: 'https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',                                                              att: '© HOT' },
-} as const
-type ProviderKey = keyof typeof PROVIDERS
 
 // ─── Colors & icons ───────────────────────────────────────────────────────────
 
@@ -367,13 +349,11 @@ export default function WorldMap2D({
   onYearFilter,
   onTravelFilter,
 }: Props) {
-  const darkMode = useUIStore(s => s.darkMode)
-  const [provider, setProvider] = useState<ProviderKey>(darkMode ? 'dark' : 'light')
+  const provider = useUIStore(s => s.mapProvider)
+  const tileProvider = getMapProvider(provider)
   const [visible, setVisible] = useState<Visible>(DEFAULT_VISIBLE)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => { setProvider(darkMode ? 'dark' : 'light') }, [darkMode])
 
   // Track browser fullscreen state (ESC key etc.)
   useEffect(() => {
@@ -408,16 +388,6 @@ export default function WorldMap2D({
       ref={containerRef}
       style={{ position: 'relative', height: mapH, width: '100%', background: '#e5e7eb' }}
     >
-      {/* ── Provider selector ─────────────────────────────── */}
-      <div style={{ ...card, position: 'absolute', top: 10, left: '50%', transform: 'translateX(-50%)', zIndex: 1000, display: 'flex', gap: 3, flexWrap: 'wrap', maxWidth: 'min(95vw, 860px)', padding: '5px 10px', justifyContent: 'center' }}>
-        {(Object.entries(PROVIDERS) as [ProviderKey, typeof PROVIDERS[ProviderKey]][]).map(([k, p]) => (
-          <button key={k} onClick={() => setProvider(k)}
-            style={{ padding: '2px 9px', borderRadius: 10, border: 'none', cursor: 'pointer', fontSize: 11, fontWeight: provider === k ? 700 : 400, background: provider === k ? '#3b82f6' : 'transparent', color: provider === k ? 'white' : '#374151', transition: 'all 0.15s', whiteSpace: 'nowrap' }}>
-            {p.name}
-          </button>
-        ))}
-      </div>
-
       {/* ── Filters ────────────────────────────────────────── */}
       {(availableYears.length > 0 || availableTravels.length > 0) && (
         <div style={{ ...card, position: 'absolute', top: 10, left: 60, zIndex: 1000, display: 'flex', alignItems: 'center', gap: 6, padding: '5px 10px' }}>
@@ -459,7 +429,7 @@ export default function WorldMap2D({
 
       {/* ── Map ───────────────────────────────────────────── */}
       <MapContainer center={[30, 15]} zoom={2} style={{ height: '100%', width: '100%' }} attributionControl={false}>
-        <TileLayer key={provider} attribution={PROVIDERS[provider].att} url={PROVIDERS[provider].url} />
+        <TileLayer key={provider} attribution={tileProvider.attribution} url={tileProvider.url} />
         <BoundsFitter data={data} />
 
         {visible.flights && mapFlights.map(f => <FlightRoute key={f.id} f={f} />)}

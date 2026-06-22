@@ -1,8 +1,14 @@
 import { create } from 'zustand'
+import {
+  DEFAULT_MAP_PROVIDER,
+  isMapProviderKey,
+  type MapProviderKey,
+} from '../config/mapProviders'
 
 interface UIStore {
   sidebarOpen: boolean
   darkMode: boolean
+  mapProvider: MapProviderKey
   lightboxPhotoId: string | null
   lightboxPhotoIds: string[]
   galleryLayout: 'thumbnails' | 'list'
@@ -10,6 +16,7 @@ interface UIStore {
   setSidebarOpen: (open: boolean) => void
   toggleSidebar: () => void
   toggleDarkMode: () => void
+  setMapProvider: (provider: MapProviderKey) => void
   setGalleryLayout: (l: 'thumbnails' | 'list') => void
   setTransportLayout: (l: 'grid' | 'table') => void
   openLightbox: (photoId: string, photoIds?: string[]) => void
@@ -25,10 +32,13 @@ const rawGalleryLayout = localStorage.getItem('gallery-layout')
 const savedGalleryLayout: 'thumbnails' | 'list' =
   rawGalleryLayout === 'list' ? 'list' : 'thumbnails'
 const savedTransportLayout = (localStorage.getItem('transport-layout') as 'grid' | 'table') || 'grid'
+const rawMapProvider = localStorage.getItem('map-provider')
+const savedMapProvider = isMapProviderKey(rawMapProvider) ? rawMapProvider : DEFAULT_MAP_PROVIDER
 
 export const useUIStore = create<UIStore>((set) => ({
   sidebarOpen: window.innerWidth >= 1024,
   darkMode: savedDark,
+  mapProvider: savedMapProvider,
   lightboxPhotoId: null,
   lightboxPhotoIds: [],
   galleryLayout: savedGalleryLayout,
@@ -42,6 +52,10 @@ export const useUIStore = create<UIStore>((set) => ({
       document.documentElement.classList.toggle('dark', next)
       return { darkMode: next }
     }),
+  setMapProvider: (provider) => {
+    localStorage.setItem('map-provider', provider)
+    set({ mapProvider: provider })
+  },
   setGalleryLayout: (l) => {
     localStorage.setItem('gallery-layout', l)
     set({ galleryLayout: l })
