@@ -881,8 +881,6 @@ body {
    ================================================ */
 .view-container, .page-container {
   padding: var(--spacing-xl);
-  max-width: 1400px;
-  margin: 0 auto;
   animation: fadeInUp 0.4s ease-out;
 }
 
