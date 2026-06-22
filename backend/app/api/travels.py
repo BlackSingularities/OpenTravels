@@ -8,6 +8,7 @@ from ..services.timeline_builder import build_timeline
 from ..services.expense_aggregator import build_all_expenses
 from ..services.currency_service import currency_service
 from .transport import _load_flight_gps, _load_transport_gps
+from .accommodations import _normalize_accommodation
 
 
 def _rewrite_ticket(path: str) -> str:
@@ -213,5 +214,10 @@ async def get_travel_accommodations(travel_id: str, current_user: User = Depends
     travel = ds.get_travel_by_id(travel_id)
     if not travel:
         raise HTTPException(404, "Travel not found")
-    return [_add_pln({**acc, "travelId": travel_id, "travelName": travel["name"]}, date_key="checkIn")
+    return [_add_pln(_normalize_accommodation({
+                **acc,
+                "travelId": travel_id,
+                "travelName": travel["name"],
+                "travelCountries": travel.get("countries", []),
+            }), date_key="checkIn")
             for acc in travel.get("accommodation", [])]

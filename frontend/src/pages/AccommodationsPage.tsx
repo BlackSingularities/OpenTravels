@@ -152,7 +152,7 @@ function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => void })
                 {field('Noce', nights > 0 ? `${nights} ${nights === 1 ? 'noc' : 'nocy'}` : null, <Moon size={12} />)}
                 {field('Łóżka', acc.beds ? `${acc.beds} ${acc.beds === 1 ? 'łóżko' : 'łóżka'}` : null, <Bed size={12} />)}
                 {field('Piętro', acc.floor != null && acc.floor !== '' ? (Number(acc.floor) === 0 ? 'Parter' : `Piętro ${acc.floor}`) : null, <Building2 size={12} />)}
-                {field('Usługodawca', acc.usługodawca ?? acc['usługodawca'], <Hotel size={12} />)}
+                {field('Usługodawca', acc.provider, <Hotel size={12} />)}
                 {field('Koszt całkowity', acc.price ? formatPriceWithPln(acc.price, acc.currency || 'PLN', acc.pricePln) : null)}
                 {field('Cena za noc', pricePerNight ? `${formatPriceWithPln(pricePerNight, acc.currency || 'PLN')}/noc` : null, <Calculator size={12} />)}
               </div>
@@ -220,12 +220,12 @@ export default function AccommodationsPage() {
     if (q && ![a.name, a.city, a.address].some(v => String(v ?? '').toLowerCase().includes(q))) return false
     if (country && a.country !== country) return false
     if (travelFilter && String(a.travelId) !== travelFilter) return false
-    if (provider && (a.usługodawca ?? a['usługodawca']) !== provider) return false
+    if (provider && a.provider !== provider) return false
     return true
   })
 
   const countries = [...new Set((accommodations as any[]).map((a: any) => a.country).filter(Boolean))].sort() as string[]
-  const providers = [...new Set((accommodations as any[]).map((a: any) => a.usługodawca ?? a['usługodawca']).filter(Boolean))].sort() as string[]
+  const providers = [...new Set((accommodations as any[]).map((a: any) => a.provider).filter(Boolean))].sort() as string[]
 
   const stats = useMemo(() => {
     const totalNights = filtered.reduce((sum, acc) => sum + nightsBetween(acc), 0)
@@ -320,7 +320,7 @@ function AccommodationCard({ acc, onClick }: { acc: any; onClick: () => void }) 
   const firstPhoto = photos[0]
   const nights = nightsBetween(acc)
   const flagUrl = acc.country ? getFlagUrl(acc.country) : null
-  const logo = providerLogo(acc.usługodawca ?? acc['usługodawca'])
+  const logo = providerLogo(acc.provider)
 
   return (
     <button className="souvenir-card accommodation-card accommodation-list-card" type="button" onClick={onClick}>
@@ -333,8 +333,8 @@ function AccommodationCard({ acc, onClick }: { acc: any; onClick: () => void }) 
             </div>
           )}
           {logo && (
-            <div className="souvenir-type-badge accommodation-provider-badge" title={acc.usługodawca ?? acc['usługodawca']}>
-              <img src={logo} alt={acc.usługodawca ?? acc['usługodawca']} />
+            <div className="souvenir-type-badge accommodation-provider-badge" title={acc.provider}>
+              <img src={logo} alt={acc.provider} />
             </div>
           )}
         </div>

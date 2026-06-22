@@ -212,7 +212,12 @@ class DataService:
         result = []
         for travel in self.travels:
             for acc in travel.get("accommodation", []):
-                result.append({**acc, "travelId": travel["id"], "travelName": travel["name"]})
+                result.append({
+                    **acc,
+                    "travelId": travel["id"],
+                    "travelName": travel["name"],
+                    "travelCountries": travel.get("countries", []),
+                })
         return result
 
     def get_all_places(self) -> List[dict]:

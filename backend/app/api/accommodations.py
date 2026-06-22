@@ -21,6 +21,30 @@ def _with_pln(item: dict) -> dict:
     return {**item, "pricePln": price}
 
 
+def _provider(item: dict) -> str | None:
+    return item.get("provider") or item.get("usługodawca") or item.get("usĹ‚ugodawca")
+
+
+def _country_from_address(address: str | None, travel_countries: list | None = None) -> str | None:
+    if address:
+        parts = [p.strip() for p in address.split(",") if p.strip()]
+        if parts:
+            return parts[-1]
+    if travel_countries and len(travel_countries) == 1:
+        return travel_countries[0]
+    return None
+
+
+def _normalize_accommodation(item: dict) -> dict:
+    result = dict(item)
+    result["provider"] = _provider(result)
+    result["country"] = result.get("country") or _country_from_address(
+        result.get("address"),
+        result.get("travelCountries"),
+    )
+    return result
+
+
 @router.get("")
 async def list_accommodations(
     travel_id: Optional[str] = Query(None),
@@ -30,24 +54,27 @@ async def list_accommodations(
     current_user: User = Depends(get_current_user),
 ):
     ds = get_data_service(current_user.id)
-    accs = ds.get_accommodations()
+    accs = [_normalize_accommodation(a) for a in ds.get_accommodations()]
     if travel_id:
         accs = [a for a in accs if a.get("travelId") == travel_id]
     if country:
-        accs = [a for a in accs if country.lower() in (a.get("address") or "").lower()]
+        accs = [a for a in accs if a.get("country") == country]
     if provider:
-        accs = [a for a in accs if a.get("usługodawca") == provider]
+        accs = [a for a in accs if a.get("provider") == provider]
     if search:
         q = search.lower()
         accs = [
             a for a in accs
-            if q in (a.get("name") or "").lower() or q in (a.get("city") or "").lower()
+            if q in (a.get("name") or "").lower()
+            or q in (a.get("city") or "").lower()
+            or q in (a.get("address") or "").lower()
         ]
     return [_with_pln(a) for a in accs]
 
 
 @router.get("/meta")
 async def accommodations_meta(current_user: User = Depends(get_current_user)):
-    accs = get_data_service(current_user.id).get_accommodations()
-    providers = sorted({a.get("usługodawca") for a in accs if a.get("usługodawca")})
-    return {"providers": providers}
+    accs = [_normalize_accommodation(a) for a in get_data_service(current_user.id).get_accommodations()]
+    providers = sorted({a.get("provider") for a in accs if a.get("provider")})
+    countries = sorted({a.get("country") for a in accs if a.get("country")})
+    return {"providers": providers, "countries": countries}
