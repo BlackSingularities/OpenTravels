@@ -48,7 +48,7 @@ async def list_flights(
     airline: Optional[str] = Query(None),
     search: Optional[str] = Query(None),
     page: int = Query(1, ge=1),
-    per_page: int = Query(50, ge=1, le=200),
+    per_page: int = Query(50, ge=1, le=10000),
     _: str = Depends(get_current_user),
 ):
     loader = get_data_loader()
