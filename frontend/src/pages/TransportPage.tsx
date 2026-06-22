@@ -341,7 +341,7 @@ export default function TransportPage() {
   const selectedTravel = selected ? travelsMap[String(selected.travelId)] : null
 
   return (
-    <div className="page-container">
+    <div className="page-container" style={{ maxWidth: 'none' }}>
 
       {/* Stats */}
       <div className="global-stats" style={{ marginBottom: '1.5rem' }}>
