@@ -402,7 +402,7 @@ function AccommodationCard({ acc, onClick }: { acc: any; onClick: () => void }) 
 
   return (
     <button className="souvenir-card accommodation-card accommodation-list-card" type="button" onClick={onClick}>
-      {firstPhoto && (
+      {firstPhoto ? (
         <div className="souvenir-image accommodation-card-image">
           <ImageWithFallback src={imgUrl(firstPhoto)} alt={acc.name} />
           {flagUrl && (
@@ -418,9 +418,30 @@ function AccommodationCard({ acc, onClick }: { acc: any; onClick: () => void }) 
             </div>
           )}
         </div>
+      ) : logo && (
+        <div className="souvenir-image accommodation-card-image" style={{ background: 'var(--bg-secondary)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%' }}>
+            <img src={logo} alt={acc.provider} style={{ width: 48, height: 48, objectFit: 'contain', opacity: 0.5 }} />
+          </div>
+          {flagUrl && (
+            <div className="travel-card-flags accommodation-flag-badge">
+              <div className="travel-card-flag-slot" title={acc.country}>
+                <img src={flagUrl} alt={acc.country} className="travel-card-flag-img" />
+              </div>
+            </div>
+          )}
+        </div>
       )}
       <div className="souvenir-content">
-        <h3 className="souvenir-name">{acc.name}</h3>
+        <h3 className="souvenir-name" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+          <span style={{ flex: 1, textAlign: firstPhoto || logo ? 'center' : 'left' }}>{acc.name}</span>
+          {!firstPhoto && !logo && flagUrl && (
+            <img src={flagUrl} alt={acc.country} title={acc.country} style={{
+              width: 22, height: 16, borderRadius: 3, objectFit: 'cover',
+              flexShrink: 0, boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
+            }} />
+          )}
+        </h3>
 
         <div className="souvenir-meta">
           <span>{accommodationAddress(acc)}</span>

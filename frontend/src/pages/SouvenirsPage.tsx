@@ -13,6 +13,7 @@ import EmptyState from '../components/ui/EmptyState'
 import Pagination from '../components/ui/Pagination'
 import { imgUrl, modelUrl } from '../utils/imageUrl'
 import { SOUVENIR_TYPES } from '../config/constants'
+import { getFlagUrl } from '../utils/countryFlags'
 
 const SOUVENIR_ICONS: Record<string, string> = {
   magnesy: '🧲', magnet: '🧲',
@@ -85,6 +86,7 @@ function SouvenirModal({ s, onClose }: { s: any; onClose: () => void }) {
   const [fullscreen, setFullscreen] = useState(false)
   const icon = SOUVENIR_ICONS[s.type?.toLowerCase()] ?? '🎁'
   const typeLabel = SOUVENIR_TYPES[s.type] ?? s.type
+  const flagUrl = s.country ? getFlagUrl(s.country) : null
   const hasMedia = !!(s.model3dPath || s.imagePath)
   const is3d = !!s.model3dPath
 
@@ -112,19 +114,17 @@ function SouvenirModal({ s, onClose }: { s: any; onClose: () => void }) {
             <button className="expense-modal-close" onClick={onClose} title="Zamknij" type="button">
               <X size={15} />
             </button>
-            {s.thumbnailPath || s.imagePath ? (
-              <div className="expense-modal-icon" style={{ padding: 0, overflow: 'hidden', borderRadius: 'var(--radius-md)' }}>
-                <img
-                  src={imgUrl(s.thumbnailPath ?? s.imagePath)}
-                  alt={s.name}
-                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                />
-              </div>
-            ) : (
-              <div className="expense-modal-icon" style={{ fontSize: '1.8rem', lineHeight: 1 }}>
-                {icon}
-              </div>
-            )}
+            <div className="expense-modal-icon" style={{ fontSize: '1.8rem', lineHeight: 1, position: 'relative' }}>
+              {icon}
+              {flagUrl && (
+                <img src={flagUrl} alt={s.country} style={{
+                  position: 'absolute', bottom: -4, right: -4,
+                  width: 18, height: 13, borderRadius: 2,
+                  boxShadow: '0 1px 3px rgba(0,0,0,0.3)',
+                  objectFit: 'cover',
+                }} />
+              )}
+            </div>
             <div className="expense-modal-title-section">
               <h3 className="expense-modal-title">{s.name}</h3>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 3, flexWrap: 'wrap' }}>
@@ -365,6 +365,8 @@ export default function SouvenirsPage() {
             const icon = SOUVENIR_ICONS[s.type?.toLowerCase()] ?? '🎁'
             const src3d = modelUrl(s.model3dPath)
 
+            const flagUrl = s.country ? getFlagUrl(s.country) : null
+
             return (
               <button
                 key={s.id}
@@ -391,12 +393,21 @@ export default function SouvenirsPage() {
                       <span style={{ fontSize: '3rem', opacity: 0.3 }}>{icon}</span>
                     </div>
                   )}
+                  {/* Type icon — top left */}
                   <div className="souvenir-category-badge" title={SOUVENIR_TYPES[s.type] ?? s.type}>
                     {icon}
                   </div>
+                  {/* Country flag — top right */}
+                  {flagUrl && (
+                    <div className="travel-card-flags accommodation-flag-badge" title={s.country}>
+                      <div className="travel-card-flag-slot">
+                        <img src={flagUrl} alt={s.country} className="travel-card-flag-img" />
+                      </div>
+                    </div>
+                  )}
                   {has3d && (
                     <div style={{
-                      position: 'absolute', top: 8, left: 8,
+                      position: 'absolute', bottom: 8, left: 8,
                       background: 'rgba(99,102,241,0.85)', color: 'white',
                       fontSize: '0.65rem', fontWeight: 800, letterSpacing: '0.06em',
                       padding: '3px 7px', borderRadius: 5, backdropFilter: 'blur(4px)',
