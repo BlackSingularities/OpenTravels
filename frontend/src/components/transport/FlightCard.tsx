@@ -44,7 +44,7 @@ export function FlightCard({ item, travelName, onClick }: {
   const price    = item.pricePln ?? item.price ?? 0
 
   return (
-    <div className="transport-card" onClick={onClick} style={{ cursor: 'pointer' }}>
+    <div className="transport-card flight-card" onClick={onClick} style={{ cursor: 'pointer' }}>
       <div className="transport-card-header" style={{ background: `linear-gradient(135deg, ${cfg.color}, ${cfg.color}dd)` }}>
         <div className="transport-card-icon">
           <Plane size={16} />
@@ -74,7 +74,7 @@ export function FlightCard({ item, travelName, onClick }: {
           </div>
         </div>
 
-        <div className="transport-card-meta" style={{ marginTop: '0.5rem' }}>
+        <div className="transport-card-meta" style={{ marginTop: '0.5rem', gridTemplateColumns: 'repeat(4, 1fr)' }}>
           <span><Calendar size={11} /> {date}</span>
           {item.distance ? <span><Ruler size={11} /> {item.distance.toLocaleString('pl-PL')} km</span> : null}
           {item.airline && item.flightNumber

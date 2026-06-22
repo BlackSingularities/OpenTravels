@@ -2642,7 +2642,8 @@ body {
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .transport-card-meta svg { color: var(--accent-primary); flex-shrink: 0; }
-/* Flight card */
+/* Flight card — full width in grid */
+.transport-grid .flight-card { grid-column: 1 / -1; }
 .flight-card-route {
   display: flex; align-items: center; gap: 0.4rem;
   padding: 0.75rem var(--spacing-md) 0.5rem;
