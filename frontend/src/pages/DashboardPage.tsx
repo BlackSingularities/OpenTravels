@@ -137,7 +137,7 @@ export default function DashboardPage() {
               {topCountries.map((country: { name: string; visits: number; totalDays: number; lastVisit?: string }, i: number) => (
                 <div key={country.name} className={`top-country-item ${i === 0 ? 'medal-gold' : i === 1 ? 'medal-silver' : i === 2 ? 'medal-bronze' : ''}`}>
                   <div className="top-country-rank">
-                    {i < 3 ? '🥇🥈🥉'[i] : i + 1}
+                    {i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}
                   </div>
                   <div className="top-country-info">
                     <h4>{country.name}</h4>
@@ -189,7 +189,7 @@ export default function DashboardPage() {
                   style={{ cursor: 'pointer' }}
                 >
                   <div className="longest-travel-rank">
-                    {i < 3 ? '🥇🥈🥉'[i] : i + 1}
+                    {i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}
                   </div>
                   <div className="longest-travel-content">
                     <div className="longest-travel-header">
