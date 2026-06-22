@@ -15,6 +15,7 @@ export default function TravelCard({ travel, expensePln }: TravelCardProps) {
   const dateRange = formatDateRange(travel.startDate, travel.endDate)
   const days = travel.durationDays ?? 0
   const arcs = travel.mapArcs ?? []
+  const routes = arcs.map(arc => ({ ...arc, gpsPoints: arc.gpsPoints && arc.gpsPoints.length > 1 ? arc.gpsPoints : undefined }))
   const flightCount = travel.flightCount ?? 0
   const photoCount = travel.photoCount ?? 0
   const hasMap = arcs.length > 0
@@ -27,7 +28,7 @@ export default function TravelCard({ travel, expensePln }: TravelCardProps) {
         {hasMap ? (
           <div style={{ position: 'absolute', inset: 0 }}>
             <Suspense fallback={<div style={{ width: '100%', height: '100%', background: '#c8d8e8' }} />}>
-              <TravelMiniMap arcs={arcs} />
+              <TravelMiniMap routes={routes} />
             </Suspense>
           </div>
         ) : (

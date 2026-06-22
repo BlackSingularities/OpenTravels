@@ -15,7 +15,7 @@ export interface TravelSummary {
   tags: string[]
   flightCount?: number
   photoCount?: number
-  mapArcs?: Array<{ from: [number, number]; to: [number, number] }>
+  mapArcs?: Array<{ from: [number, number]; to: [number, number]; gpsPoints?: [number, number][] }>
 }
 
 export interface Accommodation {

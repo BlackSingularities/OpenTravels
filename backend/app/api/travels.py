@@ -7,6 +7,7 @@ from ..services.data_service import get_data_service
 from ..services.timeline_builder import build_timeline
 from ..services.expense_aggregator import build_all_expenses
 from ..services.currency_service import currency_service
+from .transport import _load_flight_gps, _load_transport_gps
 
 
 def _rewrite_ticket(path: str) -> str:
@@ -78,13 +79,21 @@ def _travel_summary(t: dict, flights: list, photo_count: int, other_transports: 
         fc = _parse_coords(f.get("from", {}).get("coordinates"))
         tc = _parse_coords(f.get("to", {}).get("coordinates"))
         if fc and tc:
-            map_arcs.append({"from": fc, "to": tc})
+            gps = _load_flight_gps(f)
+            arc = {"from": fc, "to": tc}
+            if len(gps) > 1:
+                arc["gpsPoints"] = gps
+            map_arcs.append(arc)
 
     for tr in (other_transports or []):
         fc = _parse_coords(tr.get("fromCoordinates"))
         tc = _parse_coords(tr.get("toCoordinates"))
         if fc and tc:
-            map_arcs.append({"from": fc, "to": tc})
+            gps = _load_transport_gps(tr)
+            arc = {"from": fc, "to": tc}
+            if len(gps) > 1:
+                arc["gpsPoints"] = gps
+            map_arcs.append(arc)
 
     return {
         "id": t["id"], "name": t["name"], "description": t.get("description"),
