@@ -62,7 +62,7 @@ def _parse_coords(c) -> list | None:
     return None
 
 
-def _travel_summary(t: dict, flights: list, photo_count: int) -> dict:
+def _travel_summary(t: dict, flights: list, photo_count: int, other_transports: list | None = None) -> dict:
     start = t.get("startDate", "")
     end = t.get("endDate", "")
     days = 0
@@ -77,6 +77,12 @@ def _travel_summary(t: dict, flights: list, photo_count: int) -> dict:
     for f in flights:
         fc = _parse_coords(f.get("from", {}).get("coordinates"))
         tc = _parse_coords(f.get("to", {}).get("coordinates"))
+        if fc and tc:
+            map_arcs.append({"from": fc, "to": tc})
+
+    for tr in (other_transports or []):
+        fc = _parse_coords(tr.get("fromCoordinates"))
+        tc = _parse_coords(tr.get("toCoordinates"))
         if fc and tc:
             map_arcs.append({"from": fc, "to": tc})
 
@@ -122,7 +128,14 @@ async def list_travels(
         if tid:
             photos_by_travel[tid] = photos_by_travel.get(tid, 0) + 1
 
-    return [_travel_summary(t, flights_by_travel.get(t["id"], []), photos_by_travel.get(t["id"], 0))
+    other_by_travel: dict[str, list] = {}
+    for tr in [*ds.car_trips, *ds.other_transports]:
+        tid = tr.get("travelId")
+        if tid:
+            other_by_travel.setdefault(tid, []).append(tr)
+
+    return [_travel_summary(t, flights_by_travel.get(t["id"], []), photos_by_travel.get(t["id"], 0),
+                            other_by_travel.get(t["id"], []))
             for t in travels]
 
 
