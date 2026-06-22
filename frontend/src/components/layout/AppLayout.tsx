@@ -12,7 +12,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const isFullWidth = FULLWIDTH_ROUTES.includes(location.pathname)
 
   return (
-    <div className="app-layout">
+    <div className={`app-layout${sidebarOpen ? '' : ' sidebar-collapsed'}`}>
       {sidebarOpen && (
         <div
           className="sidebar-overlay lg:hidden"

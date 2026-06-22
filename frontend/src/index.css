@@ -160,6 +160,10 @@ body {
   transition: margin-left var(--transition-base);
 }
 
+.app-layout.sidebar-collapsed .main-area {
+  margin-left: 0;
+}
+
 .main-content {
   flex: 1;
   overflow-y: auto;
@@ -189,7 +193,12 @@ body {
   -webkit-backdrop-filter: blur(var(--blur-xl));
   border-right: 1px solid var(--glass-border);
   box-shadow: var(--shadow-lg), 4px 0 20px rgba(0,0,0,0.04);
+  transform: translateX(0);
   transition: transform var(--transition-base);
+}
+
+.app-layout.sidebar-collapsed .sidebar {
+  transform: translateX(-100%);
 }
 
 .dark .sidebar {
