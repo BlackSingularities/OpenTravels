@@ -1,5 +1,5 @@
 import { useEffect, useCallback } from 'react'
-import { X, Camera, Aperture, Timer, Gauge } from 'lucide-react'
+import { X, Camera, Aperture, Timer, Gauge, ChevronLeft, ChevronRight, MapPin } from 'lucide-react'
 import { useUIStore } from '../../stores/uiStore'
 import { useQuery } from '@tanstack/react-query'
 import { photosApi } from '../../api/index'
@@ -7,7 +7,13 @@ import { queryKeys } from '../../config/queryKeys'
 import { imgUrl } from '../../utils/imageUrl'
 
 export default function Lightbox() {
-  const { lightboxPhotoId, closeLightbox } = useUIStore()
+  const {
+    lightboxPhotoId,
+    lightboxPhotoIds,
+    closeLightbox,
+    showNextPhoto,
+    showPreviousPhoto,
+  } = useUIStore()
   const { data: photo } = useQuery({
     queryKey: queryKeys.photos.detail(lightboxPhotoId ?? ''),
     queryFn: () => photosApi.get(lightboxPhotoId!),
@@ -16,7 +22,9 @@ export default function Lightbox() {
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
     if (e.key === 'Escape') closeLightbox()
-  }, [closeLightbox])
+    if (e.key === 'ArrowRight') showNextPhoto()
+    if (e.key === 'ArrowLeft') showPreviousPhoto()
+  }, [closeLightbox, showNextPhoto, showPreviousPhoto])
 
   useEffect(() => {
     if (lightboxPhotoId) {
@@ -31,64 +39,76 @@ export default function Lightbox() {
 
   if (!lightboxPhotoId) return null
 
+  const hasNavigation = lightboxPhotoIds.length > 1
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/95"
+      className="photo-lightbox"
       onClick={closeLightbox}
     >
       <button
-        className="absolute top-4 right-4 p-2 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-colors z-10"
+        className="photo-lightbox-close"
         onClick={closeLightbox}
+        type="button"
+        title="Zamknij"
       >
         <X size={20} />
       </button>
 
-      <div
-        className="relative max-w-6xl max-h-[90vh] flex flex-col items-center"
-        onClick={(e) => e.stopPropagation()}
-      >
+      {hasNavigation && (
+        <>
+          <button className="photo-lightbox-nav photo-lightbox-prev" type="button" onClick={(e) => { e.stopPropagation(); showPreviousPhoto() }} title="Poprzednie zdjęcie">
+            <ChevronLeft size={28} />
+          </button>
+          <button className="photo-lightbox-nav photo-lightbox-next" type="button" onClick={(e) => { e.stopPropagation(); showNextPhoto() }} title="Następne zdjęcie">
+            <ChevronRight size={28} />
+          </button>
+        </>
+      )}
+
+      <div className="photo-lightbox-content" onClick={(e) => e.stopPropagation()}>
         {photo && (
           <>
             <img
               src={imgUrl(photo.imagePath)}
               alt={photo.description || photo.filename}
-              className="max-h-[80vh] max-w-full object-contain rounded-xl"
+              className="photo-lightbox-image"
             />
-            <div className="mt-3 w-full px-2">
+            <div className="photo-lightbox-info">
               {photo.description && (
-                <p className="text-white text-sm text-center mb-2">{photo.description}</p>
+                <p className="photo-lightbox-title">{photo.description}</p>
               )}
               {photo.location && (
-                <p className="text-gray-400 text-xs text-center mb-2">{photo.location}</p>
+                <p className="photo-lightbox-location"><MapPin size={13} />{photo.location}</p>
               )}
               {(photo.camera || photo.aperture || photo.shutterSpeed || photo.iso) && (
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="photo-lightbox-meta">
                   {photo.camera && (
-                    <span className="flex items-center gap-1.5 text-xs text-gray-300">
+                    <span>
                       <Camera size={13} />
                       {photo.camera}
                     </span>
                   )}
                   {photo.aperture && (
-                    <span className="flex items-center gap-1.5 text-xs text-gray-300">
+                    <span>
                       <Aperture size={13} />
                       {photo.aperture}
                     </span>
                   )}
                   {photo.shutterSpeed && (
-                    <span className="flex items-center gap-1.5 text-xs text-gray-300">
+                    <span>
                       <Timer size={13} />
                       {photo.shutterSpeed}
                     </span>
                   )}
                   {photo.iso && (
-                    <span className="flex items-center gap-1.5 text-xs text-gray-300">
+                    <span>
                       <Gauge size={13} />
                       ISO {photo.iso}
                     </span>
                   )}
                   {photo.focalLength && (
-                    <span className="text-xs text-gray-300">{photo.focalLength}</span>
+                    <span>{photo.focalLength}</span>
                   )}
                 </div>
               )}

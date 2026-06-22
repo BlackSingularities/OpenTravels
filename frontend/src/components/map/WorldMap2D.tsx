@@ -256,9 +256,13 @@ function FlightRoute({ f }: { f: Flight }) {
 function CarRoute({ c }: { c: CarTrip }) {
   const from = pc(c.fromCoordinates); const to = pc(c.toCoordinates)
   if (!from || !to) return null
+  const car = c as CarTrip & { hasGPS?: boolean; gpsCoordinates?: [number, number][] }
+  const gps = car.gpsCoordinates ?? []
+  const pts: [number, number][] = car.hasGPS && gps.length > 1 ? gps : [from, to]
+  const dashed = pts.length <= 2
   return (
     <>
-      <Polyline positions={[from, to]} color={TC.car} weight={2.5} opacity={0.7}>
+      <Polyline positions={pts} color={TC.car} weight={dashed ? 2 : 2.5} opacity={0.7} dashArray={dashed ? '6,12' : undefined}>
         <Popup>
           <p style={{ fontWeight: 700, margin: '0 0 4px' }}>🚗 {c.from} → {c.to}</p>
           {c.vehicle && <p style={{ margin: '0 0 2px', fontSize: 12 }}>{c.vehicle}</p>}

@@ -1,124 +1,195 @@
-import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { accommodationsApi } from '../api/index'
-import { queryKeys } from '../config/queryKeys'
+import { useQuery } from '@tanstack/react-query'
 import {
-  Building2, ExternalLink, Wifi, Utensils, AirVent,
-  WashingMachine, ArrowRight, LogIn, LogOut, MapPin, X, Globe
+  AirVent, ArrowLeft, ArrowRight, Bed, Building2, Calculator, ExternalLink,
+  Hotel, LogIn, LogOut, MapPin, Moon, Search, Trees, WashingMachine, Wifi,
+  Utensils, X,
 } from 'lucide-react'
+import { accommodationsApi, travelsApi } from '../api/index'
+import { queryKeys } from '../config/queryKeys'
 import { formatDate, formatPriceWithPln } from '../utils/formatters'
+import { getFlagUrl } from '../utils/countryUtils'
+import { imgUrl } from '../utils/imageUrl'
 import ImageWithFallback from '../components/ui/ImageWithFallback'
 import EmptyState from '../components/ui/EmptyState'
-import { imgUrl } from '../utils/imageUrl'
+
+const PROVIDER_LOGO: Record<string, string> = {
+  airbnb: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/Airbnb_Logo_B%C3%A9lo.svg/120px-Airbnb_Logo_B%C3%A9lo.svg.png',
+  booking: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/be/Booking.com_logo.svg/120px-Booking.com_logo.svg.png',
+}
+
+function nightsBetween(acc: any): number {
+  if (!acc.checkIn || !acc.checkOut) return 0
+  return Math.max(0, Math.ceil((new Date(acc.checkOut).getTime() - new Date(acc.checkIn).getTime()) / 86400000))
+}
+
+function providerLogo(provider?: string): string | null {
+  const key = (provider ?? '').toLowerCase()
+  return Object.entries(PROVIDER_LOGO).find(([name]) => key.includes(name))?.[1] ?? null
+}
+
+function field(label: string, value: React.ReactNode, icon?: React.ReactNode) {
+  if (value == null || value === '' || value === false) return null
+  return (
+    <div className="expense-modal-field">
+      <div className="expense-modal-field-label">{icon}{label}</div>
+      <div className="expense-modal-field-value">{value}</div>
+    </div>
+  )
+}
 
 function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => void }) {
+  const [photoIndex, setPhotoIndex] = useState(0)
+  const [fullscreenPhoto, setFullscreenPhoto] = useState<string | null>(null)
+  const photos: string[] = acc.photos ?? []
+  const nights = nightsBetween(acc)
+  const pricePerNight = acc.price && nights > 0 ? acc.price / nights : null
+  const flagUrl = acc.country ? getFlagUrl(acc.country) : null
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (fullscreenPhoto && e.key === 'Escape') setFullscreenPhoto(null)
+      else if (e.key === 'Escape') onClose()
+      else if (photos.length > 1 && e.key === 'ArrowLeft') setPhotoIndex(i => (i - 1 + photos.length) % photos.length)
+      else if (photos.length > 1 && e.key === 'ArrowRight') setPhotoIndex(i => (i + 1) % photos.length)
+    }
+    document.addEventListener('keydown', handler)
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', handler)
+      document.body.style.overflow = ''
+    }
+  }, [fullscreenPhoto, onClose, photos.length])
+
+  const amenities = [
+    acc.wifi && { label: 'WiFi', icon: <Wifi size={13} /> },
+    acc.airConditioning && { label: 'Klimatyzacja', icon: <AirVent size={13} /> },
+    acc.kitchen && { label: 'Kuchnia', icon: <Utensils size={13} /> },
+    acc.washingMachine && { label: 'Pralka', icon: <WashingMachine size={13} /> },
+    acc.balcony && { label: 'Balkon', icon: <Trees size={13} /> },
+    acc.elevator && { label: 'Winda', icon: <Building2 size={13} /> },
+  ].filter(Boolean) as Array<{ label: string; icon: React.ReactNode }>
+
+  const goToPhoto = (index: number) => setPhotoIndex((index + photos.length) % photos.length)
+
   return (
-    <div className="detail-modal-overlay" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="detail-modal">
-        <div className="detail-modal-header" style={{ background: 'linear-gradient(135deg, #3182ce, #2c5282)' }}>
-          {acc.photos?.[0] && (
-            <div className="detail-modal-header-icon" style={{ overflow: 'hidden', borderRadius: 'var(--radius-md)' }}>
-              <img src={imgUrl(acc.photos[0])} alt={acc.name} style={{ width: 44, height: 44, objectFit: 'cover' }} />
+    <>
+      <div className="expense-modal active" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+        <div className="expense-modal-content accommodation-expense-modal">
+          <div className="expense-modal-header">
+            <button className="expense-modal-close" onClick={onClose} title="Zamknij" type="button">
+              <X size={15} />
+            </button>
+            {flagUrl ? (
+              <div className="expense-modal-icon accommodation-modal-flag">
+                <img src={flagUrl} alt={acc.country} />
+              </div>
+            ) : (
+              <div className="expense-modal-icon accommodation-modal-bed">
+                <Bed size={26} />
+              </div>
+            )}
+            <div className="expense-modal-title-section">
+              <h3 className="expense-modal-title">{acc.name}</h3>
+              <div className="accommodation-modal-address">
+                <MapPin size={14} />
+                {[acc.city, acc.address].filter(Boolean).join(', ')}
+              </div>
             </div>
-          )}
-          {!acc.photos?.[0] && (
-            <div className="detail-modal-header-icon">
-              <Building2 size={22} />
-            </div>
-          )}
-          <div className="detail-modal-header-info">
-            <div className="detail-modal-type">Nocleg</div>
-            <div className="detail-modal-route">{acc.name}</div>
-            {(acc.city || acc.country) && (
-              <div className="detail-modal-subtitle">
-                <MapPin size={10} style={{ display: 'inline' }} /> {[acc.city, acc.country].filter(Boolean).join(', ')}
-              </div>
-            )}
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginLeft: 'auto' }}>
-            {acc.offerlink && (
-              <a href={acc.offerlink} target="_blank" rel="noopener noreferrer"
-                style={{ color: 'rgba(255,255,255,0.8)', display: 'flex', padding: '0.3rem' }}>
-                <ExternalLink size={16} />
-              </a>
-            )}
-            <button className="detail-modal-close" style={{ position: 'static' }} onClick={onClose}><X size={18} /></button>
-          </div>
-        </div>
-        <div className="detail-modal-body">
-          <div className="detail-fields-grid">
-            {acc.checkIn && (
-              <div className="detail-field">
-                <div className="detail-field-label"><LogIn size={10} /> Check-in</div>
-                <div className="detail-field-value">{formatDate(acc.checkIn, 'd MMM yyyy')}</div>
-              </div>
-            )}
-            {acc.checkOut && (
-              <div className="detail-field">
-                <div className="detail-field-label"><LogOut size={10} /> Check-out</div>
-                <div className="detail-field-value">{formatDate(acc.checkOut, 'd MMM yyyy')}</div>
-              </div>
-            )}
-            {acc.price != null && acc.price > 0 && (
-              <div className="detail-field">
-                <div className="detail-field-label">Cena</div>
-                <div className="detail-field-value">
-                  {formatPriceWithPln(acc.price, acc.currency, acc.pricePln)}
+
+          <div className="expense-modal-body">
+            {photos.length > 0 && (
+              <div className="expense-modal-section">
+                <div className="accommodation-carousel">
+                  <div className="carousel-main-image">
+                    <img
+                      src={imgUrl(photos[photoIndex])}
+                      alt={acc.name}
+                      onClick={() => setFullscreenPhoto(photos[photoIndex])}
+                    />
+                    {photos.length > 1 && (
+                      <>
+                        <button className="carousel-nav carousel-prev" type="button" onClick={() => goToPhoto(photoIndex - 1)}>
+                          <ArrowLeft size={20} />
+                        </button>
+                        <button className="carousel-nav carousel-next" type="button" onClick={() => goToPhoto(photoIndex + 1)}>
+                          <ArrowRight size={20} />
+                        </button>
+                        <div className="carousel-counter">{photoIndex + 1} / {photos.length}</div>
+                      </>
+                    )}
+                  </div>
+                  {photos.length > 1 && (
+                    <div className="carousel-thumbnails">
+                      {photos.map((photo, index) => (
+                        <button
+                          key={`${photo}-${index}`}
+                          className={`carousel-thumbnail${index === photoIndex ? ' active' : ''}`}
+                          type="button"
+                          onClick={() => setPhotoIndex(index)}
+                        >
+                          <img src={imgUrl(photo)} alt="" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             )}
-            {acc.type && (
-              <div className="detail-field">
-                <div className="detail-field-label">Typ</div>
-                <div className="detail-field-value">{acc.type}</div>
+
+            <div className="expense-modal-section">
+              <div className="expense-modal-grid">
+                {field('Zameldowanie', acc.checkIn ? formatDate(acc.checkIn.split('T')[0]) : null, <LogIn size={12} />)}
+                {field('Wymeldowanie', acc.checkOut ? formatDate(acc.checkOut.split('T')[0]) : null, <LogOut size={12} />)}
+                {field('Noce', nights > 0 ? `${nights} ${nights === 1 ? 'noc' : 'nocy'}` : null, <Moon size={12} />)}
+                {field('Łóżka', acc.beds ? `${acc.beds} ${acc.beds === 1 ? 'łóżko' : 'łóżka'}` : null, <Bed size={12} />)}
+                {field('Piętro', acc.floor != null && acc.floor !== '' ? (Number(acc.floor) === 0 ? 'Parter' : `Piętro ${acc.floor}`) : null, <Building2 size={12} />)}
+                {field('Usługodawca', acc.usługodawca ?? acc['usługodawca'], <Hotel size={12} />)}
+                {field('Koszt całkowity', acc.price ? formatPriceWithPln(acc.price, acc.currency || 'PLN', acc.pricePln) : null)}
+                {field('Cena za noc', pricePerNight ? `${formatPriceWithPln(pricePerNight, acc.currency || 'PLN')}/noc` : null, <Calculator size={12} />)}
+              </div>
+            </div>
+
+            {amenities.length > 0 && (
+              <div className="expense-modal-section">
+                <div className="expense-modal-grid">
+                  {amenities.map(amenity => (
+                    <div key={amenity.label} className="expense-modal-field accommodation-amenity-field">
+                      <div className="expense-modal-field-label">{amenity.icon}{amenity.label}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {acc.travelName && (
+              <div className="expense-modal-section">
+                <div className="expense-modal-links">
+                  <Link to={`/travel/${acc.travelId}`} className="expense-modal-link" onClick={onClose}>
+                    <Hotel size={18} />
+                    <div>
+                      <div className="font-weight-600">{acc.travelName}</div>
+                      <div className="font-size-0-75">Kliknij, aby przejść do podróży</div>
+                    </div>
+                  </Link>
+                </div>
               </div>
             )}
           </div>
-          {(acc.wifi || acc.kitchen || acc.airConditioning || acc.washingMachine) && (
-            <div className="detail-modal-section">
-              <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-                {acc.wifi && <span className="acc-amenity wifi" title="WiFi"><Wifi size={13} /> WiFi</span>}
-                {acc.kitchen && <span className="acc-amenity kitchen" title="Kuchnia"><Utensils size={13} /> Kuchnia</span>}
-                {acc.airConditioning && <span className="acc-amenity ac" title="Klimatyzacja"><AirVent size={13} /> Klimatyzacja</span>}
-                {acc.washingMachine && <span className="acc-amenity wm" title="Pralka"><WashingMachine size={13} /> Pralka</span>}
-              </div>
-            </div>
-          )}
-          {acc.address && (
-            <div className="detail-modal-section">
-              <div className="detail-field">
-                <div className="detail-field-label"><MapPin size={10} /> Adres</div>
-                <div className="detail-field-value">{acc.address}</div>
-              </div>
-            </div>
-          )}
-          {acc.website && (
-            <div className="detail-modal-section">
-              <div className="detail-field">
-                <div className="detail-field-label"><Globe size={10} /> Strona</div>
-                <div className="detail-field-value">
-                  <a href={acc.website} target="_blank" rel="noopener noreferrer" className="acc-page-travel-link">{acc.website}</a>
-                </div>
-              </div>
-            </div>
-          )}
-          {acc.notes && <div className="detail-notes">{acc.notes}</div>}
-          {acc.travelName && (
-            <div className="detail-modal-section">
-              <div className="detail-field">
-                <div className="detail-field-label">Podróż</div>
-                <div className="detail-field-value">
-                  {acc.travelId
-                    ? <Link to={`/travel/${acc.travelId}`} className="acc-page-travel-link" onClick={onClose}>{acc.travelName}</Link>
-                    : acc.travelName}
-                </div>
-              </div>
-            </div>
-          )}
         </div>
       </div>
-    </div>
+
+      {fullscreenPhoto && (
+        <div className="fullscreen-image-modal" onClick={e => { if (e.target === e.currentTarget) setFullscreenPhoto(null) }}>
+          <button className="fullscreen-close" type="button" onClick={() => setFullscreenPhoto(null)}>
+            <X size={24} />
+          </button>
+          <img src={imgUrl(fullscreenPhoto)} alt="Zdjęcie noclegu" />
+        </div>
+      )}
+    </>
   )
 }
 
@@ -126,74 +197,109 @@ export default function AccommodationsPage() {
   const [selected, setSelected] = useState<any>(null)
   const [search, setSearch] = useState('')
   const [country, setCountry] = useState('')
+  const [travelFilter, setTravelFilter] = useState('')
+  const [provider, setProvider] = useState('')
 
   const { data: accommodations = [], isLoading } = useQuery({
     queryKey: queryKeys.accommodations.all({ search }),
     queryFn: () => accommodationsApi.list({ search }),
   })
+  const { data: travels = [] } = useQuery({
+    queryKey: queryKeys.travels.all(),
+    queryFn: () => travelsApi.list(),
+  })
 
   const filtered = (accommodations as any[]).filter((a: any) => {
-    if (search && !a.name.toLowerCase().includes(search.toLowerCase()) &&
-        !a.city?.toLowerCase().includes(search.toLowerCase())) return false
+    const q = search.toLowerCase()
+    if (q && ![a.name, a.city, a.address].some(v => String(v ?? '').toLowerCase().includes(q))) return false
     if (country && a.country !== country) return false
+    if (travelFilter && String(a.travelId) !== travelFilter) return false
+    if (provider && (a.usługodawca ?? a['usługodawca']) !== provider) return false
     return true
   })
 
-  const countries: string[] = [...new Set(
-    (accommodations as any[]).map((a: any) => a.country).filter(Boolean)
-  )].sort() as string[]
+  const countries = [...new Set((accommodations as any[]).map((a: any) => a.country).filter(Boolean))].sort() as string[]
+  const providers = [...new Set((accommodations as any[]).map((a: any) => a.usługodawca ?? a['usługodawca']).filter(Boolean))].sort() as string[]
+
+  const stats = useMemo(() => {
+    const totalNights = filtered.reduce((sum, acc) => sum + nightsBetween(acc), 0)
+    const totalCost = filtered.reduce((sum, acc) => sum + (Number(acc.pricePln ?? acc.price) || 0), 0)
+    return {
+      totalNights,
+      totalCost,
+      avgCostPerNight: totalNights > 0 ? totalCost / totalNights : 0,
+      countries: new Set(filtered.map(acc => acc.country).filter(Boolean)).size,
+      avgStayLength: filtered.length > 0 ? totalNights / filtered.length : 0,
+    }
+  }, [filtered])
+
+  const resetFilters = () => {
+    setSearch('')
+    setCountry('')
+    setTravelFilter('')
+    setProvider('')
+  }
 
   return (
-    <div className="page-container">
-
-      {/* ── Toolbar ── */}
-      <div className="view-header" style={{ marginBottom: '1rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <Building2 size={18} style={{ color: 'var(--accent-primary)' }} />
-          <span style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--text-primary)' }}>
-            Noclegi
-          </span>
-          {!isLoading && (
-            <span className="filter-badge">{filtered.length} noclegów</span>
+    <div className="page-container accommodations-view">
+      <div className="filter-panel">
+        <div className="filter-row">
+          <div className="filter-group">
+            <label><Hotel size={12} /> Podróż</label>
+            <select className="filter-select" value={travelFilter} onChange={e => setTravelFilter(e.target.value)}>
+              <option value="">Wszystkie podróże</option>
+              {(travels as any[]).map((travel: any) => <option key={travel.id} value={travel.id}>{travel.name}</option>)}
+            </select>
+          </div>
+          <div className="filter-group">
+            <label><MapPin size={12} /> Kraj</label>
+            <select className="filter-select" value={country} onChange={e => setCountry(e.target.value)}>
+              <option value="">Wszystkie kraje</option>
+              {countries.map(c => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </div>
+          <div className="filter-group">
+            <label><Building2 size={12} /> Usługodawca</label>
+            <select className="filter-select" value={provider} onChange={e => setProvider(e.target.value)}>
+              <option value="">Wszyscy</option>
+              {providers.map(p => <option key={p} value={p}>{p}</option>)}
+            </select>
+          </div>
+          <div className="filter-group">
+            <label><Search size={12} /> Szukaj</label>
+            <input
+              type="text"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder="Nazwa, miasto, adres..."
+              className="filter-select"
+            />
+          </div>
+          {(search || country || travelFilter || provider) && (
+            <button className="filter-clear-btn accommodations-reset" type="button" onClick={resetFilters}>Wyczyść</button>
           )}
         </div>
       </div>
 
-      {/* ── Filters ── */}
-      <div className="dashboard-filters" style={{ marginBottom: '1.25rem', flexWrap: 'wrap' }}>
-        <input
-          type="text"
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          placeholder="Szukaj noclegów..."
-          className="filter-select"
-        />
-        {countries.length > 0 && (
-          <select value={country} onChange={e => setCountry(e.target.value)} className="filter-select">
-            <option value="">Wszystkie kraje</option>
-            {countries.map(c => <option key={c} value={c}>{c}</option>)}
-          </select>
-        )}
-        {(search || country) && (
-          <button className="filter-clear-btn" onClick={() => { setSearch(''); setCountry('') }}>
-            ✕ Wyczyść
-          </button>
-        )}
+      <div className="global-stats accommodations-stats">
+        <div className="stat-card gradient-primary"><div className="stat-emoji">🏨</div><div className="stat-content"><div className="stat-value">{filtered.length}</div><div className="stat-label">Noclegów</div></div></div>
+        <div className="stat-card gradient-secondary"><div className="stat-emoji">🌙</div><div className="stat-content"><div className="stat-value">{stats.totalNights}</div><div className="stat-label">Nocy</div></div></div>
+        <div className="stat-card gradient-tertiary"><div className="stat-emoji">💰</div><div className="stat-content"><div className="stat-value">{Math.round(stats.totalCost).toLocaleString('pl-PL')}</div><div className="stat-label">PLN wydano</div></div></div>
+        <div className="stat-card gradient-quaternary"><div className="stat-emoji">📊</div><div className="stat-content"><div className="stat-value">{Math.round(stats.avgCostPerNight).toLocaleString('pl-PL')}</div><div className="stat-label">PLN za noc</div></div></div>
+        <div className="stat-card gradient-quinary"><div className="stat-emoji">🌍</div><div className="stat-content"><div className="stat-value">{stats.countries}</div><div className="stat-label">Krajów</div></div></div>
+        <div className="stat-card gradient-senary"><div className="stat-emoji">📅</div><div className="stat-content"><div className="stat-value">{stats.avgStayLength.toFixed(1)}</div><div className="stat-label">Nocy średnio</div></div></div>
       </div>
 
-      {/* ── Grid ── */}
       {isLoading ? (
-        <div className="accommodations-grid">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="accommodation-card" style={{ height: 280, animation: 'pulse 2s infinite' }} />
-          ))}
+        <div className="souvenirs-container grid accommodations-container">
+          {Array.from({ length: 8 }).map((_, i) => <div key={i} className="souvenir-card accommodation-card accommodation-list-card" style={{ height: 430, animation: 'pulse 2s infinite' }} />)}
         </div>
       ) : filtered.length === 0 ? (
-        <EmptyState icon={Building2} title="Brak noclegów" description="Zmień kryteria filtrowania" />
+        <EmptyState icon={Building2} title="Brak noclegów" description="Nie znaleziono żadnych noclegów" />
       ) : (
-        <div className="accommodations-grid">
+        <div className="souvenirs-container grid accommodations-container">
           {filtered.map((acc: any, i: number) => (
-            <AccommodationCard key={acc.id ?? i} acc={acc} onClick={() => setSelected(acc)} />
+            <AccommodationCard key={acc.id ?? `${acc.travelId}-${i}`} acc={acc} onClick={() => setSelected(acc)} />
           ))}
         </div>
       )}
@@ -204,67 +310,78 @@ export default function AccommodationsPage() {
 }
 
 function AccommodationCard({ acc, onClick }: { acc: any; onClick: () => void }) {
+  const photos: string[] = acc.photos ?? []
+  const firstPhoto = photos[0]
+  const nights = nightsBetween(acc)
+  const flagUrl = acc.country ? getFlagUrl(acc.country) : null
+  const logo = providerLogo(acc.usługodawca ?? acc['usługodawca'])
+
   return (
-    <div className="acc-page-card" onClick={onClick} style={{ cursor: 'pointer' }}>
-      {acc.photos?.[0] && (
-        <div className="acc-page-photo">
-          <ImageWithFallback src={imgUrl(acc.photos[0])} alt={acc.name} />
-        </div>
-      )}
-      <div className="acc-page-body">
-        <div className="acc-page-header">
-          <div>
-            <h3 className="acc-page-name">{acc.name}</h3>
-            {(acc.city || acc.country) && (
-              <div className="acc-page-location">
-                <MapPin size={11} />
-                {[acc.city, acc.country].filter(Boolean).join(', ')}
-              </div>
-            )}
-          </div>
-          {acc.offerlink && (
-            <a href={acc.offerlink} target="_blank" rel="noopener noreferrer" className="acc-page-link">
-              <ExternalLink size={14} />
-            </a>
+    <button className="souvenir-card accommodation-card accommodation-list-card" type="button" onClick={onClick}>
+      {firstPhoto && (
+        <div className="souvenir-image accommodation-card-image">
+          <ImageWithFallback src={imgUrl(firstPhoto)} alt={acc.name} />
+          {flagUrl && (
+            <div className="travel-card-flags">
+              <img src={flagUrl} alt={acc.country} className="country-flag-img" title={acc.country} />
+            </div>
+          )}
+          {logo && (
+            <div className="souvenir-type-badge accommodation-provider-badge" title={acc.usługodawca ?? acc['usługodawca']}>
+              <img src={logo} alt={acc.usługodawca ?? acc['usługodawca']} />
+            </div>
           )}
         </div>
+      )}
+      <div className="souvenir-content">
+        <h3 className="souvenir-name">{acc.name}</h3>
 
-        {/* Check-in / Check-out */}
+        <div className="souvenir-meta">
+          <span>{[acc.city, acc.address].filter(Boolean).join(', ')}</span>
+        </div>
+
         {(acc.checkIn || acc.checkOut) && (
-          <div className="acc-page-dates">
-            <span><LogIn size={11} /> {formatDate(acc.checkIn, 'd MMM')}</span>
-            <ArrowRight size={12} style={{ color: 'var(--text-muted)' }} />
-            <span><LogOut size={11} /> {formatDate(acc.checkOut, 'd MMM yyyy')}</span>
+          <div className="souvenir-meta">
+            {acc.checkIn && <span><LogIn size={13} /> {formatDate(acc.checkIn.split('T')[0])}</span>}
+            {acc.checkOut && <span><LogOut size={13} /> {formatDate(acc.checkOut.split('T')[0])}</span>}
+            {nights > 0 && <span><Moon size={13} /> {nights} {nights === 1 ? 'noc' : 'noce'}</span>}
           </div>
         )}
 
-        {/* Amenities + price */}
-        <div className="acc-page-footer">
-          <div className="acc-page-amenities">
-            {acc.wifi && <span className="acc-amenity wifi" title="WiFi"><Wifi size={13} /></span>}
-            {acc.kitchen && <span className="acc-amenity kitchen" title="Kuchnia"><Utensils size={13} /></span>}
-            {acc.airConditioning && <span className="acc-amenity ac" title="Klimatyzacja"><AirVent size={13} /></span>}
-            {acc.washingMachine && <span className="acc-amenity wm" title="Pralka"><WashingMachine size={13} /></span>}
+        <div className="souvenir-footer accommodation-card-amenities">
+          {acc.wifi && <span title="WiFi"><Wifi size={18} /></span>}
+          {acc.airConditioning && <span title="Klimatyzacja"><AirVent size={18} /></span>}
+          {acc.kitchen && <span title="Kuchnia"><Utensils size={18} /></span>}
+          {acc.washingMachine && <span title="Pralka"><WashingMachine size={18} /></span>}
+          {acc.balcony && <span title="Balkon"><Trees size={18} /></span>}
+          {acc.elevator && <span title="Winda"><Building2 size={18} /></span>}
+        </div>
+
+        {acc.price ? (
+          <div className="souvenir-footer">
+            <div className="souvenir-price">{formatPriceWithPln(acc.price, acc.currency || 'PLN', acc.pricePln)}</div>
+            {nights > 0 && <span className="souvenir-location">{formatPriceWithPln(acc.price / nights, acc.currency || 'PLN')}/noc</span>}
           </div>
-          {acc.price != null && acc.price > 0 && (
-            <span className="acc-page-price">
-              {formatPriceWithPln(acc.price, acc.currency, acc.pricePln)}
-            </span>
-          )}
+        ) : null}
+
+        <div className="souvenir-meta">
+          {acc.beds && <span><Bed size={13} /> {acc.beds}</span>}
+          {acc.floor != null && acc.floor !== '' && <span><Building2 size={13} /> {Number(acc.floor) === 0 ? 'parter' : acc.floor}</span>}
         </div>
 
         {acc.travelName && (
-          <div className="acc-page-travel">
-            {acc.travelId ? (
-              <Link to={`/travel/${acc.travelId}`} className="acc-page-travel-link">
-                {acc.travelName}
-              </Link>
-            ) : (
-              <span>{acc.travelName}</span>
-            )}
+          <div className="souvenir-travel-link">
+            <Hotel size={14} />
+            {acc.travelName}
           </div>
         )}
+
+        {acc.offerlink && (
+          <a className="accommodation-offer-link" href={acc.offerlink} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()}>
+            <ExternalLink size={14} />
+          </a>
+        )}
       </div>
-    </div>
+    </button>
   )
 }

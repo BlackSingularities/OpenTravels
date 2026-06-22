@@ -96,7 +96,7 @@ function TransportRouteMap({ item, typeKey }: { item: any; typeKey: string }) {
 
   const color = TRANSPORT_CONFIG[typeKey]?.color || '#718096'
   const routePoints: [number, number][] = (routeRaw as any[]).map((p: any) => [Number(p[0]), Number(p[1])])
-  const hasGPS = routePoints.length > 0
+  const hasGPS = routePoints.length > 1
 
   return (
     <div className={`expense-modal-map-wrapper${fullscreen ? ' fullscreen' : ''}`}>

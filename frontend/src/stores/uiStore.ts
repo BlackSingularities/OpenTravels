@@ -4,10 +4,13 @@ interface UIStore {
   sidebarOpen: boolean
   darkMode: boolean
   lightboxPhotoId: string | null
+  lightboxPhotoIds: string[]
   setSidebarOpen: (open: boolean) => void
   toggleSidebar: () => void
   toggleDarkMode: () => void
-  openLightbox: (photoId: string) => void
+  openLightbox: (photoId: string, photoIds?: string[]) => void
+  showNextPhoto: () => void
+  showPreviousPhoto: () => void
   closeLightbox: () => void
 }
 
@@ -18,6 +21,7 @@ export const useUIStore = create<UIStore>((set) => ({
   sidebarOpen: window.innerWidth >= 1024,
   darkMode: savedDark,
   lightboxPhotoId: null,
+  lightboxPhotoIds: [],
   setSidebarOpen: (open) => set({ sidebarOpen: open }),
   toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
   toggleDarkMode: () =>
@@ -27,6 +31,18 @@ export const useUIStore = create<UIStore>((set) => ({
       document.documentElement.classList.toggle('dark', next)
       return { darkMode: next }
     }),
-  openLightbox: (id) => set({ lightboxPhotoId: id }),
-  closeLightbox: () => set({ lightboxPhotoId: null }),
+  openLightbox: (id, ids) => set({ lightboxPhotoId: id, lightboxPhotoIds: ids ?? [] }),
+  showNextPhoto: () => set((s) => {
+    if (!s.lightboxPhotoId || s.lightboxPhotoIds.length < 2) return s
+    const index = s.lightboxPhotoIds.indexOf(s.lightboxPhotoId)
+    const next = s.lightboxPhotoIds[(index + 1) % s.lightboxPhotoIds.length]
+    return { lightboxPhotoId: next }
+  }),
+  showPreviousPhoto: () => set((s) => {
+    if (!s.lightboxPhotoId || s.lightboxPhotoIds.length < 2) return s
+    const index = s.lightboxPhotoIds.indexOf(s.lightboxPhotoId)
+    const previous = s.lightboxPhotoIds[(index - 1 + s.lightboxPhotoIds.length) % s.lightboxPhotoIds.length]
+    return { lightboxPhotoId: previous }
+  }),
+  closeLightbox: () => set({ lightboxPhotoId: null, lightboxPhotoIds: [] }),
 }))

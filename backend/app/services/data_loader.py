@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from ..config import settings
-from .image_service import rewrite_path, rewrite_paths
+from .image_service import ensure_thumbnail, rewrite_path, rewrite_paths
 from .currency_service import currency_service
 
 
@@ -30,8 +30,10 @@ def _rewrite_travel(travel: dict) -> dict:
 
 
 def _rewrite_photo(photo: dict) -> dict:
-    photo["imagePath"] = rewrite_path(photo.get("imagePath"))
-    photo["thumbnailPath"] = rewrite_path(photo.get("thumbnailPath"))
+    raw_image = photo.get("imagePath")
+    raw_thumb = photo.get("thumbnailPath")
+    photo["imagePath"] = rewrite_path(raw_image)
+    photo["thumbnailPath"] = ensure_thumbnail(raw_image, raw_thumb)
     return photo
 
 

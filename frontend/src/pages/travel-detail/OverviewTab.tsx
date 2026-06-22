@@ -11,11 +11,12 @@ import {
 import ImageWithFallback from '../../components/ui/ImageWithFallback'
 import TripCalendar from '../../components/travel/TripCalendar'
 import TravelMiniMap, { type Route as MapRoute } from '../../components/travel/TravelMiniMap'
+import { useUIStore } from '../../stores/uiStore'
 import { imgUrl } from '../../utils/imageUrl'
 import { formatDate, formatCurrency, formatDuration, formatDistance, pluralize } from '../../utils/formatters'
 import type { Photo } from '../../types'
 
-interface Props { travel: any; travelId: string }
+interface Props { travel: any; travelId: string; onOpenPhotos?: () => void }
 
 // ─── category config ──────────────────────────────────────────────────────────
 
@@ -223,8 +224,9 @@ function AccommodationCard({ acc }: { acc: any }) {
 
 // ─── main component ───────────────────────────────────────────────────────────
 
-export default function OverviewTab({ travel, travelId }: Props) {
+export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
   const [accSlide, setAccSlide] = useState(0)
+  const openLightbox = useUIStore((s) => s.openLightbox)
 
   const { data: expenses = [] } = useQuery({
     queryKey: queryKeys.travels.expenses(travelId),
@@ -349,6 +351,7 @@ export default function OverviewTab({ travel, travelId }: Props) {
   // Accommodations
   const accs: any[] = travel.accommodation ?? []
   const totalAccs = accs.length
+  const photoIds = photos.map((p: Photo) => p.id)
 
   return (
     <div className="overview-grid">
@@ -362,7 +365,7 @@ export default function OverviewTab({ travel, travelId }: Props) {
         <div className="gallery-section">
           <div className="photo-gallery-preview">
             {(photos.length > 12 ? photos.slice(0, 11) : photos).map((p: Photo) => (
-              <div key={p.id} className="photo-preview-item">
+              <button key={p.id} type="button" className="photo-preview-item" onClick={() => openLightbox(p.id, photoIds)}>
                 <img
                   src={imgUrl(p.thumbnailPath ?? p.imagePath) ?? ''}
                   alt={p.description ?? p.location ?? ''}
@@ -376,16 +379,16 @@ export default function OverviewTab({ travel, travelId }: Props) {
                     <MapPin size={10} /> {p.location || p.description}
                   </div>
                 )}
-              </div>
+              </button>
             ))}
             {photos.length > 12 && (
-              <div className="photo-preview-item photo-preview-more">
+              <button type="button" className="photo-preview-item photo-preview-more" onClick={onOpenPhotos}>
                 <div className="photo-preview-more-content">
                   <Camera size={22} />
                   <span>+{photos.length - 11}</span>
                   <div style={{ fontSize: '0.7rem', marginTop: 2, opacity: 0.8 }}>więcej zdjęć</div>
                 </div>
-              </div>
+              </button>
             )}
           </div>
         </div>
