@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Bot, CheckCircle, FileText, FileUp, Loader2, RefreshCw,
+  Bot, CheckCircle, Clipboard, FileText, FileUp, Loader2, RefreshCw,
   Sparkles, Trash2, Wand2
 } from 'lucide-react'
 import { aiApi, type AiApplyPolicy, type AiChange, type AiDraft, type AiMode } from '../../api/ai'
@@ -44,6 +44,12 @@ function fileSize(size: number) {
   if (size > 1024 * 1024) return `${(size / 1024 / 1024).toFixed(1)} MB`
   if (size > 1024) return `${Math.round(size / 1024)} KB`
   return `${size} B`
+}
+
+function pastedImageName(type: string, index: number) {
+  const ext = type.split('/')[1]?.split('+')[0] || 'png'
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+  return `wklejone-zdjecie-${stamp}-${index + 1}.${ext}`
 }
 
 export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTravelEditorProps) {
@@ -102,6 +108,28 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
     if (fileRef.current) fileRef.current.value = ''
   }
 
+  const addPastedImages = (items: DataTransferItemList | undefined) => {
+    if (!items) return 0
+    const pasted = Array.from(items)
+      .filter(item => item.kind === 'file' && item.type.startsWith('image/'))
+      .map((item, index) => {
+        const file = item.getAsFile()
+        if (!file) return null
+        return new File([file], pastedImageName(file.type, index), {
+          type: file.type,
+          lastModified: Date.now(),
+        })
+      })
+      .filter((file): file is File => !!file)
+
+    if (pasted.length > 0) {
+      setFiles(prev => [...prev, ...pasted])
+      setMessage(`Dodano ze schowka: ${pasted.length} obraz${pasted.length === 1 ? '' : 'ów'}.`)
+      setError(null)
+    }
+    return pasted.length
+  }
+
   const removeFile = (index: number) => {
     setFiles(prev => prev.filter((_, i) => i !== index))
   }
@@ -154,7 +182,13 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
   }
 
   return (
-    <div className="ai-workspace">
+    <div
+      className="ai-workspace"
+      onPaste={e => {
+        const added = addPastedImages(e.clipboardData?.items)
+        if (added > 0) e.preventDefault()
+      }}
+    >
       <div className="ai-workspace-header">
         <div>
           <div className="ai-eyebrow"><Bot size={15} /> OpenRouter AI</div>
@@ -248,6 +282,10 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
             <FileUp size={17} />
             <span>Pliki</span>
           </div>
+          <div className="ai-paste-hint">
+            <Clipboard size={15} />
+            <span>Możesz też wkleić obraz ze schowka skrótem Ctrl+V.</span>
+          </div>
           <button
             type="button"
             className={`ai-dropzone${dragOver ? ' drag-over' : ''}`}
@@ -262,7 +300,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
           >
             <FileUp size={22} />
             <strong>Dodaj bilety, PDF-y lub zdjęcia</strong>
-            <span>{files.length ? `${files.length} plików gotowych` : 'Przeciągnij albo kliknij'}</span>
+            <span>{files.length ? `${files.length} plików gotowych` : 'Przeciągnij, kliknij albo wklej'}</span>
           </button>
           <input
             ref={fileRef}

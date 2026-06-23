@@ -5455,6 +5455,21 @@ body {
   text-align: center;
   padding: 1rem;
 }
+.ai-paste-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: -0.2rem 0 0.7rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 8px;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+}
+.ai-paste-hint svg {
+  color: var(--accent-primary);
+  flex-shrink: 0;
+}
 .ai-dropzone.drag-over { border-color: var(--accent-primary); background: rgba(99,102,241,0.1); }
 .ai-dropzone strong { color: var(--text-primary); font-size: 0.86rem; }
 .ai-dropzone span { font-size: 0.78rem; color: var(--text-tertiary); }
