@@ -71,6 +71,7 @@ def create_flight(user_id: int, travel_id: str, data: dict) -> str:
 
 def update_flight(user_id: int, item_id: str, data: dict) -> bool:
     data["id"] = item_id
+    data = _preserve_legacy_gps(data, "flights", item_id, user_id)
     with db() as conn:
         cur = conn.execute(
             "UPDATE flights SET data = ? WHERE id = ? AND user_id = ?",
@@ -105,6 +106,7 @@ def create_car_trip(user_id: int, travel_id: str, data: dict) -> str:
 
 def update_car_trip(user_id: int, item_id: str, data: dict) -> bool:
     data["id"] = item_id
+    data = _preserve_legacy_gps(data, "car_trips", item_id, user_id)
     with db() as conn:
         cur = conn.execute(
             "UPDATE car_trips SET data = ? WHERE id = ? AND user_id = ?",
@@ -137,8 +139,24 @@ def create_other_transport(user_id: int, travel_id: str, data: dict) -> str:
     return new_id
 
 
+_LEGACY_GPS_FIELDS = ("routerFile", "routeFile", "csvFile")
+
+
+def _preserve_legacy_gps(data: dict, table: str, item_id: int, user_id: int) -> dict:
+    with db() as conn:
+        row = conn.execute(f"SELECT data FROM {table} WHERE id=? AND user_id=?", (item_id, user_id)).fetchone()
+    if not row:
+        return data
+    existing = json.loads(row[0])
+    for field in _LEGACY_GPS_FIELDS:
+        if field in existing and field not in data:
+            data = {**data, field: existing[field]}
+    return data
+
+
 def update_other_transport(user_id: int, item_id: str, data: dict) -> bool:
     data["id"] = item_id
+    data = _preserve_legacy_gps(data, "other_transports", item_id, user_id)
     with db() as conn:
         cur = conn.execute(
             "UPDATE other_transports SET data = ? WHERE id = ? AND user_id = ?",

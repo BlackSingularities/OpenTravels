@@ -51,11 +51,16 @@ if models3d_legacy.exists():
     app.mount("/api/models3d/legacy", StaticFiles(directory=str(models3d_legacy)), name="models3d_legacy")
 app.mount("/api/models3d", StaticFiles(directory=str(models3d_uploads)), name="models3d")
 
-# Serve GPX files
+# Serve GPX files (editor uploads)
 gpx_path = settings.data_path / "assets" / "gpx"
 gpx_path.mkdir(parents=True, exist_ok=True)
 (gpx_path / "uploads").mkdir(parents=True, exist_ok=True)
 app.mount("/api/gpx", StaticFiles(directory=str(gpx_path)), name="gpx")
+
+# Serve legacy brouter GPX routes (old system data)
+brouter_path = settings.data_path / "data" / "brouter"
+if brouter_path.exists():
+    app.mount("/api/brouter", StaticFiles(directory=str(brouter_path)), name="brouter")
 
 # Routers
 app.include_router(auth_router)
