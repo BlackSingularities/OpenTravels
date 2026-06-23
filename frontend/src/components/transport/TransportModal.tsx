@@ -190,8 +190,8 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
     const t = item
     switch (typeKey) {
       case 'flight': {
-        const dep = t.departureTime ? formatDate(t.departureTime, 'd MMM yyyy HH:mm') : null
-        const arr = t.arrivalTime ? formatDate(t.arrivalTime, 'd MMM yyyy HH:mm') : null
+        const dep = t.departureTime ? formatDate(t.departureTime, 'yyyy-MM-dd HH:mm') : null
+        const arr = t.arrivalTime ? formatDate(t.arrivalTime, 'yyyy-MM-dd HH:mm') : null
         return (<>
           <ModalField label="Wylot" value={dep} />
           <ModalField label="Przylot" value={arr} />
@@ -208,8 +208,8 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
         </>)
       }
       case 'train': {
-        const dep = t.departureTime ? formatDate(t.departureTime, 'd MMM yyyy HH:mm') : null
-        const arr = t.arrivalTime ? formatDate(t.arrivalTime, 'd MMM yyyy HH:mm') : null
+        const dep = t.departureTime ? formatDate(t.departureTime, 'yyyy-MM-dd HH:mm') : null
+        const arr = t.arrivalTime ? formatDate(t.arrivalTime, 'yyyy-MM-dd HH:mm') : null
         return (<>
           <ModalField label="Odjazd" value={dep} />
           <ModalField label="Przyjazd" value={arr} />
@@ -222,8 +222,8 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
         </>)
       }
       case 'bus': {
-        const dep = t.departureTime ? formatDate(t.departureTime, 'd MMM yyyy HH:mm') : null
-        const arr = t.arrivalTime ? formatDate(t.arrivalTime, 'd MMM yyyy HH:mm') : null
+        const dep = t.departureTime ? formatDate(t.departureTime, 'yyyy-MM-dd HH:mm') : null
+        const arr = t.arrivalTime ? formatDate(t.arrivalTime, 'yyyy-MM-dd HH:mm') : null
         return (<>
           <ModalField label="Data" value={formatDate(t.date)} />
           <ModalField label="Odjazd" value={dep || t.departureTime} />
@@ -246,8 +246,8 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
           <ModalField label="Wypożyczalnia" value={t.rentalCompany} />
         </>)
       case 'taxi': {
-        const dep = t.departureTime ? formatDate(t.departureTime, 'd MMM yyyy HH:mm') : null
-        const arr = t.arrivalTime ? formatDate(t.arrivalTime, 'd MMM yyyy HH:mm') : null
+        const dep = t.departureTime ? formatDate(t.departureTime, 'yyyy-MM-dd HH:mm') : null
+        const arr = t.arrivalTime ? formatDate(t.arrivalTime, 'yyyy-MM-dd HH:mm') : null
         return (<>
           <ModalField label="Data" value={formatDate(t.date)} />
           <ModalField label="Odjazd" value={dep || t.departureTime} />
@@ -260,8 +260,8 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
         </>)
       }
       case 'ferry': {
-        const dep = t.departureTime ? formatDate(t.departureTime, 'd MMM yyyy HH:mm') : null
-        const arr = t.arrivalTime ? formatDate(t.arrivalTime, 'd MMM yyyy HH:mm') : null
+        const dep = t.departureTime ? formatDate(t.departureTime, 'yyyy-MM-dd HH:mm') : null
+        const arr = t.arrivalTime ? formatDate(t.arrivalTime, 'yyyy-MM-dd HH:mm') : null
         return (<>
           <ModalField label="Data" value={formatDate(t.date)} />
           <ModalField label="Wypłynięcie" value={dep || t.departureTime} />
@@ -274,8 +274,8 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
         </>)
       }
       case 'scooter': {
-        const dep = t.departureTime ? formatDate(t.departureTime, 'd MMM yyyy HH:mm') : null
-        const arr = t.arrivalTime ? formatDate(t.arrivalTime, 'd MMM yyyy HH:mm') : null
+        const dep = t.departureTime ? formatDate(t.departureTime, 'yyyy-MM-dd HH:mm') : null
+        const arr = t.arrivalTime ? formatDate(t.arrivalTime, 'yyyy-MM-dd HH:mm') : null
         return (<>
           <ModalField label="Data" value={formatDate(t.date)} />
           <ModalField label="Odjazd" value={dep || t.departureTime} />
@@ -292,8 +292,8 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
         </>)
       }
       case 'tuk-tuk': {
-        const dep = t.departureTime ? formatDate(t.departureTime, 'd MMM yyyy HH:mm') : null
-        const arr = t.arrivalTime ? formatDate(t.arrivalTime, 'd MMM yyyy HH:mm') : null
+        const dep = t.departureTime ? formatDate(t.departureTime, 'yyyy-MM-dd HH:mm') : null
+        const arr = t.arrivalTime ? formatDate(t.arrivalTime, 'yyyy-MM-dd HH:mm') : null
         return (<>
           <ModalField label="Data" value={formatDate(t.date)} />
           <ModalField label="Odjazd" value={dep || t.departureTime} />

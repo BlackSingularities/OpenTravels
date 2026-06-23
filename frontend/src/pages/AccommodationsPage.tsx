@@ -42,13 +42,7 @@ function accommodationAddress(acc: any): string {
 
 function formatNumericDate(value?: string): string | null {
   if (!value) return null
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return null
-  return date.toLocaleDateString('pl-PL', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  })
+  return formatDate(value) || null
 }
 
 function stayDateRange(acc: any): string | null {

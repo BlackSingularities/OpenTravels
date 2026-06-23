@@ -62,7 +62,7 @@ export default function PhotosTab({ travelId }: Props) {
               className={`date-filter-btn${activeDate === date ? ' active' : ''}`}
               onClick={() => setActiveDate(date)}
             >
-              {formatDate(date, 'd MMM')}
+              {formatDate(date)}
               <span className="photo-count-badge">{byDate[date].length}</span>
             </button>
           ))}

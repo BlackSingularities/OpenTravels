@@ -9,7 +9,7 @@ import { imgUrl } from '../utils/imageUrl'
 
 function formatDateShort(d: string) {
   if (!d) return ''
-  return new Date(d).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' })
+  return d.slice(0, 10)
 }
 
 export default function EditorIndexPage() {

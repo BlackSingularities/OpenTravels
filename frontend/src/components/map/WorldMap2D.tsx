@@ -124,7 +124,7 @@ function pc(c: any): [number, number] | null {
 }
 function fd(d?: string) {
   if (!d) return ''
-  try { return new Date(d).toLocaleDateString('pl-PL') } catch { return d }
+  return d.slice(0, 10)
 }
 function fmin(m?: number) {
   if (!m) return ''

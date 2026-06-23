@@ -116,7 +116,7 @@ export default function AdminPage() {
     setTimeout(() => setCopied(null), 2000)
   }
 
-  const fmtDate = (s?: string) => s ? new Date(s).toLocaleDateString('pl-PL') : '—'
+  const fmtDate = (s?: string) => s ? s.slice(0, 10) : '—'
 
   return (
     <div className="page-container" style={{ maxWidth: 900 }}>

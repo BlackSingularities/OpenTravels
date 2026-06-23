@@ -1,7 +1,7 @@
 import { format, parseISO } from 'date-fns'
 import { pl } from 'date-fns/locale'
 
-export function formatDate(dateStr?: string, fmt = 'd MMM yyyy'): string {
+export function formatDate(dateStr?: string, fmt = 'yyyy-MM-dd'): string {
   if (!dateStr) return '—'
   try {
     return format(parseISO(dateStr), fmt, { locale: pl })
@@ -12,9 +12,7 @@ export function formatDate(dateStr?: string, fmt = 'd MMM yyyy'): string {
 
 export function formatDateRange(start?: string, end?: string): string {
   if (!start || !end) return '—'
-  const s = formatDate(start, 'd MMM')
-  const e = formatDate(end, 'd MMM yyyy')
-  return `${s} – ${e}`
+  return `${formatDate(start)} – ${formatDate(end)}`
 }
 
 export function formatDuration(value?: number | string): string {
