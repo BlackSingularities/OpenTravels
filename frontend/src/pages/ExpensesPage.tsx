@@ -131,8 +131,8 @@ export default function ExpensesPage() {
   })
 
   const { data, isLoading } = useQuery({
-    queryKey: queryKeys.expenses.all({ page, category, search }),
-    queryFn: () => expensesApi.list({ page, per_page: 48, category, search }),
+    queryKey: queryKeys.expenses.all({ page, category, search, travelId }),
+    queryFn: () => expensesApi.list({ page, per_page: 48, category, search, travel_id: travelId }),
   })
 
   const { data: travelsList = [] } = useQuery({

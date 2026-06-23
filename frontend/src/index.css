@@ -2727,6 +2727,12 @@ body {
   display: flex; align-items: center; gap: var(--spacing-xs);
   overflow: hidden;
 }
+.transport-card-meta span:first-child {
+  grid-column: 1 / -1;
+  justify-content: center;
+  font-weight: 600;
+  color: var(--text-primary);
+}
 .transport-card-meta svg { color: var(--accent-primary); flex-shrink: 0; }
 /* Flight card — full width in grid */
 .transport-grid .flight-card { grid-column: 1 / -1; }
