@@ -2693,6 +2693,7 @@ body {
   transition: transform 0.3s ease;
 }
 .transport-card:hover .transport-card-icon { transform: scale(1.05); }
+.transport-card:hover .attraction-delete-btn { opacity: 1 !important; }
 .transport-card-travel-name {
   font-size: 0.9rem; font-weight: 600; opacity: 0.95;
   overflow: hidden;

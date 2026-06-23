@@ -45,6 +45,7 @@ export interface Accommodation {
 }
 
 export interface TimelineEvent {
+  id?: string
   type: 'activity' | 'flight' | 'transport' | 'accommodation-checkin' | 'accommodation-checkout'
   date: string
   time?: string
@@ -60,6 +61,11 @@ export interface TimelineEvent {
   subcategory?: string
   paymentMethod?: string
   notes?: string
+  // transport linking
+  linkedTransportId?: string
+  linkedTransportType?: string
+  linkedTransportLabel?: string
+  sharedCost?: boolean
   // flight-specific
   flightNumber?: string
   airline?: string

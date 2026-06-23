@@ -1,13 +1,14 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { Link } from 'react-router-dom'
 import {
   Star, MapPin, CreditCard, X, Calendar,
   Landmark, Utensils, ShoppingBag, Trees, Building2, Music2, Dumbbell, Pin,
-  Briefcase,
+  Briefcase, Trash2, Link2,
 } from 'lucide-react'
 import { placesApi } from '../api/index'
+import { editorApi } from '../api/editor'
 import { queryKeys } from '../config/queryKeys'
 import { formatCurrency, formatDate } from '../utils/formatters'
 import { ATTRACTION_SUBCATEGORY_LABELS } from '../config/constants'
@@ -39,7 +40,7 @@ function AttractionIcon({ category, size = 16 }: { category?: string; size?: num
   }
 }
 
-function AttractionModal({ place, onClose }: { place: any; onClose: () => void }) {
+function AttractionModal({ place, onClose, onDelete }: { place: any; onClose: () => void; onDelete: (place: any) => void }) {
   const color = ATTRACTION_COLORS[place.category] ?? '#718096'
   const categoryLabel = place.category ? place.category.charAt(0).toUpperCase() + place.category.slice(1) : ''
   const subcategoryLabel = place.subcategory ? (ATTRACTION_SUBCATEGORY_LABELS[place.subcategory] ?? place.subcategory) : ''
@@ -51,6 +52,22 @@ function AttractionModal({ place, onClose }: { place: any; onClose: () => void }
           <button className="expense-modal-close" onClick={onClose} title="Zamknij" type="button">
             <X size={15} />
           </button>
+          {place.id && place.travelId && (
+            <button
+              type="button"
+              title="Usuń atrakcję"
+              onClick={() => onDelete(place)}
+              style={{
+                position: 'absolute', top: '1rem', right: '3.5rem',
+                width: 34, height: 34, border: 'none', borderRadius: 8,
+                background: 'var(--bg-secondary)', color: 'var(--color-danger, #e53e3e)',
+                cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                transition: 'all 0.2s',
+              }}
+            >
+              <Trash2 size={15} />
+            </button>
+          )}
           <div className="expense-modal-icon" style={{ background: `${color}22`, border: `2px solid ${color}66`, color }}>
             <AttractionIcon category={place.category} size={22} />
           </div>
@@ -119,6 +136,18 @@ function AttractionModal({ place, onClose }: { place: any; onClose: () => void }
             </div>
           )}
 
+          {place.linkedTransportLabel && (
+            <div className="expense-modal-section">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.875rem', color: 'var(--text-secondary)', padding: '6px 0' }}>
+                <Link2 size={14} />
+                <span>
+                  <strong style={{ color: 'var(--text-primary)' }}>Transport:</strong> {place.linkedTransportLabel}
+                  {place.sharedCost && <span style={{ marginLeft: 6, fontSize: '0.78rem', color: '#38a169' }}> · koszt wspólny</span>}
+                </span>
+              </div>
+            </div>
+          )}
+
           {place.travelName && (
             <div className="expense-modal-section">
               <div className="expense-modal-links">
@@ -147,6 +176,7 @@ function AttractionModal({ place, onClose }: { place: any; onClose: () => void }
 export default function AttractionsPage() {
   const [selected, setSelected] = useState<any>(null)
   const [searchParams, setSearchParams] = useSearchParams()
+  const queryClient = useQueryClient()
   const page        = Number(searchParams.get('page') ?? 1)
   const category    = searchParams.get('category') ?? undefined
   const subcategory = searchParams.get('subcategory') ?? undefined
@@ -161,6 +191,18 @@ export default function AttractionsPage() {
     queryKey: queryKeys.places.meta(),
     queryFn: placesApi.meta,
   })
+
+  const handleDelete = async (place: any) => {
+    if (!place.id || !place.travelId) return
+    if (!window.confirm(`Usunąć "${place.name}"?`)) return
+    try {
+      await editorApi.deleteTimelineEvent(place.travelId, place.id)
+      setSelected(null)
+      queryClient.invalidateQueries({ queryKey: queryKeys.places.all({ page, category, subcategory, search }) })
+    } catch {
+      alert('Błąd podczas usuwania.')
+    }
+  }
 
   const setFilter = (key: string, value: string) => {
     setSearchParams(prev => {
@@ -218,14 +260,18 @@ export default function AttractionsPage() {
           {places.map((place: any, i: number) => {
             const color = ATTRACTION_COLORS[place.category] ?? '#718096'
             return (
-              <div key={place.id ?? i} className="transport-card" onClick={() => setSelected(place)} style={{ cursor: 'pointer' }}>
-                <div className="transport-card-header" style={{ background: `linear-gradient(135deg, ${color}, ${color}cc)` }}>
+              <div key={place.id ?? i} className="transport-card" style={{ cursor: 'pointer', position: 'relative' }}>
+                <div className="transport-card-header" style={{ background: `linear-gradient(135deg, ${color}, ${color}cc)` }}
+                  onClick={() => setSelected(place)}>
                   <div className="transport-card-icon">
                     <AttractionIcon category={place.category} size={16} />
                   </div>
                   <span className="transport-card-travel-name">{place.name}</span>
+                  {place.linkedTransportId && (
+                    <Link2 size={12} style={{ marginLeft: 'auto', opacity: 0.8 }} aria-label={place.linkedTransportLabel} />
+                  )}
                 </div>
-                <div className="transport-card-body">
+                <div className="transport-card-body" onClick={() => setSelected(place)}>
                   <div className="transport-card-meta">
                     {place.location && <span><MapPin size={11} /> {place.location}</span>}
                     {place.date && <span><Calendar size={11} /> {formatDate(place.date)}</span>}
@@ -244,6 +290,7 @@ export default function AttractionsPage() {
                     {place.price > 0 && (
                       <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-secondary)', marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 3 }}>
                         <CreditCard size={11} /> {formatCurrency(place.price, place.currency)}
+                        {place.sharedCost && <span title="Koszt wspólny z transportem" style={{ color: '#38a169' }}>·shared</span>}
                       </span>
                     )}
                     {place.rating > 0 && (
@@ -253,6 +300,22 @@ export default function AttractionsPage() {
                     )}
                   </div>
                 </div>
+                {place.id && place.travelId && (
+                  <button
+                    type="button"
+                    title="Usuń"
+                    onClick={e => { e.stopPropagation(); handleDelete(place) }}
+                    style={{
+                      position: 'absolute', top: 6, right: 6,
+                      background: 'rgba(0,0,0,0.35)', border: 'none', borderRadius: 4,
+                      color: '#fff', cursor: 'pointer', padding: '2px 5px',
+                      display: 'flex', alignItems: 'center', opacity: 0,
+                    }}
+                    className="attraction-delete-btn"
+                  >
+                    <Trash2 size={12} />
+                  </button>
+                )}
               </div>
             )
           })}
@@ -263,7 +326,7 @@ export default function AttractionsPage() {
         <Pagination page={page} totalPages={data.totalPages} onPageChange={p => setFilter('page', String(p))} />
       )}
 
-      {selected && <AttractionModal place={selected} onClose={() => setSelected(null)} />}
+      {selected && <AttractionModal place={selected} onClose={() => setSelected(null)} onDelete={handleDelete} />}
     </div>
   )
 }
