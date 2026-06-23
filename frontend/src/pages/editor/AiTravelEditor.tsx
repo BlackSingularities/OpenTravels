@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Bot, CheckCircle, Clipboard, FileText, FileUp, Loader2, RefreshCw,
+  CheckCircle, Clipboard, FileText, FileUp, Loader2, RefreshCw,
   Sparkles, Trash2, Wand2
 } from 'lucide-react'
 import { aiApi, type AiApplyPolicy, type AiChange, type AiDraft, type AiMode } from '../../api/ai'
