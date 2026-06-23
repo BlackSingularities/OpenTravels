@@ -502,10 +502,14 @@ function AiSettings() {
   }
 
   const save = useMutation({
-    mutationFn: () => adminApi.saveAi({
-      ...form,
-      ai_openrouter_temperature: parseFloat(form.ai_openrouter_temperature),
-    }),
+    mutationFn: () => {
+      const apiKey = form.ai_openrouter_api_key.trim()
+      return adminApi.saveAi({
+        ...form,
+        ai_openrouter_api_key: apiKey || (ai?.apiKeyConfigured ? '***' : ''),
+        ai_openrouter_temperature: parseFloat(form.ai_openrouter_temperature),
+      })
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'ai'] }),
   })
 

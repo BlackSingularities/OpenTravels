@@ -1,10 +1,12 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Bot, CheckCircle, FileText, FileUp, Loader2, RefreshCw,
   Sparkles, Trash2, Wand2
 } from 'lucide-react'
 import { aiApi, type AiApplyPolicy, type AiChange, type AiDraft, type AiMode } from '../../api/ai'
+import { travelsApi } from '../../api/travels'
+import type { TravelSummary } from '../../types'
 
 interface AiTravelEditorProps {
   travelId: string | null
@@ -14,7 +16,7 @@ interface AiTravelEditorProps {
 
 const MODES: Array<{ id: AiMode; label: string; hint: string }> = [
   { id: 'create', label: 'Nowa podróż', hint: 'z planu i plików' },
-  { id: 'edit', label: 'Edycja', hint: 'dla tej podróży' },
+  { id: 'edit', label: 'Edycja', hint: 'wybierz podróż' },
   { id: 'auto', label: 'Auto', hint: 'dobierz podróż' },
 ]
 
@@ -48,6 +50,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
   const qc = useQueryClient()
   const fileRef = useRef<HTMLInputElement>(null)
   const [mode, setMode] = useState<AiMode>(isEditing ? 'edit' : 'create')
+  const [selectedTravelId, setSelectedTravelId] = useState<string>(travelId ?? '')
   const [applyPolicy, setApplyPolicy] = useState<AiApplyPolicy>('empty_only')
   const [prompt, setPrompt] = useState('')
   const [files, setFiles] = useState<File[]>([])
@@ -64,9 +67,24 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
     queryFn: aiApi.config,
   })
 
+  const { data: travels = [], isLoading: travelsLoading } = useQuery<TravelSummary[]>({
+    queryKey: ['travels', 'ai-editor-select'],
+    queryFn: () => travelsApi.list(),
+  })
+
+  useEffect(() => {
+    if (travelId) {
+      setSelectedTravelId(travelId)
+    }
+  }, [travelId])
+
   const selectedCount = selected.size
   const hasInput = prompt.trim().length > 0 || files.length > 0
   const modelName = config?.model || 'brak modelu'
+  const selectedTravel = travels.find(t => t.id === selectedTravelId)
+  const hasCurrentTravelFallback = !!selectedTravelId && !selectedTravel
+  const requiresTravel = mode === 'edit'
+  const canGenerate = hasInput && (!requiresTravel || !!selectedTravelId)
 
   const grouped = useMemo(() => {
     const result: Record<string, AiChange[]> = {}
@@ -89,12 +107,22 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
   }
 
   const makeDraft = async () => {
+    if (mode === 'edit' && !selectedTravelId) {
+      setError('Wybierz podróż, którą AI ma edytować.')
+      return
+    }
     setLoading(true)
     setError(null)
     setMessage(null)
     setDraft(null)
     try {
-      const result = await aiApi.draft({ mode, travelId, prompt, applyPolicy, files })
+      const result = await aiApi.draft({
+        mode,
+        travelId: mode === 'create' ? null : (selectedTravelId || null),
+        prompt,
+        applyPolicy,
+        files,
+      })
       setDraft(result)
       setSelected(new Set(result.changes.filter(c => c.enabled !== false).map(c => c.id)))
     } catch (err: any) {
@@ -145,7 +173,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
             key={item.id}
             type="button"
             className={mode === item.id ? 'active' : ''}
-            disabled={item.id === 'edit' && !travelId}
+            disabled={item.id === 'edit' && !travelId && !travelsLoading && travels.length === 0}
             onClick={() => setMode(item.id)}
           >
             <strong>{item.label}</strong>
@@ -153,6 +181,41 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
           </button>
         ))}
       </div>
+
+      {(mode === 'edit' || mode === 'auto') && (
+        <section className="ai-context-panel">
+          <div>
+            <strong>{mode === 'edit' ? 'Podróż do edycji' : 'Zakres auto'}</strong>
+            <span>
+              {mode === 'edit'
+                ? 'AI przygotuje zmiany tylko dla wybranej podróży.'
+                : 'Możesz wskazać podróż albo zostawić wybór AI na podstawie bazy.'}
+            </span>
+          </div>
+          <select
+            value={selectedTravelId}
+            onChange={e => setSelectedTravelId(e.target.value)}
+            disabled={travelsLoading}
+          >
+            <option value="">
+              {mode === 'edit' ? 'Wybierz podróż...' : 'AI wybierze z bazy'}
+            </option>
+            {hasCurrentTravelFallback && (
+              <option value={selectedTravelId}>Aktualna podróż</option>
+            )}
+            {travels.map(travel => (
+              <option key={travel.id} value={travel.id}>
+                {travel.name} ({travel.startDate || '?'} - {travel.endDate || '?'})
+              </option>
+            ))}
+          </select>
+          {selectedTravel && (
+            <small>
+              {selectedTravel.countries?.join(', ') || 'Brak krajów'} · {selectedTravel.durationDays || 0} dni
+            </small>
+          )}
+        </section>
+      )}
 
       <div className="ai-work-grid">
         <section className="ai-command-surface">
@@ -173,7 +236,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
                 <option value="replace">Nadpisuj zaakceptowane</option>
               </select>
             </label>
-            <button type="button" className="btn-primary" onClick={makeDraft} disabled={loading || !hasInput}>
+            <button type="button" className="btn-primary" onClick={makeDraft} disabled={loading || !canGenerate}>
               {loading ? <Loader2 size={16} className="spin-icon" /> : <Sparkles size={16} />}
               {loading ? 'Analizowanie...' : 'Wygeneruj podgląd'}
             </button>

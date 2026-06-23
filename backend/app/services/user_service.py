@@ -1,8 +1,12 @@
+import base64
+import hashlib
 import secrets
 from dataclasses import dataclass
 from typing import Optional
 from ..database import db
+from ..config import settings
 import bcrypt
+from cryptography.fernet import Fernet, InvalidToken
 
 
 @dataclass
@@ -185,10 +189,39 @@ def save_smtp_settings(settings_dict: dict) -> None:
             )
 
 
+_ENCRYPTED_PREFIX = "enc:v1:"
+
+
+def _settings_cipher() -> Fernet:
+    digest = hashlib.sha256(settings.jwt_secret.encode("utf-8")).digest()
+    return Fernet(base64.urlsafe_b64encode(digest))
+
+
+def _encrypt_setting(value: str) -> str:
+    if not value:
+        return ""
+    if value.startswith(_ENCRYPTED_PREFIX):
+        return value
+    token = _settings_cipher().encrypt(value.encode("utf-8")).decode("utf-8")
+    return f"{_ENCRYPTED_PREFIX}{token}"
+
+
+def _decrypt_setting(value: str) -> str:
+    if not value or not value.startswith(_ENCRYPTED_PREFIX):
+        return value
+    token = value[len(_ENCRYPTED_PREFIX):]
+    try:
+        return _settings_cipher().decrypt(token.encode("utf-8")).decode("utf-8")
+    except (InvalidToken, ValueError):
+        return ""
+
+
 def get_ai_settings(mask_secret: bool = False) -> dict:
     with db() as conn:
         rows = conn.execute("SELECT key, value FROM app_settings WHERE key LIKE 'ai_%'").fetchall()
     data = {r["key"]: r["value"] for r in rows}
+    if data.get("ai_openrouter_api_key"):
+        data["ai_openrouter_api_key"] = _decrypt_setting(data["ai_openrouter_api_key"])
     if mask_secret and data.get("ai_openrouter_api_key"):
         data["ai_openrouter_api_key"] = "***"
     return data
@@ -197,7 +230,10 @@ def get_ai_settings(mask_secret: bool = False) -> dict:
 def save_ai_settings(settings_dict: dict) -> None:
     with db() as conn:
         for key, value in settings_dict.items():
+            stored = str(value) if value is not None else ""
+            if key == "ai_openrouter_api_key":
+                stored = _encrypt_setting(stored)
             conn.execute(
                 "INSERT OR REPLACE INTO app_settings (key, value) VALUES (?,?)",
-                (key, str(value) if value is not None else "")
+                (key, stored)
             )
