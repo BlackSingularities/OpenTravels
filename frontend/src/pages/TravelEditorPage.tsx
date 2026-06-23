@@ -15,6 +15,8 @@ interface Step {
   label: string
 }
 
+type EditorSection = number | 'ai'
+
 const STEPS: Step[] = [
   { icon: '📋', label: 'Podstawowe info' },
   { icon: '🏨', label: 'Noclegi' },
@@ -30,7 +32,7 @@ export default function TravelEditorPage() {
   const navigate = useNavigate()
   const isEditing = !!routeTravelId
 
-  const [currentStep, setCurrentStep] = useState(0)
+  const [currentStep, setCurrentStep] = useState<EditorSection>(0)
   const [travelId, setTravelId] = useState<string | null>(routeTravelId ?? null)
   const [completedSteps, setCompletedSteps] = useState<Set<number>>(new Set())
   const [travelData, setTravelData] = useState<Record<string, unknown> | null>(null)
@@ -79,6 +81,16 @@ export default function TravelEditorPage() {
   }
 
   const renderStep = () => {
+    if (currentStep === 'ai') {
+      return (
+        <AiTravelEditor
+          travelId={travelId}
+          isEditing={isEditing}
+          onApplied={handleAiApplied}
+        />
+      )
+    }
+
     switch (currentStep) {
       case 0:
         return (
@@ -128,6 +140,7 @@ export default function TravelEditorPage() {
         </div>
 
         <nav className="editor-steps">
+          <div className="editor-nav-label">Kreator</div>
           {STEPS.map((step, i) => (
             <button
               key={i}
@@ -149,6 +162,20 @@ export default function TravelEditorPage() {
               )}
             </button>
           ))}
+
+          <div className="editor-nav-label">Automatyzacja</div>
+          <button
+            className={[
+              'editor-step',
+              'ai-nav-step',
+              currentStep === 'ai' ? 'active' : '',
+            ].filter(Boolean).join(' ')}
+            type="button"
+            onClick={() => setCurrentStep('ai')}
+          >
+            <span className="step-icon">AI</span>
+            <span>Edytor AI</span>
+          </button>
         </nav>
 
         {travelId && (
@@ -162,12 +189,12 @@ export default function TravelEditorPage() {
         {renderStep()}
 
         {/* Navigation buttons at the bottom (skip for step 0 which has its own save button) */}
-        {currentStep > 0 && currentStep < 6 && travelId && (
+        {typeof currentStep === 'number' && currentStep > 0 && currentStep < 6 && travelId && (
           <div className="editor-save-bar">
             <button
               type="button"
               className="btn-secondary"
-              onClick={() => setCurrentStep(s => Math.max(0, s - 1))}
+              onClick={() => setCurrentStep(Math.max(0, currentStep - 1))}
             >
               ← Wstecz
             </button>
@@ -176,7 +203,7 @@ export default function TravelEditorPage() {
               className="btn-primary"
               onClick={() => {
                 handleDataChange(currentStep)
-                setCurrentStep(s => Math.min(STEPS.length - 1, s + 1))
+                setCurrentStep(Math.min(STEPS.length - 1, currentStep + 1))
               }}
             >
               {currentStep === 5 ? 'Przejdź do podsumowania' : 'Dalej →'}
@@ -197,8 +224,6 @@ export default function TravelEditorPage() {
             </Link>
           </div>
         )}
-
-        <AiTravelEditor travelId={travelId} isEditing={isEditing} onApplied={handleAiApplied} />
       </main>
     </div>
   )

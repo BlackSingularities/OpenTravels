@@ -1,6 +1,9 @@
 import { useMemo, useRef, useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
-import { Bot, CheckCircle, FileUp, RefreshCw, Sparkles, Wand2 } from 'lucide-react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  Bot, CheckCircle, FileText, FileUp, Loader2, RefreshCw,
+  Sparkles, Trash2, Wand2
+} from 'lucide-react'
 import { aiApi, type AiApplyPolicy, type AiChange, type AiDraft, type AiMode } from '../../api/ai'
 
 interface AiTravelEditorProps {
@@ -9,24 +12,36 @@ interface AiTravelEditorProps {
   onApplied: (travelId: string) => void
 }
 
+const MODES: Array<{ id: AiMode; label: string; hint: string }> = [
+  { id: 'create', label: 'Nowa podróż', hint: 'z planu i plików' },
+  { id: 'edit', label: 'Edycja', hint: 'dla tej podróży' },
+  { id: 'auto', label: 'Auto', hint: 'dobierz podróż' },
+]
+
 const sectionLabels: Record<string, string> = {
-  travel: 'Podroz',
-  accommodation: 'Nocleg',
-  flight: 'Lot',
+  travel: 'Podróż',
+  accommodation: 'Noclegi',
+  flight: 'Loty',
   carTrip: 'Auto',
   otherTransport: 'Transport',
-  timeline: 'Atrakcja',
-  souvenir: 'Pamiatka',
-  photo: 'Zdjecie',
+  timeline: 'Atrakcje',
+  souvenir: 'Pamiątki',
+  photo: 'Zdjęcia',
 }
 
-function formatData(data: Record<string, unknown>) {
+function shortData(data: Record<string, unknown>) {
   const entries = Object.entries(data || {}).filter(([, value]) => value !== undefined && value !== null && value !== '')
-  if (!entries.length) return 'Brak pol do podgladu'
-  return entries.slice(0, 8).map(([key, value]) => {
+  if (!entries.length) return ['Brak danych do podglądu']
+  return entries.slice(0, 6).map(([key, value]) => {
     const rendered = typeof value === 'object' ? JSON.stringify(value) : String(value)
     return `${key}: ${rendered}`
-  }).join(' | ')
+  })
+}
+
+function fileSize(size: number) {
+  if (size > 1024 * 1024) return `${(size / 1024 / 1024).toFixed(1)} MB`
+  if (size > 1024) return `${Math.round(size / 1024)} KB`
+  return `${size} B`
 }
 
 export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTravelEditorProps) {
@@ -36,6 +51,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
   const [applyPolicy, setApplyPolicy] = useState<AiApplyPolicy>('empty_only')
   const [prompt, setPrompt] = useState('')
   const [files, setFiles] = useState<File[]>([])
+  const [dragOver, setDragOver] = useState(false)
   const [draft, setDraft] = useState<AiDraft | null>(null)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [loading, setLoading] = useState(false)
@@ -43,8 +59,14 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
+  const { data: config } = useQuery({
+    queryKey: ['ai', 'config'],
+    queryFn: aiApi.config,
+  })
+
   const selectedCount = selected.size
   const hasInput = prompt.trim().length > 0 || files.length > 0
+  const modelName = config?.model || 'brak modelu'
 
   const grouped = useMemo(() => {
     const result: Record<string, AiChange[]> = {}
@@ -56,10 +78,14 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
     return result
   }, [draft])
 
-  const chooseFiles = (next: FileList | null) => {
+  const addFiles = (next: FileList | File[] | null) => {
     if (!next) return
     setFiles(prev => [...prev, ...Array.from(next)])
     if (fileRef.current) fileRef.current.value = ''
+  }
+
+  const removeFile = (index: number) => {
+    setFiles(prev => prev.filter((_, i) => i !== index))
   }
 
   const makeDraft = async () => {
@@ -72,7 +98,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
       setDraft(result)
       setSelected(new Set(result.changes.filter(c => c.enabled !== false).map(c => c.id)))
     } catch (err: any) {
-      setError(err?.response?.data?.detail || err?.message || 'AI nie zwrocilo propozycji.')
+      setError(err?.response?.data?.detail || err?.message || 'AI nie zwróciło propozycji.')
     } finally {
       setLoading(false)
     }
@@ -93,141 +119,175 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
       setFiles([])
       setPrompt('')
     } catch (err: any) {
-      setError(err?.response?.data?.detail || err?.message || 'Nie udalo sie zapisac zmian.')
+      setError(err?.response?.data?.detail || err?.message || 'Nie udało się zapisać zmian.')
     } finally {
       setApplying(false)
     }
   }
 
   return (
-    <section className="ai-editor-panel">
-      <div className="ai-editor-header">
+    <div className="ai-workspace">
+      <div className="ai-workspace-header">
         <div>
-          <h2><Bot size={20} /> Edytor AI</h2>
-          <p>Wklej plan, dodaj bilety, PDF-y albo zdjecia. AI przygotuje propozycje, a zapis nastapi dopiero po akceptacji.</p>
+          <div className="ai-eyebrow"><Bot size={15} /> OpenRouter AI</div>
+          <h2>Edytor AI</h2>
+          <p>Osobny tryb do tworzenia, poprawiania i klasyfikowania danych podróży.</p>
         </div>
-        <Sparkles size={22} />
-      </div>
-
-      <div className="ai-editor-controls">
-        <div className="field">
-          <label>Tryb</label>
-          <select value={mode} onChange={e => setMode(e.target.value as AiMode)}>
-            <option value="create">Nowa podroz</option>
-            <option value="edit" disabled={!travelId}>Edycja tej podrozy</option>
-            <option value="auto">Auto - dobierz podroz z bazy</option>
-          </select>
-        </div>
-        <div className="field">
-          <label>Zasada zapisu</label>
-          <select value={applyPolicy} onChange={e => setApplyPolicy(e.target.value as AiApplyPolicy)}>
-            <option value="empty_only">Tylko puste pola</option>
-            <option value="replace">Nadpisuj zaakceptowane</option>
-          </select>
+        <div className="ai-model-chip">
+          <Sparkles size={15} />
+          <span>{modelName}</span>
         </div>
       </div>
 
-      <div className="field">
-        <label>Prompt lub plan podrozy</label>
-        <textarea
-          value={prompt}
-          onChange={e => setPrompt(e.target.value)}
-          rows={5}
-          placeholder="Np. utworz plan wyjazdu, wyciagnij dane z biletow, dopisz atrakcje albo uporzadkuj zdjecia..."
-        />
-      </div>
-
-      <div className="ai-file-row">
-        <button type="button" className="btn-secondary" onClick={() => fileRef.current?.click()}>
-          <FileUp size={15} /> Wybierz pliki
-        </button>
-        <input
-          ref={fileRef}
-          type="file"
-          multiple
-          hidden
-          accept="image/*,.pdf,.txt,.csv,.json"
-          onChange={e => chooseFiles(e.target.files)}
-        />
-        {files.length > 0 && (
-          <button type="button" className="btn-secondary" onClick={() => setFiles([])}>
-            Wyczysc
+      <div className="ai-mode-strip">
+        {MODES.map(item => (
+          <button
+            key={item.id}
+            type="button"
+            className={mode === item.id ? 'active' : ''}
+            disabled={item.id === 'edit' && !travelId}
+            onClick={() => setMode(item.id)}
+          >
+            <strong>{item.label}</strong>
+            <span>{item.hint}</span>
           </button>
-        )}
+        ))}
       </div>
 
-      {files.length > 0 && (
-        <div className="ai-file-list">
-          {files.map((file, index) => (
-            <span key={`${file.name}-${index}`}>
-              {file.name}
-              <button type="button" onClick={() => setFiles(prev => prev.filter((_, i) => i !== index))}>x</button>
-            </span>
-          ))}
-        </div>
-      )}
+      <div className="ai-work-grid">
+        <section className="ai-command-surface">
+          <div className="ai-surface-title">
+            <Wand2 size={17} />
+            <span>Instrukcja</span>
+          </div>
+          <textarea
+            value={prompt}
+            onChange={e => setPrompt(e.target.value)}
+            placeholder="Wklej plan podróży, opisz co zmienić albo dodaj pliki i napisz co z nimi zrobić..."
+          />
+          <div className="ai-command-footer">
+            <label>
+              Zapis
+              <select value={applyPolicy} onChange={e => setApplyPolicy(e.target.value as AiApplyPolicy)}>
+                <option value="empty_only">Tylko puste sekcje</option>
+                <option value="replace">Nadpisuj zaakceptowane</option>
+              </select>
+            </label>
+            <button type="button" className="btn-primary" onClick={makeDraft} disabled={loading || !hasInput}>
+              {loading ? <Loader2 size={16} className="spin-icon" /> : <Sparkles size={16} />}
+              {loading ? 'Analizowanie...' : 'Wygeneruj podgląd'}
+            </button>
+          </div>
+        </section>
 
-      <div className="editor-actions">
-        <button type="button" className="btn-primary" onClick={makeDraft} disabled={loading || !hasInput}>
-          {loading ? <RefreshCw size={15} className="spin-icon" /> : <Wand2 size={15} />}
-          {loading ? 'Analizowanie...' : 'Przygotuj propozycje'}
-        </button>
+        <aside className="ai-files-panel">
+          <div className="ai-surface-title">
+            <FileUp size={17} />
+            <span>Pliki</span>
+          </div>
+          <button
+            type="button"
+            className={`ai-dropzone${dragOver ? ' drag-over' : ''}`}
+            onClick={() => fileRef.current?.click()}
+            onDragOver={e => { e.preventDefault(); setDragOver(true) }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={e => {
+              e.preventDefault()
+              setDragOver(false)
+              addFiles(e.dataTransfer.files)
+            }}
+          >
+            <FileUp size={22} />
+            <strong>Dodaj bilety, PDF-y lub zdjęcia</strong>
+            <span>{files.length ? `${files.length} plików gotowych` : 'Przeciągnij albo kliknij'}</span>
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            multiple
+            hidden
+            accept="image/*,.pdf,.txt,.csv,.json"
+            onChange={e => addFiles(e.target.files)}
+          />
+
+          {files.length > 0 && (
+            <div className="ai-file-stack">
+              {files.map((file, index) => (
+                <div key={`${file.name}-${index}`} className="ai-file-item">
+                  <FileText size={15} />
+                  <span>
+                    <strong>{file.name}</strong>
+                    <small>{file.type || 'plik'} · {fileSize(file.size)}</small>
+                  </span>
+                  <button type="button" onClick={() => removeFile(index)} title="Usuń plik">
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </aside>
       </div>
 
       {error && <div className="ai-alert danger">{error}</div>}
       {message && <div className="ai-alert success"><CheckCircle size={15} /> {message}</div>}
 
       {draft && (
-        <div className="ai-draft">
-          <div className="ai-draft-summary">
-            <strong>Podsumowanie AI</strong>
-            <span>{draft.summary || 'Gotowe propozycje zmian.'}</span>
-            <small>Pewnosc: {Math.round((Number(draft.confidence) || 0) * 100)}%</small>
+        <section className="ai-preview">
+          <div className="ai-preview-header">
+            <div>
+              <h3>Podgląd zmian</h3>
+              <p>{draft.summary || 'Gotowe propozycje zmian.'}</p>
+            </div>
+            <div className="ai-confidence">
+              {Math.round((Number(draft.confidence) || 0) * 100)}%
+            </div>
           </div>
 
-          {Object.entries(grouped).map(([section, changes]) => (
-            <div key={section} className="ai-change-group">
-              <h3>{sectionLabels[section] ?? section} ({changes.length})</h3>
-              {changes.map(change => (
-                <label key={change.id} className="ai-change-item">
-                  <input
-                    type="checkbox"
-                    checked={selected.has(change.id)}
-                    onChange={e => {
-                      setSelected(prev => {
-                        const next = new Set(prev)
-                        if (e.target.checked) next.add(change.id)
-                        else next.delete(change.id)
-                        return next
-                      })
-                    }}
-                  />
-                  <span>
-                    <strong>{change.title || `${change.action} ${change.section}`}</strong>
-                    {change.reason && <em>{change.reason}</em>}
-                    <small>{formatData(change.data)}</small>
-                  </span>
-                </label>
-              ))}
-            </div>
-          ))}
+          <div className="ai-preview-groups">
+            {Object.entries(grouped).map(([section, changes]) => (
+              <div key={section} className="ai-change-group">
+                <h4>{sectionLabels[section] ?? section} <span>{changes.length}</span></h4>
+                {changes.map(change => (
+                  <label key={change.id} className="ai-change-item">
+                    <input
+                      type="checkbox"
+                      checked={selected.has(change.id)}
+                      onChange={e => {
+                        setSelected(prev => {
+                          const next = new Set(prev)
+                          if (e.target.checked) next.add(change.id)
+                          else next.delete(change.id)
+                          return next
+                        })
+                      }}
+                    />
+                    <span>
+                      <strong>{change.title || `${change.action} ${change.section}`}</strong>
+                      {change.reason && <em>{change.reason}</em>}
+                      <small>{shortData(change.data).join(' · ')}</small>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            ))}
+          </div>
 
           {draft.warnings && draft.warnings.length > 0 && (
-            <div className="ai-alert">
-              {draft.warnings.join(' ')}
-            </div>
+            <div className="ai-alert">{draft.warnings.join(' ')}</div>
           )}
 
-          <div className="editor-actions">
+          <div className="ai-preview-actions">
             <button type="button" className="btn-primary" onClick={applyDraft} disabled={applying || selectedCount === 0}>
-              {applying ? 'Zapisywanie...' : `Zastosuj zaznaczone (${selectedCount})`}
+              {applying ? <RefreshCw size={16} className="spin-icon" /> : <CheckCircle size={16} />}
+              {applying ? 'Zapisywanie...' : `Zastosuj (${selectedCount})`}
             </button>
             <button type="button" className="btn-secondary" onClick={() => setDraft(null)} disabled={applying}>
-              Odrzuc propozycje
+              Odrzuć
             </button>
           </div>
-        </div>
+        </section>
       )}
-    </section>
+    </div>
   )
 }
