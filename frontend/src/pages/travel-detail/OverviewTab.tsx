@@ -407,7 +407,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
 
       {/* ── 3. Budget (2/3) ── */}
       {expenses.length > 0 && (
-        <div className="info-section overview-two-cols budget-enhanced-section">
+        <div className={`info-section ${accs.length > 0 ? 'overview-two-cols' : 'overview-full-width'} budget-enhanced-section`}>
           <div className="info-section-title">
             <Wallet size={16} /> Budżet
           </div>
@@ -505,21 +505,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
 
       {/* ── 4. Accommodation Slider (1/3) ── */}
       {accs.length > 0 && (
-        <div className="info-section accommodation-section">
-          <div className="accommodation-section-header">
-            <div className="info-section-title">
-              <Building2 size={16} />
-              Noclegi
-              {totalAccs > 0 && (
-                <div className="accommodation-counter">
-                  <span className="accommodation-current">{accSlide + 1}</span>
-                  <span className="accommodation-separator">/</span>
-                  <span className="accommodation-total">{totalAccs}</span>
-                </div>
-              )}
-            </div>
-          </div>
-
+        <div className={`accommodation-section ${expenses.length > 0 ? 'overview-two-cols' : 'overview-full-width'}`}>
           <div className="accommodations-slider-container">
             <button
               className="accommodation-slider-nav accommodation-slider-prev"
@@ -542,15 +528,24 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
             </button>
           </div>
 
-          {totalAccs > 1 && (
-            <div className="accommodation-slider-dots">
-              {accs.map((_: any, i: number) => (
-                <button
-                  key={i}
-                  className={`accommodation-dot${i === accSlide ? ' active' : ''}`}
-                  onClick={() => setAccSlide(i)}
-                />
-              ))}
+          {totalAccs > 0 && (
+            <div className="accommodation-slider-controls">
+              <div className="accommodation-counter">
+                <span className="accommodation-current">{accSlide + 1}</span>
+                <span className="accommodation-separator">/</span>
+                <span className="accommodation-total">{totalAccs}</span>
+              </div>
+              {totalAccs > 1 && (
+                <div className="accommodation-slider-dots">
+                  {accs.map((_: any, i: number) => (
+                    <button
+                      key={i}
+                      className={`accommodation-dot${i === accSlide ? ' active' : ''}`}
+                      onClick={() => setAccSlide(i)}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -558,7 +553,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
 
       {/* ── 5. Transport Summary (2/3) ── */}
       {allTransport.length > 0 && (
-        <div className="info-section overview-two-cols transport-summary-card-enhanced">
+        <div className={`info-section ${souvenirsArr.length > 0 ? 'overview-two-cols' : 'overview-full-width'} transport-summary-card-enhanced`}>
           <div className="info-section-title">
             <Route size={16} /> Transport
           </div>
@@ -661,7 +656,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
 
       {/* ── 6. Souvenirs ── */}
       {souvenirsArr.length > 0 && (
-        <div className="info-section souvenirs-card-enhanced">
+        <div className={`info-section ${allTransport.length > 0 ? 'overview-two-cols' : 'overview-full-width'} souvenirs-card-enhanced`}>
           <div className="info-section-title">
             <Gift size={16} /> Pamiątki
           </div>

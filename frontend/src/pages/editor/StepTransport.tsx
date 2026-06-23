@@ -231,6 +231,23 @@ function GpxSection({
 import type L from 'leaflet'
 const CLASSES = ['Economy', 'Premium Economy', 'Business', 'First']
 const OTHER_TYPES = ['pociąg', 'autobus', 'prom', 'metro', 'tramwaj', 'taksówka', 'inne']
+const OTHER_TYPE_META: Record<string, { icon: string; label: string }> = {
+  pociąg: { icon: '🚆', label: 'Pociągi' },
+  autobus: { icon: '🚌', label: 'Autobusy' },
+  prom: { icon: '⛴️', label: 'Promy' },
+  metro: { icon: '🚇', label: 'Metro' },
+  tramwaj: { icon: '🚊', label: 'Tramwaje' },
+  taksówka: { icon: '🚕', label: 'Taksówki' },
+  inne: { icon: '🧭', label: 'Inne' },
+}
+
+function otherTypeIcon(type: string) {
+  return OTHER_TYPE_META[type]?.icon ?? '🧭'
+}
+
+function otherTypeLabel(type: string) {
+  return OTHER_TYPE_META[type]?.label ?? type
+}
 
 // ── Flights tab ──────────────────────────────────────────────────────────────
 
@@ -646,7 +663,7 @@ function CarTripsTab({ travelId }: { travelId: string }) {
   }
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Usunąć ten wynajem?')) return
+    if (!window.confirm('Usunąć ten przejazd samochodem?')) return
     try { await editorApi.deleteCarTrip(id); await load() }
     catch { setError('Błąd podczas usuwania.') }
   }
@@ -654,10 +671,10 @@ function CarTripsTab({ travelId }: { travelId: string }) {
   return (
     <div className="items-section">
       <div className="items-header">
-        <h3>Wynajmy samochodowe ({items.length})</h3>
+        <h3>Przejazdy samochodem ({items.length})</h3>
         {!showForm && (
           <button className="btn-primary" type="button" onClick={() => { setEditId(null); setEditLabel(''); setForm(emptyCar()); setShowForm(true); setError(null) }}>
-            + Dodaj wynajem
+            + Dodaj przejazd
           </button>
         )}
       </div>
@@ -669,7 +686,7 @@ function CarTripsTab({ travelId }: { travelId: string }) {
       )}
 
       {loading ? <div className="empty-state">Ładowanie...</div>
-        : items.length === 0 && !showForm ? <div className="empty-state">Brak wynajmów samochodowych.</div>
+        : items.length === 0 && !showForm ? <div className="empty-state">Brak przejazdów samochodem.</div>
           : (
             <div className="items-list">
               {items.map(item => (
@@ -697,7 +714,7 @@ function CarTripsTab({ travelId }: { travelId: string }) {
           )}
       {showForm && (
         <form className="inline-form" onSubmit={handleSubmit}>
-          <div className="inline-form-header">{editId ? `Edytujesz: ${editLabel}` : 'Nowy wynajem'}</div>
+          <div className="inline-form-header">{editId ? `Edytujesz: ${editLabel}` : 'Nowy przejazd samochodem'}</div>
           <div className="form-row">
             <div className="field"><label>Skąd *</label><input type="text" value={form.from} onChange={e => setF('from', e.target.value)} placeholder="np. Oslo" required /></div>
             <div className="field"><label>Dokąd *</label><input type="text" value={form.to} onChange={e => setF('to', e.target.value)} placeholder="np. Bergen" required /></div>
@@ -765,20 +782,20 @@ interface OtherForm {
   gpxUrl?: string; gpxStats?: GpxStats
 }
 
-const emptyOther = (): OtherForm => ({
-  type: 'pociąg', from: '', to: '',
+const emptyOther = (type = 'pociąg'): OtherForm => ({
+  type, from: '', to: '',
   fromCoordinates: '', toCoordinates: '', timezone: '',
   departureTime: '', arrivalTime: '',
   duration: '', distance: '', operator: '', price: '', currency: 'PLN', notes: '',
 })
 
-function OtherTransportTab({ travelId }: { travelId: string }) {
+function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFilter: string }) {
   const [items, setItems] = useState<OtherTransport[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [editId, setEditId] = useState<string | null>(null)
   const [editLabel, setEditLabel] = useState('')
-  const [form, setForm] = useState<OtherForm>(emptyOther())
+  const [form, setForm] = useState<OtherForm>(emptyOther(typeFilter))
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -803,7 +820,7 @@ function OtherTransportTab({ travelId }: { travelId: string }) {
     setEditId(item.id)
     setEditLabel(`${item.from} → ${item.to}`)
     setForm({
-      type: item.type ?? 'pociąg', from: item.from ?? '', to: item.to ?? '',
+      type: item.type ?? typeFilter, from: item.from ?? '', to: item.to ?? '',
       fromCoordinates: item.fromCoordinates ? item.fromCoordinates.join(',') : '',
       toCoordinates: item.toCoordinates ? item.toCoordinates.join(',') : '',
       timezone: item.timezone ?? '',
@@ -824,7 +841,7 @@ function OtherTransportTab({ travelId }: { travelId: string }) {
     setShowForm(false)
     setEditId(null)
     setEditLabel('')
-    setForm(emptyOther())
+    setForm(emptyOther(typeFilter))
     setError(null)
     load()
   }
@@ -886,10 +903,10 @@ function OtherTransportTab({ travelId }: { travelId: string }) {
   return (
     <div className="items-section">
       <div className="items-header">
-        <h3>Inne środki transportu ({items.length})</h3>
+        <h3>{typeIcon(typeFilter)} {otherTypeLabel(typeFilter)} ({items.filter(item => (item.type || 'inne') === typeFilter).length})</h3>
         {!showForm && (
-          <button className="btn-primary" type="button" onClick={() => { setEditId(null); setEditLabel(''); setForm(emptyOther()); setShowForm(true); setError(null) }}>
-            + Dodaj transport
+          <button className="btn-primary" type="button" onClick={() => { setEditId(null); setEditLabel(''); setForm(emptyOther(typeFilter)); setShowForm(true); setError(null) }}>
+            + Dodaj {otherTypeLabel(typeFilter).toLowerCase()}
           </button>
         )}
       </div>
@@ -901,10 +918,10 @@ function OtherTransportTab({ travelId }: { travelId: string }) {
       )}
 
       {loading ? <div className="empty-state">Ładowanie...</div>
-        : items.length === 0 && !showForm ? <div className="empty-state">Brak innych środków transportu.</div>
+        : items.filter(item => (item.type || 'inne') === typeFilter).length === 0 && !showForm ? <div className="empty-state">Brak pozycji w tej kategorii.</div>
           : (
             <div className="items-list">
-              {items.map(item => (
+              {items.filter(item => (item.type || 'inne') === typeFilter).map(item => (
                 <div key={item.id} className="item-card">
                   <div className="item-card-icon">{typeIcon(item.type)}</div>
                   <div className="item-card-body">
@@ -929,7 +946,7 @@ function OtherTransportTab({ travelId }: { travelId: string }) {
           )}
       {showForm && (
         <form className="inline-form" onSubmit={handleSubmit}>
-          <div className="inline-form-header">{editId ? `Edytujesz: ${editLabel}` : 'Nowy transport'}</div>
+          <div className="inline-form-header">{editId ? `Edytujesz: ${editLabel}` : `Nowy transport: ${otherTypeLabel(typeFilter)}`}</div>
           <div className="form-row">
             <div className="field">
               <label>Typ</label>
@@ -992,13 +1009,13 @@ function OtherTransportTab({ travelId }: { travelId: string }) {
 // ── Main component ────────────────────────────────────────────────────────────
 
 export default function StepTransport({ travelId }: StepTransportProps) {
-  const [activeTab, setActiveTab] = useState<'flights' | 'cars' | 'other'>('flights')
+  const [activeTab, setActiveTab] = useState<string>('flights')
 
   return (
     <div>
       <div className="editor-step-header">
         <h2>Transport</h2>
-        <p>Loty, wynajmy samochodowe i inne środki transportu</p>
+        <p>Loty, przejazdy samochodem i pozostałe środki transportu</p>
       </div>
 
       <div className="tabs">
@@ -1006,16 +1023,25 @@ export default function StepTransport({ travelId }: StepTransportProps) {
           ✈️ Loty
         </button>
         <button className={`tab-btn${activeTab === 'cars' ? ' active' : ''}`} type="button" onClick={() => setActiveTab('cars')}>
-          🚗 Wynajmy
+          🚗 Przejazdy samochodem
         </button>
-        <button className={`tab-btn${activeTab === 'other' ? ' active' : ''}`} type="button" onClick={() => setActiveTab('other')}>
-          🚆 Inne
-        </button>
+        {OTHER_TYPES.map(type => (
+          <button
+            key={type}
+            className={`tab-btn${activeTab === `other:${type}` ? ' active' : ''}`}
+            type="button"
+            onClick={() => setActiveTab(`other:${type}`)}
+          >
+            {otherTypeIcon(type)} {otherTypeLabel(type)}
+          </button>
+        ))}
       </div>
 
       {activeTab === 'flights' && <FlightsTab travelId={travelId} />}
       {activeTab === 'cars' && <CarTripsTab travelId={travelId} />}
-      {activeTab === 'other' && <OtherTransportTab travelId={travelId} />}
+      {activeTab.startsWith('other:') && (
+        <OtherTransportTab travelId={travelId} typeFilter={activeTab.slice('other:'.length)} />
+      )}
     </div>
   )
 }

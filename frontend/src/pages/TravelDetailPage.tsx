@@ -10,7 +10,7 @@ import {
 } from 'lucide-react'
 import ImageWithFallback from '../components/ui/ImageWithFallback'
 import { imgUrl } from '../utils/imageUrl'
-import { formatDateRange, pluralize, formatCurrency } from '../utils/formatters'
+import { formatDateRange, pluralize, formatCurrency, formatDistance } from '../utils/formatters'
 import OverviewTab from './travel-detail/OverviewTab'
 import TimelineTab from './travel-detail/TimelineTab'
 import PhotosTab from './travel-detail/PhotosTab'
@@ -82,9 +82,28 @@ export default function TravelDetailPage() {
 
   // Hero stat data
   const flightsCount   = heroTransport?.flights?.length ?? 0
+  const carTripsCount  = heroTransport?.carTrips?.length ?? 0
   const activitiesCount = (heroTimeline as any[]).filter((e: any) => e.type === 'activity').length
   const totalExpPln    = (heroExpenses as any[]).reduce((s: number, e: any) => s + (e.amountPln ?? 0), 0)
-  const totalFlightKm  = (heroTransport?.flights ?? []).reduce((s: number, f: any) => s + (f.distance ?? 0), 0)
+  const totalTransportKm  = [
+    ...(heroTransport?.flights ?? []),
+    ...(heroTransport?.carTrips ?? []),
+    ...(heroTransport?.other ?? []),
+  ].reduce((s: number, item: any) => s + (item.distance ?? 0), 0)
+  const otherTransportCounts = (heroTransport?.other ?? []).reduce((acc: Record<string, number>, item: any) => {
+    const type = item.type || 'inne'
+    acc[type] = (acc[type] ?? 0) + 1
+    return acc
+  }, {})
+  const transportIcon = (type: string) => ({
+    pociąg: '🚆',
+    autobus: '🚌',
+    prom: '⛴️',
+    metro: '🚇',
+    tramwaj: '🚊',
+    taksówka: '🚕',
+    inne: '🧭',
+  }[type] ?? '🧭')
 
   if (isLoading) {
     return (
@@ -179,7 +198,7 @@ export default function TravelDetailPage() {
             {durationDays > 0 && (
               <span className="hero-stat-compact" title={`${durationDays} dni`}>
                 <Calendar size={12} />
-                {durationDays}d
+                {pluralize(durationDays, 'dzień', 'dni', 'dni')}
               </span>
             )}
             {travel.countries?.length > 0 && (
@@ -200,12 +219,22 @@ export default function TravelDetailPage() {
                 {flightsCount}
               </span>
             )}
-            {totalFlightKm > 0 && (
-              <span className="hero-stat-compact" title="Łączny dystans lotów">
+            {carTripsCount > 0 && (
+              <span className="hero-stat-compact" title={`${carTripsCount} przejazdów samochodem`}>
+                <span className="hero-stat-emoji">🚗</span>
+                {carTripsCount}
+              </span>
+            )}
+            {Object.entries(otherTransportCounts).map(([type, count]) => (
+              <span key={type} className="hero-stat-compact" title={`${type}: ${Number(count)}`}>
+                <span className="hero-stat-emoji">{transportIcon(type)}</span>
+                {Number(count)}
+              </span>
+            ))}
+            {totalTransportKm > 0 && (
+              <span className="hero-stat-compact" title="Łączny dystans transportu">
                 <MapPin size={12} />
-                {totalFlightKm >= 1000
-                  ? `${(totalFlightKm / 1000).toFixed(0)}k km`
-                  : `${Math.round(totalFlightKm)} km`}
+                {formatDistance(totalTransportKm)}
               </span>
             )}
             {travel.accommodation?.length > 0 && (

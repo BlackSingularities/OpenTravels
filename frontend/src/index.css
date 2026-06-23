@@ -1744,6 +1744,12 @@ body {
 }
 .overview-full-width { grid-column: 1 / -1; }
 .overview-two-cols { grid-column: span 2; }
+.overview-grid .global-stats {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+.overview-grid .stat-card {
+  min-width: 220px;
+}
 
 @media (max-width: 1023px) {
   .overview-grid { grid-template-columns: 1fr 1fr; }
@@ -2484,6 +2490,7 @@ body {
 }
 .hero-stat-compact:hover { background: rgba(255,255,255,0.25); }
 .hero-stat-compact svg { flex-shrink: 0; }
+.hero-stat-emoji { line-height: 1; font-size: 0.82rem; }
 
 .hero-collapse-btn {
   display: flex; align-items: center; justify-content: center;
@@ -4646,29 +4653,37 @@ body {
 /* ================================================
    OVERVIEW TAB — ACCOMMODATION SLIDER
    ================================================ */
-.accommodation-section { display: flex; flex-direction: column; }
+.accommodation-section { display: flex; flex-direction: column; min-width: 0; }
 .accommodation-section-header { margin-bottom: 0.75rem; }
 .accommodation-counter {
   display: inline-flex; align-items: center; gap: 2px;
   background: var(--bg-secondary); border-radius: 20px;
   padding: 1px 8px; font-size: 0.75rem;
-  color: var(--text-secondary); margin-left: 8px;
+  color: var(--text-secondary);
 }
 .accommodation-separator { opacity: 0.5; }
 .accommodations-slider-container {
-  display: flex; align-items: flex-start; gap: 0.5rem; flex: 1;
+  display: flex; align-items: center; gap: 0.6rem; flex: 1; min-width: 0;
 }
 .accommodations-slider { flex: 1; min-width: 0; }
+.accommodations-slider .accommodation-card {
+  width: 100%;
+  height: 100%;
+}
 .accommodation-slider-nav {
   background: var(--bg-secondary); border: 1px solid var(--border-color);
   border-radius: var(--radius-md); color: var(--text-secondary);
-  cursor: pointer; padding: 6px; flex-shrink: 0; margin-top: 8px;
+  cursor: pointer; padding: 8px; flex-shrink: 0;
   transition: all 0.15s;
 }
 .accommodation-slider-nav:hover:not(:disabled) { background: var(--bg-tertiary); color: var(--text-primary); }
 .accommodation-slider-nav:disabled { opacity: 0.3; cursor: not-allowed; }
+.accommodation-slider-controls {
+  display: flex; align-items: center; justify-content: center; gap: 0.75rem;
+  min-height: 24px; margin-top: 0.55rem;
+}
 .accommodation-slider-dots {
-  display: flex; justify-content: center; gap: 6px; margin-top: 0.75rem;
+  display: flex; justify-content: center; gap: 6px;
 }
 .accommodation-dot {
   width: 8px; height: 8px; border-radius: 50%;
