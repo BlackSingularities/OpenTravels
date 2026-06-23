@@ -110,16 +110,22 @@ def _read_context(user_id: int, travel_id: Optional[str], mode: str) -> dict:
     travels = ds.travels
     travel = ds.get_travel_by_id(travel_id) if travel_id else None
     selected_transport = {}
+    selected_souvenirs = []
+    selected_photos = []
     if travel_id:
         selected_transport = {
             "flights": ds.get_flights_by_travel_id(travel_id),
             "carTrips": ds.get_car_trips_by_travel_id(travel_id),
             "other": ds.get_other_transports_by_travel_id(travel_id),
         }
+        selected_souvenirs = ds.get_souvenirs_by_travel_id(travel_id)
+        selected_photos = ds.get_photos_by_travel_id(travel_id)
     return {
         "mode": mode,
         "currentTravel": travel,
         "currentTransport": selected_transport,
+        "currentSouvenirs": selected_souvenirs,
+        "currentPhotos": selected_photos,
         "knownTravels": [
             {
                 "id": t.get("id"),
@@ -153,7 +159,8 @@ Return this exact JSON shape:
       "id": "stable short id",
       "enabled": true,
       "section": "travel|accommodation|flight|carTrip|otherTransport|timeline|souvenir|photo",
-      "action": "create|update",
+      "action": "create|update|delete",
+      "targetId": "existing object id for update/delete, otherwise null",
       "title": "preview title",
       "reason": "why this change is proposed",
       "attachmentIds": ["ids of uploaded attachments used by this change"],
@@ -172,6 +179,12 @@ otherTransport: type, from, to, departureTime, arrivalTime, duration, distance, 
 timeline: type=activity, date, time, name, description, location, address, coordinates, category, subcategory, price, currency, paymentMethod, notes.
 souvenir: name, type, country, location, coordinates, date, price, currency, shop, recipient, description, notes, tags[].
 photo: description, date, time, location, coordinates, tags[], camera, lens, focalLength, aperture, shutterSpeed, iso, people[].
+
+For edit mode:
+- Use update when changing an existing object and include targetId from the database context.
+- Use delete when removing an existing object and include targetId from the database context.
+- Do not recreate an existing attraction, accommodation, transport, souvenir, or photo when a matching id exists.
+- For update data, include only changed fields plus id if helpful.
 
 For files: classify each selected file. Tickets, boarding passes, transport PDFs and attraction tickets should create the matching object and include the attachment id. Travel photos should create photo records. If auto mode is used, choose the most likely travelId from knownTravels.
 Dates should be ISO YYYY-MM-DD. Date-times should be ISO-like strings when available.
@@ -326,10 +339,40 @@ def _merge_empty(existing: dict, incoming: dict) -> dict:
     return result
 
 
+def _merge_update(existing: dict, incoming: dict, apply_policy: str) -> dict:
+    if apply_policy == "empty_only":
+        return _merge_empty(existing, incoming)
+    result = dict(existing)
+    for key, value in incoming.items():
+        if key == "id":
+            continue
+        if not _is_empty(value):
+            result[key] = value
+    return result
+
+
 def _get_travel_raw(user_id: int, travel_id: str) -> Optional[dict]:
     with db() as conn:
         row = conn.execute("SELECT data FROM travels WHERE id=? AND user_id=?", (travel_id, user_id)).fetchone()
     return json.loads(row["data"]) if row else None
+
+
+def _target_id(change: dict, data: dict) -> Optional[str]:
+    target = change.get("targetId") or change.get("target_id") or data.get("id") or data.get("_id")
+    return str(target) if target else None
+
+
+def _get_table_record_raw(user_id: int, table: str, item_id: str) -> Optional[dict]:
+    with db() as conn:
+        row = conn.execute(f"SELECT data FROM {table} WHERE id=? AND user_id=?", (item_id, user_id)).fetchone()
+    return json.loads(row["data"]) if row else None
+
+
+def _get_embedded_record(travel: dict, key: str, item_id: str) -> Optional[dict]:
+    for item in travel.get(key, []) or []:
+        if item.get("id") == item_id or item.get("_id") == item_id:
+            return dict(item)
+    return None
 
 
 def _attach_to_data(user_id: int, travel_id: str, draft: dict, change: dict) -> dict:
@@ -372,38 +415,119 @@ def apply_ai_draft(user_id: int, draft: dict, accepted_change_ids: list[str], ap
 
     for change in changes:
         section = change.get("section")
-        action = change.get("action") or "create"
-        data = _attach_to_data(user_id, travel_id, draft, change)
+        action = (change.get("action") or "create").lower()
+        data = dict(change.get("data") or {}) if action == "delete" else _attach_to_data(user_id, travel_id, draft, change)
+        item_id = _target_id(change, data)
 
         if section == "travel":
-            current = _get_travel_raw(user_id, travel_id) or {}
-            payload = _merge_empty(current, data) if apply_policy == "empty_only" else {**current, **data}
-            editor_service.update_travel(user_id, travel_id, payload)
+            if action == "delete":
+                editor_service.delete_travel(user_id, travel_id)
+            else:
+                current = _get_travel_raw(user_id, travel_id) or {}
+                payload = _merge_update(current, data, apply_policy)
+                editor_service.update_travel(user_id, travel_id, payload)
         elif section == "accommodation":
-            editor_service.add_accommodation(user_id, travel_id, data)
+            if action == "delete":
+                if not item_id:
+                    raise ValueError("Missing targetId for accommodation delete")
+                editor_service.delete_accommodation(user_id, travel_id, item_id)
+            elif action == "update":
+                if not item_id:
+                    raise ValueError("Missing targetId for accommodation update")
+                travel = _get_travel_raw(user_id, travel_id) or {}
+                current = _get_embedded_record(travel, "accommodation", item_id) or {}
+                editor_service.update_accommodation(user_id, travel_id, item_id, _merge_update(current, data, apply_policy))
+            else:
+                editor_service.add_accommodation(user_id, travel_id, data)
         elif section == "flight":
-            editor_service.create_flight(user_id, travel_id, data)
+            if action == "delete":
+                if not item_id:
+                    raise ValueError("Missing targetId for flight delete")
+                editor_service.delete_flight(user_id, item_id)
+            elif action == "update":
+                if not item_id:
+                    raise ValueError("Missing targetId for flight update")
+                current = _get_table_record_raw(user_id, "flights", item_id) or {}
+                editor_service.update_flight(user_id, item_id, _merge_update(current, data, apply_policy))
+            else:
+                editor_service.create_flight(user_id, travel_id, data)
         elif section == "carTrip":
-            editor_service.create_car_trip(user_id, travel_id, data)
+            if action == "delete":
+                if not item_id:
+                    raise ValueError("Missing targetId for carTrip delete")
+                editor_service.delete_car_trip(user_id, item_id)
+            elif action == "update":
+                if not item_id:
+                    raise ValueError("Missing targetId for carTrip update")
+                current = _get_table_record_raw(user_id, "car_trips", item_id) or {}
+                editor_service.update_car_trip(user_id, item_id, _merge_update(current, data, apply_policy))
+            else:
+                editor_service.create_car_trip(user_id, travel_id, data)
         elif section == "otherTransport":
-            editor_service.create_other_transport(user_id, travel_id, data)
+            if action == "delete":
+                if not item_id:
+                    raise ValueError("Missing targetId for otherTransport delete")
+                editor_service.delete_other_transport(user_id, item_id)
+            elif action == "update":
+                if not item_id:
+                    raise ValueError("Missing targetId for otherTransport update")
+                current = _get_table_record_raw(user_id, "other_transports", item_id) or {}
+                editor_service.update_other_transport(user_id, item_id, _merge_update(current, data, apply_policy))
+            else:
+                editor_service.create_other_transport(user_id, travel_id, data)
         elif section == "timeline":
             data["type"] = data.get("type") or "activity"
-            editor_service.add_timeline_event(user_id, travel_id, data)
+            if action == "delete":
+                if not item_id:
+                    raise ValueError("Missing targetId for timeline delete")
+                editor_service.delete_timeline_event(user_id, travel_id, item_id)
+            elif action == "update":
+                if not item_id:
+                    raise ValueError("Missing targetId for timeline update")
+                travel = _get_travel_raw(user_id, travel_id) or {}
+                current = _get_embedded_record(travel, "timeline", item_id) or {}
+                editor_service.update_timeline_event(user_id, travel_id, item_id, _merge_update(current, data, apply_policy))
+            else:
+                editor_service.add_timeline_event(user_id, travel_id, data)
         elif section == "souvenir":
-            editor_service.create_souvenir(user_id, travel_id, data)
+            if action == "delete":
+                if not item_id:
+                    raise ValueError("Missing targetId for souvenir delete")
+                editor_service.delete_souvenir(user_id, item_id)
+            elif action == "update":
+                if not item_id:
+                    raise ValueError("Missing targetId for souvenir update")
+                current = _get_table_record_raw(user_id, "souvenirs", item_id) or {}
+                editor_service.update_souvenir(user_id, item_id, _merge_update(current, data, apply_policy))
+            else:
+                editor_service.create_souvenir(user_id, travel_id, data)
         elif section == "photo":
-            attachment_ids = change.get("attachmentIds") or []
-            for aid in attachment_ids:
-                attachment = _load_temp_attachment(user_id, draft, aid)
-                if not attachment or not str(attachment.get("mimeType", "")).startswith("image/"):
-                    continue
-                url = _store_attachment(user_id, travel_id, attachment, "photos")
-                editor_service.create_photo(user_id, travel_id, {
-                    "travelId": travel_id,
-                    "url": url,
-                    **data,
-                })
+            if action == "delete":
+                if not item_id:
+                    raise ValueError("Missing targetId for photo delete")
+                photo = editor_service.get_photo(user_id, item_id)
+                if photo:
+                    url = photo.get("url") or photo.get("imagePath")
+                    if url:
+                        editor_service.delete_image(url)
+                editor_service.delete_photo(user_id, item_id)
+            elif action == "update":
+                if not item_id:
+                    raise ValueError("Missing targetId for photo update")
+                current = editor_service.get_photo(user_id, item_id) or {}
+                editor_service.update_photo(user_id, item_id, _merge_update(current, data, apply_policy))
+            else:
+                attachment_ids = change.get("attachmentIds") or []
+                for aid in attachment_ids:
+                    attachment = _load_temp_attachment(user_id, draft, aid)
+                    if not attachment or not str(attachment.get("mimeType", "")).startswith("image/"):
+                        continue
+                    url = _store_attachment(user_id, travel_id, attachment, "photos")
+                    editor_service.create_photo(user_id, travel_id, {
+                        "travelId": travel_id,
+                        "url": url,
+                        **data,
+                    })
         else:
             continue
         applied.append({"id": change.get("id"), "section": section, "action": action})

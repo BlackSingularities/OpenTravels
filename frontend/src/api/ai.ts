@@ -7,7 +7,8 @@ export interface AiChange {
   id: string
   enabled?: boolean
   section: string
-  action: string
+  action: 'create' | 'update' | 'delete' | string
+  targetId?: string | null
   title: string
   reason?: string
   attachmentIds?: string[]

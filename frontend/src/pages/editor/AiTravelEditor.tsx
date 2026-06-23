@@ -31,6 +31,12 @@ const sectionLabels: Record<string, string> = {
   photo: 'Zdjęcia',
 }
 
+const actionLabels: Record<string, string> = {
+  create: 'Utwórz',
+  update: 'Aktualizuj',
+  delete: 'Usuń',
+}
+
 function shortData(data: Record<string, unknown>) {
   const entries = Object.entries(data || {}).filter(([, value]) => value !== undefined && value !== null && value !== '')
   if (!entries.length) return ['Brak danych do podglądu']
@@ -350,7 +356,10 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
               <div key={section} className="ai-change-group">
                 <h4>{sectionLabels[section] ?? section} <span>{changes.length}</span></h4>
                 {changes.map(change => (
-                  <label key={change.id} className="ai-change-item">
+                  <label
+                    key={change.id}
+                    className={`ai-change-item ai-change-${(change.action || 'create').toLowerCase()}`}
+                  >
                     <input
                       type="checkbox"
                       checked={selected.has(change.id)}
@@ -364,7 +373,10 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
                       }}
                     />
                     <span>
-                      <strong>{change.title || `${change.action} ${change.section}`}</strong>
+                      <span className="ai-change-title-row">
+                        <strong>{change.title || `${change.action} ${change.section}`}</strong>
+                        <b>{actionLabels[(change.action || 'create').toLowerCase()] ?? 'Utwórz'}</b>
+                      </span>
                       {change.reason && <em>{change.reason}</em>}
                       <small>{shortData(change.data).join(' · ')}</small>
                     </span>
