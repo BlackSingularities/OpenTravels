@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
 import type { Flight, CarTrip, OtherTransport } from '../../types'
+import LocationPicker from '../../components/ui/LocationPicker'
 
 interface StepTransportProps {
   travelId: string
@@ -14,8 +15,8 @@ const OTHER_TYPES = ['pociąg', 'autobus', 'prom', 'metro', 'tramwaj', 'taksówk
 // ── Flights tab ──────────────────────────────────────────────────────────────
 
 interface FlightForm {
-  fromCity: string; fromAirport: string; fromCountry: string
-  toCity: string; toAirport: string; toCountry: string
+  fromCity: string; fromAirport: string; fromCountry: string; fromCoordinates: string
+  toCity: string; toAirport: string; toCountry: string; toCoordinates: string
   departureTime: string; arrivalTime: string
   flightNumber: string; callsign: string; airline: string; aircraft: string; registration: string
   seatNumber: string; flightClass: string
@@ -24,8 +25,8 @@ interface FlightForm {
 }
 
 const emptyFlight = (): FlightForm => ({
-  fromCity: '', fromAirport: '', fromCountry: '',
-  toCity: '', toAirport: '', toCountry: '',
+  fromCity: '', fromAirport: '', fromCountry: '', fromCoordinates: '',
+  toCity: '', toAirport: '', toCountry: '', toCoordinates: '',
   departureTime: '', arrivalTime: '',
   flightNumber: '', callsign: '', airline: '', aircraft: '', registration: '',
   seatNumber: '', flightClass: 'Economy',
@@ -65,8 +66,8 @@ function FlightsTab({ travelId }: { travelId: string }) {
     setEditId(item.id)
     setEditLabel(`${item.from?.city ?? ''} → ${item.to?.city ?? ''}`)
     setForm({
-      fromCity: item.from?.city ?? '', fromAirport: item.from?.airport ?? '', fromCountry: item.from?.country ?? '',
-      toCity: item.to?.city ?? '', toAirport: item.to?.airport ?? '', toCountry: item.to?.country ?? '',
+      fromCity: item.from?.city ?? '', fromAirport: item.from?.airport ?? '', fromCountry: item.from?.country ?? '', fromCoordinates: '',
+      toCity: item.to?.city ?? '', toAirport: item.to?.airport ?? '', toCountry: item.to?.country ?? '', toCoordinates: '',
       departureTime: item.departureTime ?? '', arrivalTime: item.arrivalTime ?? '',
       flightNumber: item.flightNumber ?? '', callsign: item.callsign ?? '',
       airline: item.airline ?? '', aircraft: item.aircraft ?? '', registration: item.registration ?? '',
@@ -209,11 +210,25 @@ function FlightsTab({ travelId }: { travelId: string }) {
             <div className="field"><label>Kraj</label><input type="text" value={form.fromCountry} onChange={e => setF('fromCountry', e.target.value)} placeholder="Polska" /></div>
           </div>
 
+          <LocationPicker
+            label="Wsp. lotniska startowego"
+            coordinates={form.fromCoordinates}
+            onChange={(coords) => setF('fromCoordinates', coords)}
+            placeholder="np. 52.1657,20.9671"
+          />
+
           <div className="form-row three">
             <div className="field"><label>Dokąd — miasto *</label><input type="text" value={form.toCity} onChange={e => setF('toCity', e.target.value)} placeholder="np. Oslo" required /></div>
             <div className="field"><label>Kod lotniska</label><input type="text" value={form.toAirport} onChange={e => setF('toAirport', e.target.value)} placeholder="OSL" maxLength={4} /></div>
             <div className="field"><label>Kraj</label><input type="text" value={form.toCountry} onChange={e => setF('toCountry', e.target.value)} placeholder="Norwegia" /></div>
           </div>
+
+          <LocationPicker
+            label="Wsp. lotniska docelowego"
+            coordinates={form.toCoordinates}
+            onChange={(coords) => setF('toCoordinates', coords)}
+            placeholder="np. 60.1939,11.1004"
+          />
 
           <div className="form-row">
             <div className="field"><label>Data i godz. odlotu</label><input type="datetime-local" value={form.departureTime} onChange={e => setF('departureTime', e.target.value)} /></div>
@@ -284,11 +299,13 @@ function FlightsTab({ travelId }: { travelId: string }) {
 
 interface CarForm {
   from: string; to: string; date: string; vehicle: string
+  fromCoordinates: string; toCoordinates: string
   distance: string; rentalCost: string; rentalCurrency: string; fuelCost: string; fuelCurrency: string; notes: string
 }
 
 const emptyCar = (): CarForm => ({
   from: '', to: '', date: '', vehicle: '',
+  fromCoordinates: '', toCoordinates: '',
   distance: '', rentalCost: '', rentalCurrency: 'EUR', fuelCost: '', fuelCurrency: 'PLN', notes: '',
 })
 
@@ -324,7 +341,9 @@ function CarTripsTab({ travelId }: { travelId: string }) {
     setEditLabel(`${item.from} → ${item.to}`)
     setForm({
       from: item.from ?? '', to: item.to ?? '', date: item.date ?? '',
-      vehicle: item.vehicle ?? '', distance: item.distance != null ? String(item.distance) : '',
+      vehicle: item.vehicle ?? '',
+      fromCoordinates: '', toCoordinates: '',
+      distance: item.distance != null ? String(item.distance) : '',
       rentalCost: item.rentalCost != null ? String(item.rentalCost) : '',
       rentalCurrency: 'EUR',
       fuelCost: item.fuelCost != null ? String(item.fuelCost) : '',
@@ -425,6 +444,18 @@ function CarTripsTab({ travelId }: { travelId: string }) {
             <div className="field"><label>Skąd *</label><input type="text" value={form.from} onChange={e => setF('from', e.target.value)} placeholder="np. Oslo" required /></div>
             <div className="field"><label>Dokąd *</label><input type="text" value={form.to} onChange={e => setF('to', e.target.value)} placeholder="np. Bergen" required /></div>
           </div>
+          <LocationPicker
+            label="Lokalizacja startowa"
+            coordinates={form.fromCoordinates}
+            onChange={(coords) => setF('fromCoordinates', coords)}
+            placeholder="np. 59.9139,10.7522"
+          />
+          <LocationPicker
+            label="Lokalizacja docelowa"
+            coordinates={form.toCoordinates}
+            onChange={(coords) => setF('toCoordinates', coords)}
+            placeholder="np. 60.3913,5.3221"
+          />
           <div className="form-row">
             <div className="field"><label>Data</label><input type="date" value={form.date} onChange={e => setF('date', e.target.value)} /></div>
             <div className="field"><label>Pojazd (model)</label><input type="text" value={form.vehicle} onChange={e => setF('vehicle', e.target.value)} placeholder="np. VW Golf" /></div>
@@ -630,10 +661,18 @@ function OtherTransportTab({ travelId }: { travelId: string }) {
             <div className="field"><label>Skąd *</label><input type="text" value={form.from} onChange={e => setF('from', e.target.value)} placeholder="np. Kraków" required /></div>
             <div className="field"><label>Dokąd *</label><input type="text" value={form.to} onChange={e => setF('to', e.target.value)} placeholder="np. Warszawa" required /></div>
           </div>
-          <div className="form-row">
-            <div className="field"><label>Wsp. startowe (lat,lng)</label><input type="text" value={form.fromCoordinates} onChange={e => setF('fromCoordinates', e.target.value)} placeholder="50.0647,19.9450" /></div>
-            <div className="field"><label>Wsp. końcowe (lat,lng)</label><input type="text" value={form.toCoordinates} onChange={e => setF('toCoordinates', e.target.value)} placeholder="52.2297,21.0122" /></div>
-          </div>
+          <LocationPicker
+            label="Lokalizacja startowa (lat,lng)"
+            coordinates={form.fromCoordinates}
+            onChange={(coords) => setF('fromCoordinates', coords)}
+            placeholder="50.0647,19.9450"
+          />
+          <LocationPicker
+            label="Lokalizacja docelowa (lat,lng)"
+            coordinates={form.toCoordinates}
+            onChange={(coords) => setF('toCoordinates', coords)}
+            placeholder="52.2297,21.0122"
+          />
           <div className="form-row">
             <div className="field"><label>Strefa czasowa</label><input type="text" value={form.timezone} onChange={e => setF('timezone', e.target.value)} placeholder="np. Europe/Warsaw" /></div>
           </div>

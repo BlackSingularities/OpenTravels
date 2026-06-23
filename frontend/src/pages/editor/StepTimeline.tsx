@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
 import type { TimelineEvent } from '../../types'
+import LocationPicker from '../../components/ui/LocationPicker'
 
 interface StepTimelineProps {
   travelId: string
@@ -253,20 +254,19 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
               <textarea value={form.description} onChange={e => setF('description', e.target.value)} placeholder="Opcjonalny opis..." rows={2} />
             </div>
 
-            <div className="form-row">
-              <div className="field">
-                <label>Lokalizacja</label>
-                <input type="text" value={form.location} onChange={e => setF('location', e.target.value)} placeholder="Nazwa miejsca" />
-              </div>
-              <div className="field">
-                <label>Adres</label>
-                <input type="text" value={form.address} onChange={e => setF('address', e.target.value)} placeholder="Ulica i numer" />
-              </div>
-            </div>
+            <LocationPicker
+              label="Miejsce"
+              coordinates={form.coordinates}
+              address={form.location}
+              onChange={(coords, addr) => {
+                setF('coordinates', coords)
+                if (addr) setF('location', addr)
+              }}
+            />
 
             <div className="field">
-              <label>Współrzędne (lat,lng)</label>
-              <input type="text" value={form.coordinates} onChange={e => setF('coordinates', e.target.value)} placeholder="np. 52.2297,21.0122" />
+              <label>Adres</label>
+              <input type="text" value={form.address} onChange={e => setF('address', e.target.value)} placeholder="Ulica i numer" />
             </div>
 
             <div className="form-row">

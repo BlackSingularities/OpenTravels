@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
 import type { Souvenir } from '../../types'
+import LocationPicker from '../../components/ui/LocationPicker'
 
 interface StepSouvenirsProps {
   travelId: string
@@ -339,16 +340,15 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
               </div>
             </div>
 
-            <div className="form-row">
-              <div className="field">
-                <label>Miejscowość / adres zakupu</label>
-                <input type="text" value={form.location} onChange={e => setF('location', e.target.value)} placeholder="np. Oslo, Karl Johans gate" />
-              </div>
-              <div className="field">
-                <label>Współrzędne (lat,lng)</label>
-                <input type="text" value={form.coordinates} onChange={e => setF('coordinates', e.target.value)} placeholder="np. 59.9139,10.7522" />
-              </div>
-            </div>
+            <LocationPicker
+              label="Miejsce zakupu"
+              coordinates={form.coordinates}
+              address={form.location}
+              onChange={(coords, addr) => {
+                setF('coordinates', coords)
+                if (addr) setF('location', addr)
+              }}
+            />
 
             <div className="form-row three">
               <div className="field">

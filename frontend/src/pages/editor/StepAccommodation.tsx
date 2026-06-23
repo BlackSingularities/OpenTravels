@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
 import type { Accommodation } from '../../types'
+import LocationPicker from '../../components/ui/LocationPicker'
 
 interface StepAccommodationProps {
   travelId: string
@@ -296,19 +297,20 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
               </div>
             </div>
 
-            <div className="field">
-              <label>Adres</label>
-              <input type="text" value={form.address} onChange={e => setField('address', e.target.value)} placeholder="Ulica i numer" />
-            </div>
+            <LocationPicker
+              label="Lokalizacja noclegu"
+              coordinates={form.coordinates}
+              address={form.address}
+              onChange={(coords, addr) => {
+                setField('coordinates', coords)
+                if (addr) setField('address', addr)
+              }}
+            />
 
             <div className="form-row">
               <div className="field">
                 <label>Strefa czasowa</label>
                 <input type="text" value={form.timezone} onChange={e => setField('timezone', e.target.value)} placeholder="np. Europe/Warsaw" />
-              </div>
-              <div className="field">
-                <label>Współrzędne (lat,lng)</label>
-                <input type="text" value={form.coordinates} onChange={e => setField('coordinates', e.target.value)} placeholder="np. 59.9139,10.7522" />
               </div>
             </div>
 

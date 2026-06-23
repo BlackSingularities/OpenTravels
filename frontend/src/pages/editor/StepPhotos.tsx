@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
 import type { Photo } from '../../types'
+import LocationPicker from '../../components/ui/LocationPicker'
 
 interface StepPhotosProps {
   travelId: string
@@ -19,6 +20,7 @@ interface PhotoMetaForm {
   date: string
   time: string
   location: string
+  coordinates: string
   tags: string[]
   camera: string
   lens: string
@@ -125,6 +127,7 @@ function PhotoMetaEditor({
     date: photo.date ?? '',
     time: photo.time ?? '',
     location: photo.location ?? '',
+    coordinates: (photo as Photo & { coordinates?: string }).coordinates ?? '',
     tags: photo.tags ?? [],
     camera: photo.camera ?? '',
     lens: photo.lens ?? '',
@@ -147,12 +150,13 @@ function PhotoMetaEditor({
     e.preventDefault()
     setSaving(true)
     setError(null)
-    const updated: Photo = {
+    const updated: Photo & { coordinates?: string } = {
       ...photo,
       description: form.description || undefined,
       date: form.date || undefined,
       time: form.time || undefined,
       location: form.location || undefined,
+      coordinates: form.coordinates || undefined,
       tags: form.tags.length ? form.tags : undefined,
       camera: form.camera || undefined,
       lens: form.lens || undefined,
@@ -166,7 +170,7 @@ function PhotoMetaEditor({
       await editorApi.updatePhoto(photo.id, updated as unknown as Record<string, unknown>)
       setSaved(true)
       setTimeout(() => setSaved(false), 2500)
-      onSaved(updated)
+      onSaved(updated as Photo)
     } catch {
       setError('Błąd zapisu.')
     } finally {
@@ -240,10 +244,15 @@ function PhotoMetaEditor({
               </div>
             </div>
 
-            <div className="field">
-              <label>Lokalizacja</label>
-              <input type="text" value={form.location} onChange={e => set('location', e.target.value)} placeholder="Adres lub nazwa miejsca" />
-            </div>
+            <LocationPicker
+              label="Lokalizacja zdjęcia"
+              coordinates={form.coordinates}
+              address={form.location}
+              onChange={(coords, addr) => {
+                set('coordinates', coords)
+                if (addr) set('location', addr)
+              }}
+            />
 
             <TagInput label="Tagi" values={form.tags} onChange={v => set('tags', v)} placeholder="np. zachód słońca, góry..." />
             <TagInput label="Osoby na zdjęciu" values={form.people} onChange={v => set('people', v)} placeholder="np. Adam, Kasia..." />
