@@ -286,7 +286,7 @@ function TransportRoute({ t }: { t: Transport }) {
 function AccPopup({ a }: { a: AccPin }) {
   return (
     <div style={{ minWidth: 200, maxWidth: 280 }}>
-      {a.photos?.[0] && <img src={a.photos[0]} alt={a.name} style={{ width: '100%', borderRadius: 6, marginBottom: 6 }} />}
+      {a.photos?.[0] && <img src={imgUrl(a.photos[0])} alt={a.name} style={{ width: '100%', borderRadius: 6, marginBottom: 6 }} />}
       <p style={{ fontWeight: 700, margin: '0 0 4px' }}>🏨 {a.name}</p>
       {a.travelName && <p style={{ margin: '0 0 2px', color: '#6b7280', fontSize: 11 }}>{a.travelName}</p>}
       <p style={{ margin: '0 0 2px', color: '#6b7280', fontSize: 12 }}>{a.city}</p>
