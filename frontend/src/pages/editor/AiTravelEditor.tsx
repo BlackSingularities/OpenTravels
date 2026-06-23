@@ -351,6 +351,24 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
 
           {files.length > 0 && (
             <div className="ai-file-stack">
+              <div className="ai-file-bulk-row">
+                <span>Wszystkie ({files.length}):</span>
+                <select
+                  className="ai-file-purpose"
+                  defaultValue=""
+                  onChange={e => {
+                    if (e.target.value) {
+                      setFiles(prev => prev.map(f => ({ ...f, purpose: e.target.value })))
+                      e.target.value = ''
+                    }
+                  }}
+                >
+                  <option value="">Ustaw cel wszystkich…</option>
+                  {FILE_PURPOSES.map(p => (
+                    <option key={p.value} value={p.value}>{p.label}</option>
+                  ))}
+                </select>
+              </div>
               {files.map((entry, index) => (
                 <div key={`${entry.file.name}-${index}`} className="ai-file-item">
                   <FileText size={15} />

@@ -555,7 +555,9 @@ function FlightsTab({ travelId }: { travelId: string }) {
 // ── Car trips tab ─────────────────────────────────────────────────────────────
 
 interface CarForm {
-  from: string; to: string; date: string; departureTime: string; arrivalTime: string
+  from: string; to: string
+  date: string; departureTime: string
+  arrivalDate: string; arrivalTime: string
   vehicle: string; owner: string
   fromCoordinates: string; toCoordinates: string
   distance: string; rentalCost: string; rentalCurrency: string; fuelCost: string; fuelCurrency: string; notes: string
@@ -563,7 +565,9 @@ interface CarForm {
 }
 
 const emptyCar = (): CarForm => ({
-  from: '', to: '', date: '', departureTime: '', arrivalTime: '',
+  from: '', to: '',
+  date: '', departureTime: '',
+  arrivalDate: '', arrivalTime: '',
   vehicle: '', owner: '',
   fromCoordinates: '', toCoordinates: '',
   distance: '', rentalCost: '', rentalCurrency: 'EUR', fuelCost: '', fuelCurrency: 'PLN', notes: '',
@@ -601,8 +605,9 @@ function CarTripsTab({ travelId }: { travelId: string }) {
     setEditLabel(`${item.from} → ${item.to}`)
     const ext = item as CarTrip & { rentalCurrency?: string; fuelCurrency?: string; gpxUrl?: string; gpxStats?: GpxStats }
     setForm({
-      from: item.from ?? '', to: item.to ?? '', date: item.date ?? '',
-      departureTime: item.departureTime ?? '', arrivalTime: item.arrivalTime ?? '',
+      from: item.from ?? '', to: item.to ?? '',
+      date: item.date ?? '', departureTime: item.departureTime ?? '',
+      arrivalDate: item.arrivalDate ?? '', arrivalTime: item.arrivalTime ?? '',
       vehicle: item.vehicle ?? '', owner: item.owner ?? '',
       fromCoordinates: '', toCoordinates: '',
       distance: item.distance != null ? String(item.distance) : '',
@@ -636,11 +641,13 @@ function CarTripsTab({ travelId }: { travelId: string }) {
     setSaving(true)
     setError(null)
     const payload: Record<string, unknown> = {
-      from: form.from, to: form.to, date: form.date,
+      from: form.from, to: form.to,
+      date: form.date,
+      departureTime: form.departureTime || undefined,
+      arrivalDate: form.arrivalDate || undefined,
+      arrivalTime: form.arrivalTime || undefined,
       vehicle: form.vehicle || undefined,
       owner: form.owner || undefined,
-      departureTime: form.departureTime || undefined,
-      arrivalTime: form.arrivalTime || undefined,
       distance: form.distance ? parseFloat(form.distance) : undefined,
       rentalCost: form.rentalCost ? parseFloat(form.rentalCost) : undefined,
       rentalCurrency: form.rentalCurrency,
@@ -732,14 +739,15 @@ function CarTripsTab({ travelId }: { travelId: string }) {
             placeholder="np. 60.3913,5.3221"
           />
           <div className="form-row">
-            <div className="field"><label>Data</label><input type="date" value={form.date} onChange={e => setF('date', e.target.value)} /></div>
             <div className="field"><label>Model samochodu</label><input type="text" value={form.vehicle} onChange={e => setF('vehicle', e.target.value)} placeholder="np. VW Golf" /></div>
-          </div>
-          <div className="form-row">
             <div className="field"><label>Czyj samochód / kierowca</label><input type="text" value={form.owner} onChange={e => setF('owner', e.target.value)} placeholder="np. Adam, Avis" /></div>
           </div>
           <div className="form-row">
+            <div className="field"><label>Data wyjazdu</label><input type="date" value={form.date} onChange={e => setF('date', e.target.value)} /></div>
             <div className="field"><label>Godz. wyjazdu</label><input type="time" value={form.departureTime} onChange={e => setF('departureTime', e.target.value)} /></div>
+          </div>
+          <div className="form-row">
+            <div className="field"><label>Data przyjazdu</label><input type="date" value={form.arrivalDate} onChange={e => setF('arrivalDate', e.target.value)} placeholder="jeśli inny dzień" /></div>
             <div className="field"><label>Godz. przyjazdu</label><input type="time" value={form.arrivalTime} onChange={e => setF('arrivalTime', e.target.value)} /></div>
           </div>
           <div className="form-row">

@@ -6162,6 +6162,19 @@ body {
   max-height: 250px;
   overflow: auto;
 }
+.ai-file-bulk-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.55rem;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  position: sticky;
+  top: 0;
+  background: var(--bg-primary);
+  z-index: 1;
+}
 .ai-file-item {
   display: grid;
   grid-template-columns: 18px minmax(0, 1fr) auto 28px;

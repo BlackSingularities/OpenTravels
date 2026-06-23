@@ -237,12 +237,15 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
         </>)
       }
       case 'car': {
-        const dep = t.departureTime ? formatDate(t.departureTime, 'HH:mm') : null
-        const arr = t.arrivalTime ? formatDate(t.arrivalTime, 'HH:mm') : null
+        const depDate = formatDate(t.date)
+        const depTime = t.departureTime || null
+        const arrDate = t.arrivalDate ? formatDate(t.arrivalDate) : null
+        const arrTime = t.arrivalTime || null
+        const depVal = [depDate, depTime].filter(Boolean).join(' ')
+        const arrVal = [arrDate || depDate, arrTime].filter(Boolean).join(' ')
         return (<>
-          <ModalField label="Data" value={formatDate(t.date)} />
-          <ModalField label="Wyjazd" value={dep || t.departureTime} />
-          <ModalField label="Przyjazd" value={arr || t.arrivalTime} />
+          <ModalField label="Wyjazd" value={depVal || null} />
+          <ModalField label="Przyjazd" value={arrVal !== depVal ? arrVal : arrTime} />
           <ModalField label="Dystans" value={t.distance ? `${t.distance.toLocaleString('pl-PL')} km` : null} />
           <ModalField label="Model samochodu" value={t.vehicle} />
           <ModalField label="Czyj samochód / kierowca" value={t.owner} />
