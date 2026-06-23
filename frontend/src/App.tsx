@@ -25,6 +25,7 @@ const StatisticsPage = lazy(() => import('./pages/StatisticsPage'))
 const AirportStatisticsPage = lazy(() => import('./pages/AirportStatisticsPage'))
 const CountriesPage = lazy(() => import('./pages/CountriesPage'))
 const TravelEditorPage = lazy(() => import('./pages/TravelEditorPage'))
+const EditorIndexPage = lazy(() => import('./pages/EditorIndexPage'))
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 5 * 60 * 1000, retry: 1 } },
@@ -88,6 +89,7 @@ export default function App() {
               <Route path="admin" element={<AdminPage />} />
               <Route path="gallery" element={<GalleryPage />} />
               <Route path="map" element={<Map2DPage />} />
+              <Route path="editor" element={<EditorIndexPage />} />
               <Route path="travel/new" element={<TravelEditorPage />} />
               <Route path="travel/:travelId/edit" element={<TravelEditorPage />} />
               <Route path="travel/:travelId" element={<TravelDetailPage />} />

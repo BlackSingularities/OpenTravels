@@ -3,7 +3,7 @@ import { NavLink, useNavigate, Link } from 'react-router-dom'
 import {
   LayoutDashboard, Images, Map, Globe, Plane, CreditCard, Gift,
   Building2, Star, BarChart3, Trophy, X,
-  Search, Settings, Moon, Sun, LogOut, Shield, UserPlus, LogIn, PlusCircle
+  Search, Settings, Moon, Sun, LogOut, Shield, UserPlus, LogIn, FolderEdit
 } from 'lucide-react'
 import { useUIStore } from '../../stores/uiStore'
 import { useAuthStore } from '../../stores/authStore'
@@ -148,28 +148,6 @@ export default function Sidebar() {
           />
         </div>
 
-        {/* New travel button */}
-        {!isDemo && (
-          <div style={{ padding: '0 8px 4px' }}>
-            <Link
-              to="/travel/new"
-              onClick={closeOnMobile}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 8,
-                padding: '9px 12px', borderRadius: 'var(--radius-lg)',
-                background: 'linear-gradient(135deg, #6366f1, #8b5cf6)',
-                color: 'white', fontWeight: 600, fontSize: '0.875rem',
-                textDecoration: 'none', transition: 'opacity 0.15s',
-              }}
-              onMouseEnter={e => (e.currentTarget.style.opacity = '0.85')}
-              onMouseLeave={e => (e.currentTarget.style.opacity = '1')}
-            >
-              <PlusCircle size={18} strokeWidth={2} />
-              <span>Nowa podróż</span>
-            </Link>
-          </div>
-        )}
-
         {/* Navigation */}
         <nav className="sidebar-nav">
           {navItems.map(({ to, icon: Icon, label, end }) => (
@@ -234,6 +212,14 @@ export default function Sidebar() {
                   <span>Admin</span>
                 </NavLink>
               )}
+              <NavLink
+                to="/editor"
+                className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+                onClick={closeOnMobile}
+              >
+                <FolderEdit size={18} strokeWidth={1.8} />
+                <span>Edytor</span>
+              </NavLink>
               <button
                 onClick={() => setSettingsOpen(o => !o)}
                 className={`nav-item${settingsOpen ? ' active' : ''}`}
