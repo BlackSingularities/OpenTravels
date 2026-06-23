@@ -236,15 +236,20 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
           <ModalField label="Cena" value={priceStr} />
         </>)
       }
-      case 'car':
+      case 'car': {
+        const dep = t.departureTime ? formatDate(t.departureTime, 'HH:mm') : null
+        const arr = t.arrivalTime ? formatDate(t.arrivalTime, 'HH:mm') : null
         return (<>
           <ModalField label="Data" value={formatDate(t.date)} />
+          <ModalField label="Wyjazd" value={dep || t.departureTime} />
+          <ModalField label="Przyjazd" value={arr || t.arrivalTime} />
           <ModalField label="Dystans" value={t.distance ? `${t.distance.toLocaleString('pl-PL')} km` : null} />
           <ModalField label="Model samochodu" value={t.carModel} />
           <ModalField label="Koszt wynajmu" value={t.rentalCost ? formatCurrency(t.rentalCost, currency) : null} />
           <ModalField label="Koszt paliwa" value={t.fuelCost ? formatCurrency(t.fuelCost, currency) : null} />
           <ModalField label="Wypożyczalnia" value={t.rentalCompany} />
         </>)
+      }
       case 'taxi': {
         const dep = t.departureTime ? formatDate(t.departureTime, 'dd-MM-yyyy HH:mm') : null
         const arr = t.arrivalTime ? formatDate(t.arrivalTime, 'dd-MM-yyyy HH:mm') : null

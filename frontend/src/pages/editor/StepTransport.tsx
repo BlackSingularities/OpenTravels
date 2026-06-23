@@ -538,14 +538,14 @@ function FlightsTab({ travelId }: { travelId: string }) {
 // ── Car trips tab ─────────────────────────────────────────────────────────────
 
 interface CarForm {
-  from: string; to: string; date: string; vehicle: string
+  from: string; to: string; date: string; departureTime: string; arrivalTime: string; vehicle: string
   fromCoordinates: string; toCoordinates: string
   distance: string; rentalCost: string; rentalCurrency: string; fuelCost: string; fuelCurrency: string; notes: string
   gpxUrl?: string; gpxStats?: GpxStats
 }
 
 const emptyCar = (): CarForm => ({
-  from: '', to: '', date: '', vehicle: '',
+  from: '', to: '', date: '', departureTime: '', arrivalTime: '', vehicle: '',
   fromCoordinates: '', toCoordinates: '',
   distance: '', rentalCost: '', rentalCurrency: 'EUR', fuelCost: '', fuelCurrency: 'PLN', notes: '',
 })
@@ -580,18 +580,20 @@ function CarTripsTab({ travelId }: { travelId: string }) {
   const openEdit = (item: CarTrip) => {
     setEditId(item.id)
     setEditLabel(`${item.from} → ${item.to}`)
+    const ext = item as CarTrip & { rentalCurrency?: string; fuelCurrency?: string; gpxUrl?: string; gpxStats?: GpxStats }
     setForm({
       from: item.from ?? '', to: item.to ?? '', date: item.date ?? '',
+      departureTime: item.departureTime ?? '', arrivalTime: item.arrivalTime ?? '',
       vehicle: item.vehicle ?? '',
       fromCoordinates: '', toCoordinates: '',
       distance: item.distance != null ? String(item.distance) : '',
       rentalCost: item.rentalCost != null ? String(item.rentalCost) : '',
-      rentalCurrency: (item as CarTrip & { rentalCurrency?: string }).rentalCurrency ?? 'EUR',
+      rentalCurrency: ext.rentalCurrency ?? 'EUR',
       fuelCost: item.fuelCost != null ? String(item.fuelCost) : '',
-      fuelCurrency: (item as CarTrip & { fuelCurrency?: string }).fuelCurrency ?? 'PLN',
+      fuelCurrency: ext.fuelCurrency ?? 'PLN',
       notes: item.notes ?? '',
-      gpxUrl: (item as CarTrip & { gpxUrl?: string }).gpxUrl,
-      gpxStats: (item as CarTrip & { gpxStats?: GpxStats }).gpxStats,
+      gpxUrl: ext.gpxUrl,
+      gpxStats: ext.gpxStats,
     })
     setShowForm(true)
     setError(null)
@@ -616,6 +618,8 @@ function CarTripsTab({ travelId }: { travelId: string }) {
     setError(null)
     const payload: Record<string, unknown> = {
       from: form.from, to: form.to, date: form.date, vehicle: form.vehicle,
+      departureTime: form.departureTime || undefined,
+      arrivalTime: form.arrivalTime || undefined,
       distance: form.distance ? parseFloat(form.distance) : undefined,
       rentalCost: form.rentalCost ? parseFloat(form.rentalCost) : undefined,
       rentalCurrency: form.rentalCurrency,
@@ -709,6 +713,10 @@ function CarTripsTab({ travelId }: { travelId: string }) {
           <div className="form-row">
             <div className="field"><label>Data</label><input type="date" value={form.date} onChange={e => setF('date', e.target.value)} /></div>
             <div className="field"><label>Pojazd (model)</label><input type="text" value={form.vehicle} onChange={e => setF('vehicle', e.target.value)} placeholder="np. VW Golf" /></div>
+          </div>
+          <div className="form-row">
+            <div className="field"><label>Godz. wyjazdu</label><input type="time" value={form.departureTime} onChange={e => setF('departureTime', e.target.value)} /></div>
+            <div className="field"><label>Godz. przyjazdu</label><input type="time" value={form.arrivalTime} onChange={e => setF('arrivalTime', e.target.value)} /></div>
           </div>
           <div className="form-row">
             <div className="field"><label>Dystans (km)</label><input type="number" min="0" value={form.distance} onChange={e => setF('distance', e.target.value)} placeholder="0" /></div>

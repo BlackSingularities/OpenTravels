@@ -140,6 +140,8 @@ export interface CarTrip {
   from: string
   to: string
   date: string
+  departureTime?: string
+  arrivalTime?: string
   vehicle?: string
   distance?: number
   rentalCost?: number
