@@ -45,7 +45,7 @@ export default function EditorIndexPage() {
   }
 
   return (
-    <div style={{ maxWidth: 1100, margin: '0 auto', padding: '1.5rem 1rem' }}>
+    <div style={{ maxWidth: '100%', margin: '0 auto', padding: '1.5rem 1rem' }}>
 
       {/* Toolbar */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem', flexWrap: 'wrap' }}>

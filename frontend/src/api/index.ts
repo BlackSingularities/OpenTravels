@@ -42,6 +42,7 @@ export const placesApi = {
 export const statisticsApi = {
   general: () => client.get('/statistics').then(r => r.data),
   airports: () => client.get('/statistics/airports').then(r => r.data),
+  transport: () => client.get('/statistics/transport').then(r => r.data),
 }
 
 export const mapApi = {

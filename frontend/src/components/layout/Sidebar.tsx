@@ -183,12 +183,12 @@ export default function Sidebar() {
                 <span>Ogólne</span>
               </NavLink>
               <NavLink
-                to="/statistics/airports"
+                to="/statistics/transport"
                 className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`}
                 onClick={closeOnMobile}
               >
                 <Trophy size={15} strokeWidth={1.8} />
-                <span>Lotniska</span>
+                <span>Transport</span>
               </NavLink>
             </div>
           </div>
