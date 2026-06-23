@@ -26,7 +26,7 @@ const sectionLabels: Record<string, string> = {
   flight: 'Loty',
   carTrip: 'Auto',
   otherTransport: 'Transport',
-  timeline: 'Atrakcje',
+  timeline: 'Aktywności',
   souvenir: 'Pamiątki',
   photo: 'Zdjęcia',
 }
@@ -39,6 +39,7 @@ const actionLabels: Record<string, string> = {
 
 const FILE_PURPOSES = [
   { value: 'auto', label: '🔍 Wykryj auto' },
+  { value: 'context', label: '📄 Tylko do odczytu' },
   { value: 'photo', label: '📸 Zdjęcie do galerii' },
   { value: 'transport', label: '✈️ Bilet / transport' },
   { value: 'souvenir', label: '🎁 Pamiątka' },
@@ -236,14 +237,6 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
         if (added > 0) e.preventDefault()
       }}
     >
-      <div className="ai-workspace-header">
-        <div>
-          <div className="ai-eyebrow"><Bot size={15} /> OpenRouter AI</div>
-          <h2>Edytor AI</h2>
-          <p>Osobny tryb do tworzenia, poprawiania i klasyfikowania danych podróży.</p>
-        </div>
-      </div>
-
       <div className="ai-mode-strip">
         {MODES.map(item => (
           <button

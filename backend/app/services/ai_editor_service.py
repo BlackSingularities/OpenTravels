@@ -36,32 +36,21 @@ def _json_request(url: str, api_key: Optional[str] = None, payload: Optional[dic
         raise RuntimeError(f"OpenRouter error {exc.code}: {detail}") from exc
 
 
-def _multipart_file_request(url: str, api_key: str, filename: str, mime_type: str, content: bytes) -> dict:
-    boundary = f"----TravelsAI{uuid.uuid4().hex}"
-    safe_filename = Path(filename).name or "attachment.bin"
-    head = (
-        f"--{boundary}\r\n"
-        f'Content-Disposition: form-data; name="file"; filename="{safe_filename}"\r\n'
-        f"Content-Type: {mime_type or 'application/octet-stream'}\r\n\r\n"
-    ).encode("utf-8")
-    tail = f"\r\n--{boundary}--\r\n".encode("utf-8")
-    body = head + content + tail
-    req = request.Request(
-        url,
-        data=body,
-        headers={
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": f"multipart/form-data; boundary={boundary}",
-            "X-OpenRouter-Title": "Travels 2.0 AI Editor",
+def _file_to_content_part(filename: str, mime_type: str, content: bytes) -> dict:
+    import base64
+    b64 = base64.b64encode(content).decode("ascii")
+    if mime_type.startswith("image/"):
+        return {
+            "type": "image_url",
+            "image_url": {"url": f"data:{mime_type};base64,{b64}"},
+        }
+    return {
+        "type": "file",
+        "file": {
+            "filename": Path(filename).name or "attachment.bin",
+            "file_data": f"data:{mime_type};base64,{b64}",
         },
-        method="POST",
-    )
-    try:
-        with request.urlopen(req, timeout=180) as resp:
-            return json.loads(resp.read().decode("utf-8"))
-    except error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"OpenRouter file upload error {exc.code}: {detail}") from exc
+    }
 
 
 def _resize_image_for_ai(file_bytes: bytes, max_px: int = AI_IMAGE_MAX_PX) -> bytes:
@@ -257,10 +246,8 @@ async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], pro
             raise ValueError(f"File too large: {filename}")
         mime_type = upload.content_type or mimetypes.guess_type(filename)[0] or "application/octet-stream"
         purpose = (purposes[i] if purposes and i < len(purposes) else None) or "auto"
-        # Save original bytes for later storage
         local_path = _safe_temp_path(user_id, session_id, filename)
         local_path.write_bytes(file_bytes)
-        # For AI: resize large images to reduce tokens / cost
         ai_bytes = file_bytes
         ai_mime = mime_type
         resized_note = ""
@@ -270,8 +257,7 @@ async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], pro
                 ai_mime = "image/jpeg"
                 resized_note = f" [original {len(file_bytes) // 1024}KB, resized to {len(ai_bytes) // 1024}KB for AI]"
             except Exception:
-                pass  # send original on failure
-        remote = _multipart_file_request(f"{OPENROUTER_API}/files", api_key, filename, ai_mime, ai_bytes)
+                pass
         attachment_id = uuid.uuid4().hex[:10]
         attachments.append({
             "id": attachment_id,
@@ -280,21 +266,17 @@ async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], pro
             "size": len(file_bytes),
             "localPath": str(local_path),
             "purpose": purpose,
-            "openrouterFileId": remote.get("id"),
         })
         purpose_hint = {
             "auto": "classify automatically",
+            "context": "read-only context for AI — do NOT save to database, do NOT include in attachmentIds",
             "photo": "save as gallery photo (section=photo)",
             "transport": "save as transport ticket (section=flight/carTrip/otherTransport, attach as ticketUrls)",
             "souvenir": "save as souvenir (section=souvenir)",
             "accommodation": "save as accommodation photo (section=accommodation)",
         }.get(purpose, "classify automatically")
         content_parts[0]["text"] += f"\n\nAttachment {attachment_id}: {filename} ({mime_type}, {len(file_bytes)} bytes{resized_note}) — user purpose: {purpose_hint}"
-        if remote.get("id"):
-            content_parts.append({
-                "type": "file",
-                "file": {"file_id": remote["id"], "filename": filename},
-            })
+        content_parts.append(_file_to_content_part(filename, ai_mime, ai_bytes))
 
     payload = {
         "model": model,
@@ -436,11 +418,14 @@ def _purpose_matches_section(purpose: str, section: str) -> bool:
 def _attach_to_data(user_id: int, travel_id: str, draft: dict, change: dict) -> dict:
     data = dict(change.get("data") or {})
     attachment_ids = change.get("attachmentIds") or []
-    # Also include any attachments whose user-purpose matches this section but weren't assigned by AI
     all_attachments_meta = draft.get("attachments") or []
+    # context-purpose files are read-only for AI — never save to database
+    storable = {a["id"] for a in all_attachments_meta if a.get("purpose") != "context"}
+    attachment_ids = [aid for aid in attachment_ids if aid in storable]
     extra_ids = [
         a["id"] for a in all_attachments_meta
         if a.get("id") not in attachment_ids
+        and a.get("purpose") != "context"
         and _purpose_matches_section(a.get("purpose", "auto"), change.get("section", ""))
     ]
     all_ids = attachment_ids + extra_ids
