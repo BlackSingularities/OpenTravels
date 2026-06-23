@@ -40,11 +40,12 @@ export function formatDistance(km?: number): string {
 
 export function formatCurrency(amount?: number, currency = 'PLN'): string {
   if (amount == null) return '—'
+  const decimals = Math.abs(amount - Math.round(amount)) < 0.005 ? 0 : 2
   return new Intl.NumberFormat('pl-PL', {
     style: 'currency',
     currency,
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
   }).format(amount)
 }
 
