@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
 import type { Flight, CarTrip, OtherTransport } from '../../types'
@@ -17,18 +17,20 @@ interface FlightForm {
   fromCity: string; fromAirport: string; fromCountry: string
   toCity: string; toAirport: string; toCountry: string
   departureTime: string; arrivalTime: string
-  flightNumber: string; airline: string; aircraft: string
+  flightNumber: string; callsign: string; airline: string; aircraft: string; registration: string
   seatNumber: string; flightClass: string
-  price: string; currency: string; notes: string
+  price: string; currency: string; pricePln: string; notes: string
+  ticketFiles: File[]
 }
 
 const emptyFlight = (): FlightForm => ({
   fromCity: '', fromAirport: '', fromCountry: '',
   toCity: '', toAirport: '', toCountry: '',
   departureTime: '', arrivalTime: '',
-  flightNumber: '', airline: '', aircraft: '',
+  flightNumber: '', callsign: '', airline: '', aircraft: '', registration: '',
   seatNumber: '', flightClass: 'Economy',
-  price: '', currency: 'EUR', notes: '',
+  price: '', currency: 'EUR', pricePln: '', notes: '',
+  ticketFiles: [],
 })
 
 function FlightsTab({ travelId }: { travelId: string }) {
@@ -36,9 +38,12 @@ function FlightsTab({ travelId }: { travelId: string }) {
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [editId, setEditId] = useState<string | null>(null)
+  const [editLabel, setEditLabel] = useState('')
   const [form, setForm] = useState<FlightForm>(emptyFlight())
   const [saving, setSaving] = useState(false)
+  const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const ticketInputRef = useRef<HTMLInputElement>(null)
 
   const load = useCallback(async () => {
     try {
@@ -58,15 +63,27 @@ function FlightsTab({ travelId }: { travelId: string }) {
 
   const openEdit = (item: Flight) => {
     setEditId(item.id)
+    setEditLabel(`${item.from?.city ?? ''} → ${item.to?.city ?? ''}`)
     setForm({
       fromCity: item.from?.city ?? '', fromAirport: item.from?.airport ?? '', fromCountry: item.from?.country ?? '',
       toCity: item.to?.city ?? '', toAirport: item.to?.airport ?? '', toCountry: item.to?.country ?? '',
       departureTime: item.departureTime ?? '', arrivalTime: item.arrivalTime ?? '',
-      flightNumber: item.flightNumber ?? '', airline: item.airline ?? '', aircraft: item.aircraft ?? '',
+      flightNumber: item.flightNumber ?? '', callsign: item.callsign ?? '',
+      airline: item.airline ?? '', aircraft: item.aircraft ?? '', registration: item.registration ?? '',
       seatNumber: item.seatNumber ?? '', flightClass: item.class ?? 'Economy',
-      price: item.price != null ? String(item.price) : '', currency: item.currency ?? 'EUR', notes: item.notes ?? '',
+      price: item.price != null ? String(item.price) : '', currency: item.currency ?? 'EUR',
+      pricePln: '', notes: item.notes ?? '',
+      ticketFiles: [],
     })
     setShowForm(true)
+    setError(null)
+  }
+
+  const handleCancel = () => {
+    setShowForm(false)
+    setEditId(null)
+    setEditLabel('')
+    setForm(emptyFlight())
     setError(null)
   }
 
@@ -78,19 +95,35 @@ function FlightsTab({ travelId }: { travelId: string }) {
     }
     setSaving(true)
     setError(null)
+
+    // Upload ticket files if any
+    const ticketUrls: string[] = []
+    for (const file of form.ticketFiles) {
+      try {
+        const result = await editorApi.uploadImage(travelId, file, 'tickets')
+        ticketUrls.push(result.url)
+      } catch {
+        // skip failed uploads
+      }
+    }
+
     const payload: Record<string, unknown> = {
       from: { city: form.fromCity, airport: form.fromAirport, country: form.fromCountry },
       to: { city: form.toCity, airport: form.toAirport, country: form.toCountry },
       departureTime: form.departureTime,
       arrivalTime: form.arrivalTime,
       flightNumber: form.flightNumber,
+      callsign: form.callsign || undefined,
       airline: form.airline,
       aircraft: form.aircraft,
+      registration: form.registration || undefined,
       seatNumber: form.seatNumber,
       class: form.flightClass,
       price: form.price ? parseFloat(form.price) : 0,
       currency: form.currency,
+      ...(form.pricePln ? { pricePln: parseFloat(form.pricePln) } : {}),
       notes: form.notes,
+      ...(ticketUrls.length > 0 ? { ticketUrls } : {}),
     }
     try {
       if (editId) {
@@ -101,6 +134,9 @@ function FlightsTab({ travelId }: { travelId: string }) {
       await load()
       setShowForm(false)
       setEditId(null)
+      setEditLabel('')
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2000)
     } catch {
       setError('Błąd podczas zapisu lotu.')
     } finally {
@@ -123,11 +159,17 @@ function FlightsTab({ travelId }: { travelId: string }) {
       <div className="items-header">
         <h3>Loty ({items.length})</h3>
         {!showForm && (
-          <button className="btn-primary" type="button" onClick={() => { setEditId(null); setForm(emptyFlight()); setShowForm(true); setError(null) }}>
+          <button className="btn-primary" type="button" onClick={() => { setEditId(null); setEditLabel(''); setForm(emptyFlight()); setShowForm(true); setError(null) }}>
             + Dodaj lot
           </button>
         )}
       </div>
+
+      {saved && (
+        <div style={{ color: 'var(--color-success, #22c55e)', fontSize: '0.875rem', padding: '0.25rem 0' }}>
+          Zapisano pomyślnie!
+        </div>
+      )}
 
       {loading ? (
         <div className="empty-state">Ładowanie...</div>
@@ -157,7 +199,9 @@ function FlightsTab({ travelId }: { travelId: string }) {
 
       {showForm && (
         <form className="inline-form" onSubmit={handleSubmit}>
-          <div className="inline-form-header">{editId ? 'Edytuj lot' : 'Nowy lot'}</div>
+          <div className="inline-form-header">
+            {editId ? `Edytujesz: ${editLabel}` : 'Nowy lot'}
+          </div>
 
           <div className="form-row three">
             <div className="field"><label>Skąd — miasto *</label><input type="text" value={form.fromCity} onChange={e => setF('fromCity', e.target.value)} placeholder="np. Warszawa" required /></div>
@@ -178,25 +222,57 @@ function FlightsTab({ travelId }: { travelId: string }) {
 
           <div className="form-row three">
             <div className="field"><label>Numer lotu</label><input type="text" value={form.flightNumber} onChange={e => setF('flightNumber', e.target.value)} placeholder="LO123" /></div>
+            <div className="field"><label>Callsign</label><input type="text" value={form.callsign} onChange={e => setF('callsign', e.target.value)} placeholder="LOT123" /></div>
             <div className="field"><label>Linia lotnicza</label><input type="text" value={form.airline} onChange={e => setF('airline', e.target.value)} placeholder="LOT" /></div>
-            <div className="field"><label>Samolot</label><input type="text" value={form.aircraft} onChange={e => setF('aircraft', e.target.value)} placeholder="Boeing 737" /></div>
           </div>
 
           <div className="form-row three">
+            <div className="field"><label>Samolot</label><input type="text" value={form.aircraft} onChange={e => setF('aircraft', e.target.value)} placeholder="Boeing 737" /></div>
+            <div className="field"><label>Rejestracja</label><input type="text" value={form.registration} onChange={e => setF('registration', e.target.value)} placeholder="SP-LVA" /></div>
             <div className="field"><label>Nr miejsca</label><input type="text" value={form.seatNumber} onChange={e => setF('seatNumber', e.target.value)} placeholder="12A" /></div>
+          </div>
+
+          <div className="form-row three">
             <div className="field"><label>Klasa</label><select value={form.flightClass} onChange={e => setF('flightClass', e.target.value)}>{CLASSES.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
             <div className="field"><label>Waluta</label><select value={form.currency} onChange={e => setF('currency', e.target.value)}>{CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
+            <div className="field"><label>Cena</label><input type="number" min="0" step="0.01" value={form.price} onChange={e => setF('price', e.target.value)} placeholder="0.00" /></div>
           </div>
 
           <div className="form-row">
-            <div className="field"><label>Cena</label><input type="number" min="0" step="0.01" value={form.price} onChange={e => setF('price', e.target.value)} placeholder="0.00" /></div>
+            <div className="field"><label>Cena w PLN (opcjonalnie)</label><input type="number" min="0" step="0.01" value={form.pricePln} onChange={e => setF('pricePln', e.target.value)} placeholder="0.00" /></div>
             <div className="field"><label>Notatki</label><input type="text" value={form.notes} onChange={e => setF('notes', e.target.value)} placeholder="Opcjonalne uwagi" /></div>
+          </div>
+
+          <div className="field">
+            <label>Bilet (PDF lub obraz)</label>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>
+              {form.ticketFiles.map((f, i) => (
+                <span key={i} style={{ fontSize: '0.8rem', background: 'var(--bg-secondary)', padding: '2px 8px', borderRadius: 4 }}>
+                  {f.name}
+                  <button type="button" onClick={() => setF('ticketFiles', form.ticketFiles.filter((_, j) => j !== i))} style={{ marginLeft: 4, cursor: 'pointer', background: 'none', border: 'none', color: 'var(--color-danger)' }}>×</button>
+                </span>
+              ))}
+            </div>
+            <label className="btn-upload">
+              + Dodaj bilet
+              <input
+                ref={ticketInputRef}
+                type="file"
+                accept="image/*,.pdf"
+                hidden
+                onChange={e => {
+                  const file = e.target.files?.[0]
+                  if (file) { setF('ticketFiles', [...form.ticketFiles, file]) }
+                  if (ticketInputRef.current) ticketInputRef.current.value = ''
+                }}
+              />
+            </label>
           </div>
 
           {error && <div style={{ color: 'var(--color-danger)', fontSize: '0.875rem' }}>{error}</div>}
           <div className="editor-actions">
-            <button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Zapisywanie...' : (editId ? 'Zapisz zmiany' : 'Dodaj lot')}</button>
-            <button type="button" className="btn-secondary" onClick={() => { setShowForm(false); setEditId(null); setError(null) }}>Anuluj</button>
+            <button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Zapisywanie...' : 'Zapisz'}</button>
+            <button type="button" className="btn-secondary" onClick={handleCancel}>Anuluj</button>
           </div>
         </form>
       )}
@@ -208,12 +284,12 @@ function FlightsTab({ travelId }: { travelId: string }) {
 
 interface CarForm {
   from: string; to: string; date: string; vehicle: string
-  distance: string; rentalCost: string; fuelCost: string; currency: string; notes: string
+  distance: string; rentalCost: string; rentalCurrency: string; fuelCost: string; fuelCurrency: string; notes: string
 }
 
 const emptyCar = (): CarForm => ({
   from: '', to: '', date: '', vehicle: '',
-  distance: '', rentalCost: '', fuelCost: '', currency: 'EUR', notes: '',
+  distance: '', rentalCost: '', rentalCurrency: 'EUR', fuelCost: '', fuelCurrency: 'PLN', notes: '',
 })
 
 function CarTripsTab({ travelId }: { travelId: string }) {
@@ -221,8 +297,10 @@ function CarTripsTab({ travelId }: { travelId: string }) {
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [editId, setEditId] = useState<string | null>(null)
+  const [editLabel, setEditLabel] = useState('')
   const [form, setForm] = useState<CarForm>(emptyCar())
   const [saving, setSaving] = useState(false)
+  const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
@@ -243,14 +321,25 @@ function CarTripsTab({ travelId }: { travelId: string }) {
 
   const openEdit = (item: CarTrip) => {
     setEditId(item.id)
+    setEditLabel(`${item.from} → ${item.to}`)
     setForm({
       from: item.from ?? '', to: item.to ?? '', date: item.date ?? '',
       vehicle: item.vehicle ?? '', distance: item.distance != null ? String(item.distance) : '',
       rentalCost: item.rentalCost != null ? String(item.rentalCost) : '',
+      rentalCurrency: 'EUR',
       fuelCost: item.fuelCost != null ? String(item.fuelCost) : '',
-      currency: 'EUR', notes: item.notes ?? '',
+      fuelCurrency: 'PLN',
+      notes: item.notes ?? '',
     })
     setShowForm(true)
+    setError(null)
+  }
+
+  const handleCancel = () => {
+    setShowForm(false)
+    setEditId(null)
+    setEditLabel('')
+    setForm(emptyCar())
     setError(null)
   }
 
@@ -266,13 +355,20 @@ function CarTripsTab({ travelId }: { travelId: string }) {
       from: form.from, to: form.to, date: form.date, vehicle: form.vehicle,
       distance: form.distance ? parseFloat(form.distance) : undefined,
       rentalCost: form.rentalCost ? parseFloat(form.rentalCost) : undefined,
+      rentalCurrency: form.rentalCurrency,
       fuelCost: form.fuelCost ? parseFloat(form.fuelCost) : undefined,
-      currency: form.currency, notes: form.notes,
+      fuelCurrency: form.fuelCurrency,
+      notes: form.notes,
     }
     try {
       if (editId) { await editorApi.updateCarTrip(editId, payload) }
       else { await editorApi.createCarTrip(travelId, payload) }
-      await load(); setShowForm(false); setEditId(null)
+      await load()
+      setShowForm(false)
+      setEditId(null)
+      setEditLabel('')
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2000)
     } catch { setError('Błąd podczas zapisu.') }
     finally { setSaving(false) }
   }
@@ -288,11 +384,18 @@ function CarTripsTab({ travelId }: { travelId: string }) {
       <div className="items-header">
         <h3>Wynajmy samochodowe ({items.length})</h3>
         {!showForm && (
-          <button className="btn-primary" type="button" onClick={() => { setEditId(null); setForm(emptyCar()); setShowForm(true); setError(null) }}>
+          <button className="btn-primary" type="button" onClick={() => { setEditId(null); setEditLabel(''); setForm(emptyCar()); setShowForm(true); setError(null) }}>
             + Dodaj wynajem
           </button>
         )}
       </div>
+
+      {saved && (
+        <div style={{ color: 'var(--color-success, #22c55e)', fontSize: '0.875rem', padding: '0.25rem 0' }}>
+          Zapisano pomyślnie!
+        </div>
+      )}
+
       {loading ? <div className="empty-state">Ładowanie...</div>
         : items.length === 0 && !showForm ? <div className="empty-state">Brak wynajmów samochodowych.</div>
           : (
@@ -317,7 +420,7 @@ function CarTripsTab({ travelId }: { travelId: string }) {
           )}
       {showForm && (
         <form className="inline-form" onSubmit={handleSubmit}>
-          <div className="inline-form-header">{editId ? 'Edytuj wynajem' : 'Nowy wynajem'}</div>
+          <div className="inline-form-header">{editId ? `Edytujesz: ${editLabel}` : 'Nowy wynajem'}</div>
           <div className="form-row">
             <div className="field"><label>Skąd *</label><input type="text" value={form.from} onChange={e => setF('from', e.target.value)} placeholder="np. Oslo" required /></div>
             <div className="field"><label>Dokąd *</label><input type="text" value={form.to} onChange={e => setF('to', e.target.value)} placeholder="np. Bergen" required /></div>
@@ -326,19 +429,22 @@ function CarTripsTab({ travelId }: { travelId: string }) {
             <div className="field"><label>Data</label><input type="date" value={form.date} onChange={e => setF('date', e.target.value)} /></div>
             <div className="field"><label>Pojazd (model)</label><input type="text" value={form.vehicle} onChange={e => setF('vehicle', e.target.value)} placeholder="np. VW Golf" /></div>
           </div>
-          <div className="form-row three">
+          <div className="form-row">
             <div className="field"><label>Dystans (km)</label><input type="number" min="0" value={form.distance} onChange={e => setF('distance', e.target.value)} placeholder="0" /></div>
-            <div className="field"><label>Koszt wynajmu</label><input type="number" min="0" step="0.01" value={form.rentalCost} onChange={e => setF('rentalCost', e.target.value)} placeholder="0.00" /></div>
-            <div className="field"><label>Koszt paliwa</label><input type="number" min="0" step="0.01" value={form.fuelCost} onChange={e => setF('fuelCost', e.target.value)} placeholder="0.00" /></div>
           </div>
           <div className="form-row">
-            <div className="field"><label>Waluta</label><select value={form.currency} onChange={e => setF('currency', e.target.value)}>{CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
-            <div className="field"><label>Notatki</label><input type="text" value={form.notes} onChange={e => setF('notes', e.target.value)} /></div>
+            <div className="field"><label>Koszt wynajmu</label><input type="number" min="0" step="0.01" value={form.rentalCost} onChange={e => setF('rentalCost', e.target.value)} placeholder="0.00" /></div>
+            <div className="field"><label>Waluta wynajmu</label><select value={form.rentalCurrency} onChange={e => setF('rentalCurrency', e.target.value)}>{CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
           </div>
+          <div className="form-row">
+            <div className="field"><label>Koszt paliwa</label><input type="number" min="0" step="0.01" value={form.fuelCost} onChange={e => setF('fuelCost', e.target.value)} placeholder="0.00" /></div>
+            <div className="field"><label>Waluta paliwa</label><select value={form.fuelCurrency} onChange={e => setF('fuelCurrency', e.target.value)}>{CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
+          </div>
+          <div className="field"><label>Notatki</label><textarea value={form.notes} onChange={e => setF('notes', e.target.value)} rows={2} /></div>
           {error && <div style={{ color: 'var(--color-danger)', fontSize: '0.875rem' }}>{error}</div>}
           <div className="editor-actions">
-            <button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Zapisywanie...' : (editId ? 'Zapisz zmiany' : 'Dodaj wynajem')}</button>
-            <button type="button" className="btn-secondary" onClick={() => { setShowForm(false); setEditId(null); setError(null) }}>Anuluj</button>
+            <button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Zapisywanie...' : 'Zapisz'}</button>
+            <button type="button" className="btn-secondary" onClick={handleCancel}>Anuluj</button>
           </div>
         </form>
       )}
@@ -349,12 +455,16 @@ function CarTripsTab({ travelId }: { travelId: string }) {
 // ── Other transport tab ───────────────────────────────────────────────────────
 
 interface OtherForm {
-  type: string; from: string; to: string; departureTime: string; arrivalTime: string
+  type: string; from: string; to: string
+  fromCoordinates: string; toCoordinates: string; timezone: string
+  departureTime: string; arrivalTime: string
   duration: string; distance: string; operator: string; price: string; currency: string; notes: string
 }
 
 const emptyOther = (): OtherForm => ({
-  type: 'pociąg', from: '', to: '', departureTime: '', arrivalTime: '',
+  type: 'pociąg', from: '', to: '',
+  fromCoordinates: '', toCoordinates: '', timezone: '',
+  departureTime: '', arrivalTime: '',
   duration: '', distance: '', operator: '', price: '', currency: 'PLN', notes: '',
 })
 
@@ -363,8 +473,10 @@ function OtherTransportTab({ travelId }: { travelId: string }) {
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [editId, setEditId] = useState<string | null>(null)
+  const [editLabel, setEditLabel] = useState('')
   const [form, setForm] = useState<OtherForm>(emptyOther())
   const [saving, setSaving] = useState(false)
+  const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
@@ -385,8 +497,12 @@ function OtherTransportTab({ travelId }: { travelId: string }) {
 
   const openEdit = (item: OtherTransport) => {
     setEditId(item.id)
+    setEditLabel(`${item.from} → ${item.to}`)
     setForm({
       type: item.type ?? 'pociąg', from: item.from ?? '', to: item.to ?? '',
+      fromCoordinates: item.fromCoordinates ? item.fromCoordinates.join(',') : '',
+      toCoordinates: item.toCoordinates ? item.toCoordinates.join(',') : '',
+      timezone: item.timezone ?? '',
       departureTime: item.departureTime ?? '', arrivalTime: item.arrivalTime ?? '',
       duration: item.duration != null ? String(item.duration) : '',
       distance: item.distance != null ? String(item.distance) : '',
@@ -395,6 +511,14 @@ function OtherTransportTab({ travelId }: { travelId: string }) {
       currency: item.currency ?? 'PLN', notes: item.notes ?? '',
     })
     setShowForm(true)
+    setError(null)
+  }
+
+  const handleCancel = () => {
+    setShowForm(false)
+    setEditId(null)
+    setEditLabel('')
+    setForm(emptyOther())
     setError(null)
   }
 
@@ -411,8 +535,20 @@ function OtherTransportTab({ travelId }: { travelId: string }) {
     }
     setSaving(true)
     setError(null)
+
+    const parseCoords = (s: string): [number, number] | undefined => {
+      const parts = s.split(',').map(p => parseFloat(p.trim()))
+      if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+        return [parts[0], parts[1]]
+      }
+      return undefined
+    }
+
     const payload: Record<string, unknown> = {
       type: form.type, from: form.from, to: form.to,
+      ...(form.fromCoordinates ? { fromCoordinates: parseCoords(form.fromCoordinates) } : {}),
+      ...(form.toCoordinates ? { toCoordinates: parseCoords(form.toCoordinates) } : {}),
+      ...(form.timezone ? { timezone: form.timezone } : {}),
       departureTime: form.departureTime, arrivalTime: form.arrivalTime,
       duration: form.duration || undefined,
       distance: form.distance ? parseFloat(form.distance) : undefined,
@@ -423,7 +559,12 @@ function OtherTransportTab({ travelId }: { travelId: string }) {
     try {
       if (editId) { await editorApi.updateOtherTransport(editId, payload) }
       else { await editorApi.createOtherTransport(travelId, payload) }
-      await load(); setShowForm(false); setEditId(null)
+      await load()
+      setShowForm(false)
+      setEditId(null)
+      setEditLabel('')
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2000)
     } catch { setError('Błąd podczas zapisu.') }
     finally { setSaving(false) }
   }
@@ -439,11 +580,18 @@ function OtherTransportTab({ travelId }: { travelId: string }) {
       <div className="items-header">
         <h3>Inne środki transportu ({items.length})</h3>
         {!showForm && (
-          <button className="btn-primary" type="button" onClick={() => { setEditId(null); setForm(emptyOther()); setShowForm(true); setError(null) }}>
+          <button className="btn-primary" type="button" onClick={() => { setEditId(null); setEditLabel(''); setForm(emptyOther()); setShowForm(true); setError(null) }}>
             + Dodaj transport
           </button>
         )}
       </div>
+
+      {saved && (
+        <div style={{ color: 'var(--color-success, #22c55e)', fontSize: '0.875rem', padding: '0.25rem 0' }}>
+          Zapisano pomyślnie!
+        </div>
+      )}
+
       {loading ? <div className="empty-state">Ładowanie...</div>
         : items.length === 0 && !showForm ? <div className="empty-state">Brak innych środków transportu.</div>
           : (
@@ -468,7 +616,7 @@ function OtherTransportTab({ travelId }: { travelId: string }) {
           )}
       {showForm && (
         <form className="inline-form" onSubmit={handleSubmit}>
-          <div className="inline-form-header">{editId ? 'Edytuj transport' : 'Nowy transport'}</div>
+          <div className="inline-form-header">{editId ? `Edytujesz: ${editLabel}` : 'Nowy transport'}</div>
           <div className="form-row">
             <div className="field">
               <label>Typ</label>
@@ -481,6 +629,13 @@ function OtherTransportTab({ travelId }: { travelId: string }) {
           <div className="form-row">
             <div className="field"><label>Skąd *</label><input type="text" value={form.from} onChange={e => setF('from', e.target.value)} placeholder="np. Kraków" required /></div>
             <div className="field"><label>Dokąd *</label><input type="text" value={form.to} onChange={e => setF('to', e.target.value)} placeholder="np. Warszawa" required /></div>
+          </div>
+          <div className="form-row">
+            <div className="field"><label>Wsp. startowe (lat,lng)</label><input type="text" value={form.fromCoordinates} onChange={e => setF('fromCoordinates', e.target.value)} placeholder="50.0647,19.9450" /></div>
+            <div className="field"><label>Wsp. końcowe (lat,lng)</label><input type="text" value={form.toCoordinates} onChange={e => setF('toCoordinates', e.target.value)} placeholder="52.2297,21.0122" /></div>
+          </div>
+          <div className="form-row">
+            <div className="field"><label>Strefa czasowa</label><input type="text" value={form.timezone} onChange={e => setF('timezone', e.target.value)} placeholder="np. Europe/Warsaw" /></div>
           </div>
           <div className="form-row">
             <div className="field"><label>Godz. odjazdu</label><input type="time" value={form.departureTime} onChange={e => setF('departureTime', e.target.value)} /></div>
@@ -497,8 +652,8 @@ function OtherTransportTab({ travelId }: { travelId: string }) {
           </div>
           {error && <div style={{ color: 'var(--color-danger)', fontSize: '0.875rem' }}>{error}</div>}
           <div className="editor-actions">
-            <button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Zapisywanie...' : (editId ? 'Zapisz zmiany' : 'Dodaj transport')}</button>
-            <button type="button" className="btn-secondary" onClick={() => { setShowForm(false); setEditId(null); setError(null) }}>Anuluj</button>
+            <button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Zapisywanie...' : 'Zapisz'}</button>
+            <button type="button" className="btn-secondary" onClick={handleCancel}>Anuluj</button>
           </div>
         </form>
       )}

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
 import type { Accommodation } from '../../types'
@@ -10,6 +10,8 @@ interface StepAccommodationProps {
 }
 
 const CURRENCIES = ['PLN', 'EUR', 'USD', 'GBP', 'NOK', 'SEK', 'DKK', 'CZK', 'CHF', 'HUF', 'RON']
+
+const CHECK_IN_TYPES = ['Recepcja', 'Samodzielne', 'Skrytka na klucz', 'Keypad', 'Inne']
 
 const AMENITIES = [
   { key: 'wifi', label: 'WiFi' },
@@ -24,10 +26,15 @@ interface AccForm {
   name: string
   city: string
   address: string
+  timezone: string
+  coordinates: string
   checkIn: string
   checkOut: string
   price: string
   currency: string
+  beds: string
+  floor: string
+  checkInType: string
   usługodawca: string
   offerlink: string
   wifi: boolean
@@ -36,16 +43,22 @@ interface AccForm {
   washingMachine: boolean
   elevator: boolean
   balcony: boolean
+  photos: string[]
 }
 
 const emptyForm = (): AccForm => ({
   name: '',
   city: '',
   address: '',
+  timezone: '',
+  coordinates: '',
   checkIn: '',
   checkOut: '',
   price: '',
   currency: 'EUR',
+  beds: '',
+  floor: '',
+  checkInType: 'Recepcja',
   usługodawca: '',
   offerlink: '',
   wifi: false,
@@ -54,6 +67,7 @@ const emptyForm = (): AccForm => ({
   washingMachine: false,
   elevator: false,
   balcony: false,
+  photos: [],
 })
 
 export default function StepAccommodation({ travelId, onDataChange }: StepAccommodationProps) {
@@ -61,9 +75,13 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [editId, setEditId] = useState<string | null>(null)
+  const [editName, setEditName] = useState<string>('')
   const [form, setForm] = useState<AccForm>(emptyForm())
   const [saving, setSaving] = useState(false)
+  const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [photoUploading, setPhotoUploading] = useState(false)
+  const photoInputRef = useRef<HTMLInputElement>(null)
 
   const loadItems = useCallback(async () => {
     try {
@@ -80,6 +98,7 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
 
   const openAdd = () => {
     setEditId(null)
+    setEditName('')
     setForm(emptyForm())
     setShowForm(true)
     setError(null)
@@ -87,14 +106,20 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
 
   const openEdit = (item: Accommodation & { _id?: string }) => {
     setEditId(item._id ?? null)
+    setEditName(item.name ?? '')
     setForm({
       name: item.name ?? '',
       city: item.city ?? '',
       address: item.address ?? '',
+      timezone: item.timezone ?? '',
+      coordinates: item.coordinates ?? '',
       checkIn: item.checkIn ?? '',
       checkOut: item.checkOut ?? '',
       price: item.price != null ? String(item.price) : '',
       currency: item.currency ?? 'EUR',
+      beds: item.beds != null ? String(item.beds) : '',
+      floor: item.floor != null ? String(item.floor) : '',
+      checkInType: item.checkInType ?? 'Recepcja',
       usługodawca: item.usługodawca ?? '',
       offerlink: item.offerlink ?? '',
       wifi: item.wifi ?? false,
@@ -103,6 +128,7 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
       washingMachine: item.washingMachine ?? false,
       elevator: item.elevator ?? false,
       balcony: item.balcony ?? false,
+      photos: item.photos ?? [],
     })
     setShowForm(true)
     setError(null)
@@ -111,11 +137,33 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
   const handleCancel = () => {
     setShowForm(false)
     setEditId(null)
+    setEditName('')
+    setForm(emptyForm())
     setError(null)
   }
 
   const setField = <K extends keyof AccForm>(key: K, value: AccForm[K]) => {
     setForm(prev => ({ ...prev, [key]: value }))
+  }
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setPhotoUploading(true)
+    setError(null)
+    try {
+      const result = await editorApi.uploadImage(travelId, file, 'accommodation')
+      setForm(prev => ({ ...prev, photos: [...prev.photos, result.url] }))
+    } catch {
+      setError('Błąd podczas uploadu zdjęcia noclegu.')
+    } finally {
+      setPhotoUploading(false)
+      if (photoInputRef.current) photoInputRef.current.value = ''
+    }
+  }
+
+  const removePhoto = (url: string) => {
+    setForm(prev => ({ ...prev, photos: prev.photos.filter(p => p !== url) }))
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -130,10 +178,15 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
       name: form.name.trim(),
       city: form.city.trim(),
       address: form.address,
+      timezone: form.timezone || undefined,
+      coordinates: form.coordinates || undefined,
       checkIn: form.checkIn,
       checkOut: form.checkOut,
       price: form.price ? parseFloat(form.price) : 0,
       currency: form.currency,
+      beds: form.beds ? parseInt(form.beds) : undefined,
+      floor: form.floor !== '' ? parseInt(form.floor) : undefined,
+      checkInType: form.checkInType,
       usługodawca: form.usługodawca,
       offerlink: form.offerlink,
       wifi: form.wifi,
@@ -142,6 +195,7 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
       washingMachine: form.washingMachine,
       elevator: form.elevator,
       balcony: form.balcony,
+      photos: form.photos,
     }
     try {
       if (editId) {
@@ -152,6 +206,9 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
       await loadItems()
       setShowForm(false)
       setEditId(null)
+      setEditName('')
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2000)
       onDataChange?.()
     } catch {
       setError('Błąd podczas zapisu noclegu.')
@@ -177,6 +234,12 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
         <h2>Noclegi</h2>
         <p>Hotele, apartamenty i inne miejsca noclegowe</p>
       </div>
+
+      {saved && (
+        <div style={{ color: 'var(--color-success, #22c55e)', fontSize: '0.875rem', padding: '0.5rem 0' }}>
+          Zapisano pomyślnie!
+        </div>
+      )}
 
       <div className="items-section">
         <div className="items-header">
@@ -219,7 +282,7 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
         {showForm && (
           <form className="inline-form" onSubmit={handleSubmit}>
             <div className="inline-form-header">
-              {editId ? 'Edytuj nocleg' : 'Nowy nocleg'}
+              {editId ? `Edytujesz: ${editName}` : 'Nowy nocleg'}
             </div>
 
             <div className="form-row">
@@ -240,6 +303,17 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
 
             <div className="form-row">
               <div className="field">
+                <label>Strefa czasowa</label>
+                <input type="text" value={form.timezone} onChange={e => setField('timezone', e.target.value)} placeholder="np. Europe/Warsaw" />
+              </div>
+              <div className="field">
+                <label>Współrzędne (lat,lng)</label>
+                <input type="text" value={form.coordinates} onChange={e => setField('coordinates', e.target.value)} placeholder="np. 59.9139,10.7522" />
+              </div>
+            </div>
+
+            <div className="form-row">
+              <div className="field">
                 <label>Data zameldowania</label>
                 <input type="date" value={form.checkIn} onChange={e => setField('checkIn', e.target.value)} />
               </div>
@@ -249,7 +323,7 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
               </div>
             </div>
 
-            <div className="form-row">
+            <div className="form-row three">
               <div className="field">
                 <label>Cena</label>
                 <input type="number" min="0" step="0.01" value={form.price} onChange={e => setField('price', e.target.value)} placeholder="0.00" />
@@ -259,6 +333,23 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
                 <select value={form.currency} onChange={e => setField('currency', e.target.value)}>
                   {CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
+              </div>
+              <div className="field">
+                <label>Typ meldunku</label>
+                <select value={form.checkInType} onChange={e => setField('checkInType', e.target.value)}>
+                  {CHECK_IN_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+                </select>
+              </div>
+            </div>
+
+            <div className="form-row">
+              <div className="field">
+                <label>Liczba łóżek</label>
+                <input type="number" min="0" value={form.beds} onChange={e => setField('beds', e.target.value)} placeholder="np. 2" />
+              </div>
+              <div className="field">
+                <label>Piętro</label>
+                <input type="number" value={form.floor} onChange={e => setField('floor', e.target.value)} placeholder="np. 3" />
               </div>
             </div>
 
@@ -289,13 +380,40 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
               </div>
             </div>
 
+            <div className="field">
+              <label>Zdjęcia noclegu</label>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>
+                {form.photos.map(url => (
+                  <div key={url} style={{ position: 'relative', display: 'inline-block' }}>
+                    <img src={url} alt="nocleg" style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 6 }} />
+                    <button
+                      type="button"
+                      onClick={() => removePhoto(url)}
+                      style={{ position: 'absolute', top: 2, right: 2, width: 18, height: 18, borderRadius: '50%', background: 'var(--color-danger)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}
+                    >×</button>
+                  </div>
+                ))}
+              </div>
+              <label className="btn-upload">
+                {photoUploading ? 'Wgrywanie...' : '+ Dodaj zdjęcie'}
+                <input
+                  ref={photoInputRef}
+                  type="file"
+                  accept="image/*"
+                  hidden
+                  onChange={handlePhotoUpload}
+                  disabled={photoUploading}
+                />
+              </label>
+            </div>
+
             {error && (
               <div style={{ color: 'var(--color-danger)', fontSize: '0.875rem' }}>{error}</div>
             )}
 
             <div className="editor-actions">
               <button type="submit" className="btn-primary" disabled={saving}>
-                {saving ? 'Zapisywanie...' : (editId ? 'Zapisz zmiany' : 'Dodaj nocleg')}
+                {saving ? 'Zapisywanie...' : 'Zapisz'}
               </button>
               <button type="button" className="btn-secondary" onClick={handleCancel}>Anuluj</button>
             </div>

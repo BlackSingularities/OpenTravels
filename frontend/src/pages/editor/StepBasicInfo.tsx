@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { editorApi } from '../../api/editor'
+import type { OdwiedzoneMiasto } from '../../types'
 
 interface StepBasicInfoProps {
   travelId: string | null
@@ -69,6 +70,14 @@ function TagInput({
   )
 }
 
+interface CityForm {
+  kraj: string
+  miasto: string
+  daty: string[]
+}
+
+const emptyCityForm = (): CityForm => ({ kraj: '', miasto: '', daty: [] })
+
 export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBasicInfoProps) {
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
@@ -80,7 +89,14 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
   const [coverUrl, setCoverUrl] = useState('')
   const [coverUploading, setCoverUploading] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // Odwiedzone miasta
+  const [odwiedzoneMiasta, setOdwiedzoneMiasta] = useState<OdwiedzoneMiasto[]>([])
+  const [showCityForm, setShowCityForm] = useState(false)
+  const [editCityIdx, setEditCityIdx] = useState<number | null>(null)
+  const [cityForm, setCityForm] = useState<CityForm>(emptyCityForm())
 
   useEffect(() => {
     if (initialData) {
@@ -92,6 +108,7 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
       setParticipants((initialData.participants as string[]) ?? [])
       setTags((initialData.tags as string[]) ?? [])
       setCoverUrl((initialData.coverImage as string) ?? '')
+      setOdwiedzoneMiasta((initialData.odwiedzone_miasta as OdwiedzoneMiasto[]) ?? [])
     }
   }, [initialData])
 
@@ -130,6 +147,7 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
       countries,
       participants,
       tags,
+      odwiedzone_miasta: odwiedzoneMiasta,
       ...(coverUrl ? { coverImage: coverUrl } : {}),
     }
     try {
@@ -140,12 +158,50 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
         result = await editorApi.createTravel(data)
       }
       const savedId = (result.id as string) ?? travelId!
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2000)
       onSaved(savedId, { ...data, id: savedId })
     } catch {
       setError('Błąd podczas zapisu. Sprawdź połączenie z serwerem.')
     } finally {
       setSaving(false)
     }
+  }
+
+  // City form handlers
+  const openAddCity = () => {
+    setEditCityIdx(null)
+    setCityForm(emptyCityForm())
+    setShowCityForm(true)
+  }
+
+  const openEditCity = (idx: number) => {
+    setEditCityIdx(idx)
+    setCityForm({ ...odwiedzoneMiasta[idx] })
+    setShowCityForm(true)
+  }
+
+  const handleCityCancel = () => {
+    setShowCityForm(false)
+    setEditCityIdx(null)
+    setCityForm(emptyCityForm())
+  }
+
+  const handleCitySave = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!cityForm.kraj.trim() || !cityForm.miasto.trim()) return
+    if (editCityIdx !== null) {
+      setOdwiedzoneMiasta(prev => prev.map((m, i) => i === editCityIdx ? { ...cityForm } : m))
+    } else {
+      setOdwiedzoneMiasta(prev => [...prev, { ...cityForm }])
+    }
+    setShowCityForm(false)
+    setEditCityIdx(null)
+    setCityForm(emptyCityForm())
+  }
+
+  const removeCity = (idx: number) => {
+    setOdwiedzoneMiasta(prev => prev.filter((_, i) => i !== idx))
   }
 
   return (
@@ -219,7 +275,84 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
           placeholder="np. góry, fiordy..."
         />
 
-        <div className="field">
+        {/* Odwiedzone miasta */}
+        <div className="items-section" style={{ marginTop: '1.5rem' }}>
+          <div className="items-header">
+            <h3>Odwiedzone miasta ({odwiedzoneMiasta.length})</h3>
+            {!showCityForm && (
+              <button type="button" className="btn-primary" onClick={openAddCity}>
+                + Dodaj miasto
+              </button>
+            )}
+          </div>
+
+          {odwiedzoneMiasta.length > 0 && (
+            <div className="items-list">
+              {odwiedzoneMiasta.map((m, idx) => (
+                <div key={idx} className="item-card">
+                  <div className="item-card-icon">🏙️</div>
+                  <div className="item-card-body">
+                    <div className="item-card-title">{m.miasto}, {m.kraj}</div>
+                    {m.daty.length > 0 && (
+                      <div className="item-card-sub">{m.daty.join(', ')}</div>
+                    )}
+                  </div>
+                  <div className="item-card-actions">
+                    <button type="button" className="btn-icon" onClick={() => openEditCity(idx)}>Edytuj</button>
+                    <button type="button" className="btn-danger" onClick={() => removeCity(idx)}>Usuń</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {showCityForm && (
+            <form className="inline-form" onSubmit={handleCitySave}>
+              <div className="inline-form-header">
+                {editCityIdx !== null
+                  ? `Edytujesz: ${odwiedzoneMiasta[editCityIdx].miasto}`
+                  : 'Nowe miasto'}
+              </div>
+
+              <div className="form-row">
+                <div className="field">
+                  <label>Kraj *</label>
+                  <input
+                    type="text"
+                    value={cityForm.kraj}
+                    onChange={e => setCityForm(p => ({ ...p, kraj: e.target.value }))}
+                    placeholder="np. Norwegia"
+                    required
+                  />
+                </div>
+                <div className="field">
+                  <label>Miasto *</label>
+                  <input
+                    type="text"
+                    value={cityForm.miasto}
+                    onChange={e => setCityForm(p => ({ ...p, miasto: e.target.value }))}
+                    placeholder="np. Oslo"
+                    required
+                  />
+                </div>
+              </div>
+
+              <TagInput
+                label="Daty (YYYY-MM-DD)"
+                values={cityForm.daty}
+                onChange={daty => setCityForm(p => ({ ...p, daty }))}
+                placeholder="np. 2024-07-15"
+              />
+
+              <div className="editor-actions">
+                <button type="submit" className="btn-primary">Zapisz</button>
+                <button type="button" className="btn-secondary" onClick={handleCityCancel}>Anuluj</button>
+              </div>
+            </form>
+          )}
+        </div>
+
+        <div className="field" style={{ marginTop: '1.5rem' }}>
           <label>Okładka</label>
           <div className="cover-upload">
             {coverUrl ? (
@@ -252,6 +385,12 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
         {error && (
           <div style={{ color: 'var(--color-danger)', fontSize: '0.875rem', padding: '0.5rem 0' }}>
             {error}
+          </div>
+        )}
+
+        {saved && (
+          <div style={{ color: 'var(--color-success, #22c55e)', fontSize: '0.875rem', padding: '0.5rem 0' }}>
+            Zapisano pomyślnie!
           </div>
         )}
 

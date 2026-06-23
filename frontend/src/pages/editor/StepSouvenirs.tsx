@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
 import type { Souvenir } from '../../types'
@@ -14,12 +14,16 @@ interface SouvenirForm {
   name: string
   type: string
   country: string
+  location: string
+  coordinates: string
   date: string
   price: string
   currency: string
   shop: string
   recipient: string
   description: string
+  notes: string
+  tags: string[]
   imageFile: File | null
 }
 
@@ -27,12 +31,16 @@ const emptyForm = (): SouvenirForm => ({
   name: '',
   type: 'Inne',
   country: '',
+  location: '',
+  coordinates: '',
   date: '',
   price: '',
   currency: 'PLN',
   shop: '',
   recipient: '',
   description: '',
+  notes: '',
+  tags: [],
   imageFile: null,
 })
 
@@ -41,13 +49,70 @@ const TYPE_ICONS: Record<string, string> = {
   Alkohol: '🍾', Sztuka: '🎨', Biżuteria: '💍', Jedzenie: '🍫', Inne: '🎁',
 }
 
+function TagInput({
+  label,
+  values,
+  onChange,
+  placeholder,
+}: {
+  label: string
+  values: string[]
+  onChange: (v: string[]) => void
+  placeholder?: string
+}) {
+  const [input, setInput] = useState('')
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  const addTag = (value: string) => {
+    const trimmed = value.trim().replace(/,+$/, '').trim()
+    if (trimmed && !values.includes(trimmed)) {
+      onChange([...values, trimmed])
+    }
+    setInput('')
+  }
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault()
+      addTag(input)
+    } else if (e.key === 'Backspace' && input === '' && values.length > 0) {
+      onChange(values.slice(0, -1))
+    }
+  }
+
+  return (
+    <div className="field">
+      <label>{label}</label>
+      <div className="tag-input-container" onClick={() => inputRef.current?.focus()}>
+        {values.map(tag => (
+          <span key={tag} className="tag-item">
+            {tag}
+            <button type="button" onClick={() => onChange(values.filter(v => v !== tag))}>×</button>
+          </span>
+        ))}
+        <input
+          ref={inputRef}
+          className="tag-input-field"
+          value={input}
+          onChange={e => setInput(e.target.value)}
+          onKeyDown={handleKeyDown}
+          onBlur={() => { if (input.trim()) addTag(input) }}
+          placeholder={values.length === 0 ? (placeholder ?? 'Wpisz i naciśnij Enter') : ''}
+        />
+      </div>
+    </div>
+  )
+}
+
 export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
   const [items, setItems] = useState<Souvenir[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [editId, setEditId] = useState<string | null>(null)
+  const [editName, setEditName] = useState('')
   const [form, setForm] = useState<SouvenirForm>(emptyForm())
   const [saving, setSaving] = useState(false)
+  const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
 
@@ -69,6 +134,7 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
 
   const openAdd = () => {
     setEditId(null)
+    setEditName('')
     setForm(emptyForm())
     setImagePreview(null)
     setShowForm(true)
@@ -77,16 +143,21 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
 
   const openEdit = (item: Souvenir) => {
     setEditId(item.id)
+    setEditName(item.name ?? '')
     setForm({
       name: item.name ?? '',
       type: item.type ?? 'Inne',
       country: item.country ?? '',
+      location: item.location ?? '',
+      coordinates: item.coordinates ?? '',
       date: item.date ?? '',
       price: item.price != null ? String(item.price) : '',
       currency: item.currency ?? 'PLN',
       shop: item.shop ?? '',
       recipient: item.recipient ?? '',
       description: item.description ?? '',
+      notes: item.notes ?? '',
+      tags: item.tags ?? [],
       imageFile: null,
     })
     setImagePreview(item.imagePath ?? null)
@@ -97,6 +168,8 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
   const handleCancel = () => {
     setShowForm(false)
     setEditId(null)
+    setEditName('')
+    setForm(emptyForm())
     setError(null)
     setImagePreview(null)
   }
@@ -135,12 +208,16 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
       name: form.name.trim(),
       type: form.type,
       country: form.country,
+      location: form.location || undefined,
+      coordinates: form.coordinates || undefined,
       date: form.date,
       price: form.price ? parseFloat(form.price) : 0,
       currency: form.currency,
       shop: form.shop,
       recipient: form.recipient,
       description: form.description,
+      notes: form.notes || undefined,
+      tags: form.tags.length > 0 ? form.tags : undefined,
       ...(imagePath ? { imagePath } : {}),
     }
 
@@ -153,7 +230,10 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
       await load()
       setShowForm(false)
       setEditId(null)
+      setEditName('')
       setImagePreview(null)
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2000)
     } catch {
       setError('Błąd podczas zapisu pamiątki.')
     } finally {
@@ -177,6 +257,12 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
         <h2>Pamiątki</h2>
         <p>Rzeczy przywiezione z podróży</p>
       </div>
+
+      {saved && (
+        <div style={{ color: 'var(--color-success, #22c55e)', fontSize: '0.875rem', padding: '0.5rem 0' }}>
+          Zapisano pomyślnie!
+        </div>
+      )}
 
       <div className="items-section">
         <div className="items-header">
@@ -225,7 +311,9 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
 
         {showForm && (
           <form className="inline-form" onSubmit={handleSubmit}>
-            <div className="inline-form-header">{editId ? 'Edytuj pamiątkę' : 'Nowa pamiątka'}</div>
+            <div className="inline-form-header">
+              {editId ? `Edytujesz: ${editName}` : 'Nowa pamiątka'}
+            </div>
 
             <div className="form-row">
               <div className="field">
@@ -248,6 +336,17 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
               <div className="field">
                 <label>Data zakupu</label>
                 <input type="date" value={form.date} onChange={e => setF('date', e.target.value)} />
+              </div>
+            </div>
+
+            <div className="form-row">
+              <div className="field">
+                <label>Miejscowość / adres zakupu</label>
+                <input type="text" value={form.location} onChange={e => setF('location', e.target.value)} placeholder="np. Oslo, Karl Johans gate" />
+              </div>
+              <div className="field">
+                <label>Współrzędne (lat,lng)</label>
+                <input type="text" value={form.coordinates} onChange={e => setF('coordinates', e.target.value)} placeholder="np. 59.9139,10.7522" />
               </div>
             </div>
 
@@ -281,6 +380,18 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
             </div>
 
             <div className="field">
+              <label>Notatki</label>
+              <textarea value={form.notes} onChange={e => setF('notes', e.target.value)} placeholder="Dodatkowe uwagi..." rows={2} />
+            </div>
+
+            <TagInput
+              label="Tagi"
+              values={form.tags}
+              onChange={tags => setF('tags', tags)}
+              placeholder="np. pamiątka, prezent..."
+            />
+
+            <div className="field">
               <label>Zdjęcie</label>
               <div className="cover-upload">
                 {imagePreview ? (
@@ -306,7 +417,7 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
 
             <div className="editor-actions">
               <button type="submit" className="btn-primary" disabled={saving}>
-                {saving ? 'Zapisywanie...' : (editId ? 'Zapisz zmiany' : 'Dodaj pamiątkę')}
+                {saving ? 'Zapisywanie...' : 'Zapisz'}
               </button>
               <button type="button" className="btn-secondary" onClick={handleCancel}>Anuluj</button>
             </div>

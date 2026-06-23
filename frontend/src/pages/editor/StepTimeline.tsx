@@ -17,6 +17,8 @@ interface ActivityForm {
   name: string
   description: string
   location: string
+  address: string
+  coordinates: string
   category: string
   subcategory: string
   price: string
@@ -31,6 +33,8 @@ const emptyForm = (): ActivityForm => ({
   name: '',
   description: '',
   location: '',
+  address: '',
+  coordinates: '',
   category: 'Atrakcja',
   subcategory: '',
   price: '',
@@ -46,8 +50,10 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [editId, setEditId] = useState<string | null>(null)
+  const [editName, setEditName] = useState('')
   const [form, setForm] = useState<ActivityForm>(emptyForm())
   const [saving, setSaving] = useState(false)
+  const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
@@ -71,6 +77,7 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
 
   const openAdd = () => {
     setEditId(null)
+    setEditName('')
     setForm(emptyForm())
     setShowForm(true)
     setError(null)
@@ -78,12 +85,15 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
 
   const openEdit = (item: ActivityItem) => {
     setEditId(item._id ?? null)
+    setEditName(item.name ?? '')
     setForm({
       date: item.date ?? '',
       time: item.time ?? '',
       name: item.name ?? '',
       description: item.description ?? '',
-      location: item.location ?? item.address ?? '',
+      location: item.location ?? '',
+      address: item.address ?? '',
+      coordinates: item.coordinates ?? '',
       category: item.category ?? 'Atrakcja',
       subcategory: item.subcategory ?? '',
       price: item.price != null ? String(item.price) : '',
@@ -98,6 +108,8 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
   const handleCancel = () => {
     setShowForm(false)
     setEditId(null)
+    setEditName('')
+    setForm(emptyForm())
     setError(null)
   }
 
@@ -116,6 +128,8 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
       name: form.name.trim(),
       description: form.description,
       location: form.location,
+      address: form.address || undefined,
+      coordinates: form.coordinates || undefined,
       category: form.category,
       subcategory: form.subcategory,
       price: form.price ? parseFloat(form.price) : undefined,
@@ -132,6 +146,9 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
       await load()
       setShowForm(false)
       setEditId(null)
+      setEditName('')
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2000)
     } catch {
       setError('Błąd podczas zapisu aktywności.')
     } finally {
@@ -163,6 +180,12 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
         <h2>Atrakcje i aktywności</h2>
         <p>Miejsca i aktywności odwiedzone podczas podróży</p>
       </div>
+
+      {saved && (
+        <div style={{ color: 'var(--color-success, #22c55e)', fontSize: '0.875rem', padding: '0.5rem 0' }}>
+          Zapisano pomyślnie!
+        </div>
+      )}
 
       <div className="items-section">
         <div className="items-header">
@@ -205,7 +228,9 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
 
         {showForm && (
           <form className="inline-form" onSubmit={handleSubmit}>
-            <div className="inline-form-header">{editId ? 'Edytuj aktywność' : 'Nowa aktywność'}</div>
+            <div className="inline-form-header">
+              {editId ? `Edytujesz: ${editName}` : 'Nowa aktywność'}
+            </div>
 
             <div className="form-row">
               <div className="field">
@@ -228,9 +253,20 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
               <textarea value={form.description} onChange={e => setF('description', e.target.value)} placeholder="Opcjonalny opis..." rows={2} />
             </div>
 
+            <div className="form-row">
+              <div className="field">
+                <label>Lokalizacja</label>
+                <input type="text" value={form.location} onChange={e => setF('location', e.target.value)} placeholder="Nazwa miejsca" />
+              </div>
+              <div className="field">
+                <label>Adres</label>
+                <input type="text" value={form.address} onChange={e => setF('address', e.target.value)} placeholder="Ulica i numer" />
+              </div>
+            </div>
+
             <div className="field">
-              <label>Lokalizacja</label>
-              <input type="text" value={form.location} onChange={e => setF('location', e.target.value)} placeholder="Adres lub nazwa miejsca" />
+              <label>Współrzędne (lat,lng)</label>
+              <input type="text" value={form.coordinates} onChange={e => setF('coordinates', e.target.value)} placeholder="np. 52.2297,21.0122" />
             </div>
 
             <div className="form-row">
@@ -276,7 +312,7 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
 
             <div className="editor-actions">
               <button type="submit" className="btn-primary" disabled={saving}>
-                {saving ? 'Zapisywanie...' : (editId ? 'Zapisz zmiany' : 'Dodaj aktywność')}
+                {saving ? 'Zapisywanie...' : 'Zapisz'}
               </button>
               <button type="button" className="btn-secondary" onClick={handleCancel}>Anuluj</button>
             </div>
