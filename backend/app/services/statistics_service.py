@@ -401,15 +401,43 @@ def calculate_statistics(
 
     # ── Continent stats ───────────────────────────────────────────────────────
     continent_map = {
+        # Europa
         "Polska": "Europa", "Włochy": "Europa", "Malta": "Europa", "Niemcy": "Europa",
         "Austria": "Europa", "Czechy": "Europa", "Bułgaria": "Europa", "Cypr": "Europa",
         "Portugalia": "Europa", "Chorwacja": "Europa", "Francja": "Europa",
         "Hiszpania": "Europa", "Grecja": "Europa", "Węgry": "Europa", "Słowacja": "Europa",
-        "Japonia": "Azja", "Australia": "Australia i Oceania",
-        "Zjednoczone Emiraty Arabskie": "Azja", "Iran": "Azja", "Turcja": "Azja",
-        "USA": "Ameryka Północna", "Kanada": "Ameryka Północna",
-        "Meksyk": "Ameryka Północna", "Kuba": "Ameryka Środkowa i Karaiby",
-        "Tajlandia": "Azja", "Singapur": "Azja", "Indie": "Azja",
+        "Słowenia": "Europa", "Rumunia": "Europa", "Serbia": "Europa", "Bośnia i Hercegowina": "Europa",
+        "Czarnogóra": "Europa", "Albania": "Europa", "Macedonia Północna": "Europa",
+        "Kosowo": "Europa", "Litwa": "Europa", "Łotwa": "Europa", "Estonia": "Europa",
+        "Ukraina": "Europa", "Białoruś": "Europa", "Rosja": "Europa", "Mołdawia": "Europa",
+        "Belgia": "Europa", "Holandia": "Europa", "Niderlandy": "Europa", "Luksemburg": "Europa",
+        "Szwajcaria": "Europa", "Dania": "Europa", "Szwecja": "Europa", "Norwegia": "Europa",
+        "Finlandia": "Europa", "Islandia": "Europa", "Wielka Brytania": "Europa", "Irlandia": "Europa",
+        "Watykan": "Europa", "San Marino": "Europa", "Monako": "Europa", "Andora": "Europa",
+        "Liechtenstein": "Europa",
+        # Azja
+        "Japonia": "Azja", "Chiny": "Azja", "Tajlandia": "Azja", "Wietnam": "Azja",
+        "Indonezja": "Azja", "Malezja": "Azja", "Singapur": "Azja", "Indie": "Azja",
+        "Kambodża": "Azja", "Laos": "Azja", "Mjanma": "Azja", "Filipiny": "Azja",
+        "Korea Południowa": "Azja", "Korea Północna": "Azja", "Tajwan": "Azja",
+        "Hongkong": "Azja", "Zjednoczone Emiraty Arabskie": "Azja", "Katar": "Azja",
+        "Izrael": "Azja", "Jordania": "Azja", "Gruzja": "Azja", "Armenia": "Azja",
+        "Azerbejdżan": "Azja", "Kazachstan": "Azja", "Uzbekistan": "Azja",
+        "Sri Lanka": "Azja", "Nepal": "Azja", "Bangladesz": "Azja", "Pakistan": "Azja",
+        "Iran": "Azja", "Irak": "Azja", "Arabia Saudyjska": "Azja", "Kuwejt": "Azja",
+        "Oman": "Azja", "Bahrajn": "Azja", "Turcja": "Azja",
+        # Ameryki
+        "USA": "Ameryka Północna", "Kanada": "Ameryka Północna", "Meksyk": "Ameryka Północna",
+        "Kuba": "Ameryka Północna", "Dominikana": "Ameryka Północna", "Kostaryka": "Ameryka Północna",
+        "Panama": "Ameryka Północna", "Gwatemala": "Ameryka Północna",
+        "Brazylia": "Ameryka Południowa", "Argentyna": "Ameryka Południowa",
+        "Peru": "Ameryka Południowa", "Chile": "Ameryka Południowa", "Kolumbia": "Ameryka Południowa",
+        # Afryka
+        "Maroko": "Afryka", "Egipt": "Afryka", "Kenia": "Afryka", "RPA": "Afryka",
+        "Ghana": "Afryka", "Nigeria": "Afryka", "Tanzania": "Afryka", "Etiopia": "Afryka",
+        "Mozambik": "Afryka", "Namibia": "Afryka", "Botswana": "Afryka", "Tunezja": "Afryka",
+        # Australia i Oceania
+        "Australia": "Australia i Oceania", "Nowa Zelandia": "Australia i Oceania",
     }
     continents: dict = defaultdict(list)
     for country in all_countries:
