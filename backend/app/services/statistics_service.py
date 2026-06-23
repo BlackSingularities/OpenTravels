@@ -231,7 +231,7 @@ def calculate_statistics(
                     total_nights += nights
                 except Exception:
                     pass
-            prov = acc.get("provider") or acc.get("name", "")
+            prov = (acc.get("provider") or "").strip()
             if prov:
                 provider_counts[prov] += 1
             for amenity in ["wifi", "kitchen", "airConditioning", "washingMachine", "balcony", "elevator", "parking"]:
