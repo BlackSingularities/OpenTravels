@@ -3,7 +3,7 @@ from fastapi import APIRouter, HTTPException, Depends, BackgroundTasks
 from ..dependencies import get_admin_user
 from ..services.user_service import (
     User, get_all_users, get_pending_users, approve_user,
-    reject_user, block_user, unblock_user, get_user_by_id, get_smtp_settings,
+    reject_user, block_user, unblock_user, delete_user, get_user_by_id, get_smtp_settings,
 )
 from ..services.email_service import send_activation_email
 from ..config import settings
@@ -82,3 +82,16 @@ async def unblock(user_id: int, _: User = Depends(get_admin_user)):
         raise HTTPException(404, "Użytkownik nie istnieje")
     unblock_user(user_id)
     return {"status": "unblocked"}
+
+
+@router.delete("/users/{user_id}")
+async def delete(user_id: int, admin: User = Depends(get_admin_user)):
+    user = get_user_by_id(user_id)
+    if not user:
+        raise HTTPException(404, "Użytkownik nie istnieje")
+    if user.id == admin.id:
+        raise HTTPException(403, "Nie możesz usunąć własnego konta")
+    if user.is_admin:
+        raise HTTPException(403, "Nie można usunąć konta administratora")
+    delete_user(user_id)
+    return {"status": "deleted"}

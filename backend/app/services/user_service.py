@@ -136,6 +136,17 @@ def unblock_user(user_id: int) -> None:
         conn.execute("UPDATE users SET is_active=1 WHERE id=?", (user_id,))
 
 
+def delete_user(user_id: int) -> None:
+    with db() as conn:
+        conn.execute("DELETE FROM travels WHERE user_id=?", (user_id,))
+        conn.execute("DELETE FROM flights WHERE user_id=?", (user_id,))
+        conn.execute("DELETE FROM car_trips WHERE user_id=?", (user_id,))
+        conn.execute("DELETE FROM other_transports WHERE user_id=?", (user_id,))
+        conn.execute("DELETE FROM souvenirs WHERE user_id=?", (user_id,))
+        conn.execute("DELETE FROM photos WHERE user_id=?", (user_id,))
+        conn.execute("DELETE FROM users WHERE id=?", (user_id,))
+
+
 def get_demo_user() -> Optional[User]:
     with db() as conn:
         row = conn.execute("SELECT * FROM users WHERE is_demo=1 LIMIT 1").fetchone()

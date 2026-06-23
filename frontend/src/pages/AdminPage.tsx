@@ -5,7 +5,7 @@ import { useAuthStore } from '../stores/authStore'
 import { useNavigate } from 'react-router-dom'
 import {
   Users, Settings, CheckCircle, XCircle, Ban, Unlock,
-  Copy, Mail, AlertCircle, Send
+  Copy, Mail, AlertCircle, Send, Trash2
 } from 'lucide-react'
 
 type Tab = 'pending' | 'users' | 'smtp'
@@ -61,6 +61,7 @@ export default function AdminPage() {
   const [tab, setTab] = useState<Tab>('pending')
   const [activationLinks, setActivationLinks] = useState<Record<number, string>>({})
   const [copied, setCopied] = useState<number | null>(null)
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null)
 
   if (!isAdmin) {
     navigate('/')
@@ -102,6 +103,11 @@ export default function AdminPage() {
   const unblock = useMutation({
     mutationFn: (id: number) => adminApi.unblock(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin'] }),
+  })
+
+  const deleteUser = useMutation({
+    mutationFn: (id: number) => adminApi.deleteUser(id),
+    onSuccess: () => { setConfirmDeleteId(null); qc.invalidateQueries({ queryKey: ['admin'] }) },
   })
 
   const copyLink = (id: number, link: string) => {
@@ -276,9 +282,40 @@ export default function AdminPage() {
                       </td>
                       <td style={{ padding: '0.75rem 1rem', textAlign: 'right' }}>
                         {!user.is_admin && (
-                          user.is_active
-                            ? <ActionBtn onClick={() => block.mutate(user.id)} color="#ef4444" icon={<Ban size={12} />}>Zablokuj</ActionBtn>
-                            : <ActionBtn onClick={() => unblock.mutate(user.id)} color="#22c55e" icon={<Unlock size={12} />}>Odblokuj</ActionBtn>
+                          <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', alignItems: 'center' }}>
+                            {user.is_active
+                              ? <ActionBtn onClick={() => block.mutate(user.id)} color="#ef4444" icon={<Ban size={12} />}>Zablokuj</ActionBtn>
+                              : <ActionBtn onClick={() => unblock.mutate(user.id)} color="#22c55e" icon={<Unlock size={12} />}>Odblokuj</ActionBtn>
+                            }
+                            {confirmDeleteId === user.id ? (
+                              <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+                                <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Na pewno?</span>
+                                <button
+                                  onClick={() => deleteUser.mutate(user.id)}
+                                  disabled={deleteUser.isPending}
+                                  style={{
+                                    padding: '3px 9px', borderRadius: 'var(--radius-md)',
+                                    background: '#ef4444', border: 'none',
+                                    color: '#fff', fontSize: '0.78rem', cursor: 'pointer', fontWeight: 600,
+                                  }}
+                                >
+                                  {deleteUser.isPending ? '...' : 'Usuń'}
+                                </button>
+                                <button
+                                  onClick={() => setConfirmDeleteId(null)}
+                                  style={{
+                                    padding: '3px 9px', borderRadius: 'var(--radius-md)',
+                                    background: 'var(--bg-secondary)', border: '1px solid var(--glass-border)',
+                                    color: 'var(--text-primary)', fontSize: '0.78rem', cursor: 'pointer',
+                                  }}
+                                >
+                                  Anuluj
+                                </button>
+                              </div>
+                            ) : (
+                              <ActionBtn onClick={() => setConfirmDeleteId(user.id)} color="#ef4444" icon={<Trash2 size={12} />}>Usuń</ActionBtn>
+                            )}
+                          </div>
                         )}
                       </td>
                     </tr>
