@@ -9,7 +9,7 @@ import {
 import { accommodationsApi, travelsApi } from '../api/index'
 import { queryKeys } from '../config/queryKeys'
 import { formatCurrency, formatDate, formatPriceWithPln } from '../utils/formatters'
-import { getFlagUrl } from '../utils/countryFlags'
+import { getFlagEmoji } from '../utils/countryFlags'
 import { imgUrl } from '../utils/imageUrl'
 import { withBase } from '../config/env'
 import ImageWithFallback from '../components/ui/ImageWithFallback'
@@ -76,7 +76,7 @@ function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => void })
   const photos: string[] = acc.photos ?? []
   const nights = nightsBetween(acc)
   const pricePerNight = pricePerNightPln(acc, nights)
-  const flagUrl = acc.country ? getFlagUrl(acc.country) : null
+  const flagEmoji = acc.country ? getFlagEmoji(acc.country) : ''
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -131,9 +131,9 @@ function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => void })
             <button className="expense-modal-close" onClick={onClose} title="Zamknij" type="button">
               <X size={15} />
             </button>
-            {flagUrl ? (
+            {flagEmoji ? (
               <div className="expense-modal-icon accommodation-modal-flag">
-                <img src={flagUrl} alt={acc.country} />
+                <span style={{ fontSize: '2rem' }}>{flagEmoji}</span>
               </div>
             ) : (
               <div className="expense-modal-icon accommodation-modal-bed">
@@ -318,7 +318,7 @@ export default function AccommodationsPage() {
   }
 
   return (
-    <div className="page-container accommodations-view">
+    <div className="page-container accommodations-view accommodations-page-view">
       <div className="filter-panel">
         <div className="filter-row">
           <div className="filter-group">
@@ -358,7 +358,7 @@ export default function AccommodationsPage() {
         </div>
       </div>
 
-      <div className="global-stats accommodations-stats">
+      <div className="global-stats accommodations-stats accommodations-page-stats">
         <div className="stat-card gradient-primary"><div className="stat-emoji">🏨</div><div className="stat-content"><div className="stat-value">{filtered.length}</div><div className="stat-label">Noclegów</div></div></div>
         <div className="stat-card gradient-secondary"><div className="stat-emoji">🌙</div><div className="stat-content"><div className="stat-value">{stats.totalNights}</div><div className="stat-label">Nocy</div></div></div>
         <div className="stat-card gradient-tertiary"><div className="stat-emoji">💰</div><div className="stat-content"><div className="stat-value">{Math.round(stats.totalCost).toLocaleString('pl-PL')}</div><div className="stat-label">PLN wydano</div></div></div>
@@ -390,7 +390,7 @@ function AccommodationCard({ acc, onClick }: { acc: any; onClick: () => void }) 
   const photos: string[] = acc.photos ?? []
   const firstPhoto = photos[0]
   const nights = nightsBetween(acc)
-  const flagUrl = acc.country ? getFlagUrl(acc.country) : null
+  const flagEmoji = acc.country ? getFlagEmoji(acc.country) : ''
   const logo = providerLogo(acc.provider)
   const dateRange = stayDateRange(acc)
   const perNightPln = pricePerNightPln(acc, nights)
@@ -400,10 +400,10 @@ function AccommodationCard({ acc, onClick }: { acc: any; onClick: () => void }) 
       {firstPhoto ? (
         <div className="souvenir-image accommodation-card-image">
           <ImageWithFallback src={imgUrl(firstPhoto)} alt={acc.name} />
-          {flagUrl && (
+          {flagEmoji && (
             <div className="travel-card-flags accommodation-flag-badge">
               <div className="travel-card-flag-slot" title={acc.country}>
-                <img src={flagUrl} alt={acc.country} className="travel-card-flag-img" />
+                <span className="travel-card-flag-emoji">{flagEmoji}</span>
               </div>
             </div>
           )}
@@ -418,10 +418,10 @@ function AccommodationCard({ acc, onClick }: { acc: any; onClick: () => void }) 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%' }}>
             <img src={logo} alt={acc.provider} style={{ width: 48, height: 48, objectFit: 'contain', opacity: 0.5 }} />
           </div>
-          {flagUrl && (
+          {flagEmoji && (
             <div className="travel-card-flags accommodation-flag-badge">
               <div className="travel-card-flag-slot" title={acc.country}>
-                <img src={flagUrl} alt={acc.country} className="travel-card-flag-img" />
+                <span className="travel-card-flag-emoji">{flagEmoji}</span>
               </div>
             </div>
           )}
@@ -430,11 +430,8 @@ function AccommodationCard({ acc, onClick }: { acc: any; onClick: () => void }) 
       <div className="souvenir-content">
         <h3 className="souvenir-name" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
           <span style={{ flex: 1, textAlign: firstPhoto || logo ? 'center' : 'left' }}>{acc.name}</span>
-          {!firstPhoto && !logo && flagUrl && (
-            <img src={flagUrl} alt={acc.country} title={acc.country} style={{
-              width: 22, height: 16, borderRadius: 3, objectFit: 'cover',
-              flexShrink: 0, boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
-            }} />
+          {!firstPhoto && !logo && flagEmoji && (
+            <span title={acc.country} style={{ fontSize: '1.1rem', flexShrink: 0 }}>{flagEmoji}</span>
           )}
         </h3>
 

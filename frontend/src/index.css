@@ -1310,6 +1310,13 @@ body {
   object-fit: cover;
   display: block;
 }
+.travel-card-flag-emoji {
+  font-size: 1.2rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 
 .travel-card-expense {
   font-size: 0.8rem;
@@ -3093,6 +3100,7 @@ body {
   font-family: inherit;
   color: inherit;
   min-width: 0;
+  height: 420px;
 }
 .accommodation-list-card:hover {
   box-shadow: var(--shadow-lg);
@@ -3173,6 +3181,8 @@ body {
   flex-direction: column;
   gap: var(--spacing-sm);
   flex: 1;
+  overflow: hidden;
+  min-height: 0;
 }
 .accommodation-list-card .souvenir-name {
   margin: 0;

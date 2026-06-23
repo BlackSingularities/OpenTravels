@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import type { TravelSummary } from '../../types'
 import { formatDateRange } from '../../utils/formatters'
-import { getFlagUrl } from '../../utils/countryFlags'
+import { getFlagEmoji } from '../../utils/countryFlags'
 import { useAuthStore } from '../../stores/authStore'
 
 const TravelMiniMap = lazy(() => import('./TravelMiniMap'))
@@ -53,13 +53,13 @@ export default function TravelCard({ travel, expensePln }: TravelCardProps) {
         {travel.countries.length > 0 && (
           <div className="travel-card-flags">
             {travel.countries.slice(0, 5).map(c => {
-              const url = getFlagUrl(c, 'h20')
-              return url ? (
+              const emoji = getFlagEmoji(c)
+              return (
                 <div key={c} className="travel-card-flag-slot" title={c}>
-                  <img src={url} alt={c} className="travel-card-flag-img" />
+                  {emoji
+                    ? <span className="travel-card-flag-emoji">{emoji}</span>
+                    : <span className="travel-card-flag-badge">{c.slice(0, 2).toUpperCase()}</span>}
                 </div>
-              ) : (
-                <div key={c} className="travel-card-flag-badge" title={c}>{c.slice(0, 2).toUpperCase()}</div>
               )
             })}
             {travel.countries.length > 5 && (

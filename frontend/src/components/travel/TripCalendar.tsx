@@ -4,7 +4,8 @@ import { weatherApi } from '../../api/index'
 import { queryKeys } from '../../config/queryKeys'
 import { imgUrl } from '../../utils/imageUrl'
 import type { Travel, Photo, Flight, CarTrip, OtherTransport } from '../../types'
-import { getFlagUrl } from '../../utils/countryFlags'
+import { getFlagEmoji } from '../../utils/countryFlags'
+import { getActivityIcon } from '../../utils/activityIcons'
 
 // ─── transport icon helper ────────────────────────────────────────────────────
 
@@ -31,6 +32,7 @@ interface DayItem {
   photos?: Photo[]
   time: number
   transportType?: string
+  category?: string
 }
 
 interface WeatherDay {
@@ -105,6 +107,7 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
       name: item.name ?? item.description ?? item.location ?? '',
       photos: [],
       time: timeMs,
+      category: item.category,
     })
   }
 
@@ -252,8 +255,8 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
             // Flags: only countries where person actually is this day
             const countriesForDay = countryByDate[dateKey] ?? []
             const flagsForDay = countriesForDay
-              .map(c => ({ country: c, url: getFlagUrl(c) }))
-              .filter(f => f.url !== null)
+              .map(c => ({ country: c, emoji: getFlagEmoji(c) }))
+              .filter(f => f.emoji !== '')
               .slice(0, 2)
 
             return (
@@ -291,7 +294,7 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
                       {flagsForDay.length > 0 && (
                         <div className="trip-calendar-day-flags">
                           {flagsForDay.map(f => (
-                            <img key={f.country} src={f.url!} alt={f.country} className="country-flag-small" title={f.country} />
+                            <span key={f.country} className="country-flag-small" title={f.country}>{f.emoji}</span>
                           ))}
                         </div>
                       )}
@@ -335,7 +338,7 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
                           <div key={i} className="activity-item-container">
                             <div className="activity-item" title={item.name}>
                               {timeStr && <span className="timeline-time">{timeStr}</span>}
-                              <span className="activity-icon-emoji">📍</span>
+                              <span className="activity-icon-emoji">{getActivityIcon(item.category)}</span>
                               <span>{item.name}</span>
                             </div>
                             {actPhotos.length > 0 && (

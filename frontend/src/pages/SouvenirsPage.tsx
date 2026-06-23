@@ -15,7 +15,7 @@ import EmptyState from '../components/ui/EmptyState'
 import Pagination from '../components/ui/Pagination'
 import { imgUrl, modelUrl } from '../utils/imageUrl'
 import { SOUVENIR_TYPES } from '../config/constants'
-import { getFlagUrl } from '../utils/countryFlags'
+import { getFlagEmoji } from '../utils/countryFlags'
 
 function SouvenirIcon({ type, size = 18 }: { type?: string; size?: number }) {
   const p = { size }
@@ -90,7 +90,7 @@ function SouvenirMedia({ s, fullscreen = false }: { s: any; fullscreen?: boolean
 function SouvenirModal({ s, onClose }: { s: any; onClose: () => void }) {
   const [fullscreen, setFullscreen] = useState(false)
   const typeLabel = SOUVENIR_TYPES[s.type] ?? s.type
-  const flagUrl = s.country ? getFlagUrl(s.country) : null
+  const flagEmoji = s.country ? getFlagEmoji(s.country) : ''
   const hasMedia = !!(s.model3dPath || s.imagePath)
   const is3d = !!s.model3dPath
 
@@ -120,13 +120,11 @@ function SouvenirModal({ s, onClose }: { s: any; onClose: () => void }) {
             </button>
             <div className="expense-modal-icon" style={{ position: 'relative' }}>
               <SouvenirIcon type={s.type} size={22} />
-              {flagUrl && (
-                <img src={flagUrl} alt={s.country} style={{
+              {flagEmoji && (
+                <span style={{
                   position: 'absolute', bottom: -4, right: -4,
-                  width: 18, height: 13, borderRadius: 2,
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.3)',
-                  objectFit: 'cover',
-                }} />
+                  fontSize: '0.85rem', lineHeight: 1,
+                }} title={s.country}>{flagEmoji}</span>
               )}
             </div>
             <div className="expense-modal-title-section">
@@ -368,7 +366,7 @@ export default function SouvenirsPage() {
             const has3d = !!s.model3dPath
             const src3d = modelUrl(s.model3dPath)
 
-            const flagUrl = s.country ? getFlagUrl(s.country) : null
+            const flagEmoji = s.country ? getFlagEmoji(s.country) : ''
 
             return (
               <button
@@ -401,10 +399,10 @@ export default function SouvenirsPage() {
                     <SouvenirIcon type={s.type} size={16} />
                   </div>
                   {/* Country flag — top right */}
-                  {flagUrl && (
+                  {flagEmoji && (
                     <div className="travel-card-flags accommodation-flag-badge" title={s.country}>
                       <div className="travel-card-flag-slot">
-                        <img src={flagUrl} alt={s.country} className="travel-card-flag-img" />
+                        <span className="travel-card-flag-emoji">{flagEmoji}</span>
                       </div>
                     </div>
                   )}
