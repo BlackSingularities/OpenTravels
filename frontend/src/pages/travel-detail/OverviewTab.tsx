@@ -116,14 +116,19 @@ function AccommodationCard({ acc }: { acc: any }) {
 
   return (
     <div className="accommodation-card">
-      {hasPhotos && (
-        <div className="accommodation-gallery">
+      <div className="accommodation-gallery">
           <div className="accommodation-gallery-main">
-            <ImageWithFallback
-              src={imgUrl(photos[currentPhoto])}
-              alt={acc.name}
-              className="accommodation-photo-main"
-            />
+            {hasPhotos ? (
+              <ImageWithFallback
+                src={imgUrl(photos[currentPhoto])}
+                alt={acc.name}
+                className="accommodation-photo-main"
+              />
+            ) : (
+              <div className="accommodation-photo-placeholder">
+                <Building2 size={34} />
+              </div>
+            )}
             {providerLogo && (
               <div className="accommodation-provider-logo">
                 <img src={providerLogo} alt={acc.usługodawca} />
@@ -144,6 +149,10 @@ function AccommodationCard({ acc }: { acc: any }) {
                 📷 {currentPhoto + 1} / {photos.length}
               </div>
             )}
+            <div className="accommodation-image-title">
+              <Building2 size={16} />
+              <span>{acc.name}</span>
+            </div>
           </div>
           {photos.length > 1 && (
             <div className="accommodation-gallery-thumbnails">
@@ -157,13 +166,8 @@ function AccommodationCard({ acc }: { acc: any }) {
               ))}
             </div>
           )}
-        </div>
-      )}
+      </div>
       <div className="accommodation-card-body">
-        <div className="accommodation-name">
-          <Building2 size={16} />
-          {acc.name}
-        </div>
         {(acc.address || acc.city) && (
           <div className="accommodation-address">
             <MapPin size={13} />
