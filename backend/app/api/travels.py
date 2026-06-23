@@ -19,6 +19,10 @@ def _resolve_legacy_gpx(item: dict) -> dict:
     if router:
         filename = router.replace("\\", "/").split("/")[-1]
         return {**item, "gpxUrl": f"/api/brouter/{filename}"}
+    csv_file = item.get("csvFile")
+    if csv_file:
+        filename = csv_file.replace("\\", "/").split("/")[-1]
+        return {**item, "gpxUrl": f"/api/transport/fr24/{filename}"}
     return item
 
 
@@ -208,7 +212,7 @@ async def get_travel_expenses(travel_id: str, current_user: User = Depends(get_c
 async def get_travel_transport(travel_id: str, current_user: User = Depends(get_current_user)):
     ds = get_data_service(current_user.id)
     return {
-        "flights": [_add_pln(f) for f in ds.get_flights_by_travel_id(travel_id)],
+        "flights": [_add_pln(_resolve_legacy_gpx(f)) for f in ds.get_flights_by_travel_id(travel_id)],
         "carTrips": [_resolve_legacy_gpx(t) for t in ds.get_car_trips_by_travel_id(travel_id)],
         "other": [_add_pln(_resolve_legacy_gpx(t)) for t in ds.get_other_transports_by_travel_id(travel_id)],
     }

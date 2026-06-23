@@ -189,6 +189,41 @@ def _load_transport_gps(transport: dict) -> list:
     return _sample_gps(coords)
 
 
+@router.get("/fr24/{filename}", response_class=None)
+async def get_fr24_as_gpx(filename: str, current_user: User = Depends(get_current_user)):
+    """Serve a FlightRadar24 CSV file as synthesised GPX XML for the editor map preview."""
+    from fastapi.responses import Response
+    import re
+    if not re.match(r'^[\w\-]+\.csv$', filename):
+        raise HTTPException(400, "Invalid filename")
+    csv_path = settings.data_path / "data" / "loty_fr24" / filename
+    if not csv_path.exists():
+        raise HTTPException(404, "File not found")
+    coords = []
+    try:
+        with open(csv_path, encoding="utf-8") as f:
+            for row in csv.DictReader(f):
+                pos = row.get("Position", "").strip('"')
+                alt = row.get("Altitude", "0")
+                if pos:
+                    parts = pos.split(",")
+                    if len(parts) == 2:
+                        try:
+                            coords.append((float(parts[0]), float(parts[1]), float(alt or 0)))
+                        except ValueError:
+                            pass
+    except Exception as exc:
+        raise HTTPException(500, str(exc))
+    coords = _sample_gps([[c[0], c[1]] for c in coords])
+    gpx = '<?xml version="1.0" encoding="UTF-8"?>\n'
+    gpx += '<gpx version="1.1" creator="travels" xmlns="http://www.topografix.com/GPX/1/1">\n'
+    gpx += '  <trk><trkseg>\n'
+    for lat, lon in coords:
+        gpx += f'    <trkpt lat="{lat}" lon="{lon}"/>\n'
+    gpx += '  </trkseg></trk>\n</gpx>'
+    return Response(content=gpx, media_type="application/gpx+xml")
+
+
 @router.get("/flights/{flight_id}/route")
 async def get_flight_route(flight_id: str, current_user: User = Depends(get_current_user)):
     flight = next((f for f in get_data_service(current_user.id).flights if f.get("id") == flight_id), None)

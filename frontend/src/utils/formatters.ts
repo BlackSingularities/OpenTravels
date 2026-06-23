@@ -4,7 +4,7 @@ import { pl } from 'date-fns/locale'
 export function formatDate(dateStr?: string, fmt = 'd MMM yyyy'): string {
   if (!dateStr) return '—'
   try {
-    return format(parseISO(dateStr.split('T')[0]), fmt, { locale: pl })
+    return format(parseISO(dateStr), fmt, { locale: pl })
   } catch {
     return dateStr
   }
