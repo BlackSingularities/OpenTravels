@@ -93,7 +93,7 @@ export default function StatisticsPage() {
   const acc = stats.accommodation ?? {}
   const act = stats.activities ?? {}
   const sov = stats.souvenirStats ?? {}
-  const oth = stats.otherTransport ?? {}
+
   const pat = stats.patterns ?? {}
   const geo = stats.geographic ?? {}
   const rec = stats.records ?? {}
