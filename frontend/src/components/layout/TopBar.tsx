@@ -3,6 +3,7 @@ import { useUIStore } from '../../stores/uiStore'
 import { useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { photosApi } from '../../api/index'
+import { travelsApi } from '../../api/travels'
 import { useAuthStore } from '../../stores/authStore'
 
 const pageTitles: Record<string, string> = {
@@ -53,6 +54,9 @@ export default function TopBar() {
   const isGallery = location.pathname === '/gallery'
   const isTransport = location.pathname === '/transport'
 
+  const travelRouteMatch = location.pathname.match(/^\/travel\/([^/]+)/)
+  const travelId = travelRouteMatch?.[1] ?? null
+
   const { data: photoMeta } = useQuery({
     queryKey: ['photos', 'meta'],
     queryFn: photosApi.meta,
@@ -60,11 +64,20 @@ export default function TopBar() {
     staleTime: 10 * 60 * 1000,
   })
 
-  const title = Object.entries(pageTitles)
-    .sort(([a], [b]) => b.length - a.length)
-    .find(([path]) =>
-      path === '/' ? location.pathname === '/' : location.pathname.startsWith(path)
-    )?.[1] ?? 'Podróżownik'
+  const { data: travelDetail } = useQuery({
+    queryKey: ['travels', travelId],
+    queryFn: () => travelsApi.get(travelId!),
+    enabled: !!travelId && !!token,
+    staleTime: 5 * 60 * 1000,
+  })
+
+  const title = travelId
+    ? (travelDetail?.name ?? '…')
+    : (Object.entries(pageTitles)
+        .sort(([a], [b]) => b.length - a.length)
+        .find(([path]) =>
+          path === '/' ? location.pathname === '/' : location.pathname.startsWith(path)
+        )?.[1] ?? 'Podróżownik')
 
   return (
     <header className="top-bar">

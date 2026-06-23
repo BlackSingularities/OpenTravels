@@ -166,9 +166,8 @@ export default function TravelDetailPage() {
           </div>
         </div>
 
-        {/* Overlay: title + meta + stat badges + tabs */}
+        {/* Overlay: meta + stat badges + tabs */}
         <div className="travel-hero-overlay">
-          <h1 className="travel-hero-title">{travel.name}</h1>
           <div className="travel-hero-meta">
             <span className="travel-hero-meta-item">
               <Calendar size={14} />
