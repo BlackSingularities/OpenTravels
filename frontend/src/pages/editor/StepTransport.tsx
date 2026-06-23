@@ -538,14 +538,16 @@ function FlightsTab({ travelId }: { travelId: string }) {
 // ── Car trips tab ─────────────────────────────────────────────────────────────
 
 interface CarForm {
-  from: string; to: string; date: string; departureTime: string; arrivalTime: string; vehicle: string
+  from: string; to: string; date: string; departureTime: string; arrivalTime: string
+  vehicle: string; owner: string
   fromCoordinates: string; toCoordinates: string
   distance: string; rentalCost: string; rentalCurrency: string; fuelCost: string; fuelCurrency: string; notes: string
   gpxUrl?: string; gpxStats?: GpxStats
 }
 
 const emptyCar = (): CarForm => ({
-  from: '', to: '', date: '', departureTime: '', arrivalTime: '', vehicle: '',
+  from: '', to: '', date: '', departureTime: '', arrivalTime: '',
+  vehicle: '', owner: '',
   fromCoordinates: '', toCoordinates: '',
   distance: '', rentalCost: '', rentalCurrency: 'EUR', fuelCost: '', fuelCurrency: 'PLN', notes: '',
 })
@@ -584,7 +586,7 @@ function CarTripsTab({ travelId }: { travelId: string }) {
     setForm({
       from: item.from ?? '', to: item.to ?? '', date: item.date ?? '',
       departureTime: item.departureTime ?? '', arrivalTime: item.arrivalTime ?? '',
-      vehicle: item.vehicle ?? '',
+      vehicle: item.vehicle ?? '', owner: item.owner ?? '',
       fromCoordinates: '', toCoordinates: '',
       distance: item.distance != null ? String(item.distance) : '',
       rentalCost: item.rentalCost != null ? String(item.rentalCost) : '',
@@ -617,7 +619,9 @@ function CarTripsTab({ travelId }: { travelId: string }) {
     setSaving(true)
     setError(null)
     const payload: Record<string, unknown> = {
-      from: form.from, to: form.to, date: form.date, vehicle: form.vehicle,
+      from: form.from, to: form.to, date: form.date,
+      vehicle: form.vehicle || undefined,
+      owner: form.owner || undefined,
       departureTime: form.departureTime || undefined,
       arrivalTime: form.arrivalTime || undefined,
       distance: form.distance ? parseFloat(form.distance) : undefined,
@@ -712,7 +716,10 @@ function CarTripsTab({ travelId }: { travelId: string }) {
           />
           <div className="form-row">
             <div className="field"><label>Data</label><input type="date" value={form.date} onChange={e => setF('date', e.target.value)} /></div>
-            <div className="field"><label>Pojazd (model)</label><input type="text" value={form.vehicle} onChange={e => setF('vehicle', e.target.value)} placeholder="np. VW Golf" /></div>
+            <div className="field"><label>Model samochodu</label><input type="text" value={form.vehicle} onChange={e => setF('vehicle', e.target.value)} placeholder="np. VW Golf" /></div>
+          </div>
+          <div className="form-row">
+            <div className="field"><label>Czyj samochód / kierowca</label><input type="text" value={form.owner} onChange={e => setF('owner', e.target.value)} placeholder="np. Adam, Avis" /></div>
           </div>
           <div className="form-row">
             <div className="field"><label>Godz. wyjazdu</label><input type="time" value={form.departureTime} onChange={e => setF('departureTime', e.target.value)} /></div>
@@ -722,11 +729,11 @@ function CarTripsTab({ travelId }: { travelId: string }) {
             <div className="field"><label>Dystans (km)</label><input type="number" min="0" value={form.distance} onChange={e => setF('distance', e.target.value)} placeholder="0" /></div>
           </div>
           <div className="form-row">
-            <div className="field"><label>Koszt wynajmu</label><input type="number" min="0" step="0.01" value={form.rentalCost} onChange={e => setF('rentalCost', e.target.value)} placeholder="0.00" /></div>
-            <div className="field"><label>Waluta wynajmu</label><select value={form.rentalCurrency} onChange={e => setF('rentalCurrency', e.target.value)}>{CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
+            <div className="field"><label>Koszt (opcjonalny)</label><input type="number" min="0" step="0.01" value={form.rentalCost} onChange={e => setF('rentalCost', e.target.value)} placeholder="0.00" /></div>
+            <div className="field"><label>Waluta</label><select value={form.rentalCurrency} onChange={e => setF('rentalCurrency', e.target.value)}>{CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
           </div>
           <div className="form-row">
-            <div className="field"><label>Koszt paliwa</label><input type="number" min="0" step="0.01" value={form.fuelCost} onChange={e => setF('fuelCost', e.target.value)} placeholder="0.00" /></div>
+            <div className="field"><label>Koszt paliwa (opcjonalny)</label><input type="number" min="0" step="0.01" value={form.fuelCost} onChange={e => setF('fuelCost', e.target.value)} placeholder="0.00" /></div>
             <div className="field"><label>Waluta paliwa</label><select value={form.fuelCurrency} onChange={e => setF('fuelCurrency', e.target.value)}>{CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
           </div>
           <div className="field"><label>Notatki</label><textarea value={form.notes} onChange={e => setF('notes', e.target.value)} rows={2} /></div>
