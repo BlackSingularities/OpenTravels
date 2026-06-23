@@ -42,7 +42,8 @@ function accommodationAddress(acc: any): string {
 
 function formatNumericDate(value?: string): string | null {
   if (!value) return null
-  return formatDate(value) || null
+  const d = value.slice(0, 10).split('-')
+  return `${d[2]}-${d[1]}-${d[0]}`
 }
 
 function stayDateRange(acc: any): string | null {

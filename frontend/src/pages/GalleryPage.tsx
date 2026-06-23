@@ -153,7 +153,7 @@ function PhotoListView({ photos, hasMore, isFetchingMore, onLoadMore, onOpen }: 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', marginTop: 3 }}>
               {photo.date && (
                 <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.75rem', color: 'var(--text-tertiary)' }}>
-                  <Calendar size={11} /> {(photo.date as string).slice(0, 10)}
+                  <Calendar size={11} /> {(photo.date as string).slice(0, 10).split('-').reverse().join('-')}
                 </span>
               )}
               {photo.location && (

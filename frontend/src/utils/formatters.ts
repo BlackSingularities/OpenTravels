@@ -1,7 +1,7 @@
 import { format, parseISO } from 'date-fns'
 import { pl } from 'date-fns/locale'
 
-export function formatDate(dateStr?: string, fmt = 'yyyy-MM-dd'): string {
+export function formatDate(dateStr?: string, fmt = 'dd-MM-yyyy'): string {
   if (!dateStr) return '—'
   try {
     return format(parseISO(dateStr), fmt, { locale: pl })

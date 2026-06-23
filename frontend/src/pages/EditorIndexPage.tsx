@@ -9,7 +9,8 @@ import { imgUrl } from '../utils/imageUrl'
 
 function formatDateShort(d: string) {
   if (!d) return ''
-  return d.slice(0, 10)
+  const [y, m, day] = d.slice(0, 10).split('-')
+  return `${day}-${m}-${y}`
 }
 
 export default function EditorIndexPage() {

@@ -116,7 +116,7 @@ export default function AdminPage() {
     setTimeout(() => setCopied(null), 2000)
   }
 
-  const fmtDate = (s?: string) => s ? s.slice(0, 10) : '—'
+  const fmtDate = (s?: string) => { if (!s) return '—'; const [y,m,d] = s.slice(0,10).split('-'); return `${d}-${m}-${y}` }
 
   return (
     <div className="page-container" style={{ maxWidth: 900 }}>

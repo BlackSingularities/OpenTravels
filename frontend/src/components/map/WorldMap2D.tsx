@@ -124,7 +124,7 @@ function pc(c: any): [number, number] | null {
 }
 function fd(d?: string) {
   if (!d) return ''
-  return d.slice(0, 10)
+  return d.slice(0, 10).split('-').reverse().join('-')
 }
 function fmin(m?: number) {
   if (!m) return ''

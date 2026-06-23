@@ -176,7 +176,7 @@ function AccommodationCard({ acc }: { acc: any }) {
               <div className="accommodation-date-item">
                 <div className="accommodation-date-label"><LogIn size={10} /> ZAMELDOWANIE</div>
                 <div className="accommodation-date-value">
-                  {formatDate(acc.checkIn, 'yyyy-MM-dd')}
+                  {formatDate(acc.checkIn, 'dd-MM-yyyy')}
                   {acc.checkIn?.includes('T') && (
                     <span style={{ color: 'var(--text-secondary)', fontSize: '0.8em', marginLeft: 4 }}>
                       {acc.checkIn.slice(11, 16)}
@@ -190,7 +190,7 @@ function AccommodationCard({ acc }: { acc: any }) {
               <div className="accommodation-date-item">
                 <div className="accommodation-date-label"><LogOut size={10} /> WYMELDOWANIE</div>
                 <div className="accommodation-date-value">
-                  {formatDate(acc.checkOut, 'yyyy-MM-dd')}
+                  {formatDate(acc.checkOut, 'dd-MM-yyyy')}
                   {acc.checkOut?.includes('T') && (
                     <span style={{ color: 'var(--text-secondary)', fontSize: '0.8em', marginLeft: 4 }}>
                       {acc.checkOut.slice(11, 16)}
