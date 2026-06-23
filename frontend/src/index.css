@@ -3279,6 +3279,8 @@ body {
   align-items: center;
   gap: 0.2rem;
   min-width: 0;
+}
+.accommodation-list-card .accommodation-stay-row span {
   white-space: nowrap;
 }
 .accommodation-list-card .accommodation-stay-row {
