@@ -3145,7 +3145,7 @@ body {
   font-family: inherit;
   color: inherit;
   min-width: 0;
-  height: 420px;
+  height: 450px;
 }
 .accommodation-list-card:hover {
   box-shadow: var(--shadow-lg);
@@ -3153,7 +3153,7 @@ body {
 }
 .accommodation-card-image {
   position: relative;
-  height: 270px;
+  height: 250px;
   aspect-ratio: auto;
 }
 .accommodation-card-image img {
