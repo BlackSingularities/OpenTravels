@@ -4,7 +4,7 @@ from typing import Any, Dict, Optional
 from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, UploadFile
 
 from ..dependencies import get_current_user
-from ..services.user_service import User
+from ..services.user_service import User, get_effective_user_id
 from ..services import editor_service as svc
 
 router = APIRouter(prefix="/api/editor", tags=["editor"])
@@ -31,7 +31,7 @@ async def create_travel(
     body: Dict[str, Any] = Body(default={}),
     current_user: User = Depends(get_current_user),
 ):
-    new_id = svc.create_travel(current_user.id, body)
+    new_id = svc.create_travel(get_effective_user_id(current_user.id), body)
     return {"id": new_id, "ok": True}
 
 
@@ -41,7 +41,7 @@ async def update_travel(
     body: Dict[str, Any] = Body(default={}),
     current_user: User = Depends(get_current_user),
 ):
-    ok = svc.update_travel(current_user.id, travel_id, body)
+    ok = svc.update_travel(get_effective_user_id(current_user.id), travel_id, body)
     if not ok:
         raise HTTPException(404, "Travel not found")
     return {"ok": True}
@@ -52,7 +52,7 @@ async def delete_travel(
     travel_id: str,
     current_user: User = Depends(get_current_user),
 ):
-    ok = svc.delete_travel(current_user.id, travel_id)
+    ok = svc.delete_travel(get_effective_user_id(current_user.id), travel_id)
     if not ok:
         raise HTTPException(404, "Travel not found")
     return {"ok": True}
@@ -68,7 +68,7 @@ async def create_flight(
     body: Dict[str, Any] = Body(default={}),
     current_user: User = Depends(get_current_user),
 ):
-    new_id = svc.create_flight(current_user.id, travel_id, body)
+    new_id = svc.create_flight(get_effective_user_id(current_user.id), travel_id, body)
     return {"id": new_id, "ok": True}
 
 
@@ -78,7 +78,7 @@ async def update_flight(
     body: Dict[str, Any] = Body(default={}),
     current_user: User = Depends(get_current_user),
 ):
-    ok = svc.update_flight(current_user.id, flight_id, body)
+    ok = svc.update_flight(get_effective_user_id(current_user.id), flight_id, body)
     if not ok:
         raise HTTPException(404, "Flight not found")
     return {"ok": True}
@@ -89,7 +89,7 @@ async def delete_flight(
     flight_id: str,
     current_user: User = Depends(get_current_user),
 ):
-    ok = svc.delete_flight(current_user.id, flight_id)
+    ok = svc.delete_flight(get_effective_user_id(current_user.id), flight_id)
     if not ok:
         raise HTTPException(404, "Flight not found")
     return {"ok": True}
@@ -105,7 +105,7 @@ async def create_car_trip(
     body: Dict[str, Any] = Body(default={}),
     current_user: User = Depends(get_current_user),
 ):
-    new_id = svc.create_car_trip(current_user.id, travel_id, body)
+    new_id = svc.create_car_trip(get_effective_user_id(current_user.id), travel_id, body)
     return {"id": new_id, "ok": True}
 
 
@@ -115,7 +115,7 @@ async def update_car_trip(
     body: Dict[str, Any] = Body(default={}),
     current_user: User = Depends(get_current_user),
 ):
-    ok = svc.update_car_trip(current_user.id, trip_id, body)
+    ok = svc.update_car_trip(get_effective_user_id(current_user.id), trip_id, body)
     if not ok:
         raise HTTPException(404, "Car trip not found")
     return {"ok": True}
@@ -126,7 +126,7 @@ async def delete_car_trip(
     trip_id: str,
     current_user: User = Depends(get_current_user),
 ):
-    ok = svc.delete_car_trip(current_user.id, trip_id)
+    ok = svc.delete_car_trip(get_effective_user_id(current_user.id), trip_id)
     if not ok:
         raise HTTPException(404, "Car trip not found")
     return {"ok": True}
@@ -142,7 +142,7 @@ async def create_other_transport(
     body: Dict[str, Any] = Body(default={}),
     current_user: User = Depends(get_current_user),
 ):
-    new_id = svc.create_other_transport(current_user.id, travel_id, body)
+    new_id = svc.create_other_transport(get_effective_user_id(current_user.id), travel_id, body)
     return {"id": new_id, "ok": True}
 
 
@@ -152,7 +152,7 @@ async def update_other_transport(
     body: Dict[str, Any] = Body(default={}),
     current_user: User = Depends(get_current_user),
 ):
-    ok = svc.update_other_transport(current_user.id, transport_id, body)
+    ok = svc.update_other_transport(get_effective_user_id(current_user.id), transport_id, body)
     if not ok:
         raise HTTPException(404, "Transport not found")
     return {"ok": True}
@@ -163,7 +163,7 @@ async def delete_other_transport(
     transport_id: str,
     current_user: User = Depends(get_current_user),
 ):
-    ok = svc.delete_other_transport(current_user.id, transport_id)
+    ok = svc.delete_other_transport(get_effective_user_id(current_user.id), transport_id)
     if not ok:
         raise HTTPException(404, "Transport not found")
     return {"ok": True}
@@ -184,7 +184,7 @@ async def upload_model3d(
     content = await file.read()
     if len(content) > _MAX_MODEL_SIZE:
         raise HTTPException(413, f"Plik za duży (max {_MAX_MODEL_SIZE // 1024 // 1024} MB)")
-    url = svc.upload_model3d(current_user.id, souvenir_id, content, file.filename)
+    url = svc.upload_model3d(get_effective_user_id(current_user.id), souvenir_id, content, file.filename)
     if url is None:
         raise HTTPException(404, "Nie znaleziono pamiątki lub nieobsługiwany format (.glb, .gltf, .obj, .stl, .fbx)")
     return {"url": url, "ok": True}
@@ -195,7 +195,7 @@ async def delete_model3d(
     souvenir_id: str,
     current_user: User = Depends(get_current_user),
 ):
-    svc.delete_model3d(current_user.id, souvenir_id)
+    svc.delete_model3d(get_effective_user_id(current_user.id), souvenir_id)
     return {"ok": True}
 
 
@@ -215,7 +215,7 @@ async def upload_gpx(
     if not file.filename or not file.filename.lower().endswith(".gpx"):
         raise HTTPException(400, "Wymagany plik GPX (.gpx)")
     content = await file.read()
-    result = svc.upload_gpx(current_user.id, transport_type, item_id, content, file.filename)
+    result = svc.upload_gpx(get_effective_user_id(current_user.id), transport_type, item_id, content, file.filename)
     if result is None:
         raise HTTPException(404, "Nie znaleziono rekordu transportu")
     return {"url": result["url"], "stats": result["stats"], "ok": True}
@@ -229,7 +229,7 @@ async def delete_gpx(
 ):
     if transport_type not in ("flight", "car_trip", "other_transport"):
         raise HTTPException(400, "Nieprawidłowy typ transportu")
-    svc.delete_gpx(current_user.id, transport_type, item_id)
+    svc.delete_gpx(get_effective_user_id(current_user.id), transport_type, item_id)
     return {"ok": True}
 
 
@@ -244,7 +244,7 @@ async def create_accommodation(
     current_user: User = Depends(get_current_user),
 ):
     try:
-        new_id = svc.add_accommodation(current_user.id, travel_id, body)
+        new_id = svc.add_accommodation(get_effective_user_id(current_user.id), travel_id, body)
     except ValueError:
         raise HTTPException(404, "Travel not found")
     return {"id": new_id, "ok": True}
@@ -257,7 +257,7 @@ async def update_accommodation(
     body: Dict[str, Any] = Body(default={}),
     current_user: User = Depends(get_current_user),
 ):
-    ok = svc.update_accommodation(current_user.id, travel_id, acc_id, body)
+    ok = svc.update_accommodation(get_effective_user_id(current_user.id), travel_id, acc_id, body)
     if not ok:
         raise HTTPException(404, "Accommodation not found")
     return {"ok": True}
@@ -269,7 +269,7 @@ async def delete_accommodation(
     acc_id: str,
     current_user: User = Depends(get_current_user),
 ):
-    ok = svc.delete_accommodation(current_user.id, travel_id, acc_id)
+    ok = svc.delete_accommodation(get_effective_user_id(current_user.id), travel_id, acc_id)
     if not ok:
         raise HTTPException(404, "Accommodation not found")
     return {"ok": True}
@@ -286,7 +286,7 @@ async def create_timeline_event(
     current_user: User = Depends(get_current_user),
 ):
     try:
-        new_id = svc.add_timeline_event(current_user.id, travel_id, body)
+        new_id = svc.add_timeline_event(get_effective_user_id(current_user.id), travel_id, body)
     except ValueError:
         raise HTTPException(404, "Travel not found")
     return {"id": new_id, "ok": True}
@@ -299,7 +299,7 @@ async def update_timeline_event(
     body: Dict[str, Any] = Body(default={}),
     current_user: User = Depends(get_current_user),
 ):
-    ok = svc.update_timeline_event(current_user.id, travel_id, event_id, body)
+    ok = svc.update_timeline_event(get_effective_user_id(current_user.id), travel_id, event_id, body)
     if not ok:
         raise HTTPException(404, "Timeline event not found")
     return {"ok": True}
@@ -311,7 +311,7 @@ async def delete_timeline_event(
     event_id: str,
     current_user: User = Depends(get_current_user),
 ):
-    ok = svc.delete_timeline_event(current_user.id, travel_id, event_id)
+    ok = svc.delete_timeline_event(get_effective_user_id(current_user.id), travel_id, event_id)
     if not ok:
         raise HTTPException(404, "Timeline event not found")
     return {"ok": True}
@@ -327,7 +327,7 @@ async def create_souvenir(
     body: Dict[str, Any] = Body(default={}),
     current_user: User = Depends(get_current_user),
 ):
-    new_id = svc.create_souvenir(current_user.id, travel_id, body)
+    new_id = svc.create_souvenir(get_effective_user_id(current_user.id), travel_id, body)
     return {"id": new_id, "ok": True}
 
 
@@ -337,7 +337,7 @@ async def update_souvenir(
     body: Dict[str, Any] = Body(default={}),
     current_user: User = Depends(get_current_user),
 ):
-    ok = svc.update_souvenir(current_user.id, souvenir_id, body)
+    ok = svc.update_souvenir(get_effective_user_id(current_user.id), souvenir_id, body)
     if not ok:
         raise HTTPException(404, "Souvenir not found")
     return {"ok": True}
@@ -348,7 +348,7 @@ async def delete_souvenir(
     souvenir_id: str,
     current_user: User = Depends(get_current_user),
 ):
-    ok = svc.delete_souvenir(current_user.id, souvenir_id)
+    ok = svc.delete_souvenir(get_effective_user_id(current_user.id), souvenir_id)
     if not ok:
         raise HTTPException(404, "Souvenir not found")
     return {"ok": True}
@@ -375,7 +375,7 @@ async def upload_photo(
     file_bytes = await file.read()
     _check_image(file, file_bytes)
     url = svc.upload_image(
-        user_id=current_user.id,
+        user_id=get_effective_user_id(current_user.id),
         travel_id=travel_id,
         file_bytes=file_bytes,
         filename=file.filename or "photo.jpg",
@@ -392,7 +392,7 @@ async def upload_photo(
         "tags": meta.get("tags") or [],
         **{k: v for k, v in meta.items() if k not in ("camera", "date", "location", "description", "tags")},
     }
-    new_id = svc.create_photo(current_user.id, travel_id, photo_data)
+    new_id = svc.create_photo(get_effective_user_id(current_user.id), travel_id, photo_data)
     photo_data["id"] = new_id
     return photo_data
 
@@ -403,7 +403,7 @@ async def update_photo(
     body: Dict[str, Any] = Body(default={}),
     current_user: User = Depends(get_current_user),
 ):
-    ok = svc.update_photo(current_user.id, photo_id, body)
+    ok = svc.update_photo(get_effective_user_id(current_user.id), photo_id, body)
     if not ok:
         raise HTTPException(404, "Photo not found")
     return {"ok": True}
@@ -414,14 +414,14 @@ async def delete_photo(
     photo_id: str,
     current_user: User = Depends(get_current_user),
 ):
-    photo = svc.get_photo(current_user.id, photo_id)
+    photo = svc.get_photo(get_effective_user_id(current_user.id), photo_id)
     if not photo:
         raise HTTPException(404, "Photo not found")
     # Delete the physical file if URL is present
     url = photo.get("url")
     if url:
         svc.delete_image(url)
-    ok = svc.delete_photo(current_user.id, photo_id)
+    ok = svc.delete_photo(get_effective_user_id(current_user.id), photo_id)
     if not ok:
         raise HTTPException(404, "Photo not found")
     return {"ok": True}
@@ -441,7 +441,7 @@ async def upload_image(
     file_bytes = await file.read()
     _check_image(file, file_bytes)
     url = svc.upload_image(
-        user_id=current_user.id,
+        user_id=get_effective_user_id(current_user.id),
         travel_id=travel_id,
         file_bytes=file_bytes,
         filename=file.filename or "image.bin",
@@ -459,7 +459,7 @@ async def delete_image_file(
     if not url:
         raise HTTPException(400, "Missing 'url' in body")
     # Security: ensure the URL belongs to the current user's upload folder
-    expected_prefix = f"/api/images/uploads/{current_user.id}/"
+    expected_prefix = f"/api/images/uploads/{get_effective_user_id(current_user.id)}/"
     if not url.startswith(expected_prefix):
         raise HTTPException(403, "Cannot delete this file")
     deleted = svc.delete_image(url)

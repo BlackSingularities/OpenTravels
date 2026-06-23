@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS users (
     is_active INTEGER NOT NULL DEFAULT 0,
     is_approved INTEGER NOT NULL DEFAULT 0,
     is_admin INTEGER NOT NULL DEFAULT 0,
+    data_owner_user_id INTEGER REFERENCES users(id),
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
     approved_at TEXT,
     activated_at TEXT,
@@ -100,5 +101,9 @@ def init_db() -> None:
         conn.executescript(SCHEMA)
         try:
             conn.execute("ALTER TABLE users ADD COLUMN is_demo INTEGER NOT NULL DEFAULT 0")
+        except Exception:
+            pass
+        try:
+            conn.execute("ALTER TABLE users ADD COLUMN data_owner_user_id INTEGER REFERENCES users(id)")
         except Exception:
             pass

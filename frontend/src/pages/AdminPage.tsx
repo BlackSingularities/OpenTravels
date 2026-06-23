@@ -5,7 +5,7 @@ import { useAuthStore } from '../stores/authStore'
 import { useNavigate } from 'react-router-dom'
 import {
   Users, Settings, CheckCircle, XCircle, Ban, Unlock,
-  Copy, Mail, AlertCircle, Send, Trash2, Bot, RefreshCw
+  Copy, Mail, AlertCircle, Send, Trash2, Bot, RefreshCw, Link2, Unlink
 } from 'lucide-react'
 
 type Tab = 'pending' | 'users' | 'smtp' | 'ai'
@@ -17,6 +17,8 @@ interface UserInfo {
   is_active: boolean
   is_approved: boolean
   is_admin: boolean
+  data_owner_user_id?: number | null
+  data_owner_username?: string | null
   created_at: string
   approved_at?: string
   activated_at?: string
@@ -62,6 +64,7 @@ export default function AdminPage() {
   const [activationLinks, setActivationLinks] = useState<Record<number, string>>({})
   const [copied, setCopied] = useState<number | null>(null)
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null)
+  const [linkTargets, setLinkTargets] = useState<Record<number, string>>({})
 
   if (!isAdmin) {
     navigate('/')
@@ -110,6 +113,30 @@ export default function AdminPage() {
     onSuccess: () => { setConfirmDeleteId(null); qc.invalidateQueries({ queryKey: ['admin'] }) },
   })
 
+  const linkAccount = useMutation({
+    mutationFn: ({ id, ownerUserId }: { id: number; ownerUserId: number }) => adminApi.linkAccount(id, ownerUserId),
+    onSuccess: (_, vars) => {
+      setLinkTargets(prev => {
+        const next = { ...prev }
+        delete next[vars.id]
+        return next
+      })
+      qc.invalidateQueries({ queryKey: ['admin', 'users'] })
+    },
+  })
+
+  const unlinkAccount = useMutation({
+    mutationFn: (id: number) => adminApi.unlinkAccount(id),
+    onSuccess: (_, id) => {
+      setLinkTargets(prev => {
+        const next = { ...prev }
+        delete next[id]
+        return next
+      })
+      qc.invalidateQueries({ queryKey: ['admin', 'users'] })
+    },
+  })
+
   const copyLink = (id: number, link: string) => {
     navigator.clipboard.writeText(link)
     setCopied(id)
@@ -119,7 +146,7 @@ export default function AdminPage() {
   const fmtDate = (s?: string) => { if (!s) return '—'; const [y,m,d] = s.slice(0,10).split('-'); return `${d}-${m}-${y}` }
 
   return (
-    <div className="page-container" style={{ maxWidth: 900 }}>
+    <div className="page-container" style={{ maxWidth: 1180 }}>
 
       {/* Tabs */}
       <div style={s.tabBar}>
@@ -244,10 +271,10 @@ export default function AdminPage() {
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid var(--glass-border)' }}>
-                    {['Użytkownik', 'Email', 'Status', 'Data reg.', 'Akcje'].map((h, i) => (
+                    {['Użytkownik', 'Email', 'Status', 'Wspólne dane', 'Data reg.', 'Akcje'].map((h, i) => (
                       <th key={h} style={{
                         padding: '0.75rem 1rem', fontWeight: 600, fontSize: '0.8rem',
-                        color: 'var(--text-secondary)', textAlign: i === 4 ? 'right' : 'left',
+                        color: 'var(--text-secondary)', textAlign: i === 5 ? 'right' : 'left',
                       }}>{h}</th>
                     ))}
                   </tr>
@@ -277,6 +304,69 @@ export default function AdminPage() {
                             ? <Badge color="#ef4444" bg="rgba(239,68,68,0.12)">zablokowane</Badge>
                             : <Badge color="#22c55e" bg="rgba(34,197,94,0.12)">aktywne</Badge>
                         }
+                      </td>
+                      <td style={{ padding: '0.75rem 1rem', minWidth: 230 }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                            <select
+                              value={linkTargets[user.id] ?? user.data_owner_user_id ?? ''}
+                              onChange={e => setLinkTargets(prev => ({ ...prev, [user.id]: e.target.value }))}
+                              style={{
+                                flex: 1, minWidth: 150, padding: '5px 8px',
+                                borderRadius: 'var(--radius-md)', border: '1px solid var(--glass-border)',
+                                background: 'var(--bg-secondary)', color: 'var(--text-primary)',
+                                fontSize: '0.78rem',
+                              }}
+                            >
+                              <option value="">własne dane</option>
+                              {users.filter(owner => owner.id !== user.id).map(owner => (
+                                <option key={owner.id} value={owner.id}>
+                                  {owner.username}
+                                </option>
+                              ))}
+                            </select>
+                            <button
+                              type="button"
+                              title="Połącz dane"
+                              onClick={() => {
+                                const target = linkTargets[user.id] ?? String(user.data_owner_user_id ?? '')
+                                if (target) linkAccount.mutate({ id: user.id, ownerUserId: Number(target) })
+                              }}
+                              disabled={linkAccount.isPending || !(linkTargets[user.id] ?? user.data_owner_user_id)}
+                              style={{
+                                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                                width: 28, height: 28, borderRadius: 'var(--radius-md)',
+                                border: '1px solid rgba(99,102,241,0.3)',
+                                background: 'rgba(99,102,241,0.08)', color: 'var(--accent-primary)',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <Link2 size={13} />
+                            </button>
+                            {user.data_owner_user_id && (
+                              <button
+                                type="button"
+                                title="Odłącz dane"
+                                onClick={() => unlinkAccount.mutate(user.id)}
+                                disabled={unlinkAccount.isPending}
+                                style={{
+                                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                                  width: 28, height: 28, borderRadius: 'var(--radius-md)',
+                                  border: '1px solid rgba(239,68,68,0.3)',
+                                  background: 'rgba(239,68,68,0.08)', color: '#ef4444',
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                <Unlink size={13} />
+                              </button>
+                            )}
+                          </div>
+                          {user.data_owner_username && (
+                            <span style={{ fontSize: '0.72rem', color: 'var(--text-tertiary)' }}>
+                              używa danych: {user.data_owner_username}
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td style={{ padding: '0.75rem 1rem', color: 'var(--text-tertiary)', fontSize: '0.8rem' }}>
                         {fmtDate(user.created_at)}

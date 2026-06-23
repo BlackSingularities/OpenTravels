@@ -19,6 +19,9 @@ export const adminApi = {
   reject: (id: number) => client.post(`/admin/users/${id}/reject`).then(r => r.data),
   block: (id: number) => client.post(`/admin/users/${id}/block`).then(r => r.data),
   unblock: (id: number) => client.post(`/admin/users/${id}/unblock`).then(r => r.data),
+  linkAccount: (id: number, ownerUserId: number) =>
+    client.post(`/admin/users/${id}/link`, { owner_user_id: ownerUserId }).then(r => r.data),
+  unlinkAccount: (id: number) => client.post(`/admin/users/${id}/unlink`).then(r => r.data),
   deleteUser: (id: number) => client.delete(`/admin/users/${id}`).then(r => r.data),
   getSmtp: () => client.get('/settings/smtp').then(r => r.data),
   saveSmtp: (data: Record<string, unknown>) => client.put('/settings/smtp', data).then(r => r.data),

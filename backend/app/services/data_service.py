@@ -10,6 +10,7 @@ from ..database import db
 from ..config import settings
 from .image_service import ensure_thumbnail, rewrite_path, rewrite_paths, rewrite_model3d_path
 from .currency_service import currency_service
+from .user_service import get_effective_user_id
 
 
 # ── helpers ──────────────────────────────────────────────────────────────────
@@ -78,7 +79,7 @@ class DataService:
     """User-scoped data access via SQLite."""
 
     def __init__(self, user_id: int):
-        self._uid = user_id
+        self._uid = get_effective_user_id(user_id)
         self._travels_cache: Optional[List[dict]] = None
 
     # ── travels ──────────────────────────────────────────────────────────────

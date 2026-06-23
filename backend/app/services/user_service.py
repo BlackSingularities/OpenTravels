@@ -19,6 +19,7 @@ class User:
     is_approved: bool
     is_admin: bool
     is_demo: bool
+    data_owner_user_id: Optional[int]
     created_at: str
     approved_at: Optional[str]
     activated_at: Optional[str]
@@ -33,6 +34,7 @@ def _row_to_user(row) -> User:
         is_active=bool(row["is_active"]), is_approved=bool(row["is_approved"]),
         is_admin=bool(row["is_admin"]),
         is_demo=bool(row["is_demo"]) if "is_demo" in row.keys() else False,
+        data_owner_user_id=row["data_owner_user_id"] if "data_owner_user_id" in row.keys() else None,
         created_at=row["created_at"],
         approved_at=row["approved_at"], activated_at=row["activated_at"],
         activation_token=row["activation_token"], approval_token=row["approval_token"],
@@ -93,6 +95,46 @@ def get_all_users() -> list[User]:
         return [_row_to_user(r) for r in rows]
 
 
+def get_effective_user_id(user_id: int) -> int:
+    """Return the account whose application data should be used."""
+    current_id = user_id
+    seen: set[int] = set()
+    with db() as conn:
+        for _ in range(20):
+            if current_id in seen:
+                return user_id
+            seen.add(current_id)
+            row = conn.execute(
+                "SELECT data_owner_user_id FROM users WHERE id=?",
+                (current_id,),
+            ).fetchone()
+            if not row or not row["data_owner_user_id"]:
+                return current_id
+            current_id = int(row["data_owner_user_id"])
+    return user_id
+
+
+def set_user_data_owner(user_id: int, owner_user_id: int) -> int:
+    user = get_user_by_id(user_id)
+    owner = get_user_by_id(owner_user_id)
+    if not user or not owner:
+        raise ValueError("Użytkownik nie istnieje")
+    effective_owner_id = get_effective_user_id(owner_user_id)
+    if effective_owner_id == user_id:
+        raise ValueError("Nie można połączyć kont w pętlę")
+    with db() as conn:
+        conn.execute(
+            "UPDATE users SET data_owner_user_id=? WHERE id=?",
+            (effective_owner_id, user_id),
+        )
+    return effective_owner_id
+
+
+def clear_user_data_owner(user_id: int) -> None:
+    with db() as conn:
+        conn.execute("UPDATE users SET data_owner_user_id=NULL WHERE id=?", (user_id,))
+
+
 def get_pending_users() -> list[User]:
     with db() as conn:
         rows = conn.execute(
@@ -142,6 +184,7 @@ def unblock_user(user_id: int) -> None:
 
 def delete_user(user_id: int) -> None:
     with db() as conn:
+        conn.execute("UPDATE users SET data_owner_user_id=NULL WHERE data_owner_user_id=?", (user_id,))
         conn.execute("DELETE FROM travels WHERE user_id=?", (user_id,))
         conn.execute("DELETE FROM flights WHERE user_id=?", (user_id,))
         conn.execute("DELETE FROM car_trips WHERE user_id=?", (user_id,))
