@@ -36,6 +36,7 @@ export const aiApi = {
     prompt: string
     applyPolicy: AiApplyPolicy
     files: File[]
+    filePurposes?: string[]
   }) => {
     const form = new FormData()
     form.append('mode', data.mode)
@@ -43,6 +44,7 @@ export const aiApi = {
     form.append('prompt', data.prompt)
     form.append('apply_policy', data.applyPolicy)
     data.files.forEach(file => form.append('files', file))
+    if (data.filePurposes?.length) form.append('file_purposes', JSON.stringify(data.filePurposes))
     return client.post('/ai/editor/draft', form).then(r => r.data as AiDraft)
   },
 

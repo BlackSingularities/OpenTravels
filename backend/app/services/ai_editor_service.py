@@ -15,6 +15,8 @@ from .user_service import get_ai_settings
 
 OPENROUTER_API = "https://openrouter.ai/api/v1"
 MAX_AI_FILE_BYTES = 100 * 1024 * 1024
+AI_IMAGE_RESIZE_THRESHOLD = 5 * 1024 * 1024  # 5 MB
+AI_IMAGE_MAX_PX = 2048
 
 
 def _json_request(url: str, api_key: Optional[str] = None, payload: Optional[dict] = None, method: str = "GET") -> dict:
@@ -60,6 +62,21 @@ def _multipart_file_request(url: str, api_key: str, filename: str, mime_type: st
     except error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")
         raise RuntimeError(f"OpenRouter file upload error {exc.code}: {detail}") from exc
+
+
+def _resize_image_for_ai(file_bytes: bytes, max_px: int = AI_IMAGE_MAX_PX) -> bytes:
+    import io
+    from PIL import Image
+    img = Image.open(io.BytesIO(file_bytes))
+    if img.mode in ("RGBA", "P", "LA"):
+        img = img.convert("RGB")
+    w, h = img.size
+    if max(w, h) > max_px:
+        scale = max_px / max(w, h)
+        img = img.resize((int(w * scale), int(h * scale)), Image.LANCZOS)
+    out = io.BytesIO()
+    img.save(out, format="JPEG", quality=85, optimize=True)
+    return out.getvalue()
 
 
 def _setting_float(value: Any, default: float) -> float:
@@ -204,7 +221,7 @@ def _extract_json(text: str) -> dict:
     return json.loads(raw)
 
 
-async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], prompt: str, apply_policy: str, files: list) -> dict:
+async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], prompt: str, apply_policy: str, files: list, purposes: Optional[list] = None) -> dict:
     cfg = get_ai_settings(mask_secret=False)
     api_key = cfg.get("ai_openrouter_api_key")
     model = cfg.get("ai_openrouter_model")
@@ -224,15 +241,28 @@ async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], pro
         ),
     }]
 
-    for upload in files:
+    for i, upload in enumerate(files):
         filename = upload.filename or "attachment.bin"
         file_bytes = await upload.read()
         if len(file_bytes) > MAX_AI_FILE_BYTES:
             raise ValueError(f"File too large: {filename}")
         mime_type = upload.content_type or mimetypes.guess_type(filename)[0] or "application/octet-stream"
+        purpose = (purposes[i] if purposes and i < len(purposes) else None) or "auto"
+        # Save original bytes for later storage
         local_path = _safe_temp_path(user_id, session_id, filename)
         local_path.write_bytes(file_bytes)
-        remote = _multipart_file_request(f"{OPENROUTER_API}/files", api_key, filename, mime_type, file_bytes)
+        # For AI: resize large images to reduce tokens / cost
+        ai_bytes = file_bytes
+        ai_mime = mime_type
+        resized_note = ""
+        if mime_type.startswith("image/") and len(file_bytes) > AI_IMAGE_RESIZE_THRESHOLD:
+            try:
+                ai_bytes = _resize_image_for_ai(file_bytes)
+                ai_mime = "image/jpeg"
+                resized_note = f" [original {len(file_bytes) // 1024}KB, resized to {len(ai_bytes) // 1024}KB for AI]"
+            except Exception:
+                pass  # send original on failure
+        remote = _multipart_file_request(f"{OPENROUTER_API}/files", api_key, filename, ai_mime, ai_bytes)
         attachment_id = uuid.uuid4().hex[:10]
         attachments.append({
             "id": attachment_id,
@@ -240,9 +270,17 @@ async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], pro
             "mimeType": mime_type,
             "size": len(file_bytes),
             "localPath": str(local_path),
+            "purpose": purpose,
             "openrouterFileId": remote.get("id"),
         })
-        content_parts[0]["text"] += f"\n\nAttachment {attachment_id}: {filename} ({mime_type}, {len(file_bytes)} bytes)"
+        purpose_hint = {
+            "auto": "classify automatically",
+            "photo": "save as gallery photo (section=photo)",
+            "transport": "save as transport ticket (section=flight/carTrip/otherTransport, attach as ticketUrls)",
+            "souvenir": "save as souvenir (section=souvenir)",
+            "accommodation": "save as accommodation photo (section=accommodation)",
+        }.get(purpose, "classify automatically")
+        content_parts[0]["text"] += f"\n\nAttachment {attachment_id}: {filename} ({mime_type}, {len(file_bytes)} bytes{resized_note}) — user purpose: {purpose_hint}"
         if remote.get("id"):
             content_parts.append({
                 "type": "file",
@@ -276,6 +314,7 @@ async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], pro
             "filename": item["filename"],
             "mimeType": item["mimeType"],
             "size": item["size"],
+            "purpose": item.get("purpose", "auto"),
         }
         for item in attachments
     ]
@@ -375,10 +414,28 @@ def _get_embedded_record(travel: dict, key: str, item_id: str) -> Optional[dict]
     return None
 
 
+def _purpose_matches_section(purpose: str, section: str) -> bool:
+    mapping = {
+        "photo": {"photo"},
+        "transport": {"flight", "carTrip", "otherTransport"},
+        "souvenir": {"souvenir"},
+        "accommodation": {"accommodation"},
+    }
+    return section in mapping.get(purpose, set())
+
+
 def _attach_to_data(user_id: int, travel_id: str, draft: dict, change: dict) -> dict:
     data = dict(change.get("data") or {})
     attachment_ids = change.get("attachmentIds") or []
-    attachments = [_load_temp_attachment(user_id, draft, aid) for aid in attachment_ids]
+    # Also include any attachments whose user-purpose matches this section but weren't assigned by AI
+    all_attachments_meta = draft.get("attachments") or []
+    extra_ids = [
+        a["id"] for a in all_attachments_meta
+        if a.get("id") not in attachment_ids
+        and _purpose_matches_section(a.get("purpose", "auto"), change.get("section", ""))
+    ]
+    all_ids = attachment_ids + extra_ids
+    attachments = [_load_temp_attachment(user_id, draft, aid) for aid in all_ids]
     attachments = [a for a in attachments if a]
     section = change.get("section")
 

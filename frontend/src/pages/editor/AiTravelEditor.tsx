@@ -37,6 +37,19 @@ const actionLabels: Record<string, string> = {
   delete: 'Usuń',
 }
 
+const FILE_PURPOSES = [
+  { value: 'auto', label: '🔍 Wykryj auto' },
+  { value: 'photo', label: '📸 Zdjęcie do galerii' },
+  { value: 'transport', label: '✈️ Bilet / transport' },
+  { value: 'souvenir', label: '🎁 Pamiątka' },
+  { value: 'accommodation', label: '🏨 Nocleg' },
+]
+
+interface FileEntry {
+  file: File
+  purpose: string
+}
+
 function shortData(data: Record<string, unknown>) {
   const entries = Object.entries(data || {}).filter(([, value]) => value !== undefined && value !== null && value !== '')
   if (!entries.length) return ['Brak danych do podglądu']
@@ -65,7 +78,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
   const [selectedTravelId, setSelectedTravelId] = useState<string>(travelId ?? '')
   const [applyPolicy, setApplyPolicy] = useState<AiApplyPolicy>('empty_only')
   const [prompt, setPrompt] = useState('')
-  const [files, setFiles] = useState<File[]>([])
+  const [files, setFiles] = useState<FileEntry[]>([])
   const [dragOver, setDragOver] = useState(false)
   const [draft, setDraft] = useState<AiDraft | null>(null)
   const [selected, setSelected] = useState<Set<string>>(new Set())
@@ -90,6 +103,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
 
   const selectedCount = selected.size
   const hasInput = prompt.trim().length > 0 || files.length > 0
+  const bigImageCount = files.filter(e => e.file.type.startsWith('image/') && e.file.size > 5 * 1024 * 1024).length
   const selectedTravel = travels.find(t => t.id === selectedTravelId)
   const hasCurrentTravelFallback = !!selectedTravelId && !selectedTravel
   const requiresTravel = mode === 'edit'
@@ -107,7 +121,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
 
   const addFiles = (next: FileList | File[] | null) => {
     if (!next) return
-    setFiles(prev => [...prev, ...Array.from(next)])
+    setFiles(prev => [...prev, ...Array.from(next).map(file => ({ file, purpose: 'auto' }))])
     if (fileRef.current) fileRef.current.value = ''
   }
 
@@ -126,7 +140,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
       .filter((file): file is File => !!file)
 
     if (pasted.length > 0) {
-      setFiles(prev => [...prev, ...pasted])
+      setFiles(prev => [...prev, ...pasted.map(file => ({ file, purpose: 'photo' }))])
       setMessage(`Dodano ze schowka: ${pasted.length} obraz${pasted.length === 1 ? '' : 'ów'}.`)
       setError(null)
     }
@@ -135,6 +149,10 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
 
   const removeFile = (index: number) => {
     setFiles(prev => prev.filter((_, i) => i !== index))
+  }
+
+  const setFilePurpose = (index: number, purpose: string) => {
+    setFiles(prev => prev.map((entry, i) => i === index ? { ...entry, purpose } : entry))
   }
 
   const makeDraft = async () => {
@@ -152,7 +170,8 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
         travelId: mode === 'create' ? null : (selectedTravelId || null),
         prompt,
         applyPolicy,
-        files,
+        files: files.map(e => e.file),
+        filePurposes: files.map(e => e.purpose),
       })
       setDraft(result)
       setSelected(new Set(result.changes.filter(c => c.enabled !== false).map(c => c.id)))
@@ -200,7 +219,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
       await qc.invalidateQueries()
       onApplied(result.travelId)
       setDraft(null)
-      setFiles([])
+      setFiles([] as FileEntry[])
       setPrompt('')
     } catch (err: any) {
       setError(err?.response?.data?.detail || err?.message || 'Nie udało się zapisać zmian.')
@@ -324,7 +343,9 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
           >
             <FileUp size={22} />
             <strong>Dodaj bilety, PDF-y lub zdjęcia</strong>
-            <span>{files.length ? `${files.length} plików gotowych` : 'Przeciągnij, kliknij albo wklej'}</span>
+            <span>{files.length ? `${files.length} plików gotowych` : 'Przeciągnij, kliknij albo wklej'}
+              {bigImageCount > 0 && <span style={{ color: 'var(--accent-secondary)', marginLeft: 6 }}>· {bigImageCount} duże zdjęcia zostaną zmniejszone dla AI</span>}
+            </span>
           </button>
           <input
             ref={fileRef}
@@ -337,13 +358,28 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
 
           {files.length > 0 && (
             <div className="ai-file-stack">
-              {files.map((file, index) => (
-                <div key={`${file.name}-${index}`} className="ai-file-item">
+              {files.map((entry, index) => (
+                <div key={`${entry.file.name}-${index}`} className="ai-file-item">
                   <FileText size={15} />
                   <span>
-                    <strong>{file.name}</strong>
-                    <small>{file.type || 'plik'} · {fileSize(file.size)}</small>
+                    <strong>{entry.file.name}</strong>
+                    <small>
+                      {entry.file.type || 'plik'} · {fileSize(entry.file.size)}
+                      {entry.file.size > 5 * 1024 * 1024 && entry.file.type.startsWith('image/') && (
+                        <span style={{ color: 'var(--accent-secondary)', marginLeft: 4 }}>↓ zmniejszone dla AI</span>
+                      )}
+                    </small>
                   </span>
+                  <select
+                    className="ai-file-purpose"
+                    value={entry.purpose}
+                    onChange={e => setFilePurpose(index, e.target.value)}
+                    title="Cel pliku"
+                  >
+                    {FILE_PURPOSES.map(p => (
+                      <option key={p.value} value={p.value}>{p.label}</option>
+                    ))}
+                  </select>
                   <button type="button" onClick={() => removeFile(index)} title="Usuń plik">
                     <Trash2 size={14} />
                   </button>

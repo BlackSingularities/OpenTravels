@@ -1,3 +1,4 @@
+import json
 from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
@@ -36,6 +37,7 @@ async def draft_ai_editor(
     prompt: str = Form(default=""),
     apply_policy: str = Form(default="empty_only"),
     files: list[UploadFile] = File(default=[]),
+    file_purposes: str = Form(default="[]"),
     current_user: User = Depends(get_current_user),
 ):
     if mode not in ("create", "edit", "auto"):
@@ -43,7 +45,11 @@ async def draft_ai_editor(
     if apply_policy not in ("empty_only", "replace"):
         raise HTTPException(400, "Invalid apply policy")
     try:
-        return await svc.create_ai_draft(current_user.id, mode, travel_id, prompt, apply_policy, files)
+        purposes = json.loads(file_purposes) if file_purposes else []
+    except Exception:
+        purposes = []
+    try:
+        return await svc.create_ai_draft(current_user.id, mode, travel_id, prompt, apply_policy, files, purposes)
     except ValueError as exc:
         raise HTTPException(400, str(exc))
     except Exception as exc:
