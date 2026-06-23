@@ -12,6 +12,8 @@ services:
     volumes:
       - ./persist/data:/app/backend/data
       - ./persist/images:/app/assets/images
+      - ./persist/gpx:/app/backend/assets/gpx
+      - ./persist/models3d:/app/backend/assets/models3d
     networks:
       - webproxy
 

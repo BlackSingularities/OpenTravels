@@ -310,6 +310,7 @@ function FlightsTab({ travelId }: { travelId: string }) {
     setEditLabel('')
     setForm(emptyFlight())
     setError(null)
+    load()
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -602,6 +603,7 @@ function CarTripsTab({ travelId }: { travelId: string }) {
     setEditLabel('')
     setForm(emptyCar())
     setError(null)
+    load()
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -809,6 +811,7 @@ function OtherTransportTab({ travelId }: { travelId: string }) {
     setEditLabel('')
     setForm(emptyOther())
     setError(null)
+    load()
   }
 
   const typeIcon = (type: string) => {
