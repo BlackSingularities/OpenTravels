@@ -121,10 +121,10 @@ function SouvenirModal({ s, onClose }: { s: any; onClose: () => void }) {
             <div className="expense-modal-icon" style={{ position: 'relative' }}>
               <SouvenirIcon type={s.type} size={22} />
               {flagEmoji && (
-                <span style={{
+                <span className={flagEmoji} style={{
                   position: 'absolute', bottom: -4, right: -4,
                   fontSize: '0.85rem', lineHeight: 1,
-                }} title={s.country}>{flagEmoji}</span>
+                }} title={s.country}></span>
               )}
             </div>
             <div className="expense-modal-title-section">
@@ -402,7 +402,7 @@ export default function SouvenirsPage() {
                   {flagEmoji && (
                     <div className="travel-card-flags accommodation-flag-badge" title={s.country}>
                       <div className="travel-card-flag-slot">
-                        <span className="travel-card-flag-emoji">{flagEmoji}</span>
+                        <span className={`travel-card-flag-emoji ${flagEmoji}`}></span>
                       </div>
                     </div>
                   )}

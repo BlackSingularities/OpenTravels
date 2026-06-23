@@ -294,7 +294,7 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
                       {flagsForDay.length > 0 && (
                         <div className="trip-calendar-day-flags">
                           {flagsForDay.map(f => (
-                            <span key={f.country} className="country-flag-small" title={f.country}>{f.emoji}</span>
+                            <span key={f.country} className={`country-flag-small ${f.emoji}`} title={f.country}></span>
                           ))}
                         </div>
                       )}

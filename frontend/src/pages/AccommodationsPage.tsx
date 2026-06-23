@@ -133,7 +133,7 @@ function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => void })
             </button>
             {flagEmoji ? (
               <div className="expense-modal-icon accommodation-modal-flag">
-                <span style={{ fontSize: '2rem' }}>{flagEmoji}</span>
+                <span className={`${flagEmoji}`} style={{ fontSize: '2rem', lineHeight: 1 }}></span>
               </div>
             ) : (
               <div className="expense-modal-icon accommodation-modal-bed">
@@ -403,7 +403,7 @@ function AccommodationCard({ acc, onClick }: { acc: any; onClick: () => void }) 
           {flagEmoji && (
             <div className="travel-card-flags accommodation-flag-badge">
               <div className="travel-card-flag-slot" title={acc.country}>
-                <span className="travel-card-flag-emoji">{flagEmoji}</span>
+                <span className={`travel-card-flag-emoji ${flagEmoji}`}></span>
               </div>
             </div>
           )}
@@ -421,7 +421,7 @@ function AccommodationCard({ acc, onClick }: { acc: any; onClick: () => void }) 
           {flagEmoji && (
             <div className="travel-card-flags accommodation-flag-badge">
               <div className="travel-card-flag-slot" title={acc.country}>
-                <span className="travel-card-flag-emoji">{flagEmoji}</span>
+                <span className={`travel-card-flag-emoji ${flagEmoji}`}></span>
               </div>
             </div>
           )}
@@ -431,7 +431,7 @@ function AccommodationCard({ acc, onClick }: { acc: any; onClick: () => void }) 
         <h3 className="souvenir-name" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
           <span style={{ flex: 1, textAlign: firstPhoto || logo ? 'center' : 'left' }}>{acc.name}</span>
           {!firstPhoto && !logo && flagEmoji && (
-            <span title={acc.country} style={{ fontSize: '1.1rem', flexShrink: 0 }}>{flagEmoji}</span>
+            <span className={flagEmoji} title={acc.country} style={{ fontSize: '1.1rem', flexShrink: 0, lineHeight: 1 }}></span>
           )}
         </h3>
 

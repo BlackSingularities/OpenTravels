@@ -83,10 +83,13 @@ export function getFlagUrl(country: string, _size?: string): string | null {
   return `https://flagcdn.com/h40/${code}.png`
 }
 
+export function getFlagIsoCode(country: string): string {
+  return COUNTRY_CODE_MAP[country.toLowerCase()] ?? ''
+}
+
+// Returns 'fi fi-{code}' CSS class for flag-icons package, or '' if unknown
 export function getFlagEmoji(country: string): string {
   const code = COUNTRY_CODE_MAP[country.toLowerCase()]
   if (!code) return ''
-  return code.toUpperCase().split('').map(c =>
-    String.fromCodePoint(0x1F1E0 + c.charCodeAt(0) - 65)
-  ).join('')
+  return `fi fi-${code}`
 }

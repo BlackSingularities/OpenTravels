@@ -248,7 +248,7 @@ export default function StatisticsPage() {
                       return (
                         <span key={country} className="continent-flag-chip" title={country} aria-label={country}>
                           {emoji
-                            ? <span className="continent-flag-emoji">{emoji}</span>
+                            ? <span className={`continent-flag-emoji ${emoji}`}></span>
                             : <span className="continent-flag-fallback">{country.slice(0, 2).toUpperCase()}</span>}
                           <span className="continent-flag-label">{country}</span>
                         </span>

@@ -57,7 +57,7 @@ export default function TravelCard({ travel, expensePln }: TravelCardProps) {
               return (
                 <div key={c} className="travel-card-flag-slot" title={c}>
                   {emoji
-                    ? <span className="travel-card-flag-emoji">{emoji}</span>
+                    ? <span className={`travel-card-flag-emoji ${emoji}`}></span>
                     : <span className="travel-card-flag-badge">{c.slice(0, 2).toUpperCase()}</span>}
                 </div>
               )
