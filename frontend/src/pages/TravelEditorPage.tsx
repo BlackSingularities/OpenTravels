@@ -32,7 +32,7 @@ export default function TravelEditorPage() {
   const [travelId, setTravelId] = useState<string | null>(routeTravelId ?? null)
   const [completedSteps, setCompletedSteps] = useState<Set<number>>(new Set())
   const [travelData, setTravelData] = useState<Record<string, unknown> | null>(null)
-  const [refreshKey, setRefreshKey] = useState(0)
+  const [refreshKey] = useState(0)
 
   const { data: existingTravel } = useQuery({
     queryKey: ['travel', routeTravelId],
