@@ -33,21 +33,21 @@ async def demo_login():
 
 @router.post("/register")
 @limiter.limit("5/minute")
-async def register(req: Request, request: RegisterRequest, bg: BackgroundTasks):
-    if len(request.username) < 2:
+async def register(request: Request, body: RegisterRequest, bg: BackgroundTasks):
+    if len(body.username) < 2:
         raise HTTPException(422, "Nazwa użytkownika jest za krótka (min. 2 znaki)")
-    if len(request.password) < 6:
+    if len(body.password) < 6:
         raise HTTPException(422, "Hasło jest za krótkie (min. 6 znaków)")
-    if get_user_by_username(request.username):
+    if get_user_by_username(body.username):
         raise HTTPException(409, "Ta nazwa użytkownika jest już zajęta")
-    if get_user_by_email(request.email):
+    if get_user_by_email(body.email):
         raise HTTPException(409, "Ten adres email jest już zarejestrowany")
 
     first_admin = not has_any_admin()
     user = create_user(
-        username=request.username,
-        email=request.email,
-        password=request.password,
+        username=body.username,
+        email=body.email,
+        password=body.password,
         is_admin=first_admin,
         is_active=first_admin,
         is_approved=first_admin,
@@ -62,7 +62,7 @@ async def register(req: Request, request: RegisterRequest, bg: BackgroundTasks):
     if cfg.get("smtp_host") and cfg.get("smtp_admin_email"):
         bg.add_task(
             send_registration_notification,
-            cfg["smtp_admin_email"], request.username, request.email
+            cfg["smtp_admin_email"], body.username, body.email
         )
 
     return {
@@ -74,9 +74,9 @@ async def register(req: Request, request: RegisterRequest, bg: BackgroundTasks):
 
 @router.post("/login", response_model=TokenResponse)
 @limiter.limit("10/minute")
-async def login(req: Request, request: LoginRequest):
-    user = get_user_by_username(request.username) or get_user_by_email(request.username)
-    if not user or not verify_password(request.password, user.hashed_password):
+async def login(request: Request, body: LoginRequest):
+    user = get_user_by_username(body.username) or get_user_by_email(body.username)
+    if not user or not verify_password(body.password, user.hashed_password):
         raise HTTPException(401, "Nieprawidłowa nazwa użytkownika lub hasło")
     if not user.is_approved:
         raise HTTPException(403, "Konto czeka na zatwierdzenie przez administratora")
