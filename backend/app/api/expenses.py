@@ -51,18 +51,38 @@ async def list_expenses(
 
 @router.get("/summary")
 async def expenses_summary(current_user: User = Depends(get_current_user)):
+    from datetime import date as date_type
     ds = get_data_service(current_user.id)
     expenses = build_all_expenses(ds.travels, ds.flights, ds.car_trips, ds.other_transports, ds.souvenirs)
     by_cat, by_travel, by_pay = defaultdict(float), defaultdict(float), defaultdict(float)
     total = 0.0
+    dates = []
     for e in expenses:
         pln = e.get("amountPln", 0) or 0
         total += pln
         by_cat[e.get("category", "inne")] += pln
         by_travel[e.get("travelId", "")] += pln
         by_pay[e.get("paymentMethod", "inne")] += pln
+        d = (e.get("date") or "")[:10]
+        if d:
+            dates.append(d)
+    count = len(expenses)
+    avg_per_transaction = round(total / count, 2) if count else 0
+    if dates:
+        min_d = min(dates)
+        max_d = max(dates)
+        try:
+            days = (date_type.fromisoformat(max_d) - date_type.fromisoformat(min_d)).days + 1
+        except Exception:
+            days = 1
+    else:
+        days = 1
+    avg_per_day = round(total / days, 2) if days else 0
     return {
         "totalPln": round(total, 2),
+        "count": count,
+        "avgPerTransaction": avg_per_transaction,
+        "avgPerDay": avg_per_day,
         "byCategory": {k: round(v, 2) for k, v in by_cat.items()},
         "byTravel": {k: round(v, 2) for k, v in by_travel.items()},
         "byPaymentMethod": {k: round(v, 2) for k, v in by_pay.items()},
