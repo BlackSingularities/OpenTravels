@@ -3268,7 +3268,14 @@ body {
   display: block;
   color: var(--text-secondary);
   line-height: 1.45;
+}
+.accommodation-list-card .acc-card-address-bottom {
+  margin-top: auto;
   text-align: center;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+  padding-top: 0.4rem;
 }
 .accommodation-list-card .souvenir-meta span {
   display: inline-flex;

@@ -443,10 +443,6 @@ function AccommodationCard({ acc, onClick }: { acc: any; onClick: () => void }) 
           </h3>
         )}
 
-        <div className="souvenir-meta">
-          <span>{accommodationAddress(acc)}</span>
-        </div>
-
         {(dateRange || nights > 0 || acc.beds || (acc.floor != null && acc.floor !== '')) && (
           <div className="souvenir-meta accommodation-stay-row">
             {dateRange && <span><LogIn size={13} /> {dateRange}</span>}
@@ -471,6 +467,10 @@ function AccommodationCard({ acc, onClick }: { acc: any; onClick: () => void }) 
             {perNightPln && <span className="souvenir-location">{formatCurrency(perNightPln, 'PLN')}/noc</span>}
           </div>
         ) : null}
+
+        <div className="souvenir-meta acc-card-address-bottom">
+          <span>{accommodationAddress(acc)}</span>
+        </div>
 
         {acc.travelName && (
           <div className="souvenir-travel-link">
