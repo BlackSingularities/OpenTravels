@@ -14,11 +14,13 @@ export default function AiEditorPage() {
   }
 
   return (
-    <AiTravelEditor
-      key={refreshKey}
-      travelId={travelId}
-      isEditing={!!travelId}
-      onApplied={handleApplied}
-    />
+    <div style={{ padding: '1.5rem', overflowY: 'auto', flex: 1 }}>
+      <AiTravelEditor
+        key={refreshKey}
+        travelId={travelId}
+        isEditing={!!travelId}
+        onApplied={handleApplied}
+      />
+    </div>
   )
 }
