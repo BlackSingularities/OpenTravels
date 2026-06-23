@@ -3,7 +3,7 @@ import { NavLink, useNavigate, Link } from 'react-router-dom'
 import {
   LayoutDashboard, Images, Map, Globe, Plane, CreditCard, Gift,
   Building2, Star, BarChart3, Trophy, X,
-  Search, Settings, Moon, Sun, LogOut, Shield, UserPlus, LogIn
+  Search, Settings, Moon, Sun, LogOut, Shield, UserPlus, LogIn, PlusCircle
 } from 'lucide-react'
 import { useUIStore } from '../../stores/uiStore'
 import { useAuthStore } from '../../stores/authStore'
@@ -147,6 +147,28 @@ export default function Sidebar() {
             onChange={e => setSearchQuery(e.target.value)}
           />
         </div>
+
+        {/* New travel button */}
+        {!isDemo && (
+          <div style={{ padding: '0 8px 4px' }}>
+            <Link
+              to="/travel/new"
+              onClick={closeOnMobile}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 8,
+                padding: '9px 12px', borderRadius: 'var(--radius-lg)',
+                background: 'linear-gradient(135deg, #6366f1, #8b5cf6)',
+                color: 'white', fontWeight: 600, fontSize: '0.875rem',
+                textDecoration: 'none', transition: 'opacity 0.15s',
+              }}
+              onMouseEnter={e => (e.currentTarget.style.opacity = '0.85')}
+              onMouseLeave={e => (e.currentTarget.style.opacity = '1')}
+            >
+              <PlusCircle size={18} strokeWidth={2} />
+              <span>Nowa podróż</span>
+            </Link>
+          </div>
+        )}
 
         {/* Navigation */}
         <nav className="sidebar-nav">

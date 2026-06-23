@@ -1,8 +1,9 @@
 import { lazy, Suspense } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import type { TravelSummary } from '../../types'
 import { formatDateRange } from '../../utils/formatters'
 import { getFlagUrl } from '../../utils/countryFlags'
+import { useAuthStore } from '../../stores/authStore'
 
 const TravelMiniMap = lazy(() => import('./TravelMiniMap'))
 
@@ -12,6 +13,8 @@ interface TravelCardProps {
 }
 
 export default function TravelCard({ travel, expensePln }: TravelCardProps) {
+  const navigate = useNavigate()
+  const { isDemo } = useAuthStore()
   const dateRange = formatDateRange(travel.startDate, travel.endDate)
   const days = travel.durationDays ?? 0
   const arcs = travel.mapArcs ?? []
@@ -33,6 +36,17 @@ export default function TravelCard({ travel, expensePln }: TravelCardProps) {
           </div>
         ) : (
           <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, #667eea, #764ba2)' }} />
+        )}
+
+        {/* Edit button — top left, visible on hover */}
+        {!isDemo && (
+          <button
+            className="travel-card-edit-btn"
+            title="Edytuj podróż"
+            onClick={e => { e.preventDefault(); navigate(`/travel/${travel.id}/edit`) }}
+          >
+            ✏️
+          </button>
         )}
 
         {/* Country flags — top right, max 4 w jednej linii */}
