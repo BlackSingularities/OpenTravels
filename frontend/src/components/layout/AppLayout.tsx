@@ -5,7 +5,7 @@ import TopBar from './TopBar'
 import Lightbox from '../ui/Lightbox'
 
 const FULLWIDTH_ROUTES = ['/map']
-const PANEL_ROUTES = ['/editor', '/editor/ai']
+const PANEL_ROUTES = ['/editor']
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { sidebarOpen, setSidebarOpen } = useUIStore()
