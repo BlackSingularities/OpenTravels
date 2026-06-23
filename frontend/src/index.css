@@ -4199,41 +4199,44 @@ body {
 /* Continent breakdown */
 .continent-list {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1.25rem;
 }
-.continent-row {
-  min-width: 0;
-}
+.continent-row { min-width: 0; }
 .continent-header {
   display: flex; align-items: center; justify-content: space-between;
-  margin-bottom: 0.4rem;
+  margin-bottom: 0.5rem;
 }
 .continent-name { font-size: 0.85rem; font-weight: 600; color: var(--text-primary); }
 .continent-count { font-size: 0.72rem; color: var(--text-muted); }
-.continent-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.continent-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .continent-flag-chip {
-  width: 34px;
-  height: 24px;
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  border-radius: 4px;
-  overflow: hidden;
+  gap: 2px;
+  padding: 0.3rem 0.45rem;
+  border-radius: 6px;
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
-  box-shadow: var(--shadow-sm);
+  cursor: default;
+  transition: background 0.15s;
 }
-.continent-flag-chip img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
+.continent-flag-chip:hover { background: var(--glass-bg-light); }
+.continent-flag-emoji { font-size: 1.35rem; line-height: 1; }
+.continent-flag-label {
+  font-size: 0.6rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  max-width: 52px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .continent-flag-fallback {
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--text-secondary);
+  line-height: 1.35rem;
 }
 @media (max-width: 767px) {
   .continent-list { grid-template-columns: 1fr; }

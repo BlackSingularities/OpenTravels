@@ -77,8 +77,16 @@ export const COUNTRY_CODE_MAP: Record<string, string> = {
   'san marino': 'sm',
 }
 
-export function getFlagUrl(country: string, size: 'h20' | 'h40' | 'h80' = 'h20'): string | null {
+export function getFlagUrl(country: string, _size?: string): string | null {
   const code = COUNTRY_CODE_MAP[country.toLowerCase()]
   if (!code) return null
-  return `https://flagcdn.com/${size}/${code}.png`
+  return `https://flagcdn.com/h40/${code}.png`
+}
+
+export function getFlagEmoji(country: string): string {
+  const code = COUNTRY_CODE_MAP[country.toLowerCase()]
+  if (!code) return ''
+  return code.toUpperCase().split('').map(c =>
+    String.fromCodePoint(0x1F1E0 + c.charCodeAt(0) - 65)
+  ).join('')
 }

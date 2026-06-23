@@ -8,7 +8,7 @@ import {
 } from 'recharts'
 import { formatCurrency, formatDistance } from '../utils/formatters'
 import { EXPENSE_CATEGORIES } from '../config/constants'
-import { getFlagUrl } from '../utils/countryFlags'
+import { getFlagEmoji } from '../utils/countryFlags'
 
 const GRADIENT_CYCLE = [
   'gradient-primary', 'gradient-secondary', 'gradient-tertiary',
@@ -228,6 +228,37 @@ export default function StatisticsPage() {
           <StatCard emoji="☀️" value={seasonal.Lato ?? 0} label="Lato" sub="podróży" idx={1} />
           <StatCard emoji="🍂" value={seasonal.Jesień ?? 0} label="Jesień" sub="podróży" idx={2} />
           <StatCard emoji="❄️" value={seasonal.Zima ?? 0} label="Zima" sub="podróży" idx={3} />
+        </div>
+      )}
+
+      {Object.keys(loc.continents ?? {}).length > 0 && (
+        <div className="stats-section">
+          <div className="stats-card">
+            <h3 className="stats-card-title">Kraje według kontynentów</h3>
+            <div className="continent-list">
+              {Object.entries((loc.continents ?? {}) as Record<string, string[]>).map(([continent, countries]) => (
+                <div key={continent} className="continent-row">
+                  <div className="continent-header">
+                    <span className="continent-name">{continent}</span>
+                    <span className="continent-count">{countries.length} {countries.length === 1 ? 'kraj' : 'krajów'}</span>
+                  </div>
+                  <div className="continent-chips">
+                    {countries.map(country => {
+                      const emoji = getFlagEmoji(country)
+                      return (
+                        <span key={country} className="continent-flag-chip" title={country} aria-label={country}>
+                          {emoji
+                            ? <span className="continent-flag-emoji">{emoji}</span>
+                            : <span className="continent-flag-fallback">{country.slice(0, 2).toUpperCase()}</span>}
+                          <span className="continent-flag-label">{country}</span>
+                        </span>
+                      )
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       )}
 
@@ -459,35 +490,6 @@ export default function StatisticsPage() {
         </div>
       )}
 
-      {Object.keys(loc.continents ?? {}).length > 0 && (
-        <div className="stats-section">
-          <div className="stats-card">
-            <h3 className="stats-card-title">Kraje według kontynentów</h3>
-            <div className="continent-list">
-              {Object.entries((loc.continents ?? {}) as Record<string, string[]>).map(([continent, countries]) => (
-                <div key={continent} className="continent-row">
-                  <div className="continent-header">
-                    <span className="continent-name">{continent}</span>
-                    <span className="continent-count">{countries.length} {countries.length === 1 ? 'kraj' : 'krajów'}</span>
-                  </div>
-                  <div className="continent-chips">
-                    {countries.map(country => {
-                      const flagUrl = getFlagUrl(country, 'h40')
-                      return (
-                        <span key={country} className="continent-flag-chip" title={country} aria-label={country}>
-                          {flagUrl
-                            ? <img src={flagUrl} alt={country} loading="lazy" />
-                            : <span className="continent-flag-fallback">{country.slice(0, 2).toUpperCase()}</span>}
-                        </span>
-                      )
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   )
 }
