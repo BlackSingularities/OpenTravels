@@ -173,10 +173,10 @@ async def upload_gpx(
     if not file.filename or not file.filename.lower().endswith(".gpx"):
         raise HTTPException(400, "Wymagany plik GPX (.gpx)")
     content = await file.read()
-    url = svc.upload_gpx(current_user.id, transport_type, item_id, content, file.filename)
-    if url is None:
+    result = svc.upload_gpx(current_user.id, transport_type, item_id, content, file.filename)
+    if result is None:
         raise HTTPException(404, "Nie znaleziono rekordu transportu")
-    return {"url": url, "ok": True}
+    return {"url": result["url"], "stats": result["stats"], "ok": True}
 
 
 @router.delete("/gpx/{transport_type}/{item_id}")

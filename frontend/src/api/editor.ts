@@ -74,7 +74,7 @@ export const editorApi = {
   uploadGpx: (transportType: 'flight' | 'car_trip' | 'other_transport', itemId: string, file: File) => {
     const form = new FormData()
     form.append('file', file)
-    return client.post(`/editor/gpx/${transportType}/${itemId}`, form).then(r => r.data as { url: string })
+    return client.post(`/editor/gpx/${transportType}/${itemId}`, form).then(r => r.data as { url: string; stats?: Record<string, unknown> })
   },
   deleteGpx: (transportType: 'flight' | 'car_trip' | 'other_transport', itemId: string) =>
     client.delete(`/editor/gpx/${transportType}/${itemId}`).then(r => r.data),

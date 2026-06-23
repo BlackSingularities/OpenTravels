@@ -1,6 +1,8 @@
 import json
+import math
 import shutil
 import uuid
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Optional
 
@@ -165,7 +167,102 @@ _TABLE_MAP = {
 }
 
 
-def upload_gpx(user_id: int, transport_type: str, item_id: str, file_bytes: bytes, filename: str) -> Optional[str]:
+def _haversine(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    """Distance in meters between two lat/lon points."""
+    R = 6_371_000
+    phi1, phi2 = math.radians(lat1), math.radians(lat2)
+    dphi = math.radians(lat2 - lat1)
+    dlam = math.radians(lon2 - lon1)
+    a = math.sin(dphi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(dlam / 2) ** 2
+    return 2 * R * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+
+
+def parse_gpx(file_bytes: bytes) -> dict:
+    """Return basic stats parsed from a GPX file."""
+    NS = {"gpx": "http://www.topografix.com/GPX/1/1"}
+    try:
+        root = ET.fromstring(file_bytes)
+        # Support both namespaced and plain GPX
+        ns = "gpx" if root.tag.startswith("{") else None
+        tag = lambda t: f"gpx:{t}" if ns else t
+
+        trkpts = root.findall(f".//{tag('trkpt')}", NS if ns else {})
+        if not trkpts:
+            return {}
+
+        lats, lons, eles, times = [], [], [], []
+        for pt in trkpts:
+            try:
+                lats.append(float(pt.attrib["lat"]))
+                lons.append(float(pt.attrib["lon"]))
+            except (KeyError, ValueError):
+                continue
+            ele_el = pt.find(tag("ele"), NS if ns else {})
+            if ele_el is not None and ele_el.text:
+                try:
+                    eles.append(float(ele_el.text))
+                except ValueError:
+                    pass
+            time_el = pt.find(tag("time"), NS if ns else {})
+            if time_el is not None and time_el.text:
+                times.append(time_el.text.strip())
+
+        if not lats:
+            return {}
+
+        # Distance
+        distance_m = sum(
+            _haversine(lats[i], lons[i], lats[i + 1], lons[i + 1])
+            for i in range(len(lats) - 1)
+        )
+
+        # Elevation gain/loss
+        ele_gain = ele_loss = 0.0
+        for i in range(len(eles) - 1):
+            d = eles[i + 1] - eles[i]
+            if d > 0:
+                ele_gain += d
+            else:
+                ele_loss += abs(d)
+
+        # Duration from timestamps
+        duration_min = None
+        if len(times) >= 2:
+            from datetime import datetime, timezone
+            fmt_variants = ["%Y-%m-%dT%H:%M:%SZ", "%Y-%m-%dT%H:%M:%S.%fZ", "%Y-%m-%dT%H:%M:%S%z"]
+            def parse_time(s: str):
+                for fmt in fmt_variants:
+                    try:
+                        return datetime.strptime(s, fmt)
+                    except ValueError:
+                        pass
+                return None
+            t0, t1 = parse_time(times[0]), parse_time(times[-1])
+            if t0 and t1:
+                duration_min = round(abs((t1 - t0).total_seconds()) / 60)
+
+        # Bounding box
+        bbox = [min(lats), min(lons), max(lats), max(lons)]
+
+        result: dict = {
+            "pointCount": len(lats),
+            "distanceKm": round(distance_m / 1000, 2),
+            "bbox": bbox,
+        }
+        if duration_min is not None:
+            result["durationMin"] = duration_min
+        if eles:
+            result["elevationGainM"] = round(ele_gain)
+            result["elevationLossM"] = round(ele_loss)
+            result["elevationMaxM"] = round(max(eles))
+            result["elevationMinM"] = round(min(eles))
+
+        return result
+    except Exception:
+        return {}
+
+
+def upload_gpx(user_id: int, transport_type: str, item_id: str, file_bytes: bytes, filename: str) -> Optional[dict]:
     table = _TABLE_MAP.get(transport_type)
     if not table:
         return None
@@ -178,20 +275,23 @@ def upload_gpx(user_id: int, transport_type: str, item_id: str, file_bytes: byte
     dest.write_bytes(file_bytes)
 
     url = f"/api/gpx/uploads/{user_id}/{safe_name}"
+    stats = parse_gpx(file_bytes)
 
     with db() as conn:
         row = conn.execute(f"SELECT data FROM {table} WHERE id=? AND user_id=?", (item_id, user_id)).fetchone()
         if not row:
+            dest.unlink(missing_ok=True)
             return None
         data = json.loads(row[0])
-        # Remove old GPX file if exists
         old_url = data.get("gpxUrl")
         if old_url:
             _delete_gpx_file(old_url)
         data["gpxUrl"] = url
+        if stats:
+            data["gpxStats"] = stats
         conn.execute(f"UPDATE {table} SET data=? WHERE id=? AND user_id=?", (json.dumps(data), item_id, user_id))
 
-    return url
+    return {"url": url, "stats": stats}
 
 
 def delete_gpx(user_id: int, transport_type: str, item_id: str) -> bool:
