@@ -3275,7 +3275,8 @@ body {
   font-size: 0.78rem;
   color: var(--text-muted);
   line-height: 1.45;
-  padding-top: 0.4rem;
+  padding-top: 0.15rem;
+  padding-bottom: 0.15rem;
 }
 .accommodation-list-card .souvenir-meta span {
   display: inline-flex;
@@ -3306,7 +3307,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: var(--spacing-xs);
-  margin-top: var(--spacing-sm);
+  margin-top: 0.15rem;
   padding: var(--spacing-xs) var(--spacing-sm);
   border-radius: var(--radius-sm);
   color: var(--accent-primary);
