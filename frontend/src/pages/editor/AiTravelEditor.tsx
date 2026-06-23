@@ -77,11 +77,6 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
   const [editingJson, setEditingJson] = useState('')
   const [editingJsonError, setEditingJsonError] = useState<string | null>(null)
 
-  const { data: config } = useQuery({
-    queryKey: ['ai', 'config'],
-    queryFn: aiApi.config,
-  })
-
   const { data: travels = [], isLoading: travelsLoading } = useQuery<TravelSummary[]>({
     queryKey: ['travels', 'ai-editor-select'],
     queryFn: () => travelsApi.list(),
@@ -95,7 +90,6 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
 
   const selectedCount = selected.size
   const hasInput = prompt.trim().length > 0 || files.length > 0
-  const modelName = config?.model || 'brak modelu'
   const selectedTravel = travels.find(t => t.id === selectedTravelId)
   const hasCurrentTravelFallback = !!selectedTravelId && !selectedTravel
   const requiresTravel = mode === 'edit'
@@ -203,8 +197,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
     try {
       const result = await aiApi.apply(draft, Array.from(selected), applyPolicy)
       setMessage(`Zastosowano zmian: ${result.applied.length}`)
-      await qc.invalidateQueries({ queryKey: ['travel'] })
-      await qc.invalidateQueries({ queryKey: ['travels'] })
+      await qc.invalidateQueries()
       onApplied(result.travelId)
       setDraft(null)
       setFiles([])
@@ -229,10 +222,6 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
           <div className="ai-eyebrow"><Bot size={15} /> OpenRouter AI</div>
           <h2>Edytor AI</h2>
           <p>Osobny tryb do tworzenia, poprawiania i klasyfikowania danych podróży.</p>
-        </div>
-        <div className="ai-model-chip">
-          <Sparkles size={15} />
-          <span>{modelName}</span>
         </div>
       </div>
 

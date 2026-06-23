@@ -36,6 +36,7 @@ export default function TravelEditorPage() {
   const [travelId, setTravelId] = useState<string | null>(routeTravelId ?? null)
   const [completedSteps, setCompletedSteps] = useState<Set<number>>(new Set())
   const [travelData, setTravelData] = useState<Record<string, unknown> | null>(null)
+  const [refreshKey, setRefreshKey] = useState(0)
 
   const { data: existingTravel } = useQuery({
     queryKey: ['travel', routeTravelId],
@@ -68,6 +69,7 @@ export default function TravelEditorPage() {
   const handleAiApplied = (savedId: string) => {
     setTravelId(savedId)
     setCompletedSteps(prev => new Set([...prev, 0, 1, 2, 3, 4, 5]))
+    setRefreshKey(k => k + 1)
     if (!isEditing) {
       navigate(`/travel/${savedId}/edit`, { replace: true })
     }
@@ -84,6 +86,7 @@ export default function TravelEditorPage() {
     if (currentStep === 'ai') {
       return (
         <AiTravelEditor
+          key={refreshKey}
           travelId={travelId}
           isEditing={isEditing}
           onApplied={handleAiApplied}
@@ -95,6 +98,7 @@ export default function TravelEditorPage() {
       case 0:
         return (
           <StepBasicInfo
+            key={refreshKey}
             travelId={travelId}
             initialData={travelData ?? undefined}
             onSaved={handleBasicInfoSaved}
@@ -103,25 +107,26 @@ export default function TravelEditorPage() {
       case 1:
         return travelId ? (
           <StepAccommodation
+            key={refreshKey}
             travelId={travelId}
             onDataChange={() => handleDataChange(1)}
           />
         ) : <LockedStep onGo={() => setCurrentStep(0)} />
       case 2:
         return travelId ? (
-          <StepTransport travelId={travelId} />
+          <StepTransport key={refreshKey} travelId={travelId} />
         ) : <LockedStep onGo={() => setCurrentStep(0)} />
       case 3:
         return travelId ? (
-          <StepTimeline travelId={travelId} />
+          <StepTimeline key={refreshKey} travelId={travelId} />
         ) : <LockedStep onGo={() => setCurrentStep(0)} />
       case 4:
         return travelId ? (
-          <StepSouvenirs travelId={travelId} />
+          <StepSouvenirs key={refreshKey} travelId={travelId} />
         ) : <LockedStep onGo={() => setCurrentStep(0)} />
       case 5:
         return travelId ? (
-          <StepPhotos travelId={travelId} />
+          <StepPhotos key={refreshKey} travelId={travelId} />
         ) : <LockedStep onGo={() => setCurrentStep(0)} />
       case 6:
         return <SummaryStep travelId={travelId} travelData={travelData} />
