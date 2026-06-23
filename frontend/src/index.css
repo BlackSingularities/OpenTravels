@@ -3256,7 +3256,7 @@ body {
 .accommodation-list-card .souvenir-meta {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-start;
+  justify-content: center;
   align-items: center;
   gap: 0.35rem 0.75rem;
   margin: 0;
