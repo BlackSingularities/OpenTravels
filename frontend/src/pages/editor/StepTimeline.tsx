@@ -303,9 +303,7 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
                 </div>
                 <div className="item-card-actions">
                   <button className="btn-icon" type="button" onClick={() => openEdit(item)}>Edytuj</button>
-                  {item.id && (
-                    <button className="btn-danger" type="button" onClick={() => handleDelete(item.id!)}>Usuń</button>
-                  )}
+                  <button className="btn-danger" type="button" onClick={() => item.id ? handleDelete(item.id) : setError('Ten wpis nie ma ID — zapisz go ponownie, żeby móc go usunąć.')}>Usuń</button>
                 </div>
               </div>
             ))}
