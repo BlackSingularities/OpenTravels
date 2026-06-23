@@ -33,9 +33,7 @@ export function formatDuration(value?: number | string): string {
 
 export function formatDistance(km?: number): string {
   if (!km) return '—'
-  return km >= 1000
-    ? `${(km / 1000).toFixed(1)} tys. km`
-    : `${Math.round(km)} km`
+  return new Intl.NumberFormat('pl-PL').format(Math.round(km)) + ' km'
 }
 
 export function formatCurrency(amount?: number, currency = 'PLN'): string {
