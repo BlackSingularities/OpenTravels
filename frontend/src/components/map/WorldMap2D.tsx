@@ -4,6 +4,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useUIStore } from '../../stores/uiStore'
 import { getMapProvider } from '../../config/mapProviders'
+import { imgUrl } from '../../utils/imageUrl'
 
 delete (L.Icon.Default.prototype as any)._getIconUrl
 L.Icon.Default.mergeOptions({
@@ -495,7 +496,7 @@ export default function WorldMap2D({
             <Marker key={p.id ?? i} position={pos} icon={IC.camera}>
               <Popup>
                 <div style={{ minWidth: 160, maxWidth: 220 }}>
-                  {p.thumbnailPath && <img src={p.thumbnailPath} alt="" style={{ width: '100%', borderRadius: 6, marginBottom: 4 }} />}
+                  {p.thumbnailPath && <img src={imgUrl(p.thumbnailPath)} alt="" style={{ width: '100%', borderRadius: 6, marginBottom: 4 }} />}
                   <p style={{ fontWeight: 600, margin: '0 0 2px', fontSize: 12 }}>📷 {p.title || p.location || 'Zdjęcie'}</p>
                   {p.date && <p style={{ margin: 0, fontSize: 11, color: '#6b7280' }}>📅 {fd(p.date)}</p>}
                 </div>
@@ -510,7 +511,7 @@ export default function WorldMap2D({
             <Marker key={s.id ?? i} position={pos} icon={IC.souvenir}>
               <Popup>
                 <div style={{ minWidth: 160 }}>
-                  {s.thumbnailPath && <img src={s.thumbnailPath} alt={s.name} style={{ width: '100%', borderRadius: 6, marginBottom: 4 }} />}
+                  {s.thumbnailPath && <img src={imgUrl(s.thumbnailPath)} alt={s.name} style={{ width: '100%', borderRadius: 6, marginBottom: 4 }} />}
                   <p style={{ fontWeight: 700, margin: '0 0 4px' }}>🎁 {s.name}</p>
                   {s.location && <p style={{ margin: '0 0 2px', fontSize: 12, color: '#6b7280' }}>{s.location}</p>}
                   {s.shop && <p style={{ margin: '0 0 2px', fontSize: 12 }}>🏪 {s.shop}</p>}

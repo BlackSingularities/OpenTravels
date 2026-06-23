@@ -3,6 +3,7 @@ import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
 import type { Photo } from '../../types'
 import LocationPicker from '../../components/ui/LocationPicker'
+import { imgUrl } from '../../utils/imageUrl'
 
 interface StepPhotosProps {
   travelId: string
@@ -144,7 +145,7 @@ function PhotoMetaEditor({
   const set = <K extends keyof PhotoMetaForm>(k: K, v: PhotoMetaForm[K]) =>
     setForm(p => ({ ...p, [k]: v }))
 
-  const imgSrc = (photo as Photo & { url?: string }).url || photo.thumbnailPath || photo.imagePath
+  const imgSrc = imgUrl((photo as Photo & { url?: string }).url || photo.thumbnailPath || photo.imagePath)
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -451,7 +452,7 @@ export default function StepPhotos({ travelId }: StepPhotosProps) {
 
           {/* Saved photos */}
           {photos.map(photo => {
-            const imgSrc = (photo as Photo & { url?: string }).url || photo.thumbnailPath || photo.imagePath
+            const imgSrc = imgUrl((photo as Photo & { url?: string }).url || photo.thumbnailPath || photo.imagePath)
             const isEditing = editingPhotoId === photo.id
             return (
               <div

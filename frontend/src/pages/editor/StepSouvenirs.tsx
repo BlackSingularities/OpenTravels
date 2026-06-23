@@ -3,6 +3,7 @@ import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
 import type { Souvenir } from '../../types'
 import LocationPicker from '../../components/ui/LocationPicker'
+import { imgUrl } from '../../utils/imageUrl'
 
 interface StepSouvenirsProps {
   travelId: string
@@ -290,7 +291,7 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
               <div key={item.id} className="item-card">
                 {item.thumbnailPath ? (
                   <img
-                    src={item.thumbnailPath}
+                    src={imgUrl(item.thumbnailPath)}
                     alt={item.name}
                     style={{ width: 48, height: 48, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
                   />

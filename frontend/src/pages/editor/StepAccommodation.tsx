@@ -3,6 +3,7 @@ import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
 import type { Accommodation } from '../../types'
 import LocationPicker from '../../components/ui/LocationPicker'
+import { imgUrl } from '../../utils/imageUrl'
 
 interface StepAccommodationProps {
   travelId: string
@@ -387,7 +388,7 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>
                 {form.photos.map(url => (
                   <div key={url} style={{ position: 'relative', display: 'inline-block' }}>
-                    <img src={url} alt="nocleg" style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 6 }} />
+                    <img src={imgUrl(url)} alt="nocleg" style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 6 }} />
                     <button
                       type="button"
                       onClick={() => removePhoto(url)}
