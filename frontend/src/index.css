@@ -176,6 +176,12 @@ body {
   flex-direction: column;
 }
 
+.main-content-panel {
+  display: flex;
+  overflow: hidden;
+  padding: 0;
+}
+
 /* ================================================
    SIDEBAR
    ================================================ */

@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { travelsApi } from '../api/travels'
 import { editorApi } from '../api/editor'
@@ -15,9 +15,11 @@ function formatDateShort(d: string) {
 
 export default function EditorIndexPage() {
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const [search, setSearch] = useState('')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
-  const [confirmId, setConfirmId] = useState<string | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState(false)
 
   const { data: travels = [], isLoading } = useQuery({
     queryKey: queryKeys.travels.all(),
@@ -31,199 +33,239 @@ export default function EditorIndexPage() {
     )
   }, [travels, search])
 
-  const handleDelete = async (id: string) => {
-    setDeletingId(id)
+  const selected = (travels as TravelSummary[]).find(t => t.id === selectedId) ?? null
+
+  const handleDelete = async () => {
+    if (!selectedId) return
+    setDeletingId(selectedId)
     try {
-      await editorApi.deleteTravel(id)
+      await editorApi.deleteTravel(selectedId)
       queryClient.invalidateQueries({ queryKey: queryKeys.travels.all() })
+      setSelectedId(null)
     } catch {
       alert('Błąd podczas usuwania podróży.')
     } finally {
       setDeletingId(null)
-      setConfirmId(null)
+      setConfirmDelete(false)
     }
   }
 
   return (
-    <div style={{ maxWidth: '100%', margin: '0 auto', padding: '1.5rem 1rem' }}>
+    <div style={{ display: 'flex', flex: 1, minHeight: 0, overflow: 'hidden' }}>
 
-      {/* Toolbar */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
-        <input
-          type="text"
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          placeholder="Szukaj podróży lub kraju..."
-          style={{
-            flex: 1, minWidth: 180,
-            padding: '0.55rem 0.85rem', borderRadius: '8px',
-            background: 'var(--bg-secondary)', border: '1px solid var(--border-color)',
-            color: 'var(--text-primary)', fontSize: '0.875rem', outline: 'none',
-          }}
-        />
-        <Link
-          to="/travel/new"
-          style={{
-            display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
-            padding: '0.55rem 1.1rem', borderRadius: '8px',
-            background: 'var(--accent-primary)', color: '#fff',
-            fontWeight: 600, fontSize: '0.875rem', textDecoration: 'none',
-            transition: 'opacity 0.15s', flexShrink: 0,
-          }}
-          onMouseEnter={e => (e.currentTarget.style.opacity = '0.85')}
-          onMouseLeave={e => (e.currentTarget.style.opacity = '1')}
-        >
-          + Nowa podróż
-        </Link>
-      </div>
-
-      {/* List */}
-      {isLoading ? (
-        <div style={{ color: 'var(--text-secondary)', padding: '2rem', textAlign: 'center' }}>Ładowanie...</div>
-      ) : filtered.length === 0 ? (
-        <div style={{
-          textAlign: 'center', padding: '3rem 1rem',
-          border: '2px dashed var(--border-color)', borderRadius: '12px',
-          color: 'var(--text-muted)', fontSize: '0.95rem',
-        }}>
-          {search ? 'Brak podróży pasujących do wyszukiwania.' : 'Nie masz jeszcze żadnych podróży.'}
+      {/* Left sidebar */}
+      <div style={{
+        width: 300, flexShrink: 0,
+        borderRight: '1px solid var(--border-color)',
+        display: 'flex', flexDirection: 'column',
+        overflow: 'hidden',
+      }}>
+        {/* New travel button */}
+        <div style={{ padding: '0.75rem 0.75rem 0.5rem' }}>
+          <Link
+            to="/travel/new"
+            style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem',
+              width: '100%', padding: '0.55rem', borderRadius: '8px',
+              background: 'var(--accent-primary)', color: '#fff',
+              fontWeight: 600, fontSize: '0.875rem', textDecoration: 'none',
+              transition: 'opacity 0.15s',
+            }}
+            onMouseEnter={e => (e.currentTarget.style.opacity = '0.85')}
+            onMouseLeave={e => (e.currentTarget.style.opacity = '1')}
+          >
+            + Nowa podróż
+          </Link>
         </div>
-      ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
-          {filtered.map(travel => (
-            <div
-              key={travel.id}
-              style={{
-                display: 'flex', alignItems: 'center', gap: '1rem',
-                padding: '0.9rem 1rem', borderRadius: '12px',
-                background: 'var(--bg-card)', border: '1px solid var(--border-color)',
-                transition: 'border-color 0.15s',
-              }}
-              onMouseEnter={e => (e.currentTarget.style.borderColor = 'var(--accent-primary)')}
-              onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--border-color)')}
-            >
-              {/* Cover or emoji */}
-              <div style={{
-                width: 52, height: 52, borderRadius: '8px', flexShrink: 0, overflow: 'hidden',
-                background: 'var(--bg-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: '1.5rem',
-              }}>
-                {travel.coverThumbnail ? (
-                  <img src={imgUrl(travel.coverThumbnail)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                ) : '🧳'}
-              </div>
 
-              {/* Info */}
+        {/* Search */}
+        <div style={{ padding: '0 0.75rem 0.5rem' }}>
+          <input
+            type="text"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Szukaj podróży..."
+            style={{
+              width: '100%', boxSizing: 'border-box',
+              padding: '0.45rem 0.75rem', borderRadius: '8px',
+              background: 'var(--bg-secondary)', border: '1px solid var(--border-color)',
+              color: 'var(--text-primary)', fontSize: '0.8rem', outline: 'none',
+            }}
+          />
+        </div>
+
+        {/* Travel list */}
+        <div style={{ flex: 1, overflowY: 'auto', padding: '0 0.75rem 0.75rem', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+          {isLoading ? (
+            <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem', textAlign: 'center', padding: '2rem 0' }}>Ładowanie...</div>
+          ) : filtered.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '2rem 0', color: 'var(--text-muted)', fontSize: '0.8rem' }}>Brak wyników</div>
+          ) : filtered.map(travel => (
+            <button
+              key={travel.id}
+              onClick={() => { setSelectedId(travel.id); setConfirmDelete(false) }}
+              style={{
+                display: 'flex', alignItems: 'center', gap: '0.65rem',
+                padding: '0.6rem 0.75rem', borderRadius: '10px', textAlign: 'left',
+                background: selectedId === travel.id ? 'color-mix(in srgb, var(--accent-primary) 12%, transparent)' : 'var(--bg-card)',
+                border: `1px solid ${selectedId === travel.id ? 'var(--accent-primary)' : 'var(--border-color)'}`,
+                color: 'var(--text-primary)', cursor: 'pointer', transition: 'all 0.15s',
+                width: '100%',
+              }}
+            >
+              <div style={{
+                width: 38, height: 38, borderRadius: '6px', flexShrink: 0, overflow: 'hidden',
+                background: 'var(--bg-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                fontSize: '1.1rem',
+              }}>
+                {travel.coverThumbnail
+                  ? <img src={imgUrl(travel.coverThumbnail)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  : '🧳'}
+              </div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '0.95rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                <div style={{ fontWeight: 600, fontSize: '0.85rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {travel.name}
                 </div>
-                <div style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', marginTop: '0.15rem' }}>
-                  {formatDateShort(travel.startDate)} – {formatDateShort(travel.endDate)}
-                  {travel.countries.length > 0 && (
-                    <span style={{ marginLeft: '0.75rem', color: 'var(--text-muted)' }}>
-                      {travel.countries.slice(0, 3).join(', ')}{travel.countries.length > 3 ? ` +${travel.countries.length - 3}` : ''}
-                    </span>
-                  )}
+                <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: 2 }}>
+                  {formatDateShort(travel.startDate)}
+                  {travel.countries.length > 0 && ` · ${travel.countries[0]}`}
                 </div>
               </div>
+              {selectedId === travel.id && (
+                <div style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--accent-primary)', flexShrink: 0 }} />
+              )}
+            </button>
+          ))}
+        </div>
+      </div>
 
-              {/* Stats chips */}
-              <div style={{ display: 'flex', gap: '0.4rem', flexShrink: 0, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                {travel.durationDays > 0 && (
-                  <span style={{ fontSize: '0.75rem', padding: '0.2rem 0.5rem', borderRadius: '20px', background: 'var(--bg-secondary)', color: 'var(--text-secondary)' }}>
-                    📅 {travel.durationDays} dni
-                  </span>
-                )}
-                {(travel.flightCount ?? 0) > 0 && (
-                  <span style={{ fontSize: '0.75rem', padding: '0.2rem 0.5rem', borderRadius: '20px', background: 'var(--bg-secondary)', color: 'var(--text-secondary)' }}>
-                    ✈️ {travel.flightCount}
-                  </span>
-                )}
-                {(travel.photoCount ?? 0) > 0 && (
-                  <span style={{ fontSize: '0.75rem', padding: '0.2rem 0.5rem', borderRadius: '20px', background: 'var(--bg-secondary)', color: 'var(--text-secondary)' }}>
-                    📷 {travel.photoCount}
-                  </span>
-                )}
+      {/* Right: detail / actions */}
+      <div style={{ flex: 1, minWidth: 0, overflow: 'auto', display: 'flex', alignItems: selected ? 'flex-start' : 'center', justifyContent: selected ? 'flex-start' : 'center' }}>
+        {!selected ? (
+          <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '2rem' }}>
+            <div style={{ fontSize: '3rem', marginBottom: '0.75rem' }}>🧳</div>
+            <div style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.4rem' }}>Wybierz podróż</div>
+            <div style={{ fontSize: '0.85rem' }}>lub utwórz nową klikając przycisk powyżej</div>
+          </div>
+        ) : (
+          <div style={{ padding: '1.5rem', width: '100%', maxWidth: 680 }}>
+            {/* Cover */}
+            {selected.coverImage && (
+              <div style={{ width: '100%', height: 200, borderRadius: 12, overflow: 'hidden', marginBottom: '1.25rem' }}>
+                <img src={imgUrl(selected.coverImage)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               </div>
+            )}
 
-              {/* Actions */}
-              <div style={{ display: 'flex', gap: '0.4rem', flexShrink: 0 }}>
-                <Link
-                  to={`/travel/${travel.id}`}
-                  title="Podgląd"
-                  style={{
-                    padding: '0.4rem 0.7rem', borderRadius: '7px',
-                    background: 'var(--bg-secondary)', border: '1px solid var(--border-color)',
-                    color: 'var(--text-secondary)', fontSize: '0.85rem', textDecoration: 'none',
-                    transition: 'all 0.15s',
-                  }}
-                  onMouseEnter={e => { e.currentTarget.style.color = 'var(--text-primary)'; e.currentTarget.style.borderColor = 'var(--text-secondary)' }}
-                  onMouseLeave={e => { e.currentTarget.style.color = 'var(--text-secondary)'; e.currentTarget.style.borderColor = 'var(--border-color)' }}
-                >
-                  👁
-                </Link>
-                <Link
-                  to={`/travel/${travel.id}/edit`}
-                  title="Edytuj"
-                  style={{
-                    padding: '0.4rem 0.8rem', borderRadius: '7px',
-                    background: 'var(--accent-primary)', border: 'none',
-                    color: '#fff', fontSize: '0.85rem', fontWeight: 600, textDecoration: 'none',
-                    transition: 'opacity 0.15s',
-                  }}
-                  onMouseEnter={e => (e.currentTarget.style.opacity = '0.85')}
-                  onMouseLeave={e => (e.currentTarget.style.opacity = '1')}
-                >
-                  Edytuj
-                </Link>
+            {/* Title */}
+            <h2 style={{ margin: '0 0 0.25rem', fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+              {selected.name}
+            </h2>
+            <div style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: '1rem' }}>
+              {formatDateShort(selected.startDate)} – {formatDateShort(selected.endDate)}
+              {selected.countries.length > 0 && ` · ${selected.countries.join(', ')}`}
+            </div>
 
-                {confirmId === travel.id ? (
-                  <div style={{ display: 'flex', gap: '0.3rem', alignItems: 'center' }}>
-                    <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Pewny?</span>
+            {/* Stats chips */}
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1.5rem' }}>
+              {selected.durationDays > 0 && (
+                <span style={{ fontSize: '0.8rem', padding: '0.25rem 0.65rem', borderRadius: 20, background: 'var(--bg-secondary)', color: 'var(--text-secondary)' }}>
+                  📅 {selected.durationDays} dni
+                </span>
+              )}
+              {(selected.flightCount ?? 0) > 0 && (
+                <span style={{ fontSize: '0.8rem', padding: '0.25rem 0.65rem', borderRadius: 20, background: 'var(--bg-secondary)', color: 'var(--text-secondary)' }}>
+                  ✈️ {selected.flightCount} lotów
+                </span>
+              )}
+              {(selected.photoCount ?? 0) > 0 && (
+                <span style={{ fontSize: '0.8rem', padding: '0.25rem 0.65rem', borderRadius: 20, background: 'var(--bg-secondary)', color: 'var(--text-secondary)' }}>
+                  📷 {selected.photoCount} zdjęć
+                </span>
+              )}
+              {(selected.accommodationCount ?? 0) > 0 && (
+                <span style={{ fontSize: '0.8rem', padding: '0.25rem 0.65rem', borderRadius: 20, background: 'var(--bg-secondary)', color: 'var(--text-secondary)' }}>
+                  🏨 {selected.accommodationCount} noclegów
+                </span>
+              )}
+            </div>
+
+            {/* Actions */}
+            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <Link
+                to={`/travel/${selected.id}/edit`}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
+                  padding: '0.6rem 1.25rem', borderRadius: 8,
+                  background: 'var(--accent-primary)', color: '#fff',
+                  fontWeight: 600, fontSize: '0.9rem', textDecoration: 'none',
+                  transition: 'opacity 0.15s',
+                }}
+                onMouseEnter={e => (e.currentTarget.style.opacity = '0.85')}
+                onMouseLeave={e => (e.currentTarget.style.opacity = '1')}
+              >
+                ✏️ Edytuj
+              </Link>
+              <Link
+                to={`/travel/${selected.id}`}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
+                  padding: '0.6rem 1.25rem', borderRadius: 8,
+                  background: 'var(--bg-secondary)', color: 'var(--text-primary)',
+                  border: '1px solid var(--border-color)',
+                  fontWeight: 600, fontSize: '0.9rem', textDecoration: 'none',
+                  transition: 'all 0.15s',
+                }}
+              >
+                👁 Podgląd
+              </Link>
+              <button
+                onClick={() => navigate(`/editor/ai?travel=${selected.id}`)}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
+                  padding: '0.6rem 1.25rem', borderRadius: 8,
+                  background: 'var(--bg-secondary)', color: 'var(--text-primary)',
+                  border: '1px solid var(--border-color)',
+                  fontWeight: 600, fontSize: '0.9rem', cursor: 'pointer',
+                  transition: 'all 0.15s',
+                }}
+              >
+                🤖 Edytor AI
+              </button>
+
+              {/* Delete */}
+              <div style={{ marginLeft: 'auto' }}>
+                {confirmDelete ? (
+                  <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                    <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Na pewno?</span>
                     <button
-                      onClick={() => handleDelete(travel.id)}
-                      disabled={deletingId === travel.id}
-                      style={{
-                        padding: '0.4rem 0.7rem', borderRadius: '7px',
-                        background: '#ef4444', border: 'none',
-                        color: '#fff', fontSize: '0.8rem', cursor: 'pointer',
-                      }}
+                      onClick={handleDelete}
+                      disabled={!!deletingId}
+                      style={{ padding: '0.5rem 0.9rem', borderRadius: 8, background: '#ef4444', border: 'none', color: '#fff', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer' }}
                     >
-                      {deletingId === travel.id ? '...' : 'Tak'}
+                      {deletingId ? '...' : 'Tak, usuń'}
                     </button>
                     <button
-                      onClick={() => setConfirmId(null)}
-                      style={{
-                        padding: '0.4rem 0.7rem', borderRadius: '7px',
-                        background: 'var(--bg-secondary)', border: '1px solid var(--border-color)',
-                        color: 'var(--text-primary)', fontSize: '0.8rem', cursor: 'pointer',
-                      }}
+                      onClick={() => setConfirmDelete(false)}
+                      style={{ padding: '0.5rem 0.9rem', borderRadius: 8, background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', color: 'var(--text-primary)', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer' }}
                     >
-                      Nie
+                      Anuluj
                     </button>
                   </div>
                 ) : (
                   <button
-                    onClick={() => setConfirmId(travel.id)}
-                    title="Usuń podróż"
-                    style={{
-                      padding: '0.4rem 0.7rem', borderRadius: '7px',
-                      background: 'transparent', border: '1px solid var(--border-color)',
-                      color: '#ef4444', fontSize: '0.85rem', cursor: 'pointer',
-                      transition: 'all 0.15s',
-                    }}
+                    onClick={() => setConfirmDelete(true)}
+                    style={{ padding: '0.6rem 1rem', borderRadius: 8, background: 'transparent', border: '1px solid var(--border-color)', color: '#ef4444', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer', transition: 'all 0.15s' }}
                     onMouseEnter={e => { e.currentTarget.style.background = '#ef4444'; e.currentTarget.style.color = '#fff' }}
                     onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#ef4444' }}
                   >
-                    🗑
+                    🗑 Usuń
                   </button>
                 )}
               </div>
             </div>
-          ))}
-        </div>
-      )}
+          </div>
+        )}
+      </div>
     </div>
   )
 }

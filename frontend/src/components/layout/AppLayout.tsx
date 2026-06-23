@@ -5,11 +5,13 @@ import TopBar from './TopBar'
 import Lightbox from '../ui/Lightbox'
 
 const FULLWIDTH_ROUTES = ['/map']
+const PANEL_ROUTES = ['/editor', '/editor/ai']
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { sidebarOpen, setSidebarOpen } = useUIStore()
   const location = useLocation()
   const isFullWidth = FULLWIDTH_ROUTES.includes(location.pathname)
+  const isPanel = PANEL_ROUTES.some(r => location.pathname === r || location.pathname.startsWith(r + '/'))
 
   return (
     <div className={`app-layout${sidebarOpen ? '' : ' sidebar-collapsed'}`}>
@@ -24,7 +26,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
       <div className="main-area">
         {!isFullWidth && <TopBar />}
-        <main className={isFullWidth ? 'main-content main-content-map' : 'main-content'}>
+        <main className={isFullWidth ? 'main-content main-content-map' : isPanel ? 'main-content main-content-panel' : 'main-content'}>
           {children}
         </main>
       </div>
