@@ -70,6 +70,15 @@ export const editorApi = {
   deletePhoto: (id: string) =>
     client.delete(`/editor/photos/${id}`).then(r => r.data),
 
+  // GPX files (per transport record)
+  uploadGpx: (transportType: 'flight' | 'car_trip' | 'other_transport', itemId: string, file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return client.post(`/editor/gpx/${transportType}/${itemId}`, form).then(r => r.data as { url: string })
+  },
+  deleteGpx: (transportType: 'flight' | 'car_trip' | 'other_transport', itemId: string) =>
+    client.delete(`/editor/gpx/${transportType}/${itemId}`).then(r => r.data),
+
   // General image upload (cover, souvenir image, etc.)
   uploadImage: (travelId: string, file: File, subfolder = 'misc') => {
     const form = new FormData()

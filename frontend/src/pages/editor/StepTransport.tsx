@@ -9,6 +9,121 @@ interface StepTransportProps {
 }
 
 const CURRENCIES = ['PLN', 'EUR', 'USD', 'GBP', 'NOK', 'SEK', 'DKK', 'CZK', 'CHF', 'HUF', 'RON']
+
+// ── GPX uploader section ──────────────────────────────────────────────────────
+
+function GpxSection({
+  transportType,
+  itemId,
+  currentUrl,
+  onChanged,
+}: {
+  transportType: 'flight' | 'car_trip' | 'other_transport'
+  itemId: string | null
+  currentUrl?: string
+  onChanged: (url: string | null) => void
+}) {
+  const [uploading, setUploading] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  const filename = currentUrl ? currentUrl.split('/').pop() ?? 'plik.gpx' : null
+
+  const handleUpload = async (file: File) => {
+    if (!itemId) return
+    setUploading(true)
+    setError(null)
+    try {
+      const res = await editorApi.uploadGpx(transportType, itemId, file)
+      onChanged(res.url)
+    } catch {
+      setError('Błąd wgrywania pliku GPX.')
+    } finally {
+      setUploading(false)
+      if (inputRef.current) inputRef.current.value = ''
+    }
+  }
+
+  const handleDelete = async () => {
+    if (!itemId || !currentUrl) return
+    setDeleting(true)
+    try {
+      await editorApi.deleteGpx(transportType, itemId)
+      onChanged(null)
+    } catch {
+      setError('Błąd usuwania pliku GPX.')
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  return (
+    <div style={{
+      borderRadius: 10, border: '1px solid var(--border-color)',
+      background: 'var(--bg-secondary)', padding: '0.75rem 1rem',
+      display: 'flex', flexDirection: 'column', gap: '0.5rem',
+    }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+        <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+          🗺️ Trasa GPX
+        </span>
+
+        {filename && (
+          <>
+            <a
+              href={currentUrl}
+              download
+              style={{
+                fontSize: '0.8rem', color: 'var(--accent-primary)',
+                textDecoration: 'none', padding: '2px 8px',
+                border: '1px solid var(--accent-primary)', borderRadius: 5,
+              }}
+            >
+              ⬇ {filename}
+            </a>
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={handleDelete}
+              style={{
+                fontSize: '0.75rem', color: '#ef4444',
+                padding: '2px 8px', border: '1px solid #ef4444', borderRadius: 5,
+                background: 'transparent', cursor: 'pointer',
+              }}
+            >
+              {deleting ? '...' : '🗑 Usuń'}
+            </button>
+          </>
+        )}
+
+        {!itemId ? (
+          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
+            Zapisz najpierw, aby dodać plik GPX
+          </span>
+        ) : (
+          <label style={{
+            fontSize: '0.8rem', cursor: 'pointer',
+            padding: '2px 10px', borderRadius: 5,
+            border: '1px dashed var(--border-color)',
+            color: 'var(--text-secondary)',
+          }}>
+            {uploading ? 'Wgrywanie...' : '+ Wybierz plik .gpx'}
+            <input
+              ref={inputRef}
+              type="file"
+              accept=".gpx,application/gpx+xml"
+              hidden
+              disabled={uploading}
+              onChange={e => { const f = e.target.files?.[0]; if (f) handleUpload(f) }}
+            />
+          </label>
+        )}
+      </div>
+      {error && <div style={{ fontSize: '0.78rem', color: '#ef4444' }}>{error}</div>}
+    </div>
+  )
+}
 const CLASSES = ['Economy', 'Premium Economy', 'Business', 'First']
 const OTHER_TYPES = ['pociąg', 'autobus', 'prom', 'metro', 'tramwaj', 'taksówka', 'inne']
 
@@ -22,6 +137,7 @@ interface FlightForm {
   seatNumber: string; flightClass: string
   price: string; currency: string; pricePln: string; notes: string
   ticketFiles: File[]
+  gpxUrl?: string
 }
 
 const emptyFlight = (): FlightForm => ({
@@ -75,6 +191,7 @@ function FlightsTab({ travelId }: { travelId: string }) {
       price: item.price != null ? String(item.price) : '', currency: item.currency ?? 'EUR',
       pricePln: '', notes: item.notes ?? '',
       ticketFiles: [],
+      gpxUrl: (item as Flight & { gpxUrl?: string }).gpxUrl,
     })
     setShowForm(true)
     setError(null)
@@ -187,6 +304,12 @@ function FlightsTab({ travelId }: { travelId: string }) {
                   {item.airline ?? ''}{item.flightNumber ? ` ${item.flightNumber}` : ''}
                   {item.departureTime ? ` · ${item.departureTime.slice(0, 10)}` : ''}
                   {item.price ? ` · ${item.price} ${item.currency}` : ''}
+                  {(item as Flight & { gpxUrl?: string }).gpxUrl && (
+                    <a href={(item as Flight & { gpxUrl?: string }).gpxUrl} download
+                      onClick={e => e.stopPropagation()}
+                      style={{ marginLeft: 6, color: '#22c55e', fontSize: '0.75rem', textDecoration: 'none' }}
+                      title="Pobierz GPX">🗺️ GPX</a>
+                  )}
                 </div>
               </div>
               <div className="item-card-actions">
@@ -284,6 +407,13 @@ function FlightsTab({ travelId }: { travelId: string }) {
             </label>
           </div>
 
+          <GpxSection
+            transportType="flight"
+            itemId={editId}
+            currentUrl={form.gpxUrl}
+            onChanged={url => setF('gpxUrl', url ?? undefined)}
+          />
+
           {error && <div style={{ color: 'var(--color-danger)', fontSize: '0.875rem' }}>{error}</div>}
           <div className="editor-actions">
             <button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Zapisywanie...' : 'Zapisz'}</button>
@@ -301,6 +431,7 @@ interface CarForm {
   from: string; to: string; date: string; vehicle: string
   fromCoordinates: string; toCoordinates: string
   distance: string; rentalCost: string; rentalCurrency: string; fuelCost: string; fuelCurrency: string; notes: string
+  gpxUrl?: string
 }
 
 const emptyCar = (): CarForm => ({
@@ -349,6 +480,7 @@ function CarTripsTab({ travelId }: { travelId: string }) {
       fuelCost: item.fuelCost != null ? String(item.fuelCost) : '',
       fuelCurrency: 'PLN',
       notes: item.notes ?? '',
+      gpxUrl: (item as CarTrip & { gpxUrl?: string }).gpxUrl,
     })
     setShowForm(true)
     setError(null)
@@ -427,6 +559,11 @@ function CarTripsTab({ travelId }: { travelId: string }) {
                     <div className="item-card-sub">
                       {item.vehicle ?? ''}{item.date ? ` · ${item.date}` : ''}
                       {item.distance ? ` · ${item.distance} km` : ''}
+                      {(item as CarTrip & { gpxUrl?: string }).gpxUrl && (
+                        <a href={(item as CarTrip & { gpxUrl?: string }).gpxUrl} download
+                          onClick={e => e.stopPropagation()}
+                          style={{ marginLeft: 6, color: '#22c55e', fontSize: '0.75rem', textDecoration: 'none' }}>🗺️ GPX</a>
+                      )}
                     </div>
                   </div>
                   <div className="item-card-actions">
@@ -472,6 +609,12 @@ function CarTripsTab({ travelId }: { travelId: string }) {
             <div className="field"><label>Waluta paliwa</label><select value={form.fuelCurrency} onChange={e => setF('fuelCurrency', e.target.value)}>{CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
           </div>
           <div className="field"><label>Notatki</label><textarea value={form.notes} onChange={e => setF('notes', e.target.value)} rows={2} /></div>
+          <GpxSection
+            transportType="car_trip"
+            itemId={editId}
+            currentUrl={form.gpxUrl}
+            onChanged={url => setF('gpxUrl', url ?? undefined)}
+          />
           {error && <div style={{ color: 'var(--color-danger)', fontSize: '0.875rem' }}>{error}</div>}
           <div className="editor-actions">
             <button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Zapisywanie...' : 'Zapisz'}</button>
@@ -490,6 +633,7 @@ interface OtherForm {
   fromCoordinates: string; toCoordinates: string; timezone: string
   departureTime: string; arrivalTime: string
   duration: string; distance: string; operator: string; price: string; currency: string; notes: string
+  gpxUrl?: string
 }
 
 const emptyOther = (): OtherForm => ({
@@ -540,6 +684,7 @@ function OtherTransportTab({ travelId }: { travelId: string }) {
       operator: item.operator ?? '',
       price: item.price != null ? String(item.price) : '',
       currency: item.currency ?? 'PLN', notes: item.notes ?? '',
+      gpxUrl: (item as OtherTransport & { gpxUrl?: string }).gpxUrl,
     })
     setShowForm(true)
     setError(null)
@@ -635,6 +780,11 @@ function OtherTransportTab({ travelId }: { travelId: string }) {
                     <div className="item-card-sub">
                       {item.type}{item.operator ? ` · ${item.operator}` : ''}
                       {item.price ? ` · ${item.price} ${item.currency}` : ''}
+                      {(item as OtherTransport & { gpxUrl?: string }).gpxUrl && (
+                        <a href={(item as OtherTransport & { gpxUrl?: string }).gpxUrl} download
+                          onClick={e => e.stopPropagation()}
+                          style={{ marginLeft: 6, color: '#22c55e', fontSize: '0.75rem', textDecoration: 'none' }}>🗺️ GPX</a>
+                      )}
                     </div>
                   </div>
                   <div className="item-card-actions">
@@ -689,6 +839,12 @@ function OtherTransportTab({ travelId }: { travelId: string }) {
             <div className="field"><label>Waluta</label><select value={form.currency} onChange={e => setF('currency', e.target.value)}>{CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
             <div className="field"><label>Notatki</label><input type="text" value={form.notes} onChange={e => setF('notes', e.target.value)} /></div>
           </div>
+          <GpxSection
+            transportType="other_transport"
+            itemId={editId}
+            currentUrl={form.gpxUrl}
+            onChanged={url => setF('gpxUrl', url ?? undefined)}
+          />
           {error && <div style={{ color: 'var(--color-danger)', fontSize: '0.875rem' }}>{error}</div>}
           <div className="editor-actions">
             <button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Zapisywanie...' : 'Zapisz'}</button>

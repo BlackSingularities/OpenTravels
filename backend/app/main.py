@@ -45,6 +45,12 @@ models3d_path = settings.data_path / "data" / "models3d"
 if models3d_path.exists():
     app.mount("/api/models3d", StaticFiles(directory=str(models3d_path)), name="models3d")
 
+# Serve GPX files
+gpx_path = settings.data_path / "assets" / "gpx"
+gpx_path.mkdir(parents=True, exist_ok=True)
+(gpx_path / "uploads").mkdir(parents=True, exist_ok=True)
+app.mount("/api/gpx", StaticFiles(directory=str(gpx_path)), name="gpx")
+
 # Routers
 app.include_router(auth_router)
 app.include_router(travels_router)

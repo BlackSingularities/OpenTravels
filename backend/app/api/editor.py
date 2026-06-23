@@ -158,6 +158,40 @@ async def delete_other_transport(
 
 
 # ---------------------------------------------------------------------------
+# GPX files (attached to any transport record)
+# ---------------------------------------------------------------------------
+
+@router.post("/gpx/{transport_type}/{item_id}")
+async def upload_gpx(
+    transport_type: str,
+    item_id: str,
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+):
+    if transport_type not in ("flight", "car_trip", "other_transport"):
+        raise HTTPException(400, "Nieprawidłowy typ transportu")
+    if not file.filename or not file.filename.lower().endswith(".gpx"):
+        raise HTTPException(400, "Wymagany plik GPX (.gpx)")
+    content = await file.read()
+    url = svc.upload_gpx(current_user.id, transport_type, item_id, content, file.filename)
+    if url is None:
+        raise HTTPException(404, "Nie znaleziono rekordu transportu")
+    return {"url": url, "ok": True}
+
+
+@router.delete("/gpx/{transport_type}/{item_id}")
+async def delete_gpx(
+    transport_type: str,
+    item_id: str,
+    current_user: User = Depends(get_current_user),
+):
+    if transport_type not in ("flight", "car_trip", "other_transport"):
+        raise HTTPException(400, "Nieprawidłowy typ transportu")
+    svc.delete_gpx(current_user.id, transport_type, item_id)
+    return {"ok": True}
+
+
+# ---------------------------------------------------------------------------
 # Accommodation (embedded)
 # ---------------------------------------------------------------------------
 

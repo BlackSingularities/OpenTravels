@@ -155,6 +155,72 @@ def delete_other_transport(user_id: int, item_id: str) -> bool:
 
 
 # ---------------------------------------------------------------------------
+# GPX files
+# ---------------------------------------------------------------------------
+
+_TABLE_MAP = {
+    "flight": "flights",
+    "car_trip": "car_trips",
+    "other_transport": "other_transports",
+}
+
+
+def upload_gpx(user_id: int, transport_type: str, item_id: str, file_bytes: bytes, filename: str) -> Optional[str]:
+    table = _TABLE_MAP.get(transport_type)
+    if not table:
+        return None
+
+    gpx_dir = settings.data_path / "assets" / "gpx" / "uploads" / str(user_id)
+    gpx_dir.mkdir(parents=True, exist_ok=True)
+
+    safe_name = f"{item_id}_{uuid.uuid4().hex[:6]}.gpx"
+    dest = gpx_dir / safe_name
+    dest.write_bytes(file_bytes)
+
+    url = f"/api/gpx/uploads/{user_id}/{safe_name}"
+
+    with db() as conn:
+        row = conn.execute(f"SELECT data FROM {table} WHERE id=? AND user_id=?", (item_id, user_id)).fetchone()
+        if not row:
+            return None
+        data = json.loads(row[0])
+        # Remove old GPX file if exists
+        old_url = data.get("gpxUrl")
+        if old_url:
+            _delete_gpx_file(old_url)
+        data["gpxUrl"] = url
+        conn.execute(f"UPDATE {table} SET data=? WHERE id=? AND user_id=?", (json.dumps(data), item_id, user_id))
+
+    return url
+
+
+def delete_gpx(user_id: int, transport_type: str, item_id: str) -> bool:
+    table = _TABLE_MAP.get(transport_type)
+    if not table:
+        return False
+    with db() as conn:
+        row = conn.execute(f"SELECT data FROM {table} WHERE id=? AND user_id=?", (item_id, user_id)).fetchone()
+        if not row:
+            return False
+        data = json.loads(row[0])
+        old_url = data.pop("gpxUrl", None)
+        if old_url:
+            _delete_gpx_file(old_url)
+        conn.execute(f"UPDATE {table} SET data=? WHERE id=? AND user_id=?", (json.dumps(data), item_id, user_id))
+    return True
+
+
+def _delete_gpx_file(url: str) -> None:
+    try:
+        rel = url.removeprefix("/api/gpx/")
+        path = settings.data_path / "assets" / "gpx" / rel
+        if path.exists() and path.is_relative_to(settings.data_path / "assets" / "gpx"):
+            path.unlink()
+    except Exception:
+        pass
+
+
+# ---------------------------------------------------------------------------
 # Souvenirs
 # ---------------------------------------------------------------------------
 
