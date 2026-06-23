@@ -2388,7 +2388,7 @@ body {
 }
 .hero-collapse-btn:hover { background: rgba(255,255,255,0.32); transform: scale(1.08); }
 
-.travel-hero.hero-collapsed { height: 80px; min-height: 80px; }
+.travel-hero.hero-collapsed { height: 160px; min-height: 160px; }
 .travel-hero.hero-collapsed .travel-hero-title { font-size: 1.2rem; margin-bottom: 0.2rem; }
 .travel-hero.hero-collapsed .travel-hero-meta { display: none; }
 .travel-hero.hero-collapsed .hero-stats-compact { display: none; }
