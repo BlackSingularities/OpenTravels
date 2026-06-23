@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { NavLink, useNavigate, Link } from 'react-router-dom'
+import { NavLink, useNavigate, Link, useLocation } from 'react-router-dom'
 import {
   LayoutDashboard, Images, Map, Globe, Plane, CreditCard, Gift,
-  Building2, Star, BarChart3, Trophy, X,
-  Search, Settings, Moon, Sun, LogOut, Shield, UserPlus, LogIn, FolderEdit
+  Building2, Star, BarChart3, Trophy, X, ChevronDown,
+  Search, Settings, Moon, Sun, LogOut, Shield, UserPlus, LogIn, FolderEdit, Bot
 } from 'lucide-react'
 import { useUIStore } from '../../stores/uiStore'
 import { useAuthStore } from '../../stores/authStore'
@@ -16,12 +16,10 @@ const navItems = [
   { to: '/map', icon: Map, label: 'Mapa' },
   { to: '/transport', icon: Plane, label: 'Transport' },
   { to: '/accommodations', icon: Building2, label: 'Noclegi' },
-  { to: '/attractions', icon: Star, label: 'Atrakcje' },
+  { to: '/attractions', icon: Star, label: 'Aktywności' },
   { to: '/souvenirs', icon: Gift, label: 'Pamiątki' },
   { to: '/expenses', icon: CreditCard, label: 'Wydatki' },
   { to: '/countries', icon: Globe, label: 'Kraje' },
-  { to: '/statistics', icon: BarChart3, label: 'Statystyki' },
-  { to: '/statistics/airports', icon: Trophy, label: 'Lotniska' },
 ]
 
 function SettingsModal({ onClose }: { onClose: () => void }) {
@@ -107,6 +105,8 @@ export default function Sidebar() {
   const { isAdmin, isDemo } = useAuthStore()
   const [searchQuery, setSearchQuery] = useState('')
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const location = useLocation()
+  const statsOpen = location.pathname.startsWith('/statistics')
 
   const closeOnMobile = () => window.innerWidth < 1024 && setSidebarOpen(false)
 
@@ -162,6 +162,36 @@ export default function Sidebar() {
               <span>{label}</span>
             </NavLink>
           ))}
+          <div className={`nav-group${statsOpen ? ' open' : ''}`}>
+            <NavLink
+              to="/statistics"
+              className={({ isActive }) => `nav-item nav-group-trigger${statsOpen || isActive ? ' active' : ''}`}
+              onClick={closeOnMobile}
+            >
+              <BarChart3 size={18} strokeWidth={1.8} />
+              <span>Statystyki</span>
+              <ChevronDown size={14} className="nav-group-chevron" />
+            </NavLink>
+            <div className="nav-subitems">
+              <NavLink
+                to="/statistics"
+                end
+                className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`}
+                onClick={closeOnMobile}
+              >
+                <BarChart3 size={15} strokeWidth={1.8} />
+                <span>Ogólne</span>
+              </NavLink>
+              <NavLink
+                to="/statistics/airports"
+                className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`}
+                onClick={closeOnMobile}
+              >
+                <Trophy size={15} strokeWidth={1.8} />
+                <span>Lotniska</span>
+              </NavLink>
+            </div>
+          </div>
         </nav>
 
         {/* Footer */}
@@ -214,11 +244,20 @@ export default function Sidebar() {
               )}
               <NavLink
                 to="/editor"
+                end
                 className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
                 onClick={closeOnMobile}
               >
                 <FolderEdit size={18} strokeWidth={1.8} />
                 <span>Edytor</span>
+              </NavLink>
+              <NavLink
+                to="/editor/ai"
+                className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+                onClick={closeOnMobile}
+              >
+                <Bot size={18} strokeWidth={1.8} />
+                <span>Edytor AI</span>
               </NavLink>
               <button
                 onClick={() => setSettingsOpen(o => !o)}

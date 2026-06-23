@@ -12,12 +12,16 @@ const pageTitles: Record<string, string> = {
   '/map': 'Mapa świata',
   '/transport': 'Transport',
   '/accommodations': 'Noclegi',
-  '/attractions': 'Atrakcje',
+  '/attractions': 'Aktywności',
   '/souvenirs': 'Pamiątki',
   '/expenses': 'Wydatki',
   '/countries': 'Kraje',
   '/statistics/airports': 'Statystyki lotnisk',
-  '/statistics': 'Statystyki',
+  '/statistics': 'Statystyki ogólne',
+  '/editor/ai': 'Edytor AI',
+  '/editor': 'Edytor podróży',
+  '/travel/new': 'Nowa podróż',
+  '/travel': 'Edycja podróży',
 }
 
 function ToggleBtn({ active, onClick, title, children }: {

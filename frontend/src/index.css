@@ -356,6 +356,59 @@ body {
   transform: scale(1.1);
 }
 
+.nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.nav-group-trigger {
+  padding-right: var(--spacing-sm);
+}
+.nav-group-trigger .nav-group-chevron {
+  margin-left: auto;
+  transform: rotate(0deg);
+}
+.nav-group.open .nav-group-chevron {
+  transform: rotate(180deg);
+}
+.nav-subitems {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--transition-base);
+}
+.nav-group.open .nav-subitems {
+  grid-template-rows: 1fr;
+}
+.nav-subitems > * {
+  overflow: hidden;
+}
+.nav-subitem {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-height: 34px;
+  margin-left: 1.55rem;
+  margin-right: var(--spacing-sm);
+  padding: 0.45rem 0.75rem;
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: 0.78rem;
+  font-weight: 600;
+  transition: color var(--transition-fast), background var(--transition-fast);
+}
+.nav-subitem:hover {
+  color: var(--text-primary);
+  background: var(--glass-bg-light);
+}
+.nav-subitem.active {
+  color: var(--accent-primary);
+  background: rgba(59,130,246,0.1);
+}
+.nav-subitem svg {
+  flex-shrink: 0;
+}
+
 /* ── Sidebar search ── */
 .search-container {
   position: relative;
@@ -2676,11 +2729,12 @@ body {
 .transport-card:hover { box-shadow: var(--shadow-lg); }
 .transport-card-header {
   position: relative;
-  padding: 0.55rem var(--spacing-md);
+  padding: 0.45rem var(--spacing-md);
   color: white;
   display: flex;
   align-items: center;
   gap: var(--spacing-sm);
+  height: 52px; box-sizing: border-box;
 }
 .transport-card-icon {
   width: 34px; height: 34px;
@@ -2695,8 +2749,8 @@ body {
 .transport-card:hover .transport-card-icon { transform: scale(1.05); }
 .transport-card:hover .attraction-delete-btn { opacity: 1 !important; }
 .transport-card-travel-name {
-  font-size: 0.9rem; font-weight: 600; opacity: 0.95;
-  overflow: hidden;
+  font-size: 0.88rem; font-weight: 600; opacity: 0.95;
+  overflow: hidden; line-height: 1.2;
 }
 .transport-card-body {
   padding: var(--spacing-md);
@@ -2996,6 +3050,10 @@ body {
 .accommodations-view {
   max-width: none;
 }
+.accommodations-page-view {
+  display: flex;
+  flex-direction: column;
+}
 .accommodations-container.souvenirs-container.grid {
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 1rem;
@@ -3005,6 +3063,10 @@ body {
 }
 .accommodations-stats {
   margin: 1.25rem 0 1.5rem;
+}
+.accommodations-page-stats {
+  order: -1;
+  margin: 0 0 1.25rem;
 }
 .accommodations-reset {
   align-self: end;
@@ -3710,6 +3772,32 @@ body {
   font-size: 3rem; color: var(--accent-primary); opacity: 0.15;
   font-family: Georgia, serif; line-height: 1;
 }
+.activity-modal-photos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+.activity-modal-photo {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--bg-secondary);
+}
+.activity-modal-photo:first-child {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+.activity-modal-photo img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  transition: transform 0.2s ease;
+}
+.activity-modal-photo:hover img {
+  transform: scale(1.03);
+}
 
 /* Transport route map inside expense-modal */
 .expense-modal-map-wrapper {
@@ -3754,11 +3842,12 @@ body {
 }
 .expense-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
 .expense-card-header {
-  display: flex; align-items: center; gap: 0.75rem;
-  padding: 0.65rem 0.9rem; color: white;
+  display: flex; align-items: center; gap: 0.6rem;
+  padding: 0.5rem 0.75rem; color: white;
+  height: 52px; box-sizing: border-box;
 }
-.expense-card-icon { font-size: 1.3rem; line-height: 1; flex-shrink: 0; }
-.expense-card-cat { font-size: 0.78rem; font-weight: 700; opacity: 0.9; }
+.expense-card-icon { font-size: 1.1rem; line-height: 1; flex-shrink: 0; }
+.expense-card-cat { font-size: 0.78rem; font-weight: 700; opacity: 0.9; line-height: 1.15; }
 .expense-card-body { padding: 0.7rem 0.9rem; }
 .expense-card-title {
   font-size: 0.9rem; font-weight: 600; color: var(--text-primary);
@@ -3778,6 +3867,255 @@ body {
 
 /* Stats sections (Statistics + Expenses pages) */
 .stats-section { margin-bottom: 2rem; }
+.stats-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.stats-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: 1.5rem;
+  padding: 1.35rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-color);
+  background:
+    linear-gradient(135deg, rgba(37,99,235,0.14), rgba(16,185,129,0.1)),
+    var(--bg-tertiary);
+  box-shadow: var(--shadow-sm);
+}
+.stats-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--accent-primary);
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.stats-hero h2 {
+  margin: 0.35rem 0 0.25rem;
+  color: var(--text-primary);
+  font-size: 1.7rem;
+  line-height: 1.15;
+}
+.stats-hero p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+.stats-hero-total {
+  min-width: 230px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-end;
+  padding: 1rem;
+  border-radius: var(--radius-lg);
+  background: rgba(255,255,255,0.08);
+  border: 1px solid var(--glass-border);
+}
+.stats-hero-total span,
+.stats-hero-total small {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.stats-hero-total strong {
+  color: var(--text-primary);
+  font-size: 1.55rem;
+  line-height: 1.1;
+}
+.stats-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+.stats-metric-grid.featured {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.metric-card {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-height: 92px;
+  padding: 0.95rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-color);
+  background: var(--bg-tertiary);
+  box-shadow: var(--shadow-sm);
+}
+.metric-icon {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  color: white;
+}
+.metric-card.tone-blue .metric-icon { background: #2563eb; }
+.metric-card.tone-green .metric-icon { background: #10b981; }
+.metric-card.tone-amber .metric-icon { background: #f59e0b; }
+.metric-card.tone-rose .metric-icon { background: #ef4444; }
+.metric-card.tone-violet .metric-icon { background: #8b5cf6; }
+.metric-card.tone-cyan .metric-icon { background: #06b6d4; }
+.metric-copy {
+  min-width: 0;
+}
+.metric-label {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.metric-value {
+  margin-top: 0.15rem;
+  color: var(--text-primary);
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.metric-sub {
+  margin-top: 0.2rem;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stats-panel-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+.stats-section-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-end;
+  padding: 0 0.15rem;
+}
+.stats-section-heading h3 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 1rem;
+}
+.stats-section-heading span {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+.season-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+.season-card {
+  padding: 0.95rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-color);
+  background: var(--bg-tertiary);
+}
+.season-card span,
+.season-card small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.season-card strong {
+  display: block;
+  color: var(--text-primary);
+  font-size: 1.45rem;
+  line-height: 1.1;
+  margin: 0.2rem 0;
+}
+.season-card.spring { border-color: rgba(16,185,129,0.35); }
+.season-card.summer { border-color: rgba(245,158,11,0.38); }
+.season-card.autumn { border-color: rgba(239,68,68,0.32); }
+.season-card.winter { border-color: rgba(6,182,212,0.35); }
+.stats-charts-grid {
+  align-items: stretch;
+}
+.chart-card {
+  min-height: 320px;
+}
+.stats-chart-split {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(220px, 1.05fr);
+  gap: 1rem;
+  align-items: center;
+}
+.breakdown-list.compact {
+  max-height: 250px;
+  overflow: auto;
+}
+.breakdown-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.stats-insights {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+.insight-card {
+  padding: 1rem;
+  border-radius: var(--radius-lg);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+}
+.insight-card span,
+.insight-card small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+.insight-card strong {
+  display: block;
+  color: var(--text-primary);
+  font-size: 1rem;
+  margin: 0.3rem 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.skeleton-block {
+  animation: pulse 2s infinite;
+}
+@media (max-width: 1200px) {
+  .stats-metric-grid,
+  .stats-metric-grid.featured {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stats-chart-split {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 700px) {
+  .stats-hero,
+  .stats-section-heading {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .stats-hero-total {
+    align-items: flex-start;
+    min-width: 0;
+  }
+  .stats-metric-grid,
+  .stats-metric-grid.featured,
+  .season-strip,
+  .stats-insights {
+    grid-template-columns: 1fr;
+  }
+}
 .stats-section-title {
   display: flex; align-items: center; gap: 0.5rem;
   font-size: 1rem; font-weight: 700; color: var(--text-primary);
@@ -3853,19 +4191,46 @@ body {
 .airport-visits { font-size: 0.72rem; color: var(--text-muted); width: 28px; text-align: right; flex-shrink: 0; }
 
 /* Continent breakdown */
-.continent-list { display: flex; flex-direction: column; gap: 1rem; }
-.continent-row { }
+.continent-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.continent-row {
+  min-width: 0;
+}
 .continent-header {
   display: flex; align-items: center; justify-content: space-between;
   margin-bottom: 0.4rem;
 }
 .continent-name { font-size: 0.85rem; font-weight: 600; color: var(--text-primary); }
 .continent-count { font-size: 0.72rem; color: var(--text-muted); }
-.continent-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-.continent-chip {
-  padding: 0.15rem 0.5rem; border-radius: var(--radius-full);
-  background: var(--bg-secondary); color: var(--text-secondary);
-  font-size: 0.72rem; border: 1px solid var(--border-color);
+.continent-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.continent-flag-chip {
+  width: 34px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+}
+.continent-flag-chip img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.continent-flag-fallback {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+@media (max-width: 767px) {
+  .continent-list { grid-template-columns: 1fr; }
 }
 
 /* ================================================
@@ -3926,6 +4291,122 @@ body {
   padding: 0.2rem 0.55rem; border-radius: var(--radius-full);
   background: rgba(59,130,246,0.12); color: var(--accent-primary);
   font-size: 0.78rem; font-weight: 700; flex-shrink: 0;
+}
+.airport-stats-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.airport-hero {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 1.35rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-color);
+  background:
+    linear-gradient(135deg, rgba(37,99,235,0.16), rgba(6,182,212,0.1)),
+    var(--bg-tertiary);
+  box-shadow: var(--shadow-sm);
+}
+.airport-hero h2 {
+  margin: 0.35rem 0 0.25rem;
+  color: var(--text-primary);
+  font-size: 1.65rem;
+  line-height: 1.15;
+}
+.airport-hero p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+.airport-hero-code {
+  min-width: 210px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 1rem;
+  border-radius: var(--radius-lg);
+  background: rgba(255,255,255,0.08);
+  border: 1px solid var(--glass-border);
+}
+.airport-hero-code span,
+.airport-hero-code small {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.airport-hero-code strong {
+  color: var(--text-primary);
+  font-size: 2rem;
+  line-height: 1;
+}
+.airport-metric {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-height: 92px;
+  padding: 0.95rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-color);
+  background: var(--bg-tertiary);
+  box-shadow: var(--shadow-sm);
+}
+.airport-metric-icon {
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 10px;
+  color: white;
+  background: #2563eb;
+}
+.airport-metric span,
+.airport-metric small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+.airport-metric strong {
+  display: block;
+  color: var(--text-primary);
+  font-size: 1.28rem;
+  line-height: 1.1;
+  margin: 0.15rem 0;
+}
+.airport-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.65fr);
+  gap: 1rem;
+  align-items: start;
+}
+.airport-ranking-panel,
+.connections-panel {
+  padding: 0;
+  overflow: hidden;
+}
+.airport-ranking-panel .stats-card-title,
+.connections-panel .stats-card-title {
+  padding: 1rem 1rem 0.75rem;
+  margin: 0;
+}
+@media (max-width: 1000px) {
+  .airport-layout {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 700px) {
+  .airport-hero {
+    flex-direction: column;
+  }
+  .airport-hero-code {
+    align-items: flex-start;
+    min-width: 0;
+  }
 }
 
 /* ================================================
@@ -4955,6 +5436,78 @@ body {
   color: var(--text-primary);
   margin-bottom: 0.25rem;
   font-size: 0.95rem;
+}
+.activity-photo-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.activity-photo-header span {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.activity-photo-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.activity-photo-upload {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+  width: fit-content;
+}
+.activity-photo-upload input {
+  display: none;
+}
+.activity-photo-empty {
+  padding: 1rem;
+}
+.activity-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 0.55rem;
+  max-height: 330px;
+  overflow: auto;
+  padding-right: 0.25rem;
+}
+.activity-photo-option {
+  position: relative;
+  aspect-ratio: 1;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  overflow: hidden;
+  padding: 0;
+  background: var(--bg-tertiary);
+  cursor: pointer;
+}
+.activity-photo-option img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.activity-photo-option span {
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  bottom: 5px;
+  border-radius: 6px;
+  padding: 3px 5px;
+  background: rgba(0,0,0,0.62);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-align: center;
+}
+.activity-photo-option.selected {
+  border-color: var(--accent-primary);
+}
+.activity-photo-option.selected span {
+  background: var(--accent-primary);
 }
 
 /* Tabs */

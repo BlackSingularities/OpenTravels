@@ -45,46 +45,36 @@ export default function EditorIndexPage() {
   }
 
   return (
-    <div style={{ maxWidth: 860, margin: '0 auto', padding: '1.5rem 1rem' }}>
+    <div style={{ maxWidth: 1100, margin: '0 auto', padding: '1.5rem 1rem' }}>
 
-      {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '0.75rem' }}>
-        <div>
-          <h1 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)' }}>Edytor podróży</h1>
-          <p style={{ margin: '0.25rem 0 0', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>
-            Zarządzaj swoimi podróżami i dodawaj nowe
-          </p>
-        </div>
-        <Link
-          to="/travel/new"
-          style={{
-            display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
-            padding: '0.6rem 1.25rem', borderRadius: '10px',
-            background: 'var(--accent-primary)', color: '#fff',
-            fontWeight: 600, fontSize: '0.9rem', textDecoration: 'none',
-            transition: 'opacity 0.15s',
-          }}
-          onMouseEnter={e => (e.currentTarget.style.opacity = '0.85')}
-          onMouseLeave={e => (e.currentTarget.style.opacity = '1')}
-        >
-          + Nowa podróż
-        </Link>
-      </div>
-
-      {/* Search */}
-      <div style={{ marginBottom: '1rem' }}>
+      {/* Toolbar */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
         <input
           type="text"
           value={search}
           onChange={e => setSearch(e.target.value)}
           placeholder="Szukaj podróży lub kraju..."
           style={{
-            width: '100%', boxSizing: 'border-box',
-            padding: '0.6rem 0.9rem', borderRadius: '8px',
+            flex: 1, minWidth: 180,
+            padding: '0.55rem 0.85rem', borderRadius: '8px',
             background: 'var(--bg-secondary)', border: '1px solid var(--border-color)',
-            color: 'var(--text-primary)', fontSize: '0.9rem', outline: 'none',
+            color: 'var(--text-primary)', fontSize: '0.875rem', outline: 'none',
           }}
         />
+        <Link
+          to="/travel/new"
+          style={{
+            display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
+            padding: '0.55rem 1.1rem', borderRadius: '8px',
+            background: 'var(--accent-primary)', color: '#fff',
+            fontWeight: 600, fontSize: '0.875rem', textDecoration: 'none',
+            transition: 'opacity 0.15s', flexShrink: 0,
+          }}
+          onMouseEnter={e => (e.currentTarget.style.opacity = '0.85')}
+          onMouseLeave={e => (e.currentTarget.style.opacity = '1')}
+        >
+          + Nowa podróż
+        </Link>
       </div>
 
       {/* List */}
@@ -99,7 +89,7 @@ export default function EditorIndexPage() {
           {search ? 'Brak podróży pasujących do wyszukiwania.' : 'Nie masz jeszcze żadnych podróży.'}
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
           {filtered.map(travel => (
             <div
               key={travel.id}

@@ -8,20 +8,16 @@ import StepTransport from './editor/StepTransport'
 import StepTimeline from './editor/StepTimeline'
 import StepSouvenirs from './editor/StepSouvenirs'
 import StepPhotos from './editor/StepPhotos'
-import AiTravelEditor from './editor/AiTravelEditor'
-
 interface Step {
   icon: string
   label: string
 }
 
-type EditorSection = number | 'ai'
-
 const STEPS: Step[] = [
   { icon: '📋', label: 'Podstawowe info' },
   { icon: '🏨', label: 'Noclegi' },
   { icon: '✈️', label: 'Transport' },
-  { icon: '🗺️', label: 'Atrakcje' },
+  { icon: '🗺️', label: 'Aktywności' },
   { icon: '🎁', label: 'Pamiątki' },
   { icon: '📸', label: 'Zdjęcia' },
   { icon: '✅', label: 'Podsumowanie' },
@@ -32,7 +28,7 @@ export default function TravelEditorPage() {
   const navigate = useNavigate()
   const isEditing = !!routeTravelId
 
-  const [currentStep, setCurrentStep] = useState<EditorSection>(0)
+  const [currentStep, setCurrentStep] = useState<number>(0)
   const [travelId, setTravelId] = useState<string | null>(routeTravelId ?? null)
   const [completedSteps, setCompletedSteps] = useState<Set<number>>(new Set())
   const [travelData, setTravelData] = useState<Record<string, unknown> | null>(null)
@@ -66,15 +62,6 @@ export default function TravelEditorPage() {
     setCompletedSteps(prev => new Set([...prev, stepIndex]))
   }
 
-  const handleAiApplied = (savedId: string) => {
-    setTravelId(savedId)
-    setCompletedSteps(prev => new Set([...prev, 0, 1, 2, 3, 4, 5]))
-    setRefreshKey(k => k + 1)
-    if (!isEditing) {
-      navigate(`/travel/${savedId}/edit`, { replace: true })
-    }
-  }
-
   const goToStep = (i: number) => {
     // Can always go to step 0. Steps 1+ require travelId.
     if (i === 0 || travelId) {
@@ -83,17 +70,6 @@ export default function TravelEditorPage() {
   }
 
   const renderStep = () => {
-    if (currentStep === 'ai') {
-      return (
-        <AiTravelEditor
-          key={refreshKey}
-          travelId={travelId}
-          isEditing={isEditing}
-          onApplied={handleAiApplied}
-        />
-      )
-    }
-
     switch (currentStep) {
       case 0:
         return (
@@ -168,19 +144,6 @@ export default function TravelEditorPage() {
             </button>
           ))}
 
-          <div className="editor-nav-label">Automatyzacja</div>
-          <button
-            className={[
-              'editor-step',
-              'ai-nav-step',
-              currentStep === 'ai' ? 'active' : '',
-            ].filter(Boolean).join(' ')}
-            type="button"
-            onClick={() => setCurrentStep('ai')}
-          >
-            <span className="step-icon">AI</span>
-            <span>Edytor AI</span>
-          </button>
         </nav>
 
         {travelId && (
