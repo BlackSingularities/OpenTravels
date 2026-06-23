@@ -3153,7 +3153,7 @@ body {
 }
 .accommodation-card-image {
   position: relative;
-  height: 250px;
+  height: 270px;
   aspect-ratio: auto;
 }
 .accommodation-card-image img {
@@ -3268,6 +3268,7 @@ body {
   display: block;
   color: var(--text-secondary);
   line-height: 1.45;
+  text-align: center;
 }
 .accommodation-list-card .souvenir-meta span {
   display: inline-flex;
