@@ -348,6 +348,7 @@ function FlightsTab({ travelId }: { travelId: string }) {
       ...(form.pricePln ? { pricePln: parseFloat(form.pricePln) } : {}),
       notes: form.notes,
       ...(ticketUrls.length > 0 ? { ticketUrls } : {}),
+      ...(form.gpxUrl ? { gpxUrl: form.gpxUrl, gpxStats: form.gpxStats } : {}),
     }
     try {
       if (editId) {
@@ -583,9 +584,9 @@ function CarTripsTab({ travelId }: { travelId: string }) {
       fromCoordinates: '', toCoordinates: '',
       distance: item.distance != null ? String(item.distance) : '',
       rentalCost: item.rentalCost != null ? String(item.rentalCost) : '',
-      rentalCurrency: 'EUR',
+      rentalCurrency: (item as CarTrip & { rentalCurrency?: string }).rentalCurrency ?? 'EUR',
       fuelCost: item.fuelCost != null ? String(item.fuelCost) : '',
-      fuelCurrency: 'PLN',
+      fuelCurrency: (item as CarTrip & { fuelCurrency?: string }).fuelCurrency ?? 'PLN',
       notes: item.notes ?? '',
       gpxUrl: (item as CarTrip & { gpxUrl?: string }).gpxUrl,
       gpxStats: (item as CarTrip & { gpxStats?: GpxStats }).gpxStats,
@@ -618,6 +619,7 @@ function CarTripsTab({ travelId }: { travelId: string }) {
       fuelCost: form.fuelCost ? parseFloat(form.fuelCost) : undefined,
       fuelCurrency: form.fuelCurrency,
       notes: form.notes,
+      ...(form.gpxUrl ? { gpxUrl: form.gpxUrl, gpxStats: form.gpxStats } : {}),
     }
     try {
       if (editId) { await editorApi.updateCarTrip(editId, payload) }
@@ -841,6 +843,7 @@ function OtherTransportTab({ travelId }: { travelId: string }) {
       operator: form.operator,
       price: form.price ? parseFloat(form.price) : 0,
       currency: form.currency, notes: form.notes,
+      ...(form.gpxUrl ? { gpxUrl: form.gpxUrl, gpxStats: form.gpxStats } : {}),
     }
     try {
       if (editId) { await editorApi.updateOtherTransport(editId, payload) }

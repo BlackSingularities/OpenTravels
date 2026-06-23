@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { editorApi } from '../../api/editor'
 import type { OdwiedzoneMiasto } from '../../types'
+import { imgUrl } from '../../utils/imageUrl'
 
 interface StepBasicInfoProps {
   travelId: string | null
@@ -356,7 +357,7 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
           <label>Okładka</label>
           <div className="cover-upload">
             {coverUrl ? (
-              <img src={coverUrl} alt="okładka" className="cover-preview" />
+              <img src={imgUrl(coverUrl)} alt="okładka" className="cover-preview" />
             ) : (
               <div className="cover-placeholder">🖼️</div>
             )}
@@ -374,7 +375,7 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
               <button
                 type="button"
                 className="btn-danger"
-                onClick={() => setCoverUrl('')}
+                onClick={() => { editorApi.deleteImage(coverUrl).catch(() => {}); setCoverUrl('') }}
               >
                 Usuń
               </button>

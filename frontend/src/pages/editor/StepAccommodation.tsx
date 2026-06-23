@@ -106,8 +106,8 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
     setError(null)
   }
 
-  const openEdit = (item: Accommodation & { _id?: string }) => {
-    setEditId(item._id ?? null)
+  const openEdit = (item: Accommodation & { _id?: string; id?: string }) => {
+    setEditId(item._id ?? item.id ?? null)
     setEditName(item.name ?? '')
     setForm({
       name: item.name ?? '',

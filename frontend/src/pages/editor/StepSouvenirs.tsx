@@ -401,7 +401,7 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
               <label>Zdjęcie</label>
               <div className="cover-upload">
                 {imagePreview ? (
-                  <img src={imagePreview} alt="podgląd" className="cover-preview" />
+                  <img src={imgUrl(imagePreview) ?? imagePreview} alt="podgląd" className="cover-preview" />
                 ) : (
                   <div className="cover-placeholder">🎁</div>
                 )}

@@ -172,11 +172,11 @@ Return this exact JSON shape:
 
 Use these data contracts:
 travel: name, description, startDate, endDate, countries[], participants[], tags[], odwiedzone_miasta[] with kraj, miasto, daty[].
-accommodation: name, city, address, timezone, coordinates, checkIn, checkOut, price, currency, beds, floor, checkInType, uslugodawca, offerlink, wifi, kitchen, airConditioning, washingMachine, elevator, balcony.
+accommodation: name, city, address, timezone, coordinates, checkIn, checkOut, price, currency, beds, floor, checkInType, usługodawca, offerlink, wifi, kitchen, airConditioning, washingMachine, elevator, balcony.
 flight: from{{city,airport,country}}, to{{city,airport,country}}, departureTime, arrivalTime, flightNumber, callsign, airline, aircraft, registration, seatNumber, class, price, currency, notes.
-carTrip: from, to, date, vehicle, distance, rentalCost, rentalCurrency, fuelCost, fuelCurrency, notes.
-otherTransport: type, from, to, departureTime, arrivalTime, duration, distance, operator, price, currency, notes.
-timeline: type=activity, date, time, name, description, location, address, coordinates, category, subcategory, price, currency, paymentMethod, notes.
+carTrip: from, to, date, vehicle, fromCoordinates, toCoordinates, distance, rentalCost, rentalCurrency, fuelCost, fuelCurrency, notes.
+otherTransport: type, from, to, fromCoordinates, toCoordinates, timezone, departureTime, arrivalTime, duration, distance, operator, price, currency, notes.
+timeline: type=activity, date, time, name, description, location, address, coordinates, category, subcategory, price, currency, paymentMethod, notes, linkedTransportId, linkedTransportType, linkedTransportLabel, sharedCost.
 souvenir: name, type, country, location, coordinates, date, price, currency, shop, recipient, description, notes, tags[].
 photo: description, date, time, location, coordinates, tags[], camera, lens, focalLength, aperture, shutterSpeed, iso, people[].
 
