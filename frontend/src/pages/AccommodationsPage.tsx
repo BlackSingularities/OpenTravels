@@ -400,6 +400,9 @@ function AccommodationCard({ acc, onClick }: { acc: any; onClick: () => void }) 
       {firstPhoto ? (
         <div className="souvenir-image accommodation-card-image">
           <ImageWithFallback src={imgUrl(firstPhoto)} alt={acc.name} />
+          <div className="accommodation-card-title-overlay">
+            {acc.name}
+          </div>
           {flagEmoji && (
             <div className="travel-card-flags accommodation-flag-badge">
               <div className="travel-card-flag-slot" title={acc.country}>
@@ -418,6 +421,9 @@ function AccommodationCard({ acc, onClick }: { acc: any; onClick: () => void }) 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%' }}>
             <img src={logo} alt={acc.provider} style={{ width: 48, height: 48, objectFit: 'contain', opacity: 0.5 }} />
           </div>
+          <div className="accommodation-card-title-overlay">
+            {acc.name}
+          </div>
           {flagEmoji && (
             <div className="travel-card-flags accommodation-flag-badge">
               <div className="travel-card-flag-slot" title={acc.country}>
@@ -428,12 +434,14 @@ function AccommodationCard({ acc, onClick }: { acc: any; onClick: () => void }) 
         </div>
       )}
       <div className="souvenir-content">
-        <h3 className="souvenir-name" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-          <span style={{ flex: 1, textAlign: firstPhoto || logo ? 'center' : 'left' }}>{acc.name}</span>
-          {!firstPhoto && !logo && flagEmoji && (
-            <span className={flagEmoji} title={acc.country} style={{ fontSize: '1.1rem', flexShrink: 0, lineHeight: 1 }}></span>
-          )}
-        </h3>
+        {!firstPhoto && !logo && (
+          <h3 className="souvenir-name" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+            <span style={{ flex: 1, textAlign: 'left' }}>{acc.name}</span>
+            {flagEmoji && (
+              <span className={flagEmoji} title={acc.country} style={{ fontSize: '1.1rem', flexShrink: 0, lineHeight: 1 }}></span>
+            )}
+          </h3>
+        )}
 
         <div className="souvenir-meta">
           <span>{accommodationAddress(acc)}</span>
