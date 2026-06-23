@@ -1,4 +1,8 @@
-from fastapi import APIRouter, HTTPException, Depends, BackgroundTasks, Query
+from fastapi import APIRouter, HTTPException, Depends, BackgroundTasks, Query, Request
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+
+limiter = Limiter(key_func=get_remote_address)
 
 from .schemas import LoginRequest, RegisterRequest, TokenResponse, AuthStatus, UserInfo
 from .service import create_access_token, decode_token
@@ -28,7 +32,8 @@ async def demo_login():
 
 
 @router.post("/register")
-async def register(request: RegisterRequest, bg: BackgroundTasks):
+@limiter.limit("5/minute")
+async def register(req: Request, request: RegisterRequest, bg: BackgroundTasks):
     if len(request.username) < 2:
         raise HTTPException(422, "Nazwa użytkownika jest za krótka (min. 2 znaki)")
     if len(request.password) < 6:
@@ -68,7 +73,8 @@ async def register(request: RegisterRequest, bg: BackgroundTasks):
 
 
 @router.post("/login", response_model=TokenResponse)
-async def login(request: LoginRequest):
+@limiter.limit("10/minute")
+async def login(req: Request, request: LoginRequest):
     user = get_user_by_username(request.username) or get_user_by_email(request.username)
     if not user or not verify_password(request.password, user.hashed_password):
         raise HTTPException(401, "Nieprawidłowa nazwa użytkownika lub hasło")

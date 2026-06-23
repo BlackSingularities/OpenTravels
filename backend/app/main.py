@@ -1,6 +1,12 @@
-from fastapi import FastAPI
+import logging
+
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.util import get_remote_address
 
 from .config import settings
 from .auth.router import router as auth_router
@@ -20,7 +26,27 @@ from .api.app_settings import router as settings_router
 from .api.editor import router as editor_router
 from .api.ai import router as ai_router
 
+# ---------------------------------------------------------------------------
+# Logging
+# ---------------------------------------------------------------------------
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+)
+logger = logging.getLogger("travels")
+
+# ---------------------------------------------------------------------------
+# Rate limiter (global instance — imported by auth router)
+# ---------------------------------------------------------------------------
+limiter = Limiter(key_func=get_remote_address)
+
+# ---------------------------------------------------------------------------
+# App
+# ---------------------------------------------------------------------------
 app = FastAPI(title="Podróżownik API", version="2.0.0")
+
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 app.add_middleware(
     CORSMiddleware,
@@ -30,39 +56,61 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Serve images (always create directory so uploaded files are accessible)
+
+# ---------------------------------------------------------------------------
+# Security headers
+# ---------------------------------------------------------------------------
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    return response
+
+
+# ---------------------------------------------------------------------------
+# Global exception handler — never leak stack traces to client
+# ---------------------------------------------------------------------------
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    logger.error("Unhandled exception on %s %s: %s", request.method, request.url.path, exc, exc_info=True)
+    return JSONResponse(status_code=500, content={"detail": "Wystąpił błąd serwera. Spróbuj ponownie."})
+
+
+# ---------------------------------------------------------------------------
+# Static files
+# ---------------------------------------------------------------------------
 images_path = settings.images_path
 images_path.mkdir(parents=True, exist_ok=True)
 (images_path / "uploads").mkdir(parents=True, exist_ok=True)
 app.mount("/api/images", StaticFiles(directory=str(images_path)), name="images")
 
-# Serve ticket PDFs
 tickets_path = settings.data_path / "data" / "tickets"
 if tickets_path.exists():
     app.mount("/api/tickets", StaticFiles(directory=str(tickets_path)), name="tickets")
 
-# Serve 3D models (legacy data + editor uploads)
 models3d_legacy = settings.data_path / "data" / "models3d"
 models3d_uploads = settings.data_path / "assets" / "models3d"
 models3d_uploads.mkdir(parents=True, exist_ok=True)
 (models3d_uploads / "uploads").mkdir(parents=True, exist_ok=True)
-# Use uploads dir as primary; legacy data is separate
 if models3d_legacy.exists():
     app.mount("/api/models3d/legacy", StaticFiles(directory=str(models3d_legacy)), name="models3d_legacy")
 app.mount("/api/models3d", StaticFiles(directory=str(models3d_uploads)), name="models3d")
 
-# Serve GPX files (editor uploads)
 gpx_path = settings.data_path / "assets" / "gpx"
 gpx_path.mkdir(parents=True, exist_ok=True)
 (gpx_path / "uploads").mkdir(parents=True, exist_ok=True)
 app.mount("/api/gpx", StaticFiles(directory=str(gpx_path)), name="gpx")
 
-# Serve legacy brouter GPX routes (old system data)
 brouter_path = settings.data_path / "data" / "brouter"
 if brouter_path.exists():
     app.mount("/api/brouter", StaticFiles(directory=str(brouter_path)), name="brouter")
 
+# ---------------------------------------------------------------------------
 # Routers
+# ---------------------------------------------------------------------------
 app.include_router(auth_router)
 app.include_router(travels_router)
 app.include_router(photos_router)
@@ -81,6 +129,9 @@ app.include_router(editor_router)
 app.include_router(ai_router)
 
 
+# ---------------------------------------------------------------------------
+# Startup
+# ---------------------------------------------------------------------------
 @app.on_event("startup")
 async def startup():
     import json
@@ -91,7 +142,7 @@ async def startup():
     try:
         seed_demo()
     except Exception as e:
-        print(f"Demo seed warning: {e}")
+        logger.warning("Demo seed warning: %s", e)
     rates_path = settings.data_path / "data" / "exchange-rates.json"
     if rates_path.exists():
         try:
@@ -100,6 +151,7 @@ async def startup():
             currency_service.load(data.get("rates", []))
         except Exception:
             pass
+    logger.info("Travels API started")
 
 
 @app.get("/api/health")

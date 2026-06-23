@@ -1,13 +1,12 @@
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import { useAuthStore } from './stores/authStore'
 import { authApi } from './api/auth'
 import AppLayout from './components/layout/AppLayout'
+import ErrorBoundary from './components/ui/ErrorBoundary'
 import { BASE_PATH } from './config/env'
-import { useEffect } from 'react'
+import { useEffect, lazy, Suspense } from 'react'
 
-import { lazy, Suspense } from 'react'
 const LoginPage = lazy(() => import('./pages/LoginPage'))
 const RegisterPage = lazy(() => import('./pages/RegisterPage'))
 const ActivatePage = lazy(() => import('./pages/ActivatePage'))
@@ -27,6 +26,10 @@ const CountriesPage = lazy(() => import('./pages/CountriesPage'))
 const TravelEditorPage = lazy(() => import('./pages/TravelEditorPage'))
 const EditorIndexPage = lazy(() => import('./pages/EditorIndexPage'))
 const AiEditorPage = lazy(() => import('./pages/AiEditorPage'))
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
+const DevTools = lazy(() =>
+  import('@tanstack/react-query-devtools').then(m => ({ default: m.ReactQueryDevtools }))
+)
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 5 * 60 * 1000, retry: 1 } },
@@ -77,38 +80,41 @@ function DemoInit() {
 
 export default function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter basename={BASE_PATH === '/' ? undefined : BASE_PATH.replace(/\/$/, '')}>
-        <DemoInit />
-        <Suspense fallback={<LoadingSpinner />}>
-          <Routes>
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route path="/activate" element={<ActivatePage />} />
-            <Route element={<PrivateRoute />}>
-              <Route index element={<DashboardPage />} />
-              <Route path="admin" element={<AdminPage />} />
-              <Route path="gallery" element={<GalleryPage />} />
-              <Route path="map" element={<Map2DPage />} />
-              <Route path="editor" element={<EditorIndexPage />} />
-              <Route path="editor/ai" element={<AiEditorPage />} />
-              <Route path="travel/new" element={<TravelEditorPage />} />
-              <Route path="travel/:travelId/edit" element={<TravelEditorPage />} />
-              <Route path="travel/:travelId" element={<TravelDetailPage />} />
-              <Route path="transport" element={<TransportPage />} />
-              <Route path="expenses" element={<ExpensesPage />} />
-              <Route path="souvenirs" element={<SouvenirsPage />} />
-              <Route path="accommodations" element={<AccommodationsPage />} />
-              <Route path="attractions" element={<AttractionsPage />} />
-              <Route path="statistics" element={<StatisticsPage />} />
-              <Route path="statistics/airports" element={<Navigate to="/statistics/transport" replace />} />
-              <Route path="statistics/transport" element={<TransportStatisticsPage />} />
-              <Route path="countries" element={<CountriesPage />} />
-            </Route>
-          </Routes>
-        </Suspense>
-      </BrowserRouter>
-      <ReactQueryDevtools initialIsOpen={false} />
-    </QueryClientProvider>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter basename={BASE_PATH === '/' ? undefined : BASE_PATH.replace(/\/$/, '')}>
+          <DemoInit />
+          <Suspense fallback={<LoadingSpinner />}>
+            <Routes>
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/activate" element={<ActivatePage />} />
+              <Route element={<PrivateRoute />}>
+                <Route index element={<DashboardPage />} />
+                <Route path="admin" element={<AdminPage />} />
+                <Route path="gallery" element={<GalleryPage />} />
+                <Route path="map" element={<Map2DPage />} />
+                <Route path="editor" element={<EditorIndexPage />} />
+                <Route path="editor/ai" element={<AiEditorPage />} />
+                <Route path="travel/new" element={<TravelEditorPage />} />
+                <Route path="travel/:travelId/edit" element={<TravelEditorPage />} />
+                <Route path="travel/:travelId" element={<TravelDetailPage />} />
+                <Route path="transport" element={<TransportPage />} />
+                <Route path="expenses" element={<ExpensesPage />} />
+                <Route path="souvenirs" element={<SouvenirsPage />} />
+                <Route path="accommodations" element={<AccommodationsPage />} />
+                <Route path="attractions" element={<AttractionsPage />} />
+                <Route path="statistics" element={<StatisticsPage />} />
+                <Route path="statistics/airports" element={<Navigate to="/statistics/transport" replace />} />
+                <Route path="statistics/transport" element={<TransportStatisticsPage />} />
+                <Route path="countries" element={<CountriesPage />} />
+                <Route path="*" element={<NotFoundPage />} />
+              </Route>
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+        {import.meta.env.DEV && <Suspense fallback={null}><DevTools initialIsOpen={false} /></Suspense>}
+      </QueryClientProvider>
+    </ErrorBoundary>
   )
 }

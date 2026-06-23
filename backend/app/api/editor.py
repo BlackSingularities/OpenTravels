@@ -9,6 +9,18 @@ from ..services import editor_service as svc
 
 router = APIRouter(prefix="/api/editor", tags=["editor"])
 
+_MAX_IMAGE_SIZE = 30 * 1024 * 1024  # 30 MB
+_MAX_MODEL_SIZE = 50 * 1024 * 1024  # 50 MB
+_ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif"}
+
+
+def _check_image(file: UploadFile, data: bytes) -> None:
+    if len(data) > _MAX_IMAGE_SIZE:
+        raise HTTPException(413, f"Plik za duży (max {_MAX_IMAGE_SIZE // 1024 // 1024} MB)")
+    content_type = (file.content_type or "").split(";")[0].strip().lower()
+    if content_type and content_type not in _ALLOWED_IMAGE_TYPES:
+        raise HTTPException(415, f"Niedozwolony typ pliku: {content_type}")
+
 
 # ---------------------------------------------------------------------------
 # Travels
@@ -170,6 +182,8 @@ async def upload_model3d(
     if not file.filename:
         raise HTTPException(400, "Brak nazwy pliku")
     content = await file.read()
+    if len(content) > _MAX_MODEL_SIZE:
+        raise HTTPException(413, f"Plik za duży (max {_MAX_MODEL_SIZE // 1024 // 1024} MB)")
     url = svc.upload_model3d(current_user.id, souvenir_id, content, file.filename)
     if url is None:
         raise HTTPException(404, "Nie znaleziono pamiątki lub nieobsługiwany format (.glb, .gltf, .obj, .stl, .fbx)")
@@ -359,6 +373,7 @@ async def upload_photo(
             raise HTTPException(400, "Invalid metadata JSON")
 
     file_bytes = await file.read()
+    _check_image(file, file_bytes)
     url = svc.upload_image(
         user_id=current_user.id,
         travel_id=travel_id,
@@ -424,6 +439,7 @@ async def upload_image(
     current_user: User = Depends(get_current_user),
 ):
     file_bytes = await file.read()
+    _check_image(file, file_bytes)
     url = svc.upload_image(
         user_id=current_user.id,
         travel_id=travel_id,
