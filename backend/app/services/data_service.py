@@ -32,10 +32,13 @@ def _rewrite_travel(travel: dict) -> dict:
 
 
 def _rewrite_photo(photo: dict) -> dict:
-    raw_image = photo.get("imagePath")
-    raw_thumb = photo.get("thumbnailPath")
+    # Editor photos store URL in "url" field; legacy photos use "imagePath"
+    raw_image = photo.get("imagePath") or photo.get("url")
+    raw_thumb = photo.get("thumbnailPath") or photo.get("url")
     photo["imagePath"] = rewrite_path(raw_image)
     photo["thumbnailPath"] = ensure_thumbnail(raw_image, raw_thumb)
+    if not photo.get("filename") and raw_image:
+        photo["filename"] = raw_image.split("/")[-1]
     return photo
 
 

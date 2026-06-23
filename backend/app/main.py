@@ -40,10 +40,15 @@ tickets_path = settings.data_path / "data" / "tickets"
 if tickets_path.exists():
     app.mount("/api/tickets", StaticFiles(directory=str(tickets_path)), name="tickets")
 
-# Serve 3D models
-models3d_path = settings.data_path / "data" / "models3d"
-if models3d_path.exists():
-    app.mount("/api/models3d", StaticFiles(directory=str(models3d_path)), name="models3d")
+# Serve 3D models (legacy data + editor uploads)
+models3d_legacy = settings.data_path / "data" / "models3d"
+models3d_uploads = settings.data_path / "assets" / "models3d"
+models3d_uploads.mkdir(parents=True, exist_ok=True)
+(models3d_uploads / "uploads").mkdir(parents=True, exist_ok=True)
+# Use uploads dir as primary; legacy data is separate
+if models3d_legacy.exists():
+    app.mount("/api/models3d/legacy", StaticFiles(directory=str(models3d_legacy)), name="models3d_legacy")
+app.mount("/api/models3d", StaticFiles(directory=str(models3d_uploads)), name="models3d")
 
 # Serve GPX files
 gpx_path = settings.data_path / "assets" / "gpx"

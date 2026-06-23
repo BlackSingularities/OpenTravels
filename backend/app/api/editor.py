@@ -158,6 +158,34 @@ async def delete_other_transport(
 
 
 # ---------------------------------------------------------------------------
+# 3D model upload for souvenirs
+# ---------------------------------------------------------------------------
+
+@router.post("/souvenirs/{souvenir_id}/model3d")
+async def upload_model3d(
+    souvenir_id: str,
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+):
+    if not file.filename:
+        raise HTTPException(400, "Brak nazwy pliku")
+    content = await file.read()
+    url = svc.upload_model3d(current_user.id, souvenir_id, content, file.filename)
+    if url is None:
+        raise HTTPException(404, "Nie znaleziono pamiątki lub nieobsługiwany format (.glb, .gltf, .obj, .stl, .fbx)")
+    return {"url": url, "ok": True}
+
+
+@router.delete("/souvenirs/{souvenir_id}/model3d")
+async def delete_model3d(
+    souvenir_id: str,
+    current_user: User = Depends(get_current_user),
+):
+    svc.delete_model3d(current_user.id, souvenir_id)
+    return {"ok": True}
+
+
+# ---------------------------------------------------------------------------
 # GPX files (attached to any transport record)
 # ---------------------------------------------------------------------------
 

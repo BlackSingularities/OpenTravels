@@ -26,6 +26,7 @@ interface SouvenirForm {
   notes: string
   tags: string[]
   imageFile: File | null
+  model3dPath?: string
 }
 
 const emptyForm = (): SouvenirForm => ({
@@ -43,6 +44,7 @@ const emptyForm = (): SouvenirForm => ({
   notes: '',
   tags: [],
   imageFile: null,
+  model3dPath: undefined,
 })
 
 const TYPE_ICONS: Record<string, string> = {
@@ -116,6 +118,8 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const [model3dUploading, setModel3dUploading] = useState(false)
+  const model3dInputRef = useRef<HTMLInputElement>(null)
 
   const load = useCallback(async () => {
     try {
@@ -160,6 +164,7 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
       notes: item.notes ?? '',
       tags: item.tags ?? [],
       imageFile: null,
+      model3dPath: (item as Souvenir & { model3dPath?: string }).model3dPath,
     })
     setImagePreview(item.imagePath ?? null)
     setShowForm(true)
@@ -409,6 +414,72 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
                   </button>
                 )}
               </div>
+            </div>
+
+            {/* 3D model section */}
+            <div style={{
+              borderRadius: 10, border: '1px solid var(--border-color)',
+              background: 'var(--bg-secondary)', padding: '0.75rem 1rem',
+              display: 'flex', flexDirection: 'column', gap: '0.5rem',
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+                  🧊 Model 3D
+                </span>
+
+                {form.model3dPath && (
+                  <>
+                    <a href={form.model3dPath} download
+                      style={{ fontSize: '0.78rem', color: 'var(--accent-primary)', textDecoration: 'none', padding: '2px 8px', border: '1px solid var(--accent-primary)', borderRadius: 5 }}>
+                      ⬇ {form.model3dPath.split('/').pop()}
+                    </a>
+                    <button type="button"
+                      onClick={async () => {
+                        if (!editId) return
+                        try { await editorApi.deleteModel3d(editId); setF('model3dPath', undefined) } catch { /* ignore */ }
+                      }}
+                      style={{ fontSize: '0.75rem', color: '#ef4444', padding: '2px 8px', border: '1px solid #ef4444', borderRadius: 5, background: 'transparent', cursor: 'pointer' }}>
+                      🗑 Usuń
+                    </button>
+                  </>
+                )}
+
+                {!editId ? (
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
+                    Zapisz najpierw, aby dodać model 3D
+                  </span>
+                ) : (
+                  <label style={{ fontSize: '0.8rem', cursor: 'pointer', padding: '2px 10px', borderRadius: 5, border: '1px dashed var(--border-color)', color: 'var(--text-secondary)' }}>
+                    {model3dUploading ? 'Wgrywanie...' : form.model3dPath ? '↺ Zastąp model' : '+ Dodaj model 3D (.glb/.gltf/.obj)'}
+                    <input
+                      ref={model3dInputRef}
+                      type="file"
+                      accept=".glb,.gltf,.obj,.stl,.fbx"
+                      hidden
+                      disabled={model3dUploading}
+                      onChange={async e => {
+                        const file = e.target.files?.[0]
+                        if (!file || !editId) return
+                        setModel3dUploading(true)
+                        try {
+                          const res = await editorApi.uploadModel3d(editId, file)
+                          setF('model3dPath', res.url)
+                        } catch {
+                          setError('Błąd uploadu modelu 3D.')
+                        } finally {
+                          setModel3dUploading(false)
+                          if (model3dInputRef.current) model3dInputRef.current.value = ''
+                        }
+                      }}
+                    />
+                  </label>
+                )}
+              </div>
+              {form.model3dPath && (
+                <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                  Format GLB/GLTF można przeglądać w przeglądarce z obsługą WebGL (model-viewer)
+                </div>
+              )}
             </div>
 
             {error && (

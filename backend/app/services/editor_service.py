@@ -157,6 +157,66 @@ def delete_other_transport(user_id: int, item_id: str) -> bool:
 
 
 # ---------------------------------------------------------------------------
+# 3D models (souvenirs)
+# ---------------------------------------------------------------------------
+
+ALLOWED_MODEL_EXTS = {".glb", ".gltf", ".obj", ".stl", ".fbx"}
+
+
+def upload_model3d(user_id: int, souvenir_id: str, file_bytes: bytes, filename: str) -> Optional[str]:
+    ext = Path(filename).suffix.lower()
+    if ext not in ALLOWED_MODEL_EXTS:
+        return None
+
+    model_dir = settings.data_path / "assets" / "models3d" / "uploads" / str(user_id)
+    model_dir.mkdir(parents=True, exist_ok=True)
+
+    safe_name = f"{souvenir_id}_{uuid.uuid4().hex[:6]}{ext}"
+    dest = model_dir / safe_name
+    dest.write_bytes(file_bytes)
+
+    url = f"/api/models3d/uploads/{user_id}/{safe_name}"
+
+    with db() as conn:
+        row = conn.execute("SELECT data FROM souvenirs WHERE id=? AND user_id=?", (souvenir_id, user_id)).fetchone()
+        if not row:
+            dest.unlink(missing_ok=True)
+            return None
+        data = json.loads(row[0])
+        old_path = data.get("model3dPath")
+        if old_path:
+            _delete_model3d_file(old_path)
+        data["model3dPath"] = url
+        conn.execute("UPDATE souvenirs SET data=? WHERE id=? AND user_id=?", (json.dumps(data), souvenir_id, user_id))
+
+    return url
+
+
+def delete_model3d(user_id: int, souvenir_id: str) -> bool:
+    with db() as conn:
+        row = conn.execute("SELECT data FROM souvenirs WHERE id=? AND user_id=?", (souvenir_id, user_id)).fetchone()
+        if not row:
+            return False
+        data = json.loads(row[0])
+        old_path = data.pop("model3dPath", None)
+        if old_path:
+            _delete_model3d_file(old_path)
+        conn.execute("UPDATE souvenirs SET data=? WHERE id=? AND user_id=?", (json.dumps(data), souvenir_id, user_id))
+    return True
+
+
+def _delete_model3d_file(url: str) -> None:
+    try:
+        rel = url.removeprefix("/api/models3d/")
+        path = settings.data_path / "assets" / "models3d" / rel
+        base = settings.data_path / "assets" / "models3d"
+        if path.exists() and path.is_relative_to(base):
+            path.unlink()
+    except Exception:
+        pass
+
+
+# ---------------------------------------------------------------------------
 # GPX files
 # ---------------------------------------------------------------------------
 

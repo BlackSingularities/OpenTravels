@@ -70,6 +70,15 @@ export const editorApi = {
   deletePhoto: (id: string) =>
     client.delete(`/editor/photos/${id}`).then(r => r.data),
 
+  // 3D model for souvenirs
+  uploadModel3d: (souvenirId: string, file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return client.post(`/editor/souvenirs/${souvenirId}/model3d`, form).then(r => r.data as { url: string })
+  },
+  deleteModel3d: (souvenirId: string) =>
+    client.delete(`/editor/souvenirs/${souvenirId}/model3d`).then(r => r.data),
+
   // GPX files (per transport record)
   uploadGpx: (transportType: 'flight' | 'car_trip' | 'other_transport', itemId: string, file: File) => {
     const form = new FormData()
