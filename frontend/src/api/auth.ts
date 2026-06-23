@@ -23,4 +23,7 @@ export const adminApi = {
   getSmtp: () => client.get('/settings/smtp').then(r => r.data),
   saveSmtp: (data: Record<string, unknown>) => client.put('/settings/smtp', data).then(r => r.data),
   testSmtp: () => client.post('/settings/smtp/test').then(r => r.data),
+  getAi: () => client.get('/settings/ai').then(r => r.data),
+  saveAi: (data: Record<string, unknown>) => client.put('/settings/ai', data).then(r => r.data),
+  aiModels: () => client.get('/settings/ai/openrouter/models').then(r => r.data),
 }

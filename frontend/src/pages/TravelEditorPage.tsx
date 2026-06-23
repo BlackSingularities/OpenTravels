@@ -8,6 +8,7 @@ import StepTransport from './editor/StepTransport'
 import StepTimeline from './editor/StepTimeline'
 import StepSouvenirs from './editor/StepSouvenirs'
 import StepPhotos from './editor/StepPhotos'
+import AiTravelEditor from './editor/AiTravelEditor'
 
 interface Step {
   icon: string
@@ -60,6 +61,14 @@ export default function TravelEditorPage() {
 
   const handleDataChange = (stepIndex: number) => {
     setCompletedSteps(prev => new Set([...prev, stepIndex]))
+  }
+
+  const handleAiApplied = (savedId: string) => {
+    setTravelId(savedId)
+    setCompletedSteps(prev => new Set([...prev, 0, 1, 2, 3, 4, 5]))
+    if (!isEditing) {
+      navigate(`/travel/${savedId}/edit`, { replace: true })
+    }
   }
 
   const goToStep = (i: number) => {
@@ -188,6 +197,8 @@ export default function TravelEditorPage() {
             </Link>
           </div>
         )}
+
+        <AiTravelEditor travelId={travelId} isEditing={isEditing} onApplied={handleAiApplied} />
       </main>
     </div>
   )

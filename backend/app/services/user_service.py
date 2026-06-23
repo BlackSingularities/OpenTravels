@@ -183,3 +183,21 @@ def save_smtp_settings(settings_dict: dict) -> None:
                 "INSERT OR REPLACE INTO app_settings (key, value) VALUES (?,?)",
                 (key, str(value) if value is not None else "")
             )
+
+
+def get_ai_settings(mask_secret: bool = False) -> dict:
+    with db() as conn:
+        rows = conn.execute("SELECT key, value FROM app_settings WHERE key LIKE 'ai_%'").fetchall()
+    data = {r["key"]: r["value"] for r in rows}
+    if mask_secret and data.get("ai_openrouter_api_key"):
+        data["ai_openrouter_api_key"] = "***"
+    return data
+
+
+def save_ai_settings(settings_dict: dict) -> None:
+    with db() as conn:
+        for key, value in settings_dict.items():
+            conn.execute(
+                "INSERT OR REPLACE INTO app_settings (key, value) VALUES (?,?)",
+                (key, str(value) if value is not None else "")
+            )

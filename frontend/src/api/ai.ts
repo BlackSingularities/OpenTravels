@@ -1,0 +1,54 @@
+import client from './client'
+
+export type AiMode = 'create' | 'edit' | 'auto'
+export type AiApplyPolicy = 'empty_only' | 'replace'
+
+export interface AiChange {
+  id: string
+  enabled?: boolean
+  section: string
+  action: string
+  title: string
+  reason?: string
+  attachmentIds?: string[]
+  data: Record<string, unknown>
+}
+
+export interface AiDraft {
+  travelId?: string | null
+  summary: string
+  confidence: number
+  changes: AiChange[]
+  warnings?: string[]
+  attachments?: Array<{ id: string; filename: string; mimeType: string; size: number }>
+  sessionId?: string
+  mode?: AiMode
+  applyPolicy?: AiApplyPolicy
+}
+
+export const aiApi = {
+  config: () => client.get('/ai/config').then(r => r.data),
+
+  draft: (data: {
+    mode: AiMode
+    travelId?: string | null
+    prompt: string
+    applyPolicy: AiApplyPolicy
+    files: File[]
+  }) => {
+    const form = new FormData()
+    form.append('mode', data.mode)
+    if (data.travelId) form.append('travel_id', data.travelId)
+    form.append('prompt', data.prompt)
+    form.append('apply_policy', data.applyPolicy)
+    data.files.forEach(file => form.append('files', file))
+    return client.post('/ai/editor/draft', form).then(r => r.data as AiDraft)
+  },
+
+  apply: (draft: AiDraft, acceptedChangeIds: string[], applyPolicy: AiApplyPolicy) =>
+    client.post('/ai/editor/apply', { draft, acceptedChangeIds, applyPolicy }).then(r => r.data as {
+      ok: boolean
+      travelId: string
+      applied: Array<{ id: string; section: string; action: string }>
+    }),
+}

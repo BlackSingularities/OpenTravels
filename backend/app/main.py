@@ -18,6 +18,7 @@ from .api.weather import router as weather_router
 from .api.admin import router as admin_router
 from .api.app_settings import router as settings_router
 from .api.editor import router as editor_router
+from .api.ai import router as ai_router
 
 app = FastAPI(title="Podróżownik API", version="2.0.0")
 
@@ -72,6 +73,7 @@ app.include_router(weather_router)
 app.include_router(admin_router)
 app.include_router(settings_router)
 app.include_router(editor_router)
+app.include_router(ai_router)
 
 
 @app.on_event("startup")
