@@ -66,10 +66,12 @@ function ExpenseModal({ expense, travelName, travelId, onClose }: {
           <div className="expense-modal-title-section">
             <h3 className="expense-modal-title">{expense.name}</h3>
             <div className="expense-modal-amount" style={{ color: cfg?.color ?? 'var(--accent-primary)' }}>
-              {formatCurrency(expense.amount, expense.currency)}
+              {expense.currency !== 'PLN' && expense.amountPln
+                ? formatCurrency(expense.amountPln)
+                : formatCurrency(expense.amount, expense.currency)}
               {expense.currency !== 'PLN' && expense.amountPln && (
                 <span style={{ opacity: 0.65, fontSize: '0.82rem', marginLeft: 6, fontWeight: 600 }}>
-                  ({formatCurrency(expense.amountPln)})
+                  (≈ {formatCurrency(expense.amount, expense.currency)})
                 </span>
               )}
             </div>
@@ -319,10 +321,10 @@ export default function ExpensesPage() {
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div className="transport-card-travel-name">
-                      {formatCurrency(e.amount, e.currency)}
+                      {e.currency !== 'PLN' && e.amountPln ? formatCurrency(e.amountPln) : formatCurrency(e.amount, e.currency)}
                     </div>
                     {e.currency !== 'PLN' && e.amountPln && (
-                      <div style={{ fontSize: '0.7rem', opacity: 0.8, marginTop: 1 }}>≈ {formatCurrency(e.amountPln)}</div>
+                      <div style={{ fontSize: '0.7rem', opacity: 0.8, marginTop: 1 }}>≈ {formatCurrency(e.amount, e.currency)}</div>
                     )}
                   </div>
                 </div>

@@ -59,9 +59,9 @@ export function formatPriceWithPln(
 ): string {
   if (amount == null || amount === 0) return '—'
   if (!currency || currency === 'PLN') return formatCurrency(amount, 'PLN')
-  const base = formatCurrency(amount, currency)
-  if (pricePln != null && pricePln > 0) return `${base} (≈ ${formatCurrency(pricePln, 'PLN')})`
-  return base
+  if (pricePln != null && pricePln > 0)
+    return `${formatCurrency(pricePln, 'PLN')} (≈ ${formatCurrency(amount, currency)})`
+  return formatCurrency(amount, currency)
 }
 
 export function pluralize(n: number, one: string, few: string, many: string): string {
