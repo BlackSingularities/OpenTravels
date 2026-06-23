@@ -187,24 +187,33 @@ Return this exact JSON shape:
   "warnings": []
 }}
 
-Use these data contracts:
-travel: name, description, startDate, endDate, countries[], participants[], tags[], odwiedzone_miasta[] with kraj, miasto, daty[].
-accommodation: name, city, address, timezone, coordinates, checkIn, checkOut, price, currency, beds, floor, checkInType, usługodawca, offerlink, wifi, kitchen, airConditioning, washingMachine, elevator, balcony.
-flight: from{{city,airport,country}}, to{{city,airport,country}}, departureTime, arrivalTime, flightNumber, callsign, airline, aircraft, registration, seatNumber, class, price, currency, notes.
-carTrip: from, to, date, vehicle, fromCoordinates, toCoordinates, distance, rentalCost, rentalCurrency, fuelCost, fuelCurrency, notes.
-otherTransport: type, from, to, fromCoordinates, toCoordinates, timezone, departureTime, arrivalTime, duration, distance, operator, price, currency, notes.
-timeline: type=activity, date, time, name, description, location, address, coordinates, category, subcategory, price, currency, paymentMethod, notes, linkedTransportId, linkedTransportType, linkedTransportLabel, sharedCost.
-souvenir: name, type, country, location, coordinates, date, price, currency, shop, recipient, description, notes, tags[].
-photo: description, date, time, location, coordinates, tags[], camera, lens, focalLength, aperture, shutterSpeed, iso, people[].
+Use these data contracts (include only relevant fields, omit nulls):
+travel: name, description, startDate(YYYY-MM-DD), endDate(YYYY-MM-DD), countries[], participants[], tags[], odwiedzone_miasta[{{kraj, miasto, daty[]}}].
+accommodation: name, city, address, timezone, coordinates, checkIn(YYYY-MM-DD), checkOut(YYYY-MM-DD), price, currency, beds, floor, checkInType, usługodawca, offerlink, wifi(bool), kitchen(bool), airConditioning(bool), washingMachine(bool), elevator(bool), balcony(bool), photos[].
+flight: from{{city,airport,country,timezone,coordinates}}, to{{city,airport,country,timezone,coordinates}}, departureTime, arrivalTime, flightNumber, callsign, airline, aircraft, registration, seatNumber, class, price, currency, notes, ticketUrls[].
+carTrip: from, to, date(YYYY-MM-DD), vehicle, fromCoordinates, toCoordinates, distance, rentalCost, rentalCurrency, fuelCost, fuelCurrency, notes, ticketUrls[].
+otherTransport: type(pociąg|autobus|prom|metro|tramwaj|taksówka|inne), from, to, fromCoordinates, toCoordinates, timezone, departureTime, arrivalTime, duration, distance, operator, price, currency, notes, ticketUrls[].
+timeline: type=activity, date(YYYY-MM-DD), time(HH:MM), name, description, location, address, coordinates, category, subcategory, price, currency, paymentMethod, notes, photos[], linkedTransportId, linkedTransportType(flight|carTrip|otherTransport), linkedTransportLabel, sharedCost(bool).
+souvenir: name, type, country, location, coordinates, date(YYYY-MM-DD), price, currency, shop, recipient, description, notes, tags[], imagePath.
+photo: description, date(YYYY-MM-DD), time(HH:MM), location, coordinates, tags[], camera, lens, focalLength, aperture, shutterSpeed, iso, people[], imagePath.
+
+Attachment handling — for each attachment set attachmentIds on the correct change:
+- flight / carTrip / otherTransport: tickets, boarding passes, PDFs → saved to ticketUrls[]; set attachmentIds on the transport change.
+- accommodation: photos → saved to photos[]; set attachmentIds on the accommodation change.
+- timeline (activity): photos → saved to photos[]; set attachmentIds on the timeline change.
+- souvenir: first image → saved as imagePath; set attachmentIds on the souvenir change.
+- photo: each image → creates a separate photo record automatically; set attachmentIds on a photo change (one per image or one for all if metadata is shared).
+A single attachment can appear in attachmentIds of multiple changes if it serves multiple purposes (e.g. a boarding pass creates a flight AND appears as a timeline event photo).
+User purpose hints tell you the intended section — use them to guide assignment even if file content is ambiguous.
 
 For edit mode:
-- Use update when changing an existing object and include targetId from the database context.
-- Use delete when removing an existing object and include targetId from the database context.
-- Do not recreate an existing attraction, accommodation, transport, souvenir, or photo when a matching id exists.
-- For update data, include only changed fields plus id if helpful.
+- Use update when changing an existing object; include targetId from the database context.
+- Use delete when removing an existing object; include targetId from the database context.
+- Do not recreate an existing object when a matching id exists — use update instead.
+- For update data, include only changed fields.
 
-For files: classify each selected file. Tickets, boarding passes, transport PDFs and attraction tickets should create the matching object and include the attachment id. Travel photos should create photo records. If auto mode is used, choose the most likely travelId from knownTravels.
-Dates should be ISO YYYY-MM-DD. Date-times should be ISO-like strings when available.
+If auto mode is used, choose the most likely travelId from knownTravels based on dates, countries, or names mentioned.
+Dates must be ISO YYYY-MM-DD. Date-times as ISO strings (YYYY-MM-DDTHH:MM or YYYY-MM-DD HH:MM).
 """
 
 
