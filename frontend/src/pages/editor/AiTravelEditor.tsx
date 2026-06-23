@@ -73,6 +73,9 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
   const [applying, setApplying] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [editingChangeId, setEditingChangeId] = useState<string | null>(null)
+  const [editingJson, setEditingJson] = useState('')
+  const [editingJsonError, setEditingJsonError] = useState<string | null>(null)
 
   const { data: config } = useQuery({
     queryKey: ['ai', 'config'],
@@ -163,6 +166,32 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
       setError(err?.response?.data?.detail || err?.message || 'AI nie zwróciło propozycji.')
     } finally {
       setLoading(false)
+    }
+  }
+
+  const startEditChange = (change: AiChange) => {
+    setEditingChangeId(change.id)
+    setEditingJson(JSON.stringify(change.data, null, 2))
+    setEditingJsonError(null)
+  }
+
+  const cancelEditChange = () => {
+    setEditingChangeId(null)
+    setEditingJson('')
+    setEditingJsonError(null)
+  }
+
+  const saveEditChange = (changeId: string) => {
+    try {
+      const parsed = JSON.parse(editingJson)
+      setDraft(prev => prev ? {
+        ...prev,
+        changes: prev.changes.map(c => c.id === changeId ? { ...c, data: parsed } : c),
+      } : prev)
+      setEditingChangeId(null)
+      setEditingJsonError(null)
+    } catch {
+      setEditingJsonError('Nieprawidłowy JSON — sprawdź składnię.')
     }
   }
 
@@ -356,31 +385,64 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
               <div key={section} className="ai-change-group">
                 <h4>{sectionLabels[section] ?? section} <span>{changes.length}</span></h4>
                 {changes.map(change => (
-                  <label
+                  <div
                     key={change.id}
                     className={`ai-change-item ai-change-${(change.action || 'create').toLowerCase()}`}
                   >
-                    <input
-                      type="checkbox"
-                      checked={selected.has(change.id)}
-                      onChange={e => {
-                        setSelected(prev => {
-                          const next = new Set(prev)
-                          if (e.target.checked) next.add(change.id)
-                          else next.delete(change.id)
-                          return next
-                        })
-                      }}
-                    />
-                    <span>
-                      <span className="ai-change-title-row">
-                        <strong>{change.title || `${change.action} ${change.section}`}</strong>
-                        <b>{actionLabels[(change.action || 'create').toLowerCase()] ?? 'Utwórz'}</b>
+                    <label style={{ display: 'contents' }}>
+                      <input
+                        type="checkbox"
+                        checked={selected.has(change.id)}
+                        onChange={e => {
+                          setSelected(prev => {
+                            const next = new Set(prev)
+                            if (e.target.checked) next.add(change.id)
+                            else next.delete(change.id)
+                            return next
+                          })
+                        }}
+                      />
+                      <span>
+                        <span className="ai-change-title-row">
+                          <strong>{change.title || `${change.action} ${change.section}`}</strong>
+                          <b>{actionLabels[(change.action || 'create').toLowerCase()] ?? 'Utwórz'}</b>
+                        </span>
+                        {change.reason && <em>{change.reason}</em>}
+                        <small>{shortData(change.data).join(' · ')}</small>
                       </span>
-                      {change.reason && <em>{change.reason}</em>}
-                      <small>{shortData(change.data).join(' · ')}</small>
-                    </span>
-                  </label>
+                    </label>
+                    {editingChangeId === change.id ? (
+                      <div className="ai-change-json-editor">
+                        <textarea
+                          value={editingJson}
+                          onChange={e => setEditingJson(e.target.value)}
+                          rows={10}
+                          spellCheck={false}
+                          style={{ fontFamily: 'monospace', fontSize: '0.78rem', width: '100%', resize: 'vertical' }}
+                        />
+                        {editingJsonError && (
+                          <div style={{ color: '#ef4444', fontSize: '0.75rem' }}>{editingJsonError}</div>
+                        )}
+                        <div style={{ display: 'flex', gap: '0.4rem', marginTop: '0.4rem' }}>
+                          <button type="button" className="btn-primary" style={{ fontSize: '0.8rem', padding: '4px 12px' }} onClick={() => saveEditChange(change.id)}>
+                            Zapisz zmiany
+                          </button>
+                          <button type="button" className="btn-secondary" style={{ fontSize: '0.8rem', padding: '4px 12px' }} onClick={cancelEditChange}>
+                            Anuluj
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        className="ai-change-edit-btn"
+                        title="Edytuj dane tej propozycji"
+                        onClick={() => startEditChange(change)}
+                      >
+                        ✏️
+                      </button>
+                    )}
+                  </div>
                 ))}
               </div>
             ))}

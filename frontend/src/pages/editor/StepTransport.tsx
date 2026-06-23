@@ -6,6 +6,7 @@ import type { Flight, CarTrip, OtherTransport } from '../../types'
 import LocationPicker from '../../components/ui/LocationPicker'
 import { useUIStore } from '../../stores/uiStore'
 import { MAP_PROVIDERS, DEFAULT_MAP_PROVIDER } from '../../config/mapProviders'
+import { withBase } from '../../config/env'
 
 interface StepTransportProps {
   travelId: string
@@ -47,7 +48,7 @@ function GpxMapPreview({ gpxUrl }: { gpxUrl: string }) {
   useEffect(() => {
     let cancelled = false
     setLoading(true)
-    fetch(gpxUrl)
+    fetch(withBase(gpxUrl))
       .then(r => r.text())
       .then(text => {
         if (cancelled) return
@@ -191,7 +192,7 @@ function GpxSection({
               style={{ fontSize: '0.78rem', padding: '2px 8px', borderRadius: 5, border: '1px solid var(--border-color)', background: 'transparent', cursor: 'pointer', color: 'var(--text-primary)' }}>
               {showMap ? '▲ Ukryj mapę' : '▼ Pokaż mapę'}
             </button>
-            <a href={currentUrl} download
+            <a href={withBase(currentUrl!)} download
               style={{ fontSize: '0.78rem', color: 'var(--accent-primary)', textDecoration: 'none', padding: '2px 8px', border: '1px solid var(--accent-primary)', borderRadius: 5 }}>
               ⬇ {filename}
             </a>
