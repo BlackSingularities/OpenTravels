@@ -5,6 +5,7 @@ import { travelsApi } from '../api/travels'
 import { editorApi } from '../api/editor'
 import type { TravelSummary } from '../types'
 import { queryKeys } from '../config/queryKeys'
+import { imgUrl } from '../utils/imageUrl'
 
 function formatDateShort(d: string) {
   if (!d) return ''
@@ -117,7 +118,7 @@ export default function EditorIndexPage() {
                 fontSize: '1.5rem',
               }}>
                 {travel.coverThumbnail ? (
-                  <img src={travel.coverThumbnail} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <img src={imgUrl(travel.coverThumbnail)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 ) : '🧳'}
               </div>
 
