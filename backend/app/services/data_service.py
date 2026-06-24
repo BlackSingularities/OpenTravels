@@ -22,6 +22,14 @@ def _j(row_data: str) -> dict:
         return {}
 
 
+def _j_with_travel_id(row) -> dict:
+    """Parse JSON data and inject travel_id from column if missing in JSON blob."""
+    d = _j(row["data"])
+    if not d.get("travelId") and row["travel_id"]:
+        d["travelId"] = row["travel_id"]
+    return d
+
+
 def _rewrite_travel(travel: dict) -> dict:
     travel["coverImage"] = rewrite_path(travel.get("coverImage"))
     travel["cover-thumbnail"] = rewrite_path(travel.get("cover-thumbnail"))
@@ -105,17 +113,17 @@ class DataService:
     def flights(self) -> List[dict]:
         with db() as conn:
             rows = conn.execute(
-                "SELECT data FROM flights WHERE user_id=?", (self._uid,)
+                "SELECT travel_id, data FROM flights WHERE user_id=?", (self._uid,)
             ).fetchall()
-        return [_j(r["data"]) for r in rows]
+        return [_j_with_travel_id(r) for r in rows]
 
     def get_flights_by_travel_id(self, travel_id: str) -> List[dict]:
         with db() as conn:
             rows = conn.execute(
-                "SELECT data FROM flights WHERE user_id=? AND travel_id=?",
+                "SELECT travel_id, data FROM flights WHERE user_id=? AND travel_id=?",
                 (self._uid, travel_id)
             ).fetchall()
-        return [_j(r["data"]) for r in rows]
+        return [_j_with_travel_id(r) for r in rows]
 
     # ── car trips ─────────────────────────────────────────────────────────────
 
@@ -123,17 +131,17 @@ class DataService:
     def car_trips(self) -> List[dict]:
         with db() as conn:
             rows = conn.execute(
-                "SELECT data FROM car_trips WHERE user_id=?", (self._uid,)
+                "SELECT travel_id, data FROM car_trips WHERE user_id=?", (self._uid,)
             ).fetchall()
-        return [_j(r["data"]) for r in rows]
+        return [_j_with_travel_id(r) for r in rows]
 
     def get_car_trips_by_travel_id(self, travel_id: str) -> List[dict]:
         with db() as conn:
             rows = conn.execute(
-                "SELECT data FROM car_trips WHERE user_id=? AND travel_id=?",
+                "SELECT travel_id, data FROM car_trips WHERE user_id=? AND travel_id=?",
                 (self._uid, travel_id)
             ).fetchall()
-        return [_j(r["data"]) for r in rows]
+        return [_j_with_travel_id(r) for r in rows]
 
     # ── other transports ─────────────────────────────────────────────────────
 
@@ -141,17 +149,17 @@ class DataService:
     def other_transports(self) -> List[dict]:
         with db() as conn:
             rows = conn.execute(
-                "SELECT data FROM other_transports WHERE user_id=?", (self._uid,)
+                "SELECT travel_id, data FROM other_transports WHERE user_id=?", (self._uid,)
             ).fetchall()
-        return [_j(r["data"]) for r in rows]
+        return [_j_with_travel_id(r) for r in rows]
 
     def get_other_transports_by_travel_id(self, travel_id: str) -> List[dict]:
         with db() as conn:
             rows = conn.execute(
-                "SELECT data FROM other_transports WHERE user_id=? AND travel_id=?",
+                "SELECT travel_id, data FROM other_transports WHERE user_id=? AND travel_id=?",
                 (self._uid, travel_id)
             ).fetchall()
-        return [_j(r["data"]) for r in rows]
+        return [_j_with_travel_id(r) for r in rows]
 
     # ── photos ────────────────────────────────────────────────────────────────
 
