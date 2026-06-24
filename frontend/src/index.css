@@ -2774,8 +2774,8 @@ body {
 /* ── transport-card (unified grid card — matches Travels 1.0) ── */
 .transport-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: var(--spacing-md);
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: var(--spacing-sm);
   animation: fadeInUp 0.4s ease-out;
 }
 .transport-card {
@@ -2792,12 +2792,12 @@ body {
 .transport-card:hover { box-shadow: var(--shadow-lg); }
 .transport-card-header {
   position: relative;
-  padding: 0.45rem var(--spacing-md);
+  padding: 0.35rem var(--spacing-sm);
   color: white;
   display: flex;
   align-items: center;
   gap: var(--spacing-sm);
-  height: 52px; box-sizing: border-box;
+  height: 44px; box-sizing: border-box;
 }
 .transport-card-icon {
   width: 34px; height: 34px;
@@ -2816,10 +2816,10 @@ body {
   overflow: hidden; line-height: 1.2;
 }
 .transport-card-body {
-  padding: var(--spacing-md);
+  padding: var(--spacing-sm) var(--spacing-md);
   flex: 1;
   display: flex; flex-direction: column;
-  gap: var(--spacing-sm);
+  gap: 0.25rem;
 }
 .transport-card-title {
   margin: 0;
@@ -4633,7 +4633,7 @@ body {
   background: var(--bg-secondary); border-radius: var(--radius-md);
   font-size: 0.78rem;
 }
-.budget-expense-rank { color: var(--text-muted); font-weight: 700; min-width: 22px; font-size: 0.7rem; }
+.budget-expense-rank { font-weight: 700; min-width: 22px; font-size: 0.7rem; }
 .budget-expense-icon { font-size: 1rem; }
 .budget-expense-details { flex: 1; min-width: 0; }
 .budget-expense-name { font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

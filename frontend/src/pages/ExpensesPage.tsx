@@ -332,7 +332,7 @@ export default function ExpensesPage() {
                   <div className="transport-card-title">{e.name}</div>
                   <div className="transport-card-meta">
                     {e.date && <span><Calendar size={11} /> {formatDate(e.date)}</span>}
-                    {e.location && <span><MapPin size={11} /> {e.location}</span>}
+                    {e.location && <span style={{ gridColumn: '1 / -1', justifyContent: 'center' }}><MapPin size={11} /> {e.location}</span>}
                     {travel && <span><Briefcase size={11} /> {travel.name}</span>}
                   </div>
                   <div className="transport-card-footer">
