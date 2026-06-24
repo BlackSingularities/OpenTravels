@@ -161,7 +161,7 @@ function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => void })
               <div className="expense-modal-section">
                 <div className="accommodation-carousel">
                   <div className="carousel-main-image">
-                    <img
+                    <ImageWithFallback
                       src={imgUrl(photos[photoIndex])}
                       alt={acc.name}
                       onClick={() => openFullscreenPhoto(photoIndex)}

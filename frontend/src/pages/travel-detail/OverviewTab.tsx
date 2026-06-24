@@ -658,7 +658,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
 
       {/* ── 6. Souvenirs ── */}
       {souvenirsArr.length > 0 && (
-        <div className={`info-section ${allTransport.length > 0 ? 'overview-two-cols' : 'overview-full-width'} souvenirs-card-enhanced`}>
+        <div className={`info-section ${allTransport.length > 0 ? '' : 'overview-full-width'} souvenirs-card-enhanced`}>
           <div className="info-section-title">
             <Gift size={16} /> Pamiątki
           </div>
