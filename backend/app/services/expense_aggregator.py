@@ -3,6 +3,24 @@ from typing import List, Optional
 from .currency_service import currency_service
 
 
+def _to_float(value, default: float = 0.0) -> float:
+    try:
+        if value is None or value == "":
+            return default
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _manual_pln(value) -> Optional[float]:
+    amount = _to_float(value, -1.0)
+    return amount if amount >= 0 else None
+
+
+def _convert_money(amount, currency: str, expense_date: Optional[str]) -> float:
+    return currency_service.convert_to_pln(_to_float(amount), currency or "PLN", expense_date)
+
+
 _SUBCATEGORY_MAP = {
     "train": "pociąg",
     "bus": "autobus",
@@ -51,7 +69,7 @@ def _determine_acc_type(name: str) -> str:
 def _accommodation_expense(acc: dict, travel_id: str) -> Optional[dict]:
     if not acc.get("name") or not acc.get("checkIn"):
         return None
-    if not acc.get("price") or acc["price"] <= 0:
+    if _to_float(acc.get("price")) <= 0:
         return None
     name = acc["name"]
     return {
@@ -62,6 +80,7 @@ def _accommodation_expense(acc: dict, travel_id: str) -> Optional[dict]:
         "name": name,
         "amount": acc.get("price", 0) or 0,
         "currency": acc.get("currency", "PLN"),
+        "manualAmountPln": _manual_pln(acc.get("pricePln")),
         "date": acc["checkIn"].split("T")[0] if "T" in acc["checkIn"] else acc["checkIn"],
         "location": acc.get("address", ""),
         "coordinates": acc.get("coordinates"),
@@ -78,7 +97,7 @@ def _flight_expense(flight: dict) -> Optional[dict]:
     dep = flight.get("departureTime", "")
     if not from_city or not to_city or not dep:
         return None
-    if not flight.get("price") or flight["price"] <= 0:
+    if _to_float(flight.get("price")) <= 0:
         return None
     return {
         "id": f"flight_{flight.get('id', dep)}",
@@ -88,6 +107,7 @@ def _flight_expense(flight: dict) -> Optional[dict]:
         "name": f"Lot {from_city} → {to_city}",
         "amount": flight.get("price", 0) or 0,
         "currency": flight.get("currency", "PLN"),
+        "manualAmountPln": _manual_pln(flight.get("pricePln")),
         "date": dep.split("T")[0],
         "location": from_city,
         "coordinates": flight.get("from", {}).get("coordinates"),
@@ -101,9 +121,19 @@ def _flight_expense(flight: dict) -> Optional[dict]:
 def _car_trip_expense(car: dict) -> Optional[dict]:
     if not car.get("from") or not car.get("to") or not car.get("date"):
         return None
-    total = (car.get("tripCost") or car.get("rentalCost") or 0) + (car.get("fuelCost") or 0)
+    trip_cost = _to_float(car.get("tripCost") or car.get("rentalCost"))
+    fuel_cost = _to_float(car.get("fuelCost"))
+    total = trip_cost + fuel_cost
     if total <= 0:
         return None
+    trip_currency = car.get("tripCurrency") or car.get("currency") or "PLN"
+    fuel_currency = car.get("fuelCurrency") or "PLN"
+    amount_pln = _manual_pln(car.get("pricePln"))
+    if amount_pln is None:
+        amount_pln = (
+            _convert_money(trip_cost, trip_currency, car["date"])
+            + _convert_money(fuel_cost, fuel_currency, car["date"])
+        )
     return {
         "id": f"car_{car.get('id', car['date'])}",
         "travelId": car.get("travelId", ""),
@@ -111,7 +141,8 @@ def _car_trip_expense(car: dict) -> Optional[dict]:
         "subcategory": "przejazd",
         "name": f"Przejazd samochodem: {car['from']} → {car['to']}",
         "amount": total,
-        "currency": "PLN",
+        "currency": trip_currency if fuel_cost == 0 or trip_currency == fuel_currency else "PLN",
+        "manualAmountPln": round(amount_pln, 2),
         "date": car["date"],
         "location": car["from"],
         "coordinates": car.get("fromCoordinates"),
@@ -126,7 +157,7 @@ def _other_transport_expense(t: dict) -> Optional[dict]:
     dep_date = t.get("date") or t.get("departureTime")
     if not t.get("from") or not t.get("to") or not dep_date:
         return None
-    if not t.get("price") or t["price"] <= 0:
+    if _to_float(t.get("price")) <= 0:
         return None
     date_str = dep_date.split("T")[0] if "T" in dep_date else dep_date
     t_type = t.get("type", "")
@@ -139,6 +170,7 @@ def _other_transport_expense(t: dict) -> Optional[dict]:
         "name": f"{_TRANSPORT_NAMES.get(t_type, 'Transport')}: {t['from']} → {t['to']}",
         "amount": t.get("price", 0) or 0,
         "currency": t.get("currency", "PLN"),
+        "manualAmountPln": _manual_pln(t.get("pricePln")),
         "date": date_str,
         "location": t["from"],
         "coordinates": t.get("fromCoordinates"),
@@ -152,7 +184,7 @@ def _other_transport_expense(t: dict) -> Optional[dict]:
 def _souvenir_expense(s: dict) -> Optional[dict]:
     if not s.get("name") or not s.get("date"):
         return None
-    if not s.get("price") or s["price"] <= 0:
+    if _to_float(s.get("price")) <= 0:
         return None
     return {
         "id": f"souvenir_{s.get('id', s['date'])}",
@@ -162,6 +194,7 @@ def _souvenir_expense(s: dict) -> Optional[dict]:
         "name": s["name"],
         "amount": s.get("price", 0) or 0,
         "currency": s.get("currency", "PLN"),
+        "manualAmountPln": _manual_pln(s.get("pricePln")),
         "date": s["date"],
         "location": s.get("location", ""),
         "coordinates": s.get("coordinates"),
@@ -173,7 +206,7 @@ def _souvenir_expense(s: dict) -> Optional[dict]:
 
 
 def _timeline_expense(entry: dict, travel_id: str) -> Optional[dict]:
-    if not entry.get("price") or entry["price"] <= 0:
+    if _to_float(entry.get("price")) <= 0:
         return None
     name = entry.get("name") or entry.get("description", "Aktywność")
     return {
@@ -184,6 +217,7 @@ def _timeline_expense(entry: dict, travel_id: str) -> Optional[dict]:
         "name": name,
         "amount": entry["price"],
         "currency": entry.get("currency", "PLN"),
+        "manualAmountPln": _manual_pln(entry.get("pricePln")),
         "date": entry.get("date", ""),
         "location": entry.get("location", ""),
         "coordinates": entry.get("coordinates"),
@@ -236,13 +270,14 @@ def build_all_expenses(
 
     # Enrich with PLN amounts
     for exp in expenses:
-        try:
-            amount = float(exp["amount"] or 0)
-        except (TypeError, ValueError):
-            amount = 0.0
+        amount = _to_float(exp.get("amount"))
         exp["amount"] = amount
-        exp["amountPln"] = currency_service.convert_to_pln(
-            amount, exp["currency"], exp.get("date")
-        )
+        if exp.get("manualAmountPln") is not None:
+            exp["amountPln"] = round(_to_float(exp["manualAmountPln"]), 2)
+        else:
+            exp["amountPln"] = currency_service.convert_to_pln(
+                amount, exp["currency"], exp.get("date")
+            )
+        exp.pop("manualAmountPln", None)
 
     return expenses

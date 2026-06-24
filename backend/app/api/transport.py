@@ -37,7 +37,13 @@ def _add_pln(item: dict, date_key: str = "departureTime") -> dict:
     currency = item.get("currency", "PLN")
     date = (item.get(date_key) or "")[:10] or None
     result = {**item}
-    if price and currency and currency != "PLN":
+    existing_pln = item.get("pricePln")
+    if existing_pln is not None:
+        try:
+            result["pricePln"] = float(existing_pln)
+        except (TypeError, ValueError):
+            result["pricePln"] = existing_pln
+    elif price and currency and currency.upper() != "PLN":
         result["pricePln"] = currency_service.convert_to_pln(price, currency, date)
     else:
         result["pricePln"] = price
@@ -46,6 +52,34 @@ def _add_pln(item: dict, date_key: str = "departureTime") -> dict:
         result["ticketFile"] = [_rewrite_ticket(t) for t in tf if t]
     elif isinstance(tf, str) and tf:
         result["ticketFile"] = [_rewrite_ticket(tf)]
+    return result
+
+
+def _to_float(value, default: float = 0.0) -> float:
+    try:
+        if value is None or value == "":
+            return default
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _add_car_pln(item: dict) -> dict:
+    result = {**item}
+    if item.get("pricePln") is not None:
+        result["pricePln"] = _to_float(item.get("pricePln"))
+        return result
+
+    date = (item.get("date") or item.get("departureTime") or "")[:10] or None
+    trip_cost = _to_float(item.get("tripCost") or item.get("rentalCost"))
+    fuel_cost = _to_float(item.get("fuelCost"))
+    trip_currency = item.get("tripCurrency") or item.get("currency") or "PLN"
+    fuel_currency = item.get("fuelCurrency") or "PLN"
+    result["pricePln"] = round(
+        currency_service.convert_to_pln(trip_cost, trip_currency, date)
+        + currency_service.convert_to_pln(fuel_cost, fuel_currency, date),
+        2,
+    )
     return result
 
 
@@ -94,7 +128,7 @@ async def list_car_trips(
     trips = get_data_service(current_user.id).car_trips
     if travel_id:
         trips = [c for c in trips if c.get("travelId") == travel_id]
-    return trips
+    return [_add_car_pln(t) for t in trips]
 
 
 @router.get("/other")
@@ -127,7 +161,7 @@ async def list_all_transport(
         others = [t for t in others if t.get("travelId") == travel_id]
     return {
         "flights": [_add_pln(f) for f in flights],
-        "carTrips": cars,
+        "carTrips": [_add_car_pln(c) for c in cars],
         "other": [_add_pln(t) for t in others],
         "totals": {"flights": len(flights), "carTrips": len(cars), "other": len(others)},
     }
@@ -358,5 +392,5 @@ async def list_all_transport_combined(
     return {
         "total": total, "page": page, "perPage": per_page,
         "totalPages": (total + per_page - 1) // per_page,
-        "items": [_add_pln(i) for i in all_items[start:start + per_page]],
+        "items": [_add_car_pln(i) if i.get("category") == "car" else _add_pln(i) for i in all_items[start:start + per_page]],
     }

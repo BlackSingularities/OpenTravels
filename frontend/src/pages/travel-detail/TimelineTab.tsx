@@ -6,7 +6,7 @@ import {
   Plane, Building, LogOut, Car, MapPin, Utensils, Train,
   Clock, Calendar, Minimize2, Maximize2, Bus, Ship, Bike
 } from 'lucide-react'
-import { formatCurrency, formatDuration } from '../../utils/formatters'
+import { formatPriceWithPln, formatDuration } from '../../utils/formatters'
 import { TRANSPORT_CONFIG } from '../../config/constants'
 import { imgUrl } from '../../utils/imageUrl'
 import { getActivityIcon } from '../../utils/activityIcons'
@@ -226,7 +226,7 @@ export default function TimelineTab({ travelId }: Props) {
 
                     const meta: string[] = []
                     if (event.price != null && event.price > 0)
-                      meta.push(formatCurrency(event.price, event.currency))
+                      meta.push(formatPriceWithPln(event.price, event.currency, event.pricePln))
                     if (event.duration)
                       meta.push(formatDuration(event.duration))
 

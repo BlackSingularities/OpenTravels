@@ -7,7 +7,7 @@ from ..services.data_service import get_data_service
 from ..services.timeline_builder import build_timeline
 from ..services.expense_aggregator import build_all_expenses
 from ..services.currency_service import currency_service
-from .transport import _load_flight_gps, _load_transport_gps
+from .transport import _add_car_pln, _load_flight_gps, _load_transport_gps
 from .accommodations import _normalize_accommodation
 
 
@@ -36,7 +36,13 @@ def _add_pln(item: dict, amount_key: str = "price", date_key: str = "departureTi
     currency = item.get("currency", "PLN")
     date = (item.get(date_key) or item.get("date") or item.get("checkIn") or "")[:10] or None
     result = {**item}
-    if amount and currency and currency != "PLN":
+    existing_pln = item.get("pricePln")
+    if existing_pln is not None:
+        try:
+            result["pricePln"] = float(existing_pln)
+        except (TypeError, ValueError):
+            result["pricePln"] = existing_pln
+    elif amount and currency and currency.upper() != "PLN":
         result["pricePln"] = currency_service.convert_to_pln(amount, currency, date)
     else:
         result["pricePln"] = amount
@@ -224,7 +230,7 @@ async def get_travel_transport(travel_id: str, current_user: User = Depends(get_
     ds = get_data_service(current_user.id)
     return {
         "flights": [_add_pln(_resolve_legacy_gpx(f)) for f in ds.get_flights_by_travel_id(travel_id)],
-        "carTrips": [_resolve_legacy_gpx(t) for t in ds.get_car_trips_by_travel_id(travel_id)],
+        "carTrips": [_add_car_pln(_resolve_legacy_gpx(t)) for t in ds.get_car_trips_by_travel_id(travel_id)],
         "other": [_add_pln(_resolve_legacy_gpx(t)) for t in ds.get_other_transports_by_travel_id(travel_id)],
     }
 

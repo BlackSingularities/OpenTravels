@@ -1,5 +1,26 @@
 from typing import List, Optional
 
+from .currency_service import currency_service
+
+
+def _to_float(value, default: float = 0.0) -> float:
+    try:
+        if value is None or value == "":
+            return default
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _price_pln(item: dict, amount_key: str, currency_key: str, date: Optional[str]) -> Optional[float]:
+    amount = _to_float(item.get(amount_key), -1.0)
+    if amount < 0:
+        return None
+    existing = item.get("pricePln")
+    if existing is not None:
+        return _to_float(existing)
+    return currency_service.convert_to_pln(amount, item.get(currency_key) or "PLN", date)
+
 
 def build_timeline(travel: dict, flights: list, car_trips: list, other_transports: list) -> List[dict]:
     timeline = []
@@ -30,6 +51,7 @@ def build_timeline(travel: dict, flights: list, car_trips: list, other_transport
             "duration": flight.get("duration"),
             "price": flight.get("price"),
             "currency": flight.get("currency", "PLN"),
+            "pricePln": _price_pln(flight, "price", "currency", date_str),
             "notes": flight.get("notes"),
             "_sortKey": _sort_key(date_str, time_str),
         })
@@ -51,6 +73,7 @@ def build_timeline(travel: dict, flights: list, car_trips: list, other_transport
             "operator": t.get("operator"),
             "price": t.get("price"),
             "currency": t.get("currency", "PLN"),
+            "pricePln": _price_pln(t, "price", "currency", date_str),
             "notes": t.get("notes"),
             "_sortKey": _sort_key(date_str, time_str),
         })
@@ -67,6 +90,17 @@ def build_timeline(travel: dict, flights: list, car_trips: list, other_transport
             pass  # already "HH:MM"
         trip_cost = car.get("tripCost") or car.get("rentalCost") or 0
         fuel_cost = car.get("fuelCost") or 0
+        trip_currency = car.get("tripCurrency") or "PLN"
+        fuel_currency = car.get("fuelCurrency") or "PLN"
+        car_price_pln = car.get("pricePln")
+        if car_price_pln is not None:
+            car_price_pln = _to_float(car_price_pln)
+        else:
+            car_price_pln = round(
+                currency_service.convert_to_pln(_to_float(trip_cost), trip_currency, date_str)
+                + currency_service.convert_to_pln(_to_float(fuel_cost), fuel_currency, date_str),
+                2,
+            )
         timeline.append({
             "type": "transport",
             "transportType": "car",
@@ -76,8 +110,9 @@ def build_timeline(travel: dict, flights: list, car_trips: list, other_transport
             "to": car.get("to"),
             "vehicle": car.get("vehicle"),
             "distance": car.get("distance"),
-            "price": trip_cost + fuel_cost,
-            "currency": car.get("tripCurrency") or "PLN",
+            "price": _to_float(trip_cost) + _to_float(fuel_cost),
+            "currency": trip_currency if not _to_float(fuel_cost) or trip_currency == fuel_currency else "PLN",
+            "pricePln": car_price_pln,
             "notes": car.get("notes"),
             "_sortKey": _sort_key(date_str, time_str),
         })
@@ -99,6 +134,7 @@ def build_timeline(travel: dict, flights: list, car_trips: list, other_transport
             "address": acc.get("address"),
             "price": acc.get("price"),
             "currency": acc.get("currency", "PLN"),
+            "pricePln": _price_pln(acc, "price", "currency", ci_date),
             "coordinates": acc.get("coordinates"),
             "_sortKey": _sort_key(ci_date, ci_time or "14:00"),
         })
