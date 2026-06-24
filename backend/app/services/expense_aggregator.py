@@ -97,7 +97,7 @@ def _car_trip_expense(car: dict) -> Optional[dict]:
         "travelId": car.get("travelId", ""),
         "category": "transport",
         "subcategory": "wynajem",
-        "name": f"Wynajem samochodu: {car['from']} → {car['to']}",
+        "name": f"Przejazd samochodem: {car['from']} → {car['to']}",
         "amount": total,
         "currency": "PLN",
         "date": car["date"],
