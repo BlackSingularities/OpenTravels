@@ -1920,7 +1920,8 @@ body {
   position: absolute; bottom: 0.75rem; right: 0.75rem;
   background: rgba(0,0,0,0.7); backdrop-filter: blur(10px); color: white;
   padding: 0.2rem 0.65rem; border-radius: var(--radius-full);
-  font-size: 0.8rem; font-weight: 600; z-index: 3;
+  font-size: 0.8rem; font-weight: 600; z-index: 6;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.28);
 }
 .accommodation-gallery-thumbnails {
   display: flex; gap: 3px; padding: 5px; background: var(--bg-tertiary); overflow-x: auto;
