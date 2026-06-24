@@ -6330,3 +6330,210 @@ body {
   .ai-preview-actions .btn-primary,
   .ai-preview-actions .btn-secondary { width: 100%; }
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   KOMPLEKSOWA RESPONSYWNOŚĆ MOBILNA — Travels 2.0
+   Pełna optymalizacja dla telefonów i tabletów
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Tablet (≤1023px) ─────────────────────────────────────── */
+@media (max-width: 1023px) {
+  .top-bar { padding: 0 var(--spacing-lg); }
+  .top-bar-title { font-size: 1.25rem; }
+  .view-container, .page-container { padding: var(--spacing-lg); }
+}
+
+/* ── Mobile (≤767px) ──────────────────────────────────────── */
+@media (max-width: 767px) {
+  /* Zmniejszone paddingi stron */
+  .view-container, .page-container { padding: var(--spacing-md); }
+  .tab-content-area { padding: var(--spacing-md); }
+  .dashboard-view { padding: var(--spacing-sm); gap: var(--spacing-sm); }
+
+  /* TopBar: skróć tytuł na małych ekranach */
+  .top-bar { padding: 0 var(--spacing-md); gap: var(--spacing-sm); }
+  .top-bar-title {
+    font-size: 1.1rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 55vw;
+    min-width: 0;
+  }
+
+  /* Karty podróży: jedna kolumna */
+  .travel-cards-grid { grid-template-columns: 1fr; }
+  .travel-card-image { height: 210px; }
+
+  /* Global stats: 2 kolumny zamiast 3 */
+  .global-stats { grid-template-columns: repeat(2, 1fr); }
+
+  /* Tytuł sekcji */
+  .section-title { font-size: 1.2rem; margin-bottom: var(--spacing-md); }
+
+  /* View header: układaj pionowo */
+  .view-header { flex-direction: column; align-items: flex-start; }
+  .view-actions { flex-wrap: wrap; }
+  .dashboard-filters { flex-wrap: wrap; }
+  .filter-select { flex: 1; min-width: 140px; }
+
+  /* Karty i sekcje */
+  .info-section { padding: var(--spacing-md); }
+  .card { padding: var(--spacing-md); }
+
+  /* Nawigacja w szczegółach podróży */
+  .travel-nav-buttons { padding: 0 var(--spacing-md); }
+  .travel-back-button { width: 40px; height: 40px; }
+  .travel-prev-button, .travel-next-button {
+    padding: 0.35rem 0.65rem;
+    font-size: 0.8rem;
+  }
+  .travel-nav-label { display: none; }
+
+  /* Statystyki w nagłówku podróży */
+  .hero-stats-compact { gap: 0.3rem; margin-bottom: 0.6rem; }
+  .hero-stat-compact { font-size: 0.76rem; padding: 0.18rem 0.42rem; }
+  .travel-hero-meta { margin-bottom: 0.6rem; }
+  .travel-hero-meta-item { font-size: 0.82rem; padding: 0.28rem 0.52rem; }
+
+  /* Karty noclegów */
+  .accommodation-card { height: auto; }
+
+  /* Siatki elementów */
+  .transport-grid { grid-template-columns: 1fr; }
+  .attractions-grid { grid-template-columns: 1fr; }
+  .countries-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .quick-stats-row { grid-template-columns: repeat(2, 1fr); }
+
+  /* Dashboard panele */
+  .dashboard-panel { padding: var(--spacing-md); }
+}
+
+/* ── Małe telefony (≤640px) ───────────────────────────────── */
+@media (max-width: 640px) {
+  /* Bardzo małe paddingi */
+  .view-container, .page-container { padding: var(--spacing-sm) var(--spacing-md); }
+  .tab-content-area { padding: var(--spacing-sm) var(--spacing-md); }
+  .dashboard-view { padding: var(--spacing-xs) var(--spacing-sm); gap: var(--spacing-xs); }
+
+  /* TopBar */
+  .top-bar { padding: 0 var(--spacing-sm) 0 var(--spacing-md); }
+  .top-bar-title { font-size: 1rem; max-width: 50vw; }
+
+  /* Kompaktowe karty statystyk */
+  .stat-card { padding: var(--spacing-sm); gap: var(--spacing-sm); }
+  .stat-card .stat-emoji { font-size: 1.5rem !important; }
+  .stat-card .stat-content .stat-value { font-size: 1.2rem; }
+  .stat-card .stat-content .stat-label { font-size: 0.7rem; }
+  .stat-card .stat-content .stat-subtext { display: none; }
+
+  /* Tytuł sekcji */
+  .section-title { font-size: 1.05rem; }
+
+  /* Galeria */
+  .gallery-grid-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+
+  /* Noclegi */
+  .accommodations-grid { grid-template-columns: 1fr; }
+
+  /* Zakładki */
+  .tab-button { padding: 0.4rem 0.6rem; font-size: 0.8rem; }
+
+  /* Listy elementów w panelach */
+  .top-country-item, .continent-item, .longest-travel-item {
+    padding: var(--spacing-xs) var(--spacing-sm);
+    min-height: 48px;
+  }
+}
+
+/* ── Bardzo małe telefony (≤479px) ───────────────────────── */
+@media (max-width: 479px) {
+  /* Zachowaj 2 kolumny statystyk (override istniejącej reguły 1fr) */
+  .global-stats { grid-template-columns: repeat(2, 1fr); }
+
+  /* TopBar */
+  .top-bar-title { font-size: 0.9rem; max-width: 45vw; }
+
+  /* Hero podróży */
+  .travel-hero { height: 195px; min-height: 195px; }
+  .travel-hero-title { font-size: 1.15rem; }
+  .hero-stat-compact { font-size: 0.68rem; padding: 0.1rem 0.3rem; }
+  .hero-stats-compact { gap: 0.15rem; margin-bottom: 0.4rem; }
+
+  /* Tab content */
+  .tab-content-area { padding: var(--spacing-xs) var(--spacing-sm); }
+
+  /* Kraje: 1 kolumna */
+  .countries-grid { grid-template-columns: 1fr; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   KALENDARZ PODRÓŻY — Płynne przewijanie poziome na telefonach
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Zapobiegaj "page-bounce" przy poziomym scrollu kalendarza */
+.trip-calendar-grid-enhanced {
+  overscroll-behavior-x: contain;
+}
+
+/* ── Ulepszenia mobilne kalendarza (≤767px) ──────────────── */
+@media (max-width: 767px) {
+  /* Podpowiedź nad scrollowalną siatką */
+  .trip-calendar-scroll-container::before {
+    content: '← przewiń w lewo lub prawo →';
+    display: block;
+    text-align: center;
+    font-size: 0.67rem;
+    color: var(--text-muted);
+    letter-spacing: 0.04em;
+    padding-bottom: var(--spacing-xs);
+    font-style: italic;
+    opacity: 0.8;
+  }
+
+  /* Mniejsza szczelina, padding końcowy aby widać że da się scrollować */
+  .trip-calendar-grid-enhanced {
+    gap: var(--spacing-sm);
+    padding-right: var(--spacing-sm);
+  }
+
+  /* Widoczny, cienki scrollbar */
+  .trip-calendar-grid-enhanced::-webkit-scrollbar { height: 5px; }
+
+  /* Karty dni */
+  .trip-calendar-day-enhanced { min-height: 148px; }
+  .trip-calendar-day-header-enhanced { min-height: 78px; padding: 0 var(--spacing-sm); }
+}
+
+/* ── Bardzo małe telefony — ultra-kompaktowy kalendarz ────── */
+@media (max-width: 479px) {
+  .trip-calendar-grid-enhanced { gap: 6px; }
+
+  .trip-calendar-day-enhanced {
+    min-width: 152px;
+    max-width: 152px;
+    min-height: 136px;
+    padding: 6px;
+  }
+
+  .trip-calendar-day-number { font-size: 1.3rem !important; }
+  .trip-calendar-day-name  { font-size: 0.6rem; }
+  .trip-calendar-day-month { font-size: 0.62rem; }
+  .trip-calendar-day-location { font-size: 0.72rem; }
+
+  .transport-badge, .activity-item {
+    font-size: 0.65rem;
+    padding: 2px 4px;
+    gap: 2px;
+  }
+
+  .timeline-time {
+    font-size: 0.6rem;
+    padding: 1px 4px;
+    letter-spacing: 0;
+  }
+
+  .activity-icon-emoji,
+  .transport-icon-emoji { font-size: 0.8rem; }
+}
