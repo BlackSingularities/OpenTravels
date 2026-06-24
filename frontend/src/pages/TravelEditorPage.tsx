@@ -52,9 +52,9 @@ export default function TravelEditorPage() {
     setTravelId(savedId)
     setTravelData(data)
     setCompletedSteps(prev => new Set([...prev, 0]))
-    setCurrentStep(1)
     if (!isEditing) {
       navigate(`/travel/${savedId}/edit`, { replace: true })
+      setCurrentStep(1)
     }
   }
 
