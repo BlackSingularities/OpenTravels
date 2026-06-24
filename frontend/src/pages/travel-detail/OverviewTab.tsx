@@ -547,33 +547,20 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
       {accs.length > 0 && (
         <div className={`accommodation-section ${expenses.length > 0 ? '' : 'overview-full-width'}`}>
           <div className="accommodations-slider-container">
-            {totalAccs > 1 && (
-              <button
-                className="accommodation-slider-nav accommodation-slider-prev"
-                onClick={() => setAccSlide(s => Math.max(0, s - 1))}
-                disabled={accSlide === 0}
-              >
-                <ChevronLeft size={18} />
-              </button>
-            )}
-
             <div className="accommodations-slider">
               <AccommodationCard acc={accs[accSlide]} />
             </div>
-
-            {totalAccs > 1 && (
-              <button
-                className="accommodation-slider-nav accommodation-slider-next"
-                onClick={() => setAccSlide(s => Math.min(totalAccs - 1, s + 1))}
-                disabled={accSlide === totalAccs - 1}
-              >
-                <ChevronRight size={18} />
-              </button>
-            )}
           </div>
 
           {totalAccs > 1 && (
             <div className="accommodation-slider-controls">
+              <button
+                className="accommodation-slider-nav"
+                onClick={() => setAccSlide(s => Math.max(0, s - 1))}
+                disabled={accSlide === 0}
+              >
+                <ChevronLeft size={16} />
+              </button>
               <div className="accommodation-counter">
                 <span className="accommodation-current">{accSlide + 1}</span>
                 <span className="accommodation-separator">/</span>
@@ -588,6 +575,13 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
                   />
                 ))}
               </div>
+              <button
+                className="accommodation-slider-nav"
+                onClick={() => setAccSlide(s => Math.min(totalAccs - 1, s + 1))}
+                disabled={accSlide === totalAccs - 1}
+              >
+                <ChevronRight size={16} />
+              </button>
             </div>
           )}
         </div>
