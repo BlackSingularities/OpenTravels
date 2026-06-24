@@ -195,8 +195,7 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
     setCityForm(emptyCityForm())
   }
 
-  const handleCitySave = (e: React.FormEvent) => {
-    e.preventDefault()
+  const handleCitySave = () => {
     if (!cityForm.kraj.trim() || !cityForm.miasto.trim()) return
     if (editCityIdx !== null) {
       setOdwiedzoneMiasta(prev => prev.map((m, i) => i === editCityIdx ? { ...cityForm } : m))
@@ -317,7 +316,7 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
           )}
 
           {showCityForm && (
-            <form className="inline-form" onSubmit={handleCitySave}>
+            <div className="inline-form">
               <div className="inline-form-header">
                 {editCityIdx !== null
                   ? `Edytujesz: ${odwiedzoneMiasta[editCityIdx].miasto}`
@@ -332,7 +331,6 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
                     value={cityForm.kraj}
                     onChange={e => setCityForm(p => ({ ...p, kraj: e.target.value }))}
                     placeholder="np. Norwegia"
-                    required
                   />
                 </div>
                 <div className="field">
@@ -342,7 +340,6 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
                     value={cityForm.miasto}
                     onChange={e => setCityForm(p => ({ ...p, miasto: e.target.value }))}
                     placeholder="np. Oslo"
-                    required
                   />
                 </div>
               </div>
@@ -355,10 +352,10 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
               />
 
               <div className="editor-actions">
-                <button type="submit" className="btn-primary">Zapisz</button>
+                <button type="button" className="btn-primary" onClick={handleCitySave}>Zapisz</button>
                 <button type="button" className="btn-secondary" onClick={handleCityCancel}>Anuluj</button>
               </div>
-            </form>
+            </div>
           )}
         </div>
 
