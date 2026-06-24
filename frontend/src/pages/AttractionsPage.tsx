@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import {
   Star, MapPin, CreditCard, X, Calendar,
   Landmark, Utensils, ShoppingBag, Trees, Building2, Music2, Dumbbell, Pin,
-  Briefcase, Trash2, Link2,
+  Briefcase, Trash2, Link2, Search, Tag,
 } from 'lucide-react'
 import { placesApi } from '../api/index'
 import { editorApi } from '../api/editor'
@@ -237,36 +237,81 @@ export default function AttractionsPage() {
   }
 
   const places = data?.items ?? []
+  const hasFilters = !!(search || category || subcategory)
+  const ratedCount = places.filter((p: any) => p.rating > 0).length
 
   return (
-    <div className="page-container">
+    <div className="page-container accommodations-view">
+
+      {/* Stats */}
+      <div className="global-stats accommodations-stats">
+        <div className="stat-card gradient-primary">
+          <div className="stat-emoji">🗺️</div>
+          <div className="stat-content">
+            <div className="stat-value">{data?.total ?? places.length}</div>
+            <div className="stat-label">Aktywności</div>
+          </div>
+        </div>
+        <div className="stat-card gradient-secondary">
+          <div className="stat-emoji">🏷️</div>
+          <div className="stat-content">
+            <div className="stat-value">{meta?.categories?.length ?? 0}</div>
+            <div className="stat-label">Kategorii</div>
+          </div>
+        </div>
+        <div className="stat-card gradient-tertiary">
+          <div className="stat-emoji">🔖</div>
+          <div className="stat-content">
+            <div className="stat-value">{meta?.subcategories?.length ?? 0}</div>
+            <div className="stat-label">Typów</div>
+          </div>
+        </div>
+        <div className="stat-card gradient-quaternary">
+          <div className="stat-emoji">⭐</div>
+          <div className="stat-content">
+            <div className="stat-value">{ratedCount}</div>
+            <div className="stat-label">Z oceną</div>
+          </div>
+        </div>
+      </div>
 
       {/* Filters */}
-      <div className="dashboard-filters" style={{ marginBottom: '1.25rem', flexWrap: 'wrap' }}>
-        <input
-          type="text"
-          value={search ?? ''}
-          onChange={e => setFilter('search', e.target.value)}
-          placeholder="Szukaj aktywności..."
-          className="filter-select"
-        />
-        <select value={category ?? ''} onChange={e => setFilter('category', e.target.value)} className="filter-select">
-          <option value="">Wszystkie kategorie</option>
-          {meta?.categories?.map((c: string) => (
-            <option key={c} value={c}>{c}</option>
-          ))}
-        </select>
-        <select value={subcategory ?? ''} onChange={e => setFilter('subcategory', e.target.value)} className="filter-select">
-          <option value="">Wszystkie typy</option>
-          {meta?.subcategories?.map((s: string) => (
-            <option key={s} value={s}>{ATTRACTION_SUBCATEGORY_LABELS[s] ?? s}</option>
-          ))}
-        </select>
-        {(search || category || subcategory) && (
-          <button className="filter-clear-btn" onClick={() => {
-            setFilter('search', ''); setFilter('category', ''); setFilter('subcategory', '')
-          }}>✕ Wyczyść</button>
-        )}
+      <div className="filter-panel">
+        <div className="filter-row">
+          <div className="filter-group">
+            <label><Search size={12} /> Szukaj</label>
+            <input
+              type="text"
+              value={search ?? ''}
+              onChange={e => setFilter('search', e.target.value)}
+              placeholder="Nazwa aktywności..."
+              className="filter-select"
+            />
+          </div>
+          <div className="filter-group">
+            <label><Tag size={12} /> Kategoria</label>
+            <select value={category ?? ''} onChange={e => setFilter('category', e.target.value)} className="filter-select">
+              <option value="">Wszystkie kategorie</option>
+              {meta?.categories?.map((c: string) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </div>
+          <div className="filter-group">
+            <label><Pin size={12} /> Typ</label>
+            <select value={subcategory ?? ''} onChange={e => setFilter('subcategory', e.target.value)} className="filter-select">
+              <option value="">Wszystkie typy</option>
+              {meta?.subcategories?.map((s: string) => (
+                <option key={s} value={s}>{ATTRACTION_SUBCATEGORY_LABELS[s] ?? s}</option>
+              ))}
+            </select>
+          </div>
+          {hasFilters && (
+            <button className="filter-clear-btn accommodations-reset" type="button" onClick={() => {
+              setFilter('search', ''); setFilter('category', ''); setFilter('subcategory', '')
+            }}>Wyczyść</button>
+          )}
+        </div>
       </div>
 
       {/* Grid */}

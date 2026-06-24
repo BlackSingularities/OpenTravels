@@ -283,6 +283,38 @@ export default function SouvenirsPage() {
 
   return (
     <div className="page-container accommodations-view">
+      {/* Stats */}
+      <div className="global-stats accommodations-stats">
+        <div className="stat-card gradient-primary">
+          <div className="stat-emoji">🎁</div>
+          <div className="stat-content">
+            <div className="stat-value">{total}</div>
+            <div className="stat-label">Pamiątek</div>
+          </div>
+        </div>
+        <div className="stat-card gradient-secondary">
+          <div className="stat-emoji">🗺️</div>
+          <div className="stat-content">
+            <div className="stat-value">{meta?.countries?.length ?? 0}</div>
+            <div className="stat-label">Krajów</div>
+          </div>
+        </div>
+        <div className="stat-card gradient-tertiary">
+          <div className="stat-emoji">🏷️</div>
+          <div className="stat-content">
+            <div className="stat-value">{meta?.types?.length ?? 0}</div>
+            <div className="stat-label">Typów</div>
+          </div>
+        </div>
+        <div className="stat-card gradient-quaternary">
+          <div className="stat-emoji">🎲</div>
+          <div className="stat-content">
+            <div className="stat-value">{stats.total3d}</div>
+            <div className="stat-label">Modele 3D</div>
+          </div>
+        </div>
+      </div>
+
       {/* Filters */}
       <div className="filter-panel">
         <div className="filter-row">
@@ -315,38 +347,6 @@ export default function SouvenirsPage() {
           {hasFilters && (
             <button className="filter-clear-btn accommodations-reset" type="button" onClick={resetFilters}>Wyczyść</button>
           )}
-        </div>
-      </div>
-
-      {/* Stats */}
-      <div className="global-stats accommodations-stats">
-        <div className="stat-card gradient-primary">
-          <div className="stat-emoji">🎁</div>
-          <div className="stat-content">
-            <div className="stat-value">{total}</div>
-            <div className="stat-label">Pamiątek</div>
-          </div>
-        </div>
-        <div className="stat-card gradient-secondary">
-          <div className="stat-emoji">🗺️</div>
-          <div className="stat-content">
-            <div className="stat-value">{meta?.countries?.length ?? 0}</div>
-            <div className="stat-label">Krajów</div>
-          </div>
-        </div>
-        <div className="stat-card gradient-tertiary">
-          <div className="stat-emoji">🏷️</div>
-          <div className="stat-content">
-            <div className="stat-value">{meta?.types?.length ?? 0}</div>
-            <div className="stat-label">Typów</div>
-          </div>
-        </div>
-        <div className="stat-card gradient-quaternary">
-          <div className="stat-emoji">🎲</div>
-          <div className="stat-content">
-            <div className="stat-value">{stats.total3d}</div>
-            <div className="stat-label">Modele 3D</div>
-          </div>
         </div>
       </div>
 

@@ -180,6 +180,40 @@ export default function ExpensesPage() {
   return (
     <div className="page-container accommodations-view">
 
+      {/* Stats */}
+      {summary && (
+        <div className="global-stats accommodations-stats">
+          <div className="stat-card gradient-primary">
+            <div className="stat-emoji">💰</div>
+            <div className="stat-content">
+              <div className="stat-value">{formatCurrency(summary.totalPln)}</div>
+              <div className="stat-label">PLN łącznie</div>
+            </div>
+          </div>
+          <div className="stat-card gradient-secondary">
+            <div className="stat-emoji">🧾</div>
+            <div className="stat-content">
+              <div className="stat-value">{summary.count ?? data?.total ?? 0}</div>
+              <div className="stat-label">Transakcji</div>
+            </div>
+          </div>
+          <div className="stat-card gradient-tertiary">
+            <div className="stat-emoji">🧮</div>
+            <div className="stat-content">
+              <div className="stat-value">{formatCurrency(summary.avgPerTransaction ?? 0)}</div>
+              <div className="stat-label">PLN średnio</div>
+            </div>
+          </div>
+          <div className="stat-card gradient-quaternary">
+            <div className="stat-emoji">📅</div>
+            <div className="stat-content">
+              <div className="stat-value">{formatCurrency(summary.avgPerDay ?? 0)}</div>
+              <div className="stat-label">PLN/dzień</div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Filters */}
       <div className="filter-panel">
         <div className="filter-row">
@@ -216,40 +250,6 @@ export default function ExpensesPage() {
           )}
         </div>
       </div>
-
-      {/* Stats */}
-      {summary && (
-        <div className="global-stats accommodations-stats">
-          <div className="stat-card gradient-primary">
-            <div className="stat-emoji">💰</div>
-            <div className="stat-content">
-              <div className="stat-value">{formatCurrency(summary.totalPln)}</div>
-              <div className="stat-label">PLN łącznie</div>
-            </div>
-          </div>
-          <div className="stat-card gradient-secondary">
-            <div className="stat-emoji">🧾</div>
-            <div className="stat-content">
-              <div className="stat-value">{summary.count ?? data?.total ?? 0}</div>
-              <div className="stat-label">Transakcji</div>
-            </div>
-          </div>
-          <div className="stat-card gradient-tertiary">
-            <div className="stat-emoji">🧮</div>
-            <div className="stat-content">
-              <div className="stat-value">{formatCurrency(summary.avgPerTransaction ?? 0)}</div>
-              <div className="stat-label">PLN średnio</div>
-            </div>
-          </div>
-          <div className="stat-card gradient-quaternary">
-            <div className="stat-emoji">📅</div>
-            <div className="stat-content">
-              <div className="stat-value">{formatCurrency(summary.avgPerDay ?? 0)}</div>
-              <div className="stat-label">PLN/dzień</div>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Pie chart */}
       {pieData.length > 0 && (
