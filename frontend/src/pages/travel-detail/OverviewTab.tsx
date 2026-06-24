@@ -335,7 +335,8 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
 
   const totalKm   = allTransport.reduce((s, t) => s + (t.distance ?? 0), 0)
   const totalMins = allTransport.reduce((s, t) => s + parseDurationToMins(t.duration), 0)
-  const totalTransportCost = allTransport.reduce((s, t) => s + (t.pricePln ?? t.price ?? t.rentalCost ?? 0), 0)
+  const totalTransportCostFromItems = allTransport.reduce((s, t) => s + (t.pricePln ?? t.price ?? t.rentalCost ?? 0), 0)
+  const totalTransportCost = categoryTotals.transport ?? totalTransportCostFromItems
 
   const transportByType: Record<string, any[]> = {}
   for (const t of allTransport) {

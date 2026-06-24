@@ -155,13 +155,17 @@ def _car_trip_expense(car: dict) -> Optional[dict]:
 
 def _other_transport_expense(t: dict) -> Optional[dict]:
     dep_date = t.get("date") or t.get("departureTime")
-    if not t.get("from") or not t.get("to") or not dep_date:
+    if not dep_date:
         return None
     if _to_float(t.get("price")) <= 0:
         return None
     date_str = dep_date.split("T")[0] if "T" in dep_date else dep_date
     t_type = t.get("type", "")
     is_cash = t_type in ("taxi", "tuk-tuk")
+    from_label = t.get("from") or ""
+    to_label = t.get("to") or "?"
+    t["from"] = from_label
+    t["to"] = to_label
     return {
         "id": f"transport_{t.get('id', date_str)}",
         "travelId": t.get("travelId", ""),
