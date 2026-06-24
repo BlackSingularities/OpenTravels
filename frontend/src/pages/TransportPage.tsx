@@ -134,7 +134,7 @@ function formatTimeRange(item: any): string {
 }
 
 function getPrice(item: any): number {
-  const raw = item.pricePln ?? item.price ?? item.rentalCost ?? 0
+  const raw = item.price ?? item.rentalCost ?? 0
   return typeof raw === 'string' ? parseFloat(raw) || 0 : (Number(raw) || 0)
 }
 
