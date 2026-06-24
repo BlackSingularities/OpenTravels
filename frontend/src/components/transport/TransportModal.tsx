@@ -248,7 +248,8 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
           <ModalField label="Przyjazd" value={arrVal !== depVal ? arrVal : arrTime} />
           <ModalField label="Dystans" value={t.distance ? `${t.distance.toLocaleString('pl-PL')} km` : null} />
           <ModalField label="Model samochodu" value={t.vehicle} />
-          <ModalField label="Czyj samochód / kierowca" value={t.owner} />
+          <ModalField label="Czyj samochód" value={t.owner} />
+          <ModalField label="Kierowca" value={(t as any).driver} />
           <ModalField label="Koszt" value={t.rentalCost ? formatCurrency(t.rentalCost, currency) : null} />
           <ModalField label="Koszt paliwa" value={t.fuelCost ? formatCurrency(t.fuelCost, currency) : null} />
         </>)

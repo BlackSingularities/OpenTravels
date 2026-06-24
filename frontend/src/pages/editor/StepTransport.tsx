@@ -637,7 +637,7 @@ interface CarForm {
   from: string; to: string
   date: string; departureTime: string
   arrivalDate: string; arrivalTime: string
-  vehicle: string; owner: string
+  vehicle: string; owner: string; driver: string
   fromCoordinates: string; toCoordinates: string
   distance: string; tripCost: string; tripCurrency: string; fuelCost: string; fuelCurrency: string; notes: string
   gpxUrl?: string; gpxStats?: GpxStats
@@ -647,7 +647,7 @@ const emptyCar = (): CarForm => ({
   from: '', to: '',
   date: '', departureTime: '',
   arrivalDate: '', arrivalTime: '',
-  vehicle: '', owner: '',
+  vehicle: '', owner: '', driver: '',
   fromCoordinates: '', toCoordinates: '',
   distance: '', tripCost: '', tripCurrency: 'EUR', fuelCost: '', fuelCurrency: 'PLN', notes: '',
 })
@@ -687,7 +687,7 @@ function CarTripsTab({ travelId }: { travelId: string }) {
       from: item.from ?? '', to: item.to ?? '',
       date: item.date ?? '', departureTime: item.departureTime ?? '',
       arrivalDate: item.arrivalDate ?? '', arrivalTime: item.arrivalTime ?? '',
-      vehicle: item.vehicle ?? '', owner: item.owner ?? '',
+      vehicle: item.vehicle ?? '', owner: item.owner ?? '', driver: (item as any).driver ?? '',
       fromCoordinates: item.fromCoordinates ? item.fromCoordinates.join(',') : '',
       toCoordinates: item.toCoordinates ? item.toCoordinates.join(',') : '',
       distance: item.distance != null ? String(item.distance) : '',
@@ -728,6 +728,7 @@ function CarTripsTab({ travelId }: { travelId: string }) {
       arrivalTime: form.arrivalTime || undefined,
       vehicle: form.vehicle || undefined,
       owner: form.owner || undefined,
+      driver: form.driver || undefined,
       distance: form.distance ? parseFloat(form.distance) : undefined,
       tripCost: form.tripCost ? parseFloat(form.tripCost) : undefined,
       tripCurrency: form.tripCurrency,
@@ -828,7 +829,8 @@ function CarTripsTab({ travelId }: { travelId: string }) {
           />
           <div className="form-row">
             <div className="field"><label>Model samochodu</label><input type="text" value={form.vehicle} onChange={e => setF('vehicle', e.target.value)} placeholder="np. VW Golf" /></div>
-            <div className="field"><label>Czyj samochód / kierowca</label><input type="text" value={form.owner} onChange={e => setF('owner', e.target.value)} placeholder="np. Adam, Avis" /></div>
+            <div className="field"><label>Czyj samochód</label><input type="text" value={form.owner} onChange={e => setF('owner', e.target.value)} placeholder="np. Adam, Avis" /></div>
+            <div className="field"><label>Kierowca</label><input type="text" value={form.driver} onChange={e => setF('driver', e.target.value)} placeholder="np. Adam" /></div>
           </div>
           <div className="form-row">
             <div className="field"><label>Data wyjazdu</label><input type="date" value={form.date} onChange={e => setF('date', e.target.value)} /></div>

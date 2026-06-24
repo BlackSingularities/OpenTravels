@@ -83,6 +83,8 @@ function getRoute(item: any): { main: string; detail: string } {
 }
 
 function getDate(item: any): string {
+  // car trips: departureTime is HH:MM only — use date field
+  if (item.category === 'car') return item.date || ''
   return item.departureTime || item.startDate || item.date || ''
 }
 
@@ -110,9 +112,13 @@ function TransportCard({ item, travelName, onClick }: {
 
   let timeStr = ''
   if (item.departureTime) {
-    const d = new Date(item.departureTime)
-    if (!isNaN(d.getTime())) {
-      timeStr = d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })
+    if (item.category === 'car' && /^\d{2}:\d{2}$/.test(item.departureTime)) {
+      timeStr = item.departureTime
+    } else {
+      const d = new Date(item.departureTime)
+      if (!isNaN(d.getTime())) {
+        timeStr = d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })
+      }
     }
   }
 

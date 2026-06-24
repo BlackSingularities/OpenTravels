@@ -164,6 +164,7 @@ export interface CarTrip {
   arrivalTime?: string
   vehicle?: string
   owner?: string
+  driver?: string
   fromCoordinates?: [number, number]
   toCoordinates?: [number, number]
   distance?: number
