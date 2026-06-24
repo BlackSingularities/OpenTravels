@@ -1,9 +1,12 @@
 import { useState, useEffect, useCallback } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
-import type { TimelineEvent } from '../../types'
+import { queryKeys } from '../../config/queryKeys'
+import type { Photo, TimelineEvent } from '../../types'
 import LocationPicker from '../../components/ui/LocationPicker'
-import { Link2, X } from 'lucide-react'
+import { imgUrl } from '../../utils/imageUrl'
+import { ImagePlus, Link2, X } from 'lucide-react'
 
 interface StepTimelineProps {
   travelId: string
@@ -31,6 +34,7 @@ interface ActivityForm {
   linkedTransportType: string
   linkedTransportLabel: string
   sharedCost: boolean
+  photos: string[]
 }
 
 const emptyForm = (): ActivityForm => ({
@@ -51,6 +55,7 @@ const emptyForm = (): ActivityForm => ({
   linkedTransportType: '',
   linkedTransportLabel: '',
   sharedCost: false,
+  photos: [],
 })
 
 interface TransportData {
@@ -78,6 +83,7 @@ function transportLabel(type: string, item: any): string {
 }
 
 export default function StepTimeline({ travelId }: StepTimelineProps) {
+  const queryClient = useQueryClient()
   const [items, setItems] = useState<TimelineEvent[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
@@ -89,6 +95,9 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
   const [error, setError] = useState<string | null>(null)
   const [transports, setTransports] = useState<TransportData | null>(null)
   const [showTransportPicker, setShowTransportPicker] = useState(false)
+  const [galleryPhotos, setGalleryPhotos] = useState<Photo[]>([])
+  const [photosLoading, setPhotosLoading] = useState(false)
+  const [uploadingPhotos, setUploadingPhotos] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -110,6 +119,14 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
     travelsApi.transport(travelId)
       .then((data: TransportData) => setTransports(data))
       .catch(() => {})
+  }, [travelId])
+
+  useEffect(() => {
+    setPhotosLoading(true)
+    travelsApi.photos(travelId)
+      .then((data: Photo[]) => setGalleryPhotos(Array.isArray(data) ? data : []))
+      .catch(() => setGalleryPhotos([]))
+      .finally(() => setPhotosLoading(false))
   }, [travelId])
 
   const setF = <K extends keyof ActivityForm>(k: K, v: ActivityForm[K]) =>
@@ -145,6 +162,7 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
       linkedTransportType: item.linkedTransportType ?? '',
       linkedTransportLabel: item.linkedTransportLabel ?? '',
       sharedCost: item.sharedCost ?? false,
+      photos: item.photos ?? [],
     })
     setShowTransportPicker(!!(item.linkedTransportId))
     setShowForm(true)
@@ -183,6 +201,43 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
     setForm(p => ({ ...p, linkedTransportId: id, linkedTransportType: type, linkedTransportLabel: label }))
   }
 
+  const photoSrc = (photo: Photo & { url?: string }) =>
+    imgUrl(photo.thumbnailPath || photo.imagePath || photo.url)
+
+  const togglePhoto = (photoId: string) => {
+    setForm(prev => ({
+      ...prev,
+      photos: prev.photos.includes(photoId)
+        ? prev.photos.filter(id => id !== photoId)
+        : [...prev.photos, photoId],
+    }))
+  }
+
+  const handleUploadPhotos = async (files: FileList | null) => {
+    const imageFiles = Array.from(files ?? []).filter(file => file.type.startsWith('image/'))
+    if (!imageFiles.length) return
+    setUploadingPhotos(true)
+    setError(null)
+    try {
+      const uploaded = await Promise.all(imageFiles.map(file => editorApi.uploadPhoto(travelId, file, {
+        date: form.date || undefined,
+        location: form.location || undefined,
+        description: form.name ? `Zdjęcie aktywności: ${form.name}` : undefined,
+        tags: ['aktywność'],
+      })))
+      const uploadedPhotos = uploaded.filter((photo: Photo | null): photo is Photo => !!photo?.id)
+      setGalleryPhotos(prev => [...uploadedPhotos, ...prev])
+      setForm(prev => ({
+        ...prev,
+        photos: [...prev.photos, ...uploadedPhotos.map(photo => photo.id).filter(id => !prev.photos.includes(id))],
+      }))
+    } catch {
+      setError('Błąd podczas uploadu zdjęć.')
+    } finally {
+      setUploadingPhotos(false)
+    }
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!form.date || !form.name.trim()) {
@@ -210,6 +265,7 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
       linkedTransportType: form.linkedTransportType || undefined,
       linkedTransportLabel: form.linkedTransportLabel || undefined,
       sharedCost: form.sharedCost || undefined,
+      photos: form.photos,
     }
     try {
       if (editId) {
@@ -218,6 +274,8 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
         await editorApi.createTimelineEvent(travelId, payload)
       }
       await load()
+      void queryClient.invalidateQueries({ queryKey: queryKeys.travels.timeline(travelId) })
+      void queryClient.invalidateQueries({ queryKey: ['places'] })
       setShowForm(false)
       setEditId(null)
       setEditName('')
@@ -235,6 +293,8 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
     try {
       await editorApi.deleteTimelineEvent(travelId, id)
       await load()
+      void queryClient.invalidateQueries({ queryKey: queryKeys.travels.timeline(travelId) })
+      void queryClient.invalidateQueries({ queryKey: ['places'] })
     } catch {
       setError('Błąd podczas usuwania.')
     }
@@ -255,7 +315,7 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
   return (
     <div>
       <div className="editor-step-header">
-        <h2>Atrakcje i aktywności</h2>
+        <h2>Aktywności</h2>
         <p>Miejsca i aktywności odwiedzone podczas podróży</p>
       </div>
 
@@ -387,6 +447,52 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
             <div className="field">
               <label>Notatki</label>
               <textarea value={form.notes} onChange={e => setF('notes', e.target.value)} placeholder="Dodatkowe uwagi..." rows={2} />
+            </div>
+
+            <div className="field">
+              <div className="activity-photo-header">
+                <label>Zdjęcia z galerii</label>
+                <span>{form.photos.length} wybr.</span>
+              </div>
+              <div className="activity-photo-actions">
+                <label className="btn-secondary activity-photo-upload">
+                  <ImagePlus size={14} />
+                  {uploadingPhotos ? 'Wgrywanie...' : 'Dodaj zdjęcia'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    disabled={uploadingPhotos}
+                    onChange={e => {
+                      void handleUploadPhotos(e.target.files)
+                      e.currentTarget.value = ''
+                    }}
+                  />
+                </label>
+              </div>
+              {photosLoading ? (
+                <div className="empty-state activity-photo-empty">Ładowanie zdjęć...</div>
+              ) : galleryPhotos.length === 0 ? (
+                <div className="empty-state activity-photo-empty">Brak zdjęć w galerii tej podróży.</div>
+              ) : (
+                <div className="activity-photo-grid">
+                  {galleryPhotos.map(photo => {
+                    const selected = form.photos.includes(photo.id)
+                    return (
+                      <button
+                        key={photo.id}
+                        type="button"
+                        className={`activity-photo-option${selected ? ' selected' : ''}`}
+                        onClick={() => togglePhoto(photo.id)}
+                        title={photo.description || photo.filename || 'Zdjęcie'}
+                      >
+                        <img src={photoSrc(photo) ?? ''} alt="" loading="lazy" />
+                        <span>{selected ? 'Wybrane' : 'Wybierz'}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
             </div>
 
             {/* Transport linking */}

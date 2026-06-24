@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
+import { queryKeys } from '../../config/queryKeys'
 import type { Souvenir } from '../../types'
 import LocationPicker from '../../components/ui/LocationPicker'
 import { imgUrl } from '../../utils/imageUrl'
@@ -109,6 +111,7 @@ function TagInput({
 }
 
 export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
+  const queryClient = useQueryClient()
   const [items, setItems] = useState<Souvenir[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
@@ -235,6 +238,8 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
         await editorApi.createSouvenir(travelId, payload)
       }
       await load()
+      void queryClient.invalidateQueries({ queryKey: queryKeys.travels.souvenirs(travelId) })
+      void queryClient.invalidateQueries({ queryKey: ['souvenirs'] })
       setShowForm(false)
       setEditId(null)
       setEditName('')
@@ -253,6 +258,8 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
     try {
       await editorApi.deleteSouvenir(id)
       await load()
+      void queryClient.invalidateQueries({ queryKey: queryKeys.travels.souvenirs(travelId) })
+      void queryClient.invalidateQueries({ queryKey: ['souvenirs'] })
     } catch {
       setError('Błąd podczas usuwania.')
     }

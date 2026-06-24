@@ -46,6 +46,8 @@ def build_timeline(travel: dict, flights: list, car_trips: list, other_transport
             "time": time_str,
             "from": t.get("from"),
             "to": t.get("to"),
+            "departureTime": t.get("departureTime"),
+            "arrivalTime": t.get("arrivalTime"),
             "operator": t.get("operator"),
             "price": t.get("price"),
             "currency": t.get("currency", "PLN"),

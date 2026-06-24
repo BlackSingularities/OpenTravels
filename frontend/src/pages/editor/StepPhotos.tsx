@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
+import { queryKeys } from '../../config/queryKeys'
 import type { Photo } from '../../types'
 import LocationPicker from '../../components/ui/LocationPicker'
 import { imgUrl } from '../../utils/imageUrl'
@@ -319,6 +321,7 @@ function PhotoMetaEditor({
 
 // --- Main component ---
 export default function StepPhotos({ travelId }: StepPhotosProps) {
+  const queryClient = useQueryClient()
   const [photos, setPhotos] = useState<Photo[]>([])
   const [uploading, setUploading] = useState<UploadingPhoto[]>([])
   const [loading, setLoading] = useState(true)
@@ -369,6 +372,8 @@ export default function StepPhotos({ travelId }: StepPhotosProps) {
     )
 
     await loadPhotos()
+    void queryClient.invalidateQueries({ queryKey: queryKeys.travels.photos(travelId) })
+    void queryClient.invalidateQueries({ queryKey: ['photos'] })
     setUploading([])
   }
 
@@ -391,6 +396,8 @@ export default function StepPhotos({ travelId }: StepPhotosProps) {
       await editorApi.deletePhoto(photo.id)
       setPhotos(prev => prev.filter(p => p.id !== photo.id))
       if (editingPhotoId === photo.id) setEditingPhotoId(null)
+      void queryClient.invalidateQueries({ queryKey: queryKeys.travels.photos(travelId) })
+      void queryClient.invalidateQueries({ queryKey: ['photos'] })
     } catch {
       setError('Błąd podczas usuwania zdjęcia.')
     }
@@ -398,6 +405,8 @@ export default function StepPhotos({ travelId }: StepPhotosProps) {
 
   const handleMetaSaved = (updated: Photo) => {
     setPhotos(prev => prev.map(p => p.id === updated.id ? updated : p))
+    void queryClient.invalidateQueries({ queryKey: queryKeys.travels.photos(travelId) })
+    void queryClient.invalidateQueries({ queryKey: ['photos'] })
   }
 
   const editingPhoto = photos.find(p => p.id === editingPhotoId) ?? null

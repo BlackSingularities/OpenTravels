@@ -9,7 +9,9 @@ import {
 import { formatCurrency, formatDuration } from '../../utils/formatters'
 import { TRANSPORT_CONFIG } from '../../config/constants'
 import { imgUrl } from '../../utils/imageUrl'
+import { getActivityIcon } from '../../utils/activityIcons'
 import EmptyState from '../../components/ui/EmptyState'
+import type { Photo } from '../../types'
 
 interface Props { travelId: string }
 
@@ -77,8 +79,35 @@ function EventIcon({ type, transportType }: { type: string; transportType?: stri
     if (transportType === 'bicycle') return <Bike size={18} />
     return <Car size={18} />
   }
+  if (type === 'activity') return <span className="timeline-activity-emoji">{getActivityIcon(transportType)}</span>
   if (transportType === 'jedzenie' || transportType === 'food') return <Utensils size={18} />
   return <MapPin size={18} />
+}
+
+function getTimePart(value?: string) {
+  if (!value) return ''
+  const normalized = String(value)
+  if (/^\d{2}:\d{2}/.test(normalized)) return normalized.slice(0, 5)
+  if (normalized.includes('T')) return normalized.split('T')[1]?.slice(0, 5) ?? ''
+  return ''
+}
+
+function getEventTimeDisplay(event: any) {
+  if (event.type === 'accommodation-checkin' || event.type === 'accommodation-checkout') {
+    return event.time ?? '—'
+  }
+
+  const start = getTimePart(event.time)
+    || getTimePart(event.startTime)
+    || getTimePart(event.departureTime)
+    || getTimePart(event.date)
+  const end = getTimePart(event.endTime)
+    || getTimePart(event.timeEnd)
+    || getTimePart(event.toTime)
+    || getTimePart(event.arrivalTime)
+
+  if (start && end && start !== end) return `${start}–${end}`
+  return start || event.time || '—'
 }
 
 export default function TimelineTab({ travelId }: Props) {
@@ -88,6 +117,16 @@ export default function TimelineTab({ travelId }: Props) {
     queryKey: queryKeys.travels.timeline(travelId),
     queryFn: () => travelsApi.timeline(travelId),
   })
+  const { data: photos = [] } = useQuery<Photo[]>({
+    queryKey: queryKeys.travels.photos(travelId),
+    queryFn: () => travelsApi.photos(travelId),
+  })
+
+  const photosById = new Map(photos.map(photo => [photo.id, photo]))
+  const resolveEventPhoto = (photoRef: string) => {
+    const photo = photosById.get(photoRef)
+    return photo ? imgUrl(photo.thumbnailPath || photo.imagePath) : imgUrl(photoRef)
+  }
 
   if (isLoading) {
     return (
@@ -213,7 +252,7 @@ export default function TimelineTab({ travelId }: Props) {
                               {typeLabel}
                             </span>
                             <span className="timeline-event-time">
-                              <Clock size={10} /> {event.time ?? '—'}
+                              <Clock size={10} /> {getEventTimeDisplay(event)}
                             </span>
                           </div>
                           {title && <h4 className="timeline-event-title">{title}</h4>}
@@ -225,7 +264,7 @@ export default function TimelineTab({ travelId }: Props) {
                             <div className="timeline-event-photos">
                               {(event.photos as string[]).slice(0, 4).map((p, pi) => (
                                 <div key={pi} className="timeline-event-photo">
-                                  <img src={imgUrl(p)} alt="" loading="lazy" />
+                                  <img src={resolveEventPhoto(p)} alt="" loading="lazy" />
                                 </div>
                               ))}
                             </div>

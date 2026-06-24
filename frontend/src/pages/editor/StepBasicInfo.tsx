@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { editorApi } from '../../api/editor'
 import type { OdwiedzoneMiasto } from '../../types'
 import { imgUrl } from '../../utils/imageUrl'
@@ -80,6 +81,7 @@ interface CityForm {
 const emptyCityForm = (): CityForm => ({ kraj: '', miasto: '', daty: [] })
 
 export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBasicInfoProps) {
+  const queryClient = useQueryClient()
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [startDate, setStartDate] = useState('')
@@ -159,6 +161,8 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
         result = await editorApi.createTravel(data)
       }
       const savedId = (result.id as string) ?? travelId!
+      void queryClient.invalidateQueries({ queryKey: ['travels'] })
+      void queryClient.invalidateQueries({ queryKey: ['travel'] })
       setSaved(true)
       setTimeout(() => setSaved(false), 2000)
       onSaved(savedId, { ...data, id: savedId })

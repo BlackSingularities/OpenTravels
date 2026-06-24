@@ -12,6 +12,7 @@ import { editorApi } from '../api/editor'
 import { queryKeys } from '../config/queryKeys'
 import { formatCurrency, formatDate } from '../utils/formatters'
 import { ATTRACTION_SUBCATEGORY_LABELS } from '../config/constants'
+import { imgUrl } from '../utils/imageUrl'
 import EmptyState from '../components/ui/EmptyState'
 import Pagination from '../components/ui/Pagination'
 
@@ -44,6 +45,15 @@ function AttractionModal({ place, onClose, onDelete }: { place: any; onClose: ()
   const color = ATTRACTION_COLORS[place.category] ?? '#718096'
   const categoryLabel = place.category ? place.category.charAt(0).toUpperCase() + place.category.slice(1) : ''
   const subcategoryLabel = place.subcategory ? (ATTRACTION_SUBCATEGORY_LABELS[place.subcategory] ?? place.subcategory) : ''
+  const photoItems = Array.isArray(place.photoItems) ? place.photoItems : []
+  const photoUrls = Array.isArray(place.photoUrls) ? place.photoUrls : []
+  const modalPhotos = [
+    ...photoItems.map((photo: any) => ({
+      src: imgUrl(photo.thumbnailPath || photo.imagePath || photo.url),
+      alt: photo.description || photo.filename || place.name,
+    })),
+    ...photoUrls.map((url: string) => ({ src: imgUrl(url), alt: place.name })),
+  ].filter(photo => photo.src)
 
   return (
     <div className="expense-modal active" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
@@ -55,7 +65,7 @@ function AttractionModal({ place, onClose, onDelete }: { place: any; onClose: ()
           {place.id && place.travelId && (
             <button
               type="button"
-              title="Usuń atrakcję"
+              title="Usuń aktywność"
               onClick={() => onDelete(place)}
               style={{
                 position: 'absolute', top: '1rem', right: '3.5rem',
@@ -136,6 +146,18 @@ function AttractionModal({ place, onClose, onDelete }: { place: any; onClose: ()
             </div>
           )}
 
+          {modalPhotos.length > 0 && (
+            <div className="expense-modal-section">
+              <div className="activity-modal-photos">
+                {modalPhotos.map((photo, index) => (
+                  <a key={`${photo.src}-${index}`} href={photo.src} target="_blank" rel="noreferrer" className="activity-modal-photo">
+                    <img src={photo.src} alt={photo.alt} loading="lazy" />
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+
           {place.linkedTransportLabel && (
             <div className="expense-modal-section">
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.875rem', color: 'var(--text-secondary)', padding: '6px 0' }}>
@@ -198,7 +220,8 @@ export default function AttractionsPage() {
     try {
       await editorApi.deleteTimelineEvent(place.travelId, place.id)
       setSelected(null)
-      queryClient.invalidateQueries({ queryKey: queryKeys.places.all({ page, category, subcategory, search }) })
+      void queryClient.invalidateQueries({ queryKey: ['places'] })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.travels.timeline(place.travelId) })
     } catch {
       alert('Błąd podczas usuwania.')
     }
@@ -224,7 +247,7 @@ export default function AttractionsPage() {
           type="text"
           value={search ?? ''}
           onChange={e => setFilter('search', e.target.value)}
-          placeholder="Szukaj atrakcji..."
+          placeholder="Szukaj aktywności..."
           className="filter-select"
         />
         <select value={category ?? ''} onChange={e => setFilter('category', e.target.value)} className="filter-select">
@@ -254,7 +277,7 @@ export default function AttractionsPage() {
           ))}
         </div>
       ) : places.length === 0 ? (
-        <EmptyState icon={Star} title="Brak atrakcji" description="Zmień kryteria filtrowania" />
+        <EmptyState icon={Star} title="Brak aktywności" description="Zmień kryteria filtrowania" />
       ) : (
         <div className="transport-grid">
           {places.map((place: any, i: number) => {

@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { MapContainer, TileLayer, Polyline, useMap } from 'react-leaflet'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
+import { queryKeys } from '../../config/queryKeys'
 import type { Flight, CarTrip, OtherTransport } from '../../types'
 import LocationPicker from '../../components/ui/LocationPicker'
 import { useUIStore } from '../../stores/uiStore'
@@ -274,6 +276,7 @@ const emptyFlight = (): FlightForm => ({
 })
 
 function FlightsTab({ travelId }: { travelId: string }) {
+  const queryClient = useQueryClient()
   const [items, setItems] = useState<Flight[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
@@ -376,6 +379,9 @@ function FlightsTab({ travelId }: { travelId: string }) {
         await editorApi.createFlight(travelId, payload)
       }
       await load()
+      void queryClient.invalidateQueries({ queryKey: queryKeys.travels.transport(travelId) })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.travels.timeline(travelId) })
+      void queryClient.invalidateQueries({ queryKey: ['transport'] })
       setShowForm(false)
       setEditId(null)
       setEditLabel('')
@@ -393,6 +399,9 @@ function FlightsTab({ travelId }: { travelId: string }) {
     try {
       await editorApi.deleteFlight(id)
       await load()
+      void queryClient.invalidateQueries({ queryKey: queryKeys.travels.transport(travelId) })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.travels.timeline(travelId) })
+      void queryClient.invalidateQueries({ queryKey: ['transport'] })
     } catch {
       setError('Błąd podczas usuwania.')
     }
@@ -574,6 +583,7 @@ const emptyCar = (): CarForm => ({
 })
 
 function CarTripsTab({ travelId }: { travelId: string }) {
+  const queryClient = useQueryClient()
   const [items, setItems] = useState<CarTrip[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
@@ -660,6 +670,9 @@ function CarTripsTab({ travelId }: { travelId: string }) {
       if (editId) { await editorApi.updateCarTrip(editId, payload) }
       else { await editorApi.createCarTrip(travelId, payload) }
       await load()
+      void queryClient.invalidateQueries({ queryKey: queryKeys.travels.transport(travelId) })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.travels.timeline(travelId) })
+      void queryClient.invalidateQueries({ queryKey: ['transport'] })
       setShowForm(false)
       setEditId(null)
       setEditLabel('')
@@ -671,8 +684,13 @@ function CarTripsTab({ travelId }: { travelId: string }) {
 
   const handleDelete = async (id: string) => {
     if (!window.confirm('Usunąć ten przejazd samochodem?')) return
-    try { await editorApi.deleteCarTrip(id); await load() }
-    catch { setError('Błąd podczas usuwania.') }
+    try {
+      await editorApi.deleteCarTrip(id)
+      await load()
+      void queryClient.invalidateQueries({ queryKey: queryKeys.travels.transport(travelId) })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.travels.timeline(travelId) })
+      void queryClient.invalidateQueries({ queryKey: ['transport'] })
+    } catch { setError('Błąd podczas usuwania.') }
   }
 
   return (
@@ -798,6 +816,7 @@ const emptyOther = (type = 'pociąg'): OtherForm => ({
 })
 
 function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFilter: string }) {
+  const queryClient = useQueryClient()
   const [items, setItems] = useState<OtherTransport[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
@@ -893,6 +912,9 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
       if (editId) { await editorApi.updateOtherTransport(editId, payload) }
       else { await editorApi.createOtherTransport(travelId, payload) }
       await load()
+      void queryClient.invalidateQueries({ queryKey: queryKeys.travels.transport(travelId) })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.travels.timeline(travelId) })
+      void queryClient.invalidateQueries({ queryKey: ['transport'] })
       setShowForm(false)
       setEditId(null)
       setEditLabel('')
@@ -904,8 +926,13 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
 
   const handleDelete = async (id: string) => {
     if (!window.confirm('Usunąć ten transport?')) return
-    try { await editorApi.deleteOtherTransport(id); await load() }
-    catch { setError('Błąd podczas usuwania.') }
+    try {
+      await editorApi.deleteOtherTransport(id)
+      await load()
+      void queryClient.invalidateQueries({ queryKey: queryKeys.travels.transport(travelId) })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.travels.timeline(travelId) })
+      void queryClient.invalidateQueries({ queryKey: ['transport'] })
+    } catch { setError('Błąd podczas usuwania.') }
   }
 
   return (

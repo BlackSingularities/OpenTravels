@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
+import { queryKeys } from '../../config/queryKeys'
 import type { Accommodation } from '../../types'
 import LocationPicker from '../../components/ui/LocationPicker'
 import { imgUrl } from '../../utils/imageUrl'
@@ -73,6 +75,7 @@ const emptyForm = (): AccForm => ({
 })
 
 export default function StepAccommodation({ travelId, onDataChange }: StepAccommodationProps) {
+  const queryClient = useQueryClient()
   const [items, setItems] = useState<(Accommodation & { _id?: string })[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
@@ -206,6 +209,9 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
         await editorApi.createAccommodation(travelId, payload)
       }
       await loadItems()
+      void queryClient.invalidateQueries({ queryKey: queryKeys.travels.accommodations(travelId) })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.travels.timeline(travelId) })
+      void queryClient.invalidateQueries({ queryKey: ['accommodations'] })
       setShowForm(false)
       setEditId(null)
       setEditName('')
@@ -224,6 +230,9 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
     try {
       await editorApi.deleteAccommodation(travelId, id)
       await loadItems()
+      void queryClient.invalidateQueries({ queryKey: queryKeys.travels.accommodations(travelId) })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.travels.timeline(travelId) })
+      void queryClient.invalidateQueries({ queryKey: ['accommodations'] })
       onDataChange?.()
     } catch {
       setError('Błąd podczas usuwania.')
