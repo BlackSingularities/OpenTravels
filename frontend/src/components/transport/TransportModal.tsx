@@ -338,7 +338,7 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
           </button>
           <div
             className="expense-modal-icon"
-            style={{ background: `linear-gradient(135deg, ${cfg.color}, ${cfg.color}cc)` }}
+            style={{ background: `${cfg.color}22`, border: `2px solid ${cfg.color}66`, color: cfg.color }}
           >
             <TransportIcon type={typeKey} size={26} />
           </div>

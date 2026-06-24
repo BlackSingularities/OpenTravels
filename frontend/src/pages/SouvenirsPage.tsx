@@ -118,7 +118,7 @@ function SouvenirModal({ s, onClose }: { s: any; onClose: () => void }) {
             <button className="expense-modal-close" onClick={onClose} title="Zamknij" type="button">
               <X size={15} />
             </button>
-            <div className="expense-modal-icon" style={{ position: 'relative' }}>
+            <div className="expense-modal-icon" style={{ position: 'relative', background: 'rgba(159,122,234,0.14)', border: '2px solid rgba(159,122,234,0.4)', color: '#9f7aea' }}>
               <SouvenirIcon type={s.type} size={22} />
               {flagEmoji && (
                 <span className={flagEmoji} style={{
@@ -278,7 +278,11 @@ export default function SouvenirsPage() {
 
   const stats = useMemo(() => {
     const total3d = souvenirs.filter((sv: any) => !!sv.model3dPath).length
-    return { total3d }
+    const totalPln = souvenirs.reduce((sum: number, sv: any) => {
+      return sum + (Number(sv.pricePln) || (sv.currency === 'PLN' ? Number(sv.price) : 0))
+    }, 0)
+    const trips = new Set(souvenirs.map((sv: any) => sv.travelId).filter(Boolean)).size
+    return { total3d, totalPln, trips }
   }, [souvenirs])
 
   return (
@@ -311,6 +315,20 @@ export default function SouvenirsPage() {
           <div className="stat-content">
             <div className="stat-value">{stats.total3d}</div>
             <div className="stat-label">Modele 3D</div>
+          </div>
+        </div>
+        <div className="stat-card gradient-quinary">
+          <div className="stat-emoji">💰</div>
+          <div className="stat-content">
+            <div className="stat-value">{Math.round(stats.totalPln).toLocaleString('pl-PL')}</div>
+            <div className="stat-label">PLN wydano</div>
+          </div>
+        </div>
+        <div className="stat-card gradient-senary">
+          <div className="stat-emoji">🧳</div>
+          <div className="stat-content">
+            <div className="stat-value">{stats.trips}</div>
+            <div className="stat-label">Podróży</div>
           </div>
         </div>
       </div>
@@ -375,7 +393,7 @@ export default function SouvenirsPage() {
                 type="button"
                 onClick={() => setSelected(s)}
               >
-                <div className="souvenir-image accommodation-card-image">
+                <div className="souvenir-image accommodation-card-image" style={{ height: 185 }}>
                   {has3d && src3d ? (
                     <model-viewer
                       src={src3d}

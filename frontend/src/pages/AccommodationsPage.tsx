@@ -84,6 +84,7 @@ function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => void })
   const nights = nightsBetween(acc)
   const pricePerNight = pricePerNightPln(acc, nights)
   const flagEmoji = acc.country ? getFlagEmoji(acc.country) : ''
+  const logo = providerLogo(acc.provider)
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -138,15 +139,19 @@ function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => void })
             <button className="expense-modal-close" onClick={onClose} title="Zamknij" type="button">
               <X size={15} />
             </button>
-            {flagEmoji ? (
-              <div className="expense-modal-icon accommodation-modal-flag">
-                <span className={`${flagEmoji}`} style={{ fontSize: '2rem', lineHeight: 1 }}></span>
-              </div>
-            ) : (
-              <div className="expense-modal-icon accommodation-modal-bed">
-                <Bed size={26} />
+            {/* Flag before X */}
+            {flagEmoji && (
+              <div style={{ position: 'absolute', top: '0.9rem', right: '3.6rem', lineHeight: 1, fontSize: '1.5rem', pointerEvents: 'none' }}>
+                <span className={flagEmoji} title={acc.country}></span>
               </div>
             )}
+            {/* Provider logo or Hotel icon on left */}
+            <div className="expense-modal-icon" style={{ background: 'var(--bg-secondary)', border: '2px solid var(--border-color)', overflow: logo ? 'hidden' : undefined, padding: logo ? '8px' : undefined }}>
+              {logo
+                ? <img src={logo} alt={acc.provider ?? ''} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                : <Hotel size={26} />
+              }
+            </div>
             <div className="expense-modal-title-section">
               <h3 className="expense-modal-title">{acc.name}</h3>
               <div className="accommodation-modal-address">
