@@ -505,7 +505,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
 
       {/* ── 4. Accommodation Slider (1/3) ── */}
       {accs.length > 0 && (
-        <div className={`accommodation-section ${expenses.length > 0 ? 'overview-two-cols' : 'overview-full-width'}`}>
+        <div className={`accommodation-section ${expenses.length > 0 ? '' : 'overview-full-width'}`}>
           <div className="accommodations-slider-container">
             <button
               className="accommodation-slider-nav accommodation-slider-prev"
