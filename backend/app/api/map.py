@@ -97,7 +97,7 @@ def _build_flights(flights):
         tc = _parse_coords(f.get("to", {}).get("coordinates"))
         if not fc or not tc:
             continue
-        gps = _load_flight_gps(f) if f.get("csvFile") else []
+        gps = _load_flight_gps(f) if f.get("gpxUrl") else []
         result.append({
             "id": f.get("id"), "from": {"airport": f.get("from", {}).get("airport"), "city": f.get("from", {}).get("city"), "coordinates": fc},
             "to": {"airport": f.get("to", {}).get("airport"), "city": f.get("to", {}).get("city"), "coordinates": tc},
