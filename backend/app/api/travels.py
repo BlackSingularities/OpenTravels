@@ -94,6 +94,22 @@ def _travel_summary(t: dict, flights: list, photo_count: int, other_transports: 
     for tr in (other_transports or []):
         fc = _parse_coords(tr.get("fromCoordinates"))
         tc = _parse_coords(tr.get("toCoordinates"))
+        if not fc:
+            stats = tr.get("gpxStats") or {}
+            sc = stats.get("startCoord")
+            if sc and len(sc) >= 2:
+                try:
+                    fc = [float(sc[0]), float(sc[1])]
+                except (TypeError, ValueError):
+                    pass
+        if not tc:
+            stats = tr.get("gpxStats") or {}
+            ec = stats.get("endCoord")
+            if ec and len(ec) >= 2:
+                try:
+                    tc = [float(ec[0]), float(ec[1])]
+                except (TypeError, ValueError):
+                    pass
         if fc and tc:
             gps = _load_transport_gps(tr)
             arc = {"from": fc, "to": tc}
@@ -104,7 +120,8 @@ def _travel_summary(t: dict, flights: list, photo_count: int, other_transports: 
     return {
         "id": t["id"], "name": t["name"], "description": t.get("description"),
         "startDate": start, "endDate": end,
-        "coverImage": t.get("coverImage"), "coverThumbnail": t.get("cover-thumbnail"),
+        "coverImage": t.get("coverImage"),
+        "coverThumbnail": t.get("coverThumbnail") or t.get("cover-thumbnail"),
         "countries": t.get("countries", []), "participants": t.get("participants", []),
         "durationDays": days, "accommodationCount": len(t.get("accommodation", [])),
         "timelineCount": len(t.get("timeline", [])), "citiesCount": len(t.get("odwiedzone_miasta", [])),

@@ -109,11 +109,23 @@ def _build_flights(flights):
     return result
 
 
+def _coords_from_gpx_stats(item: dict, key: str) -> list | None:
+    """Fallback: read start/end coord from gpxStats when explicit coords are missing."""
+    stats = item.get("gpxStats") or {}
+    coord = stats.get("startCoord") if key == "from" else stats.get("endCoord")
+    if coord and len(coord) >= 2:
+        try:
+            return [float(coord[0]), float(coord[1])]
+        except (TypeError, ValueError):
+            pass
+    return None
+
+
 def _build_car_trips(car_trips):
     result = []
     for c in car_trips:
-        fc = _parse_coords(c.get("fromCoordinates"))
-        tc = _parse_coords(c.get("toCoordinates"))
+        fc = _parse_coords(c.get("fromCoordinates")) or _coords_from_gpx_stats(c, "from")
+        tc = _parse_coords(c.get("toCoordinates")) or _coords_from_gpx_stats(c, "to")
         if not fc or not tc:
             continue
         gps = _load_transport_gps(c)
@@ -130,8 +142,8 @@ def _build_car_trips(car_trips):
 def _build_transports(transports):
     result = []
     for t in transports:
-        fc = _parse_coords(t.get("fromCoordinates"))
-        tc = _parse_coords(t.get("toCoordinates"))
+        fc = _parse_coords(t.get("fromCoordinates")) or _coords_from_gpx_stats(t, "from")
+        tc = _parse_coords(t.get("toCoordinates")) or _coords_from_gpx_stats(t, "to")
         if not fc or not tc:
             continue
         gps = _load_transport_gps(t)
