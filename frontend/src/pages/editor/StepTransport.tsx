@@ -271,6 +271,7 @@ interface FlightForm {
   seatNumber: string; flightClass: string
   price: string; currency: string; pricePln: string; notes: string
   ticketFiles: File[]
+  existingTicketUrls: string[]
   gpxUrl?: string
   gpxStats?: GpxStats
   csvFile?: string
@@ -283,7 +284,7 @@ const emptyFlight = (): FlightForm => ({
   flightNumber: '', callsign: '', airline: '', aircraft: '', registration: '',
   seatNumber: '', flightClass: 'Economy',
   price: '', currency: 'EUR', pricePln: '', notes: '',
-  ticketFiles: [],
+  ticketFiles: [], existingTicketUrls: [],
 })
 
 function FlightsTab({ travelId }: { travelId: string }) {
@@ -330,6 +331,7 @@ function FlightsTab({ travelId }: { travelId: string }) {
       price: item.price != null ? String(item.price) : '', currency: item.currency ?? 'EUR',
       pricePln: '', notes: item.notes ?? '',
       ticketFiles: [],
+      existingTicketUrls: [...(item.ticketFile ?? []), ...((item as any).ticketUrls ?? [])],
       gpxUrl: item.gpxUrl,
       gpxStats: item.gpxStats,
       csvFile: item.csvFile,
@@ -356,8 +358,8 @@ function FlightsTab({ travelId }: { travelId: string }) {
     setSaving(true)
     setError(null)
 
-    // Upload ticket files if any
-    const ticketUrls: string[] = []
+    // Upload ticket files if any, merge with existing
+    const ticketUrls: string[] = [...form.existingTicketUrls]
     for (const file of form.ticketFiles) {
       try {
         const result = await editorApi.uploadImage(travelId, file, 'tickets')
@@ -560,8 +562,17 @@ function FlightsTab({ travelId }: { travelId: string }) {
           <div className="field">
             <label>Bilet (PDF lub obraz)</label>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>
+              {form.existingTicketUrls.map((url, i) => {
+                const filename = url.split('/').pop() ?? `bilet-${i + 1}`
+                return (
+                  <span key={`existing-${i}`} style={{ fontSize: '0.8rem', background: 'var(--bg-secondary)', padding: '2px 8px', borderRadius: 4, display: 'flex', alignItems: 'center', gap: 4 }}>
+                    <a href={url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-primary)', textDecoration: 'none', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{filename}</a>
+                    <button type="button" onClick={() => setF('existingTicketUrls', form.existingTicketUrls.filter((_, j) => j !== i))} style={{ cursor: 'pointer', background: 'none', border: 'none', color: 'var(--color-danger)', padding: 0, lineHeight: 1 }}>×</button>
+                  </span>
+                )
+              })}
               {form.ticketFiles.map((f, i) => (
-                <span key={i} style={{ fontSize: '0.8rem', background: 'var(--bg-secondary)', padding: '2px 8px', borderRadius: 4 }}>
+                <span key={`new-${i}`} style={{ fontSize: '0.8rem', background: 'var(--bg-secondary)', padding: '2px 8px', borderRadius: 4 }}>
                   {f.name}
                   <button type="button" onClick={() => setF('ticketFiles', form.ticketFiles.filter((_, j) => j !== i))} style={{ marginLeft: 4, cursor: 'pointer', background: 'none', border: 'none', color: 'var(--color-danger)' }}>×</button>
                 </span>
@@ -640,6 +651,8 @@ interface CarForm {
   vehicle: string; owner: string; driver: string
   fromCoordinates: string; toCoordinates: string
   distance: string; tripCost: string; tripCurrency: string; fuelCost: string; fuelCurrency: string; notes: string
+  ticketFiles: File[]
+  existingTicketUrls: string[]
   gpxUrl?: string; gpxStats?: GpxStats
 }
 
@@ -650,6 +663,7 @@ const emptyCar = (): CarForm => ({
   vehicle: '', owner: '', driver: '',
   fromCoordinates: '', toCoordinates: '',
   distance: '', tripCost: '', tripCurrency: 'EUR', fuelCost: '', fuelCurrency: 'PLN', notes: '',
+  ticketFiles: [], existingTicketUrls: [],
 })
 
 function CarTripsTab({ travelId }: { travelId: string }) {
@@ -663,6 +677,7 @@ function CarTripsTab({ travelId }: { travelId: string }) {
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const carTicketInputRef = useRef<HTMLInputElement>(null)
 
   const load = useCallback(async () => {
     try {
@@ -696,6 +711,8 @@ function CarTripsTab({ travelId }: { travelId: string }) {
       fuelCost: item.fuelCost != null ? String(item.fuelCost) : '',
       fuelCurrency: item.fuelCurrency ?? 'PLN',
       notes: item.notes ?? '',
+      ticketFiles: [],
+      existingTicketUrls: [...((item as any).ticketFile ?? []), ...((item as any).ticketUrls ?? [])],
       gpxUrl: item.gpxUrl,
       gpxStats: item.gpxStats,
     })
@@ -720,6 +737,15 @@ function CarTripsTab({ travelId }: { travelId: string }) {
     }
     setSaving(true)
     setError(null)
+
+    const ticketUrls: string[] = [...form.existingTicketUrls]
+    for (const file of form.ticketFiles) {
+      try {
+        const result = await editorApi.uploadImage(travelId, file, 'tickets')
+        ticketUrls.push(result.url)
+      } catch { /* skip */ }
+    }
+
     const payload: Record<string, unknown> = {
       from: form.from, to: form.to,
       date: form.date,
@@ -735,6 +761,7 @@ function CarTripsTab({ travelId }: { travelId: string }) {
       fuelCost: form.fuelCost ? parseFloat(form.fuelCost) : undefined,
       fuelCurrency: form.fuelCurrency,
       notes: form.notes,
+      ...(ticketUrls.length > 0 ? { ticketUrls } : {}),
       ...(form.gpxUrl ? { gpxUrl: form.gpxUrl, gpxStats: form.gpxStats } : {}),
     }
     try {
@@ -852,6 +879,40 @@ function CarTripsTab({ travelId }: { travelId: string }) {
             <div className="field"><label>Waluta paliwa</label><select value={form.fuelCurrency} onChange={e => setF('fuelCurrency', e.target.value)}>{CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
           </div>
           <div className="field"><label>Notatki</label><textarea value={form.notes} onChange={e => setF('notes', e.target.value)} rows={2} /></div>
+          <div className="field">
+            <label>Bilet (PDF lub obraz)</label>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>
+              {form.existingTicketUrls.map((url, i) => {
+                const filename = url.split('/').pop() ?? `bilet-${i + 1}`
+                return (
+                  <span key={`existing-${i}`} style={{ fontSize: '0.8rem', background: 'var(--bg-secondary)', padding: '2px 8px', borderRadius: 4, display: 'flex', alignItems: 'center', gap: 4 }}>
+                    <a href={url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-primary)', textDecoration: 'none', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{filename}</a>
+                    <button type="button" onClick={() => setF('existingTicketUrls', form.existingTicketUrls.filter((_, j) => j !== i))} style={{ cursor: 'pointer', background: 'none', border: 'none', color: 'var(--color-danger)', padding: 0, lineHeight: 1 }}>×</button>
+                  </span>
+                )
+              })}
+              {form.ticketFiles.map((f, i) => (
+                <span key={`new-${i}`} style={{ fontSize: '0.8rem', background: 'var(--bg-secondary)', padding: '2px 8px', borderRadius: 4 }}>
+                  {f.name}
+                  <button type="button" onClick={() => setF('ticketFiles', form.ticketFiles.filter((_, j) => j !== i))} style={{ marginLeft: 4, cursor: 'pointer', background: 'none', border: 'none', color: 'var(--color-danger)' }}>×</button>
+                </span>
+              ))}
+            </div>
+            <label className="btn-upload">
+              + Dodaj bilet
+              <input
+                ref={carTicketInputRef}
+                type="file"
+                accept="image/*,.pdf"
+                hidden
+                onChange={e => {
+                  const file = e.target.files?.[0]
+                  if (file) { setF('ticketFiles', [...form.ticketFiles, file]) }
+                  if (carTicketInputRef.current) carTicketInputRef.current.value = ''
+                }}
+              />
+            </label>
+          </div>
           <GpxSection
             transportType="car_trip"
             itemId={editId}
@@ -882,6 +943,8 @@ interface OtherForm {
   fromCoordinates: string; toCoordinates: string; timezone: string
   departureTime: string; arrivalTime: string
   duration: string; distance: string; operator: string; price: string; currency: string; notes: string
+  ticketFiles: File[]
+  existingTicketUrls: string[]
   gpxUrl?: string; gpxStats?: GpxStats
 }
 
@@ -890,6 +953,7 @@ const emptyOther = (type = 'pociąg'): OtherForm => ({
   fromCoordinates: '', toCoordinates: '', timezone: '',
   departureTime: '', arrivalTime: '',
   duration: '', distance: '', operator: '', price: '', currency: 'PLN', notes: '',
+  ticketFiles: [], existingTicketUrls: [],
 })
 
 function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFilter: string }) {
@@ -903,6 +967,7 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const otherTicketInputRef = useRef<HTMLInputElement>(null)
 
   const load = useCallback(async () => {
     try {
@@ -934,6 +999,8 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
       operator: item.operator ?? '',
       price: item.price != null ? String(item.price) : '',
       currency: item.currency ?? 'PLN', notes: item.notes ?? '',
+      ticketFiles: [],
+      existingTicketUrls: [...((item as any).ticketFile ?? []), ...((item as any).ticketUrls ?? [])],
       gpxUrl: (item as OtherTransport & { gpxUrl?: string }).gpxUrl,
       gpxStats: (item as OtherTransport & { gpxStats?: GpxStats }).gpxStats,
     })
@@ -964,6 +1031,14 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
     setSaving(true)
     setError(null)
 
+    const ticketUrls: string[] = [...form.existingTicketUrls]
+    for (const file of form.ticketFiles) {
+      try {
+        const result = await editorApi.uploadImage(travelId, file, 'tickets')
+        ticketUrls.push(result.url)
+      } catch { /* skip */ }
+    }
+
     const parseCoords = (s: string): [number, number] | undefined => {
       const parts = s.split(',').map(p => parseFloat(p.trim()))
       if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
@@ -983,6 +1058,7 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
       operator: form.operator,
       price: form.price ? parseFloat(form.price) : 0,
       currency: form.currency, notes: form.notes,
+      ...(ticketUrls.length > 0 ? { ticketUrls } : {}),
       ...(form.gpxUrl ? { gpxUrl: form.gpxUrl, gpxStats: form.gpxStats } : {}),
     }
     try {
@@ -1099,6 +1175,40 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
           <div className="form-row">
             <div className="field"><label>Waluta</label><select value={form.currency} onChange={e => setF('currency', e.target.value)}>{CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
             <div className="field"><label>Notatki</label><input type="text" value={form.notes} onChange={e => setF('notes', e.target.value)} /></div>
+          </div>
+          <div className="field">
+            <label>Bilet (PDF lub obraz)</label>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>
+              {form.existingTicketUrls.map((url, i) => {
+                const filename = url.split('/').pop() ?? `bilet-${i + 1}`
+                return (
+                  <span key={`existing-${i}`} style={{ fontSize: '0.8rem', background: 'var(--bg-secondary)', padding: '2px 8px', borderRadius: 4, display: 'flex', alignItems: 'center', gap: 4 }}>
+                    <a href={url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-primary)', textDecoration: 'none', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{filename}</a>
+                    <button type="button" onClick={() => setF('existingTicketUrls', form.existingTicketUrls.filter((_, j) => j !== i))} style={{ cursor: 'pointer', background: 'none', border: 'none', color: 'var(--color-danger)', padding: 0, lineHeight: 1 }}>×</button>
+                  </span>
+                )
+              })}
+              {form.ticketFiles.map((f, i) => (
+                <span key={`new-${i}`} style={{ fontSize: '0.8rem', background: 'var(--bg-secondary)', padding: '2px 8px', borderRadius: 4 }}>
+                  {f.name}
+                  <button type="button" onClick={() => setF('ticketFiles', form.ticketFiles.filter((_, j) => j !== i))} style={{ marginLeft: 4, cursor: 'pointer', background: 'none', border: 'none', color: 'var(--color-danger)' }}>×</button>
+                </span>
+              ))}
+            </div>
+            <label className="btn-upload">
+              + Dodaj bilet
+              <input
+                ref={otherTicketInputRef}
+                type="file"
+                accept="image/*,.pdf"
+                hidden
+                onChange={e => {
+                  const file = e.target.files?.[0]
+                  if (file) { setF('ticketFiles', [...form.ticketFiles, file]) }
+                  if (otherTicketInputRef.current) otherTicketInputRef.current.value = ''
+                }}
+              />
+            </label>
           </div>
           <GpxSection
             transportType="other_transport"

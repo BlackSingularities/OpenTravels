@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { MapContainer, TileLayer, Polyline, CircleMarker, Popup, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { X, Maximize2, Minimize2, Plane, Train, Bus, Car, Ship, Bike } from 'lucide-react'
+import { X, Maximize2, Minimize2, Plane, Train, Bus, Car, Ship, Bike, FileText } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { TRANSPORT_CONFIG } from '../../config/constants'
@@ -378,6 +378,63 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
               <div className="expense-modal-description">{item.notes}</div>
             </div>
           )}
+
+          {/* Tickets */}
+          {(() => {
+            const allTickets: string[] = [
+              ...((item.ticketFile ?? []) as string[]),
+              ...((item.ticketUrls ?? []) as string[]),
+            ]
+            if (allTickets.length === 0) return null
+            return (
+              <div className="expense-modal-section">
+                <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.5rem' }}>
+                  Bilety
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                  {allTickets.map((url, i) => {
+                    const filename = url.split('/').pop() ?? `bilet-${i + 1}`
+                    const isPdf = filename.toLowerCase().endsWith('.pdf')
+                    return isPdf ? (
+                      <a
+                        key={i}
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{
+                          display: 'flex', alignItems: 'center', gap: '0.4rem',
+                          padding: '0.35rem 0.75rem', borderRadius: 8,
+                          border: '1px solid var(--border-color)',
+                          background: 'var(--bg-secondary)',
+                          color: 'var(--text-primary)',
+                          textDecoration: 'none', fontSize: '0.82rem',
+                        }}
+                      >
+                        <FileText size={14} style={{ color: 'var(--accent-primary)', flexShrink: 0 }} />
+                        <span style={{ maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{filename}</span>
+                        <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', flexShrink: 0 }}>Otwórz</span>
+                      </a>
+                    ) : (
+                      <a
+                        key={i}
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ display: 'inline-block', borderRadius: 8, overflow: 'hidden', border: '1px solid var(--border-color)', flexShrink: 0 }}
+                        title={filename}
+                      >
+                        <img
+                          src={url}
+                          alt={filename}
+                          style={{ display: 'block', width: 80, height: 60, objectFit: 'cover' }}
+                        />
+                      </a>
+                    )
+                  })}
+                </div>
+              </div>
+            )
+          })()}
 
           {/* Route map */}
           <div className="expense-modal-section">
