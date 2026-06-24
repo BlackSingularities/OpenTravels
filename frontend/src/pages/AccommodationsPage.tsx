@@ -8,7 +8,7 @@ import {
 } from 'lucide-react'
 import { accommodationsApi, travelsApi } from '../api/index'
 import { queryKeys } from '../config/queryKeys'
-import { formatCurrency, formatDate, formatPriceWithPln } from '../utils/formatters'
+import { formatCurrency, formatPriceWithPln } from '../utils/formatters'
 import { getFlagEmoji } from '../utils/countryFlags'
 import { imgUrl } from '../utils/imageUrl'
 import { withBase } from '../config/env'
