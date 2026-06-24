@@ -191,6 +191,12 @@ def _parse_fr24_csv(csv_path) -> list:
     return coords
 
 
+def _resolve_data_path(raw: str):
+    """Resolve a stored file path (may use Windows or Unix separators) relative to data_path."""
+    normalized = raw.replace("\\", "/").lstrip("./")
+    return settings.data_path / normalized
+
+
 def _load_flight_gps(flight: dict) -> list:
     gpx_url = flight.get("gpxUrl") or ""
     csv_file = flight.get("csvFile") or ""
@@ -198,25 +204,23 @@ def _load_flight_gps(flight: dict) -> list:
     if gpx_url:
         if gpx_url.startswith("/api/gpx/uploads/"):
             gpx_path = settings.data_path / "assets" / "gpx" / "uploads" / gpx_url.removeprefix("/api/gpx/uploads/")
-        else:
-            return []
-        if not gpx_path.exists():
-            return []
-        coords = []
-        try:
-            tree = ET.parse(gpx_path)
-            root = tree.getroot()
-            ns = root.tag.split("}")[0] + "}" if root.tag.startswith("{") else ""
-            for trkpt in root.findall(f".//{ns}trkpt"):
-                lat, lon = trkpt.get("lat"), trkpt.get("lon")
-                if lat and lon:
-                    coords.append([float(lat), float(lon)])
-        except Exception:
-            pass
-        return _sample_gps(coords)
+            if gpx_path.exists():
+                coords = []
+                try:
+                    tree = ET.parse(gpx_path)
+                    root = tree.getroot()
+                    ns = root.tag.split("}")[0] + "}" if root.tag.startswith("{") else ""
+                    for trkpt in root.findall(f".//{ns}trkpt"):
+                        lat, lon = trkpt.get("lat"), trkpt.get("lon")
+                        if lat and lon:
+                            coords.append([float(lat), float(lon)])
+                except Exception:
+                    pass
+                if coords:
+                    return _sample_gps(coords)
 
     if csv_file:
-        csv_path = settings.data_path / csv_file.lstrip("./")
+        csv_path = _resolve_data_path(csv_file)
         if not csv_path.exists():
             return []
         return _sample_gps(_parse_fr24_csv(csv_path))
@@ -233,7 +237,7 @@ def _load_transport_gps(transport: dict) -> list:
     elif gpx_url.startswith("/api/gpx/uploads/"):
         gpx_path = settings.data_path / "assets" / "gpx" / "uploads" / gpx_url.removeprefix("/api/gpx/uploads/")
     else:
-        return []
+        gpx_path = _resolve_data_path(gpx_url)
     if not gpx_path.exists():
         return []
     coords = []
