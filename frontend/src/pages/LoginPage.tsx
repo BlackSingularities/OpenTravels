@@ -1,31 +1,57 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { MapContainer, TileLayer, Marker, Polyline } from 'react-leaflet'
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
 import { authApi } from '../api/auth'
 import { useAuthStore } from '../stores/authStore'
 import { queryKeys } from '../config/queryKeys'
-import { Eye, EyeOff } from 'lucide-react'
+import { Globe, Eye, EyeOff } from 'lucide-react'
 
-const CITIES = [
-  { id: 'nyc', label: 'Nowy Jork',  x: 172, y: 248 },
-  { id: 'lon', label: 'Londyn',     x: 408, y: 228 },
-  { id: 'dxb', label: 'Dubaj',      x: 562, y: 298 },
-  { id: 'bkk', label: 'Bangkok',    x: 648, y: 332 },
-  { id: 'tyo', label: 'Tokio',      x: 722, y: 252 },
-  { id: 'syd', label: 'Sydney',     x: 742, y: 462 },
-  { id: 'gru', label: 'São Paulo',  x: 252, y: 418 },
-  { id: 'cpt', label: 'Kapsztad',   x: 448, y: 492 },
+// ─── Decorative map data ──────────────────────────────────────────────────────
+
+const DEMO_CITIES: { pos: [number, number]; label: string }[] = [
+  { pos: [52.23, 21.01], label: 'Warszawa' },
+  { pos: [51.5, -0.1],   label: 'Londyn' },
+  { pos: [48.85, 2.35],  label: 'Paryż' },
+  { pos: [35.68, 139.69],label: 'Tokio' },
+  { pos: [40.71, -74.01],label: 'Nowy Jork' },
+  { pos: [-33.87, 151.21],label: 'Sydney' },
+  { pos: [13.75, 100.52],label: 'Bangkok' },
+  { pos: [-33.92, 18.42],label: 'Kapsztad' },
+  { pos: [25.2, 55.27],  label: 'Dubaj' },
+  { pos: [-23.55, -46.64],label: 'São Paulo' },
+  { pos: [41.01, 28.97], label: 'Stambuł' },
+  { pos: [28.63, 77.22], label: 'Delhi' },
+  { pos: [1.35, 103.82], label: 'Singapur' },
+  { pos: [-34.6, -58.38],label: 'Buenos Aires' },
+  { pos: [59.33, 18.07], label: 'Sztokholm' },
 ]
 
-const ROUTES = [
-  { from: 'nyc', to: 'lon',  cpx: 280,  cpy: 150 },
-  { from: 'lon', to: 'dxb',  cpx: 480,  cpy: 175 },
-  { from: 'dxb', to: 'bkk',  cpx: 608,  cpy: 232 },
-  { from: 'bkk', to: 'tyo',  cpx: 698,  cpy: 248 },
-  { from: 'tyo', to: 'syd',  cpx: 778,  cpy: 360 },
-  { from: 'nyc', to: 'gru',  cpx: 158,  cpy: 362 },
-  { from: 'lon', to: 'cpt',  cpx: 390,  cpy: 420 },
+const DEMO_ROUTES: [number, number][][] = [
+  [[52.23, 21.01], [51.5, -0.1]],
+  [[51.5, -0.1],   [40.71, -74.01]],
+  [[40.71, -74.01],[-23.55, -46.64]],
+  [[52.23, 21.01], [41.01, 28.97]],
+  [[41.01, 28.97], [25.2, 55.27]],
+  [[25.2, 55.27],  [28.63, 77.22]],
+  [[28.63, 77.22], [13.75, 100.52]],
+  [[13.75, 100.52],[1.35, 103.82]],
+  [[1.35, 103.82], [35.68, 139.69]],
+  [[35.68, 139.69],[-33.87, 151.21]],
+  [[51.5, -0.1],   [-33.92, 18.42]],
+  [[59.33, 18.07], [52.23, 21.01]],
 ]
+
+const dotIcon = L.divIcon({
+  html: `<div style="width:10px;height:10px;border-radius:50%;background:#3b82f6;border:2px solid rgba(255,255,255,0.9);box-shadow:0 2px 8px rgba(59,130,246,0.5)"></div>`,
+  className: '',
+  iconSize: [10, 10],
+  iconAnchor: [5, 5],
+})
+
+// ─── Component ────────────────────────────────────────────────────────────────
 
 export default function LoginPage() {
   const navigate = useNavigate()
@@ -35,14 +61,6 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
-
-  useEffect(() => {
-    const link = document.createElement('link')
-    link.rel = 'stylesheet'
-    link.href = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,600;1,300&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap'
-    document.head.appendChild(link)
-    return () => { document.head.removeChild(link) }
-  }, [])
 
   const { data: status } = useQuery({
     queryKey: queryKeys.auth.status(),
@@ -80,459 +98,201 @@ export default function LoginPage() {
     mutation.mutate()
   }
 
-  const cityById = Object.fromEntries(CITIES.map(c => [c.id, c]))
-
   return (
     <>
       <style>{`
-        .lp-root {
-          min-height: 100vh;
-          display: flex;
-          font-family: 'DM Sans', system-ui, sans-serif;
+        .lp-overlay {
+          background: rgba(241, 245, 249, 0.72);
+          backdrop-filter: blur(1px);
         }
-
-        /* ── LEFT PANEL ── */
-        .lp-left {
-          flex: 1;
-          position: relative;
-          overflow: hidden;
-          background: #07111f;
-          display: flex;
-          flex-direction: column;
-          padding: 2.5rem 3rem 3rem;
+        .dark .lp-overlay {
+          background: rgba(10, 18, 38, 0.78);
         }
-        .lp-left-orb1 {
-          position: absolute;
-          width: 520px; height: 520px;
-          top: -160px; right: -120px;
-          border-radius: 50%;
-          background: radial-gradient(circle, rgba(201,168,76,0.09) 0%, transparent 68%);
-          pointer-events: none;
+        .lp-card-enter {
+          animation: lp-fade-up 0.45s cubic-bezier(0.4, 0, 0.2, 1) both;
         }
-        .lp-left-orb2 {
-          position: absolute;
-          width: 680px; height: 680px;
-          bottom: -280px; left: -200px;
-          border-radius: 50%;
-          background: radial-gradient(circle, rgba(22,78,155,0.18) 0%, transparent 68%);
-          pointer-events: none;
-        }
-        .lp-logo {
-          display: flex;
-          align-items: center;
-          gap: 0.7rem;
-          position: relative;
-          z-index: 10;
-          animation: lp-up 0.6s ease-out both;
-        }
-        .lp-logo-mark {
-          width: 34px; height: 34px;
-          border-radius: 9px;
-          background: linear-gradient(135deg, #c9a84c 0%, #e4c96a 100%);
-          display: flex; align-items: center; justify-content: center;
-          font-size: 1rem;
-          box-shadow: 0 4px 18px rgba(201,168,76,0.38);
-          color: #07111f;
-          font-weight: 700;
-        }
-        .lp-logo-text {
-          font-size: 0.9rem;
-          font-weight: 500;
-          color: rgba(240,235,222,0.88);
-          letter-spacing: 0.02em;
-        }
-
-        /* ── MAP SVG ── */
-        .lp-map-wrap {
-          position: absolute;
-          inset: 0;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          padding: 5rem 2rem 10rem;
-          pointer-events: none;
-          z-index: 5;
-        }
-        .lp-map-wrap svg {
-          width: 100%;
-          height: 100%;
-          max-height: 460px;
-          overflow: visible;
-        }
-        @keyframes lp-route {
-          from { stroke-dashoffset: 700; opacity: 0; }
-          to   { stroke-dashoffset: 0;   opacity: 1; }
-        }
-        @keyframes lp-pulse {
-          0%, 100% { opacity: 0.65; r: 8; }
-          50%       { opacity: 1;    r: 11; }
-        }
-        @keyframes lp-up {
-          from { opacity: 0; transform: translateY(14px); }
+        @keyframes lp-fade-up {
+          from { opacity: 0; transform: translateY(18px); }
           to   { opacity: 1; transform: translateY(0); }
         }
-        @keyframes lp-in {
-          from { opacity: 0; transform: translateX(22px); }
-          to   { opacity: 1; transform: translateX(0); }
+        .lp-map-wrap .leaflet-container {
+          cursor: default !important;
         }
-        .lp-route {
-          stroke-dasharray: 700;
-          stroke-dashoffset: 700;
-          animation: lp-route 1.8s cubic-bezier(0.4,0,0.2,1) forwards;
-        }
-        .lp-city-ring { animation: lp-pulse 3.2s ease-in-out infinite; }
-
-        /* ── BOTTOM TEXT ── */
-        .lp-headline {
-          font-family: 'Cormorant Garamond', Georgia, serif;
-          font-size: clamp(2.2rem, 3.2vw, 3.6rem);
-          font-weight: 300;
-          color: #f0ebe0;
-          line-height: 1.08;
-          letter-spacing: -0.02em;
-          margin-bottom: 1.6rem;
-          position: relative;
-          z-index: 10;
-          animation: lp-up 0.8s ease-out 0.25s both;
-        }
-        .lp-headline em {
-          font-style: italic;
-          color: #c9a84c;
-        }
-        .lp-stats {
-          display: flex;
-          gap: 0;
-          position: relative;
-          z-index: 10;
-          animation: lp-up 0.8s ease-out 0.45s both;
-        }
-        .lp-stat {
-          padding: 0 1.6rem 0 0;
-          margin-right: 1.6rem;
-          border-right: 1px solid rgba(201,168,76,0.22);
-        }
-        .lp-stat:last-child { border-right: none; padding: 0; margin: 0; }
-        .lp-stat-val {
-          font-family: 'Cormorant Garamond', serif;
-          font-size: 1.75rem;
-          font-weight: 600;
-          color: #c9a84c;
-          line-height: 1;
-          display: block;
-        }
-        .lp-stat-lbl {
-          font-size: 0.68rem;
-          color: rgba(240,235,222,0.42);
-          text-transform: uppercase;
-          letter-spacing: 0.1em;
-          margin-top: 3px;
-          display: block;
-        }
-
-        /* ── RIGHT PANEL ── */
-        .lp-right {
-          width: 440px;
-          flex-shrink: 0;
-          background: #f8f6f1;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          padding: 3rem 2.75rem;
-          animation: lp-in 0.7s ease-out 0.15s both;
-        }
-        .lp-form-wrap {
-          width: 100%;
-          max-width: 340px;
-        }
-        .lp-form-title {
-          font-family: 'Cormorant Garamond', Georgia, serif;
-          font-size: 2.4rem;
-          font-weight: 300;
-          color: #19140d;
-          line-height: 1.05;
-          letter-spacing: -0.02em;
-          margin-bottom: 0.35rem;
-        }
-        .lp-form-sub {
-          font-size: 0.83rem;
-          color: #96907f;
-          margin-bottom: 2.25rem;
-          font-weight: 400;
-        }
-        .lp-field {
-          margin-bottom: 1.15rem;
-        }
-        .lp-label {
-          display: block;
-          font-size: 0.68rem;
-          font-weight: 500;
-          color: #7a7465;
-          text-transform: uppercase;
-          letter-spacing: 0.09em;
-          margin-bottom: 0.45rem;
-        }
-        .lp-input {
-          width: 100%;
-          padding: 0.78rem 1rem;
-          border: 1.5px solid #e4dfd4;
-          border-radius: 10px;
-          background: #ffffff;
-          color: #19140d;
-          font-size: 0.88rem;
-          font-family: 'DM Sans', sans-serif;
-          outline: none;
-          transition: border-color 0.18s ease, box-shadow 0.18s ease;
-        }
-        .lp-input:focus {
-          border-color: #c9a84c;
-          box-shadow: 0 0 0 3px rgba(201,168,76,0.13);
-        }
-        .lp-input::placeholder { color: #c4bfb3; }
-        .lp-pw-wrap { position: relative; }
-        .lp-pw-wrap .lp-input { padding-right: 2.8rem; }
-        .lp-eye {
-          position: absolute;
-          right: 0.85rem;
-          top: 50%;
-          transform: translateY(-50%);
-          background: none;
-          border: none;
-          color: #c4bfb3;
-          cursor: pointer;
-          display: flex;
-          padding: 0;
-          transition: color 0.14s;
-        }
-        .lp-eye:hover { color: #7a7465; }
-        .lp-error {
-          padding: 0.7rem 0.9rem;
-          background: #fff6f6;
-          border: 1px solid #fecaca;
-          border-radius: 9px;
-          font-size: 0.81rem;
-          color: #dc2626;
-          margin-bottom: 0.9rem;
-        }
-        .lp-btn {
-          width: 100%;
-          padding: 0.88rem;
-          background: linear-gradient(135deg, #c9a84c 0%, #e0c265 100%);
-          color: #19140d;
-          border: none;
-          border-radius: 10px;
-          font-size: 0.88rem;
-          font-weight: 600;
-          font-family: 'DM Sans', sans-serif;
-          cursor: pointer;
-          transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s;
-          box-shadow: 0 4px 18px rgba(201,168,76,0.32);
-          letter-spacing: 0.025em;
-          margin-top: 0.4rem;
-        }
-        .lp-btn:hover:not(:disabled) {
-          transform: translateY(-2px);
-          box-shadow: 0 8px 28px rgba(201,168,76,0.38);
-        }
-        .lp-btn:active:not(:disabled) { transform: translateY(0); }
-        .lp-btn:disabled { opacity: 0.68; cursor: not-allowed; }
-        .lp-footer-txt {
-          text-align: center;
-          font-size: 0.81rem;
-          color: #96907f;
-          margin-top: 1.5rem;
-        }
-        .lp-footer-txt a {
-          color: #a88232;
-          text-decoration: none;
-          font-weight: 500;
-        }
-        .lp-footer-txt a:hover { text-decoration: underline; }
-        .lp-divider {
-          display: flex;
-          align-items: center;
-          gap: 0.75rem;
-          margin: 1.5rem 0;
-        }
-        .lp-divider-line {
-          flex: 1;
-          height: 1px;
-          background: #e4dfd4;
-        }
-        .lp-divider-text {
-          font-size: 0.72rem;
-          color: #bfb9aa;
-          white-space: nowrap;
-        }
-
-        @media (max-width: 880px) {
-          .lp-root { flex-direction: column; }
-          .lp-left { min-height: 38vh; flex: none; padding: 2rem; }
-          .lp-headline { font-size: 2rem; margin-bottom: 1rem; }
-          .lp-right { width: 100%; flex: 1; }
-          .lp-map-wrap { padding: 4rem 1.5rem 7rem; }
-        }
-        @media (max-width: 500px) {
-          .lp-right { padding: 2.25rem 1.5rem; }
-          .lp-left { padding: 1.75rem; }
+        .lp-map-wrap .leaflet-grab {
+          cursor: default !important;
         }
       `}</style>
 
-      <div className="lp-root">
+      <div style={{ position: 'relative', height: '100vh', overflow: 'hidden' }}>
 
-        {/* ── LEFT: decorative travel panel ── */}
-        <div className="lp-left">
-          <div className="lp-left-orb1" />
-          <div className="lp-left-orb2" />
+        {/* ── MAP BACKGROUND ── */}
+        <div className="lp-map-wrap" style={{ position: 'absolute', inset: 0, zIndex: 0 }}>
+          <MapContainer
+            center={[25, 15]}
+            zoom={2}
+            style={{ height: '100%', width: '100%' }}
+            zoomControl={false}
+            attributionControl={false}
+            dragging={false}
+            scrollWheelZoom={false}
+            doubleClickZoom={false}
+            touchZoom={false}
+            keyboard={false}
+          >
+            <TileLayer url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png" />
 
-          {/* Logo */}
-          <div className="lp-logo">
-            <div className="lp-logo-mark">✦</div>
-            <span className="lp-logo-text">Podróżownik</span>
-          </div>
+            {DEMO_ROUTES.map((pts, i) => (
+              <Polyline
+                key={i}
+                positions={pts as [number, number][]}
+                color="#3b82f6"
+                weight={1.5}
+                opacity={0.45}
+                dashArray="6 10"
+                interactive={false}
+              />
+            ))}
 
-          {/* Animated world map */}
-          <div className="lp-map-wrap">
-            <svg viewBox="0 0 900 560" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-              <defs>
-                <pattern id="lp-dots" x="0" y="0" width="28" height="28" patternUnits="userSpaceOnUse">
-                  <circle cx="1" cy="1" r="0.9" fill="rgba(201,168,76,0.14)" />
-                </pattern>
-                <filter id="lp-glow">
-                  <feGaussianBlur stdDeviation="2.5" result="blur" />
-                  <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
-                </filter>
-              </defs>
-
-              {/* dot grid */}
-              <rect width="900" height="560" fill="url(#lp-dots)" />
-
-              {/* flight routes */}
-              {ROUTES.map((r, i) => {
-                const f = cityById[r.from]
-                const t = cityById[r.to]
-                if (!f || !t) return null
-                return (
-                  <path
-                    key={i}
-                    d={`M ${f.x} ${f.y} Q ${r.cpx} ${r.cpy} ${t.x} ${t.y}`}
-                    fill="none"
-                    stroke="rgba(201,168,76,0.48)"
-                    strokeWidth="1.4"
-                    strokeLinecap="round"
-                    className="lp-route"
-                    style={{ animationDelay: `${i * 0.28}s` }}
-                    filter="url(#lp-glow)"
-                  />
-                )
-              })}
-
-              {/* city nodes */}
-              {CITIES.map((city, i) => (
-                <g key={city.id} style={{ animation: `lp-up 0.55s ease-out ${0.4 + i * 0.09}s both` }}>
-                  <circle
-                    cx={city.x} cy={city.y} r="8"
-                    fill="none"
-                    stroke="rgba(201,168,76,0.28)"
-                    strokeWidth="1"
-                    className="lp-city-ring"
-                    style={{ animationDelay: `${i * 0.38}s` }}
-                  />
-                  <circle cx={city.x} cy={city.y} r="3.2" fill="#c9a84c" opacity="0.92" filter="url(#lp-glow)" />
-                  <text
-                    x={city.x}
-                    y={city.y - 14}
-                    textAnchor="middle"
-                    fill="rgba(240,235,222,0.52)"
-                    fontSize="8.5"
-                    fontFamily="DM Sans, sans-serif"
-                    fontWeight="400"
-                    letterSpacing="0.06em"
-                  >
-                    {city.label.toUpperCase()}
-                  </text>
-                </g>
-              ))}
-            </svg>
-          </div>
-
-          {/* Headline + stats */}
-          <div style={{ position: 'relative', zIndex: 10, marginTop: 'auto' }}>
-            <p className="lp-headline">
-              Świat jest<br /><em>zbyt piękny,</em><br />by siedzieć w miejscu.
-            </p>
-            <div className="lp-stats">
-              <div className="lp-stat">
-                <span className="lp-stat-val">58</span>
-                <span className="lp-stat-lbl">Krajów</span>
-              </div>
-              <div className="lp-stat">
-                <span className="lp-stat-val">143</span>
-                <span className="lp-stat-lbl">Podróży</span>
-              </div>
-              <div className="lp-stat">
-                <span className="lp-stat-val">89k</span>
-                <span className="lp-stat-lbl">km</span>
-              </div>
-            </div>
-          </div>
+            {DEMO_CITIES.map((city, i) => (
+              <Marker
+                key={i}
+                position={city.pos}
+                icon={dotIcon}
+                interactive={false}
+              />
+            ))}
+          </MapContainer>
         </div>
 
-        {/* ── RIGHT: login form ── */}
-        <div className="lp-right">
-          <div className="lp-form-wrap">
-            <h1 className="lp-form-title">Zaloguj się</h1>
-            <p className="lp-form-sub">Witaj z powrotem, podróżniku.</p>
+        {/* ── OVERLAY ── */}
+        <div className="lp-overlay" style={{ position: 'absolute', inset: 0, zIndex: 1 }} />
 
-            <form onSubmit={handleSubmit}>
-              <div className="lp-field">
-                <label className="lp-label" htmlFor="lp-username">Nazwa użytkownika</label>
-                <input
-                  id="lp-username"
-                  type="text"
-                  value={username}
-                  onChange={e => setUsernameInput(e.target.value)}
-                  className="lp-input"
-                  placeholder="np. adam"
-                  autoComplete="username"
-                  autoFocus
-                />
+        {/* ── CONTENT ── */}
+        <div style={{
+          position: 'absolute', inset: 0, zIndex: 2,
+          display: 'flex', flexDirection: 'column',
+          alignItems: 'center', justifyContent: 'center',
+          padding: '1rem',
+        }}>
+          <div className="lp-card-enter" style={{ width: '100%', maxWidth: 380 }}>
+
+            {/* Logo */}
+            <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
+              <div style={{
+                display: 'inline-flex',
+                width: 60, height: 60,
+                borderRadius: 16,
+                background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
+                alignItems: 'center', justifyContent: 'center',
+                marginBottom: 14,
+                boxShadow: 'var(--shadow-primary)',
+              }}>
+                <Globe size={26} color="white" />
               </div>
-
-              <div className="lp-field">
-                <label className="lp-label" htmlFor="lp-password">Hasło</label>
-                <div className="lp-pw-wrap">
-                  <input
-                    id="lp-password"
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={e => setPassword(e.target.value)}
-                    className="lp-input"
-                    placeholder="••••••••"
-                    autoComplete="current-password"
-                  />
-                  <button type="button" className="lp-eye" onClick={() => setShowPassword(v => !v)} aria-label="Pokaż/ukryj hasło">
-                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                  </button>
-                </div>
-              </div>
-
-              {error && <div className="lp-error">{error}</div>}
-
-              <button type="submit" className="lp-btn" disabled={mutation.isPending}>
-                {mutation.isPending ? 'Logowanie…' : 'Zaloguj się →'}
-              </button>
-            </form>
-
-            <div className="lp-divider">
-              <div className="lp-divider-line" />
-              <span className="lp-divider-text">lub</span>
-              <div className="lp-divider-line" />
+              <h1 style={{
+                fontSize: '1.5rem', fontWeight: 700,
+                color: 'var(--text-primary)',
+                margin: '0 0 4px',
+              }}>Podróżownik</h1>
+              <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', margin: 0 }}>
+                Zaloguj się, aby kontynuować
+              </p>
             </div>
 
-            <p className="lp-footer-txt">
-              Nie masz konta?{' '}
-              <Link to="/register">Zarejestruj się</Link>
-            </p>
+            {/* Card */}
+            <div className="card" style={{ padding: '1.5rem', boxShadow: 'var(--shadow-xl)' }}>
+              <form onSubmit={handleSubmit}>
+                <div style={{ marginBottom: '1rem' }}>
+                  <label style={{
+                    display: 'block', fontSize: '0.875rem',
+                    fontWeight: 500, color: 'var(--text-secondary)',
+                    marginBottom: 6,
+                  }}>
+                    Nazwa użytkownika
+                  </label>
+                  <input
+                    type="text"
+                    value={username}
+                    onChange={e => setUsernameInput(e.target.value)}
+                    className="input"
+                    style={{ width: '100%' }}
+                    placeholder="np. adam"
+                    autoComplete="username"
+                    autoFocus
+                  />
+                </div>
+
+                <div style={{ marginBottom: '1rem' }}>
+                  <label style={{
+                    display: 'block', fontSize: '0.875rem',
+                    fontWeight: 500, color: 'var(--text-secondary)',
+                    marginBottom: 6,
+                  }}>
+                    Hasło
+                  </label>
+                  <div style={{ position: 'relative' }}>
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      value={password}
+                      onChange={e => setPassword(e.target.value)}
+                      className="input"
+                      style={{ width: '100%', paddingRight: '2.5rem' }}
+                      placeholder="••••••••"
+                      autoComplete="current-password"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(v => !v)}
+                      style={{
+                        position: 'absolute', right: 10, top: '50%',
+                        transform: 'translateY(-50%)',
+                        background: 'none', border: 'none', padding: 0,
+                        cursor: 'pointer', color: 'var(--text-muted)',
+                        display: 'flex', alignItems: 'center',
+                      }}
+                    >
+                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+                </div>
+
+                {error && (
+                  <div style={{
+                    padding: '0.75rem',
+                    borderRadius: 12,
+                    background: 'rgba(239,68,68,0.08)',
+                    border: '1px solid rgba(239,68,68,0.2)',
+                    color: 'var(--color-danger)',
+                    fontSize: '0.875rem',
+                    marginBottom: '1rem',
+                  }}>
+                    {error}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={mutation.isPending}
+                  className="btn btn-primary"
+                  style={{ width: '100%', justifyContent: 'center', padding: '0.625rem 1rem' }}
+                >
+                  {mutation.isPending ? 'Logowanie…' : 'Zaloguj się'}
+                </button>
+              </form>
+
+              <p style={{
+                textAlign: 'center', fontSize: '0.875rem',
+                color: 'var(--text-muted)', marginTop: '1rem', marginBottom: 0,
+              }}>
+                Nie masz konta?{' '}
+                <Link
+                  to="/register"
+                  style={{ color: 'var(--accent-primary)', fontWeight: 500, textDecoration: 'none' }}
+                >
+                  Zarejestruj się
+                </Link>
+              </p>
+            </div>
           </div>
         </div>
 
