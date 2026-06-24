@@ -118,7 +118,7 @@ function SouvenirModal({ s, onClose }: { s: any; onClose: () => void }) {
             <button className="expense-modal-close" onClick={onClose} title="Zamknij" type="button">
               <X size={15} />
             </button>
-            <div className="expense-modal-icon" style={{ position: 'relative', background: 'rgba(159,122,234,0.14)', border: '2px solid rgba(159,122,234,0.4)', color: '#9f7aea' }}>
+            <div className="expense-modal-icon" style={{ position: 'relative', background: '#9f7aea22', border: '2px solid #9f7aea66', color: '#9f7aea' }}>
               <SouvenirIcon type={s.type} size={22} />
               {flagEmoji && (
                 <span className={flagEmoji} style={{
