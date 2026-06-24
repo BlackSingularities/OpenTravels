@@ -46,6 +46,13 @@ function formatNumericDate(value?: string): string | null {
   return `${d[2]}-${d[1]}-${d[0]}`
 }
 
+function formatDateWithTime(value?: string): string | null {
+  if (!value) return null
+  const date = formatNumericDate(value)
+  const time = value.length > 10 && value.includes('T') ? value.slice(11, 16) : null
+  return time ? `${date} ${time}` : date
+}
+
 function stayDateRange(acc: any): string | null {
   const checkIn = formatNumericDate(acc.checkIn)
   const checkOut = formatNumericDate(acc.checkOut)
@@ -191,8 +198,8 @@ function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => void })
 
             <div className="expense-modal-section">
               <div className="expense-modal-grid">
-                {field('Zameldowanie', acc.checkIn ? formatDate(acc.checkIn.split('T')[0]) : null, <LogIn size={12} />)}
-                {field('Wymeldowanie', acc.checkOut ? formatDate(acc.checkOut.split('T')[0]) : null, <LogOut size={12} />)}
+                {field('Zameldowanie', formatDateWithTime(acc.checkIn), <LogIn size={12} />)}
+                {field('Wymeldowanie', formatDateWithTime(acc.checkOut), <LogOut size={12} />)}
                 {field('Noce', nights > 0 ? `${nights} ${nights === 1 ? 'noc' : 'nocy'}` : null, <Moon size={12} />)}
                 {field('Łóżka', acc.beds ? `${acc.beds} ${acc.beds === 1 ? 'łóżko' : 'łóżka'}` : null, <Bed size={12} />)}
                 {field('Piętro', acc.floor != null && acc.floor !== '' ? (Number(acc.floor) === 0 ? 'Parter' : `Piętro ${acc.floor}`) : null, <Building2 size={12} />)}
