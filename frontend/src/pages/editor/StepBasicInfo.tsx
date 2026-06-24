@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { editorApi } from '../../api/editor'
 import type { OdwiedzoneMiasto } from '../../types'
@@ -97,6 +97,7 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
 
   // Odwiedzone miasta
   const [odwiedzoneMiasta, setOdwiedzoneMiasta] = useState<OdwiedzoneMiasto[]>([])
+  const [citiesDirty, setCitiesDirty] = useState(false)
   const [showCityForm, setShowCityForm] = useState(false)
   const [editCityIdx, setEditCityIdx] = useState<number | null>(null)
   const [cityForm, setCityForm] = useState<CityForm>(emptyCityForm())
@@ -112,6 +113,7 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
       setTags((initialData.tags as string[]) ?? [])
       setCoverUrl((initialData.coverImage as string) ?? '')
       setOdwiedzoneMiasta((initialData.odwiedzone_miasta as OdwiedzoneMiasto[]) ?? [])
+      setCitiesDirty(false)
     }
   }, [initialData])
 
@@ -163,6 +165,7 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
       const savedId = (result.id as string) ?? travelId!
       void queryClient.invalidateQueries({ queryKey: ['travels'] })
       void queryClient.invalidateQueries({ queryKey: ['travel'] })
+      setCitiesDirty(false)
       setSaved(true)
       setTimeout(() => setSaved(false), 2000)
       onSaved(savedId, { ...data, id: savedId })
@@ -172,29 +175,6 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
       setSaving(false)
     }
   }
-
-  // Auto-save cities immediately to backend (if travelId already exists)
-  const autoSaveCities = useCallback(async (newCities: OdwiedzoneMiasto[]) => {
-    if (!travelId) return
-    const data: Record<string, unknown> = {
-      name: name || '',
-      description,
-      startDate,
-      endDate,
-      countries,
-      participants,
-      tags,
-      odwiedzone_miasta: newCities,
-      ...(coverUrl ? { coverImage: coverUrl } : {}),
-    }
-    try {
-      await editorApi.updateTravel(travelId, data)
-      void queryClient.invalidateQueries({ queryKey: ['travels'] })
-      void queryClient.invalidateQueries({ queryKey: ['travel'] })
-    } catch {
-      // silent – user can still save via main form
-    }
-  }, [travelId, name, description, startDate, endDate, countries, participants, tags, coverUrl, queryClient])
 
   // City form handlers
   const openAddCity = () => {
@@ -215,23 +195,23 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
     setCityForm(emptyCityForm())
   }
 
-  const handleCitySave = async (e: React.FormEvent) => {
+  const handleCitySave = (e: React.FormEvent) => {
     e.preventDefault()
     if (!cityForm.kraj.trim() || !cityForm.miasto.trim()) return
-    const newCities = editCityIdx !== null
-      ? odwiedzoneMiasta.map((m, i) => i === editCityIdx ? { ...cityForm } : m)
-      : [...odwiedzoneMiasta, { ...cityForm }]
-    setOdwiedzoneMiasta(newCities)
+    if (editCityIdx !== null) {
+      setOdwiedzoneMiasta(prev => prev.map((m, i) => i === editCityIdx ? { ...cityForm } : m))
+    } else {
+      setOdwiedzoneMiasta(prev => [...prev, { ...cityForm }])
+    }
+    setCitiesDirty(true)
     setShowCityForm(false)
     setEditCityIdx(null)
     setCityForm(emptyCityForm())
-    await autoSaveCities(newCities)
   }
 
-  const removeCity = async (idx: number) => {
-    const newCities = odwiedzoneMiasta.filter((_, i) => i !== idx)
-    setOdwiedzoneMiasta(newCities)
-    await autoSaveCities(newCities)
+  const removeCity = (idx: number) => {
+    setOdwiedzoneMiasta(prev => prev.filter((_, i) => i !== idx))
+    setCitiesDirty(true)
   }
 
   return (
@@ -427,6 +407,11 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
         <div className="editor-actions">
           <button type="submit" className="btn-primary" disabled={saving}>
             {saving ? 'Zapisywanie...' : (travelId ? 'Zapisz zmiany' : 'Utwórz podróż i dalej')}
+            {citiesDirty && !saving && (
+              <span style={{ marginLeft: 8, fontSize: '0.7rem', background: '#f59e0b', color: '#fff', borderRadius: 99, padding: '1px 7px', fontWeight: 700 }}>
+                niezapisane
+              </span>
+            )}
           </button>
         </div>
       </form>
