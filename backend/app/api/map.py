@@ -64,9 +64,17 @@ def _load_flight_gps(flight: dict) -> list:
 
 def _load_transport_gps(transport: dict) -> list:
     router_file = transport.get("routerFile") or transport.get("routeFile")
-    if not router_file:
+    gpx_url = transport.get("gpxUrl") or ""
+    if not router_file and not gpx_url:
         return []
-    gpx_path = settings.data_path / router_file.lstrip("./")
+    if router_file:
+        gpx_path = settings.data_path / router_file.lstrip("./")
+    elif gpx_url.startswith("/api/brouter/"):
+        gpx_path = settings.data_path / "data" / "brouter" / gpx_url.removeprefix("/api/brouter/")
+    elif gpx_url.startswith("/api/gpx/uploads/"):
+        gpx_path = settings.data_path / "assets" / "gpx" / "uploads" / gpx_url.removeprefix("/api/gpx/uploads/")
+    else:
+        return []
     if not gpx_path.exists():
         return []
     coords = []

@@ -22,6 +22,8 @@ interface GpxStats {
   pointCount: number
   distanceKm: number
   bbox: [number, number, number, number]  // [minLat, minLon, maxLat, maxLon]
+  startCoord?: [number, number]
+  endCoord?: [number, number]
   durationMin?: number
   elevationGainM?: number
   elevationLossM?: number
@@ -132,7 +134,7 @@ function GpxSection({
   itemId: string | null
   currentUrl?: string
   currentStats?: GpxStats
-  onChanged: (url: string | null, stats: GpxStats | null) => void
+  onChanged: (url: string | null, stats: GpxStats | null, startCoord?: string, endCoord?: string) => void
 }) {
   const [uploading, setUploading] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -152,7 +154,15 @@ function GpxSection({
     setError(null)
     try {
       const res = await editorApi.uploadGpx(transportType, itemId, file)
-      onChanged(res.url, res.stats ? (res.stats as unknown as GpxStats) : null)
+      const stats = res.stats ? (res.stats as unknown as GpxStats) : null
+      const sc = stats?.startCoord
+      const ec = stats?.endCoord
+      onChanged(
+        res.url,
+        stats,
+        sc ? `${sc[0]},${sc[1]}` : undefined,
+        ec ? `${ec[0]},${ec[1]}` : undefined,
+      )
       setShowMap(true)
     } catch {
       setError('Błąd wgrywania pliku GPX.')
@@ -785,7 +795,12 @@ function CarTripsTab({ travelId }: { travelId: string }) {
             itemId={editId}
             currentUrl={form.gpxUrl}
             currentStats={form.gpxStats}
-            onChanged={(url, stats) => { setF('gpxUrl', url ?? undefined); setF('gpxStats', stats ?? undefined) }}
+            onChanged={(url, stats, startCoord, endCoord) => {
+              setF('gpxUrl', url ?? undefined)
+              setF('gpxStats', stats ?? undefined)
+              if (startCoord && !form.fromCoordinates) setF('fromCoordinates', startCoord)
+              if (endCoord && !form.toCoordinates) setF('toCoordinates', endCoord)
+            }}
           />
           {error && <div style={{ color: 'var(--color-danger)', fontSize: '0.875rem' }}>{error}</div>}
           <div className="editor-actions">
@@ -1028,7 +1043,12 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
             itemId={editId}
             currentUrl={form.gpxUrl}
             currentStats={form.gpxStats}
-            onChanged={(url, stats) => { setF('gpxUrl', url ?? undefined); setF('gpxStats', stats ?? undefined) }}
+            onChanged={(url, stats, startCoord, endCoord) => {
+              setF('gpxUrl', url ?? undefined)
+              setF('gpxStats', stats ?? undefined)
+              if (startCoord && !form.fromCoordinates) setF('fromCoordinates', startCoord)
+              if (endCoord && !form.toCoordinates) setF('toCoordinates', endCoord)
+            }}
           />
           {error && <div style={{ color: 'var(--color-danger)', fontSize: '0.875rem' }}>{error}</div>}
           <div className="editor-actions">

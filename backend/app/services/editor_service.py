@@ -337,6 +337,8 @@ def parse_gpx(file_bytes: bytes) -> dict:
             "pointCount": len(lats),
             "distanceKm": round(distance_m / 1000, 2),
             "bbox": bbox,
+            "startCoord": [lats[0], lons[0]],
+            "endCoord": [lats[-1], lons[-1]],
         }
         if duration_min is not None:
             result["durationMin"] = duration_min
