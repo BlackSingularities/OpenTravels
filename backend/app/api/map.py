@@ -126,9 +126,14 @@ def _build_car_trips(car_trips):
     for c in car_trips:
         fc = _parse_coords(c.get("fromCoordinates")) or _coords_from_gpx_stats(c, "from")
         tc = _parse_coords(c.get("toCoordinates")) or _coords_from_gpx_stats(c, "to")
+        gps = _load_transport_gps(c)
+        # Last resort: use first/last GPS point from the loaded track
+        if not fc and len(gps) > 0:
+            fc = list(gps[0])
+        if not tc and len(gps) > 1:
+            tc = list(gps[-1])
         if not fc or not tc:
             continue
-        gps = _load_transport_gps(c)
         result.append({
             "id": c.get("id"), "from": c.get("from"), "to": c.get("to"),
             "fromCoordinates": fc, "toCoordinates": tc, "distance": c.get("distance"),
@@ -144,9 +149,13 @@ def _build_transports(transports):
     for t in transports:
         fc = _parse_coords(t.get("fromCoordinates")) or _coords_from_gpx_stats(t, "from")
         tc = _parse_coords(t.get("toCoordinates")) or _coords_from_gpx_stats(t, "to")
+        gps = _load_transport_gps(t)
+        if not fc and len(gps) > 0:
+            fc = list(gps[0])
+        if not tc and len(gps) > 1:
+            tc = list(gps[-1])
         if not fc or not tc:
             continue
-        gps = _load_transport_gps(t)
         result.append({
             "id": t.get("id"), "type": t.get("type"), "from": t.get("from"), "to": t.get("to"),
             "fromCoordinates": fc, "toCoordinates": tc, "distance": t.get("distance"),

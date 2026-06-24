@@ -94,6 +94,7 @@ def _travel_summary(t: dict, flights: list, photo_count: int, other_transports: 
     for tr in (other_transports or []):
         fc = _parse_coords(tr.get("fromCoordinates"))
         tc = _parse_coords(tr.get("toCoordinates"))
+        gps = _load_transport_gps(tr)
         if not fc:
             stats = tr.get("gpxStats") or {}
             sc = stats.get("startCoord")
@@ -102,6 +103,8 @@ def _travel_summary(t: dict, flights: list, photo_count: int, other_transports: 
                     fc = [float(sc[0]), float(sc[1])]
                 except (TypeError, ValueError):
                     pass
+            if not fc and len(gps) > 0:
+                fc = list(gps[0])
         if not tc:
             stats = tr.get("gpxStats") or {}
             ec = stats.get("endCoord")
@@ -110,8 +113,9 @@ def _travel_summary(t: dict, flights: list, photo_count: int, other_transports: 
                     tc = [float(ec[0]), float(ec[1])]
                 except (TypeError, ValueError):
                     pass
+            if not tc and len(gps) > 1:
+                tc = list(gps[-1])
         if fc and tc:
-            gps = _load_transport_gps(tr)
             arc = {"from": fc, "to": tc}
             if len(gps) > 1:
                 arc["gpsPoints"] = gps
