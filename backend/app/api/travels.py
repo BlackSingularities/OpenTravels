@@ -12,17 +12,7 @@ from .accommodations import _normalize_accommodation
 
 
 def _resolve_legacy_gpx(item: dict) -> dict:
-    """Map old routerFile/routeFile/csvFile fields to gpxUrl for editor display."""
-    if item.get("gpxUrl"):
-        return item
-    router = item.get("routerFile") or item.get("routeFile")
-    if router:
-        filename = router.replace("\\", "/").split("/")[-1]
-        return {**item, "gpxUrl": f"/api/brouter/{filename}"}
-    csv_file = item.get("csvFile")
-    if csv_file:
-        filename = csv_file.replace("\\", "/").split("/")[-1]
-        return {**item, "gpxUrl": f"/api/transport/fr24/{filename}"}
+    """No-op kept for compatibility — legacy fields removed by migration."""
     return item
 
 

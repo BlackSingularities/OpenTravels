@@ -177,15 +177,23 @@ Return this exact JSON shape:
 }}
 
 Use these data contracts (include only relevant fields, omit nulls):
+
 travel: name, description, startDate(YYYY-MM-DD), endDate(YYYY-MM-DD), countries[], participants[], tags[], odwiedzone_miasta[{{kraj, miasto, daty[]}}].
-accommodation: name, city, address, timezone, coordinates, checkIn(YYYY-MM-DD), checkOut(YYYY-MM-DD), price, currency, beds, floor, checkInType, usługodawca, offerlink, wifi(bool), kitchen(bool), airConditioning(bool), washingMachine(bool), elevator(bool), balcony(bool), photos[].
-flight: from{{city,airport,country,timezone,coordinates}}, to{{city,airport,country,timezone,coordinates}}, departureTime, arrivalTime, flightNumber, callsign, airline, aircraft, registration, seatNumber, class, price, currency, notes, ticketUrls[].
-carTrip: from(city name string), to(city name string), date(YYYY-MM-DD departure date), departureTime(HH:MM), arrivalDate(YYYY-MM-DD, only if arrival is on a different day than departure — omit if same day), arrivalTime(HH:MM), vehicle(car model e.g. "VW Golf"), owner(whose car or driver e.g. "Adam", "Avis"), fromCoordinates([lat,lon] of the departure city), toCoordinates([lat,lon] of the arrival city), distance(km as number), rentalCost(optional), rentalCurrency, fuelCost(optional), fuelCurrency, notes, ticketUrls[].
-GPX files for carTrip: extract ONLY distance (total track length in km). Do NOT extract departure/arrival times from GPX — GPX timestamps during car travel are unreliable. Do NOT put GPX timestamps in notes or time fields. Fill departureTime/arrivalTime/arrivalDate only from explicit schedule data (tickets, plans). Always provide fromCoordinates and toCoordinates based on the city names (geocode them).
-otherTransport: type(pociąg|autobus|prom|metro|tramwaj|taksówka|inne), from, to, fromCoordinates, toCoordinates, timezone, departureTime, arrivalTime, duration, distance, operator, price, currency, notes, ticketUrls[].
-timeline: type=activity, date(YYYY-MM-DD), time(HH:MM), name, description, location, address, coordinates, category, subcategory, price, currency, paymentMethod, notes, photos[], linkedTransportId, linkedTransportType(flight|carTrip|otherTransport), linkedTransportLabel, sharedCost(bool).
-souvenir: name, type, country, location, coordinates, date(YYYY-MM-DD), price, currency, shop, recipient, description, notes, tags[], imagePath.
-photo: description, date(YYYY-MM-DD), time(HH:MM), location, coordinates, tags[], camera, lens, focalLength, aperture, shutterSpeed, iso, people[], imagePath.
+
+accommodation: name, city, address, timezone, coordinates([lat,lon] string "lat,lon"), checkIn(YYYY-MM-DD), checkOut(YYYY-MM-DD), price(number), currency, beds(number), floor(number), checkInType(string), usługodawca(provider name), offerlink(URL), wifi(bool), kitchen(bool), airConditioning(bool), washingMachine(bool), elevator(bool), balcony(bool), photos([]).
+
+flight: from{{city,airport,country,timezone,coordinates([lat,lon])}}, to{{city,airport,country,timezone,coordinates([lat,lon])}}, departureTime(ISO), arrivalTime(ISO), flightNumber, airline, aircraft, seatNumber, class, price(number), currency, notes, ticketUrls([]).
+
+carTrip: from(city name), to(city name), date(YYYY-MM-DD), departureTime(HH:MM), arrivalDate(YYYY-MM-DD only if different day), arrivalTime(HH:MM), vehicle(car model e.g. "VW Golf"), owner(driver/owner e.g. "Adam"), fromCoordinates([lat,lon]), toCoordinates([lat,lon]), distance(km number), tripCost(optional total trip cost number), tripCurrency(currency code), fuelCost(optional fuel cost number), fuelCurrency(currency code), notes, ticketUrls([]).
+GPX for carTrip: extract ONLY distance. Do NOT use GPX timestamps — they are unreliable for car trips. Fill times only from tickets/plans.
+
+otherTransport: type(train|bus|ferry|metro|tramwaj|taxi|tuk-tuk|scooter|bicycle|walk|inne), from, to, fromCoordinates([lat,lon]), toCoordinates([lat,lon]), timezone, departureTime(ISO), arrivalTime(ISO), duration(minutes number), distance(km number), operator, price(number), currency, notes, ticketUrls([]).
+
+timeline(activity): date(YYYY-MM-DD), time(HH:MM), name, description, location, address, coordinates("lat,lon"), category(atrakcje|jedzenie|zakupy|natura|nocleg|rozrywka|sport|inne), subcategory, price(number), currency, paymentMethod(karta|gotówka), notes, photos([]), linkedTransportId, linkedTransportType(flight|carTrip|otherTransport), linkedTransportLabel, sharedCost(bool).
+
+souvenir: name, type, country, location, coordinates("lat,lon"), date(YYYY-MM-DD), price(number), currency, shop, recipient, description, notes, tags([]), imagePath.
+
+photo: description, date(YYYY-MM-DD), time(HH:MM), location, coordinates("lat,lon"), tags([]), camera, lens, focalLength, aperture, shutterSpeed, iso(number), people([]), imagePath.
 
 Attachment handling — for each attachment set attachmentIds on the correct change:
 - flight / carTrip / otherTransport: tickets, boarding passes, PDFs → saved to ticketUrls[]; set attachmentIds on the transport change.

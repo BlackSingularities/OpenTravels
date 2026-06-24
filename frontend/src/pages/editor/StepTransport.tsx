@@ -579,7 +579,7 @@ interface CarForm {
   arrivalDate: string; arrivalTime: string
   vehicle: string; owner: string
   fromCoordinates: string; toCoordinates: string
-  distance: string; rentalCost: string; rentalCurrency: string; fuelCost: string; fuelCurrency: string; notes: string
+  distance: string; tripCost: string; tripCurrency: string; fuelCost: string; fuelCurrency: string; notes: string
   gpxUrl?: string; gpxStats?: GpxStats
 }
 
@@ -589,7 +589,7 @@ const emptyCar = (): CarForm => ({
   arrivalDate: '', arrivalTime: '',
   vehicle: '', owner: '',
   fromCoordinates: '', toCoordinates: '',
-  distance: '', rentalCost: '', rentalCurrency: 'EUR', fuelCost: '', fuelCurrency: 'PLN', notes: '',
+  distance: '', tripCost: '', tripCurrency: 'EUR', fuelCost: '', fuelCurrency: 'PLN', notes: '',
 })
 
 function CarTripsTab({ travelId }: { travelId: string }) {
@@ -623,21 +623,21 @@ function CarTripsTab({ travelId }: { travelId: string }) {
   const openEdit = (item: CarTrip) => {
     setEditId(item.id)
     setEditLabel(`${item.from} → ${item.to}`)
-    const ext = item as CarTrip & { rentalCurrency?: string; fuelCurrency?: string; gpxUrl?: string; gpxStats?: GpxStats }
     setForm({
       from: item.from ?? '', to: item.to ?? '',
       date: item.date ?? '', departureTime: item.departureTime ?? '',
       arrivalDate: item.arrivalDate ?? '', arrivalTime: item.arrivalTime ?? '',
       vehicle: item.vehicle ?? '', owner: item.owner ?? '',
-      fromCoordinates: '', toCoordinates: '',
+      fromCoordinates: item.fromCoordinates ? item.fromCoordinates.join(',') : '',
+      toCoordinates: item.toCoordinates ? item.toCoordinates.join(',') : '',
       distance: item.distance != null ? String(item.distance) : '',
-      rentalCost: item.rentalCost != null ? String(item.rentalCost) : '',
-      rentalCurrency: ext.rentalCurrency ?? 'EUR',
+      tripCost: item.tripCost != null ? String(item.tripCost) : '',
+      tripCurrency: item.tripCurrency ?? 'EUR',
       fuelCost: item.fuelCost != null ? String(item.fuelCost) : '',
-      fuelCurrency: ext.fuelCurrency ?? 'PLN',
+      fuelCurrency: item.fuelCurrency ?? 'PLN',
       notes: item.notes ?? '',
-      gpxUrl: ext.gpxUrl,
-      gpxStats: ext.gpxStats,
+      gpxUrl: item.gpxUrl,
+      gpxStats: item.gpxStats,
     })
     setShowForm(true)
     setError(null)
@@ -669,8 +669,8 @@ function CarTripsTab({ travelId }: { travelId: string }) {
       vehicle: form.vehicle || undefined,
       owner: form.owner || undefined,
       distance: form.distance ? parseFloat(form.distance) : undefined,
-      rentalCost: form.rentalCost ? parseFloat(form.rentalCost) : undefined,
-      rentalCurrency: form.rentalCurrency,
+      tripCost: form.tripCost ? parseFloat(form.tripCost) : undefined,
+      tripCurrency: form.tripCurrency,
       fuelCost: form.fuelCost ? parseFloat(form.fuelCost) : undefined,
       fuelCurrency: form.fuelCurrency,
       notes: form.notes,
@@ -782,8 +782,8 @@ function CarTripsTab({ travelId }: { travelId: string }) {
             <div className="field"><label>Dystans (km)</label><input type="number" min="0" value={form.distance} onChange={e => setF('distance', e.target.value)} placeholder="0" /></div>
           </div>
           <div className="form-row">
-            <div className="field"><label>Koszt (opcjonalny)</label><input type="number" min="0" step="0.01" value={form.rentalCost} onChange={e => setF('rentalCost', e.target.value)} placeholder="0.00" /></div>
-            <div className="field"><label>Waluta</label><select value={form.rentalCurrency} onChange={e => setF('rentalCurrency', e.target.value)}>{CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
+            <div className="field"><label>Koszt przejazdu (opcjonalny)</label><input type="number" min="0" step="0.01" value={form.tripCost} onChange={e => setF('tripCost', e.target.value)} placeholder="0.00" /></div>
+            <div className="field"><label>Waluta</label><select value={form.tripCurrency} onChange={e => setF('tripCurrency', e.target.value)}>{CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
           </div>
           <div className="form-row">
             <div className="field"><label>Koszt paliwa (opcjonalny)</label><input type="number" min="0" step="0.01" value={form.fuelCost} onChange={e => setF('fuelCost', e.target.value)} placeholder="0.00" /></div>

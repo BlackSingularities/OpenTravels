@@ -9,9 +9,12 @@ _SUBCATEGORY_MAP = {
     "taxi": "taxi",
     "ferry": "prom",
     "tuk-tuk": "taxi",
-    "scooter": "wynajem",
-    "bicycle": "wynajem",
+    "scooter": "skuter",
+    "bicycle": "rower",
     "walk": "inne",
+    "metro": "metro",
+    "tramwaj": "tramwaj",
+    "inne": "inne",
 }
 
 _TRANSPORT_NAMES = {
@@ -20,10 +23,13 @@ _TRANSPORT_NAMES = {
     "taxi": "Taxi",
     "ferry": "Prom",
     "tuk-tuk": "Tuk-tuk",
-    "scooter": "Wynajem skutera",
+    "scooter": "Skuter",
     "bicycle": "Rower",
     "walk": "Pieszo",
     "car": "Samochód",
+    "metro": "Metro",
+    "tramwaj": "Tramwaj",
+    "inne": "Transport",
 }
 
 
@@ -91,12 +97,12 @@ def _flight_expense(flight: dict) -> Optional[dict]:
 def _car_trip_expense(car: dict) -> Optional[dict]:
     if not car.get("from") or not car.get("to") or not car.get("date"):
         return None
-    total = (car.get("rentalCost") or 0) + (car.get("fuelCost") or 0)
+    total = (car.get("tripCost") or car.get("rentalCost") or 0) + (car.get("fuelCost") or 0)
     return {
         "id": f"car_{car.get('id', car['date'])}",
         "travelId": car.get("travelId", ""),
         "category": "transport",
-        "subcategory": "wynajem",
+        "subcategory": "przejazd",
         "name": f"Przejazd samochodem: {car['from']} → {car['to']}",
         "amount": total,
         "currency": "PLN",

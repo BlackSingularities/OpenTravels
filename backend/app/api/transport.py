@@ -137,37 +137,34 @@ def _sample_gps(points: list, max_pts: int = 500) -> list:
 
 
 def _load_flight_gps(flight: dict) -> list:
-    csv_file = flight.get("csvFile")
-    if not csv_file:
+    gpx_url = flight.get("gpxUrl") or ""
+    if not gpx_url:
         return []
-    csv_path = settings.data_path / csv_file.lstrip("./")
-    if not csv_path.exists():
+    if gpx_url.startswith("/api/gpx/uploads/"):
+        gpx_path = settings.data_path / "assets" / "gpx" / "uploads" / gpx_url.removeprefix("/api/gpx/uploads/")
+    else:
+        return []
+    if not gpx_path.exists():
         return []
     coords = []
     try:
-        with open(csv_path, "r", encoding="utf-8") as f:
-            for row in csv.DictReader(f):
-                pos = row.get("Position", "").strip('"')
-                if pos:
-                    parts = pos.split(",")
-                    if len(parts) == 2:
-                        try:
-                            coords.append([float(parts[0]), float(parts[1])])
-                        except ValueError:
-                            pass
+        tree = ET.parse(gpx_path)
+        root = tree.getroot()
+        ns = root.tag.split("}")[0] + "}" if root.tag.startswith("{") else ""
+        for trkpt in root.findall(f".//{ns}trkpt"):
+            lat, lon = trkpt.get("lat"), trkpt.get("lon")
+            if lat and lon:
+                coords.append([float(lat), float(lon)])
     except Exception:
         pass
     return _sample_gps(coords)
 
 
 def _load_transport_gps(transport: dict) -> list:
-    router_file = transport.get("routerFile") or transport.get("routeFile")
     gpx_url = transport.get("gpxUrl") or ""
-    if not router_file and not gpx_url:
+    if not gpx_url:
         return []
-    if router_file:
-        gpx_path = settings.data_path / router_file.lstrip("./")
-    elif gpx_url.startswith("/api/brouter/"):
+    if gpx_url.startswith("/api/brouter/"):
         gpx_path = settings.data_path / "data" / "brouter" / gpx_url.removeprefix("/api/brouter/")
     elif gpx_url.startswith("/api/gpx/uploads/"):
         gpx_path = settings.data_path / "assets" / "gpx" / "uploads" / gpx_url.removeprefix("/api/gpx/uploads/")

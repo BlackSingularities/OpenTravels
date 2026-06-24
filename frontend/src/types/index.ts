@@ -1,3 +1,16 @@
+export interface GpxStats {
+  pointCount: number
+  distanceKm: number
+  bbox: [number, number, number, number]
+  startCoord?: [number, number]
+  endCoord?: [number, number]
+  durationMin?: number
+  elevationGainM?: number
+  elevationLossM?: number
+  elevationMaxM?: number
+  elevationMinM?: number
+}
+
 export interface TravelSummary {
   id: string
   name: string
@@ -29,6 +42,8 @@ export interface Accommodation {
   currency: string
   coordinates?: string
   usługodawca?: string
+  provider?: string
+  country?: string
   photos: string[]
   beds?: number
   kitchen: boolean
@@ -42,6 +57,7 @@ export interface Accommodation {
   balcony: boolean
   travelId?: string
   travelName?: string
+  travelCountries?: string[]
 }
 
 export interface TimelineEvent {
@@ -95,7 +111,7 @@ export interface Travel {
   startDate: string
   endDate: string
   coverImage?: string
-  'cover-thumbnail'?: string
+  coverThumbnail?: string
   countries: string[]
   participants: string[]
   accommodation: Accommodation[]
@@ -117,7 +133,6 @@ export interface Flight {
   id: string
   travelId: string
   flightNumber?: string
-  callsign?: string
   airline?: string
   from: FlightEndpoint
   to: FlightEndpoint
@@ -126,12 +141,15 @@ export interface Flight {
   duration?: number
   distance?: number
   aircraft?: string
-  registration?: string
   seatNumber?: string
   price: number
   currency: string
   class?: string
   notes?: string
+  gpxUrl?: string
+  gpxStats?: GpxStats
+  ticketFile?: string[]
+  pricePln?: number
 }
 
 export interface CarTrip {
@@ -145,10 +163,16 @@ export interface CarTrip {
   arrivalTime?: string
   vehicle?: string
   owner?: string
+  fromCoordinates?: [number, number]
+  toCoordinates?: [number, number]
   distance?: number
-  rentalCost?: number
+  tripCost?: number
+  tripCurrency?: string
   fuelCost?: number
+  fuelCurrency?: string
   notes?: string
+  gpxUrl?: string
+  gpxStats?: GpxStats
 }
 
 export interface OtherTransport {
@@ -162,12 +186,15 @@ export interface OtherTransport {
   timezone?: string
   departureTime?: string
   arrivalTime?: string
-  duration?: string
+  duration?: number
   distance?: number
   operator?: string
   price: number
   currency: string
   notes?: string
+  gpxUrl?: string
+  gpxStats?: GpxStats
+  pricePln?: number
 }
 
 export interface Photo {
@@ -207,6 +234,7 @@ export interface Souvenir {
   description?: string
   imagePath?: string
   thumbnailPath?: string
+  model3dPath?: string
   tags?: string[]
   recipient?: string
   notes?: string

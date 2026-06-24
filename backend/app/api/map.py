@@ -1,4 +1,3 @@
-import csv
 import xml.etree.ElementTree as ET
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -39,24 +38,24 @@ def _sample(points: list, max_pts: int) -> list:
 
 
 def _load_flight_gps(flight: dict) -> list:
-    csv_file = flight.get("csvFile")
-    if not csv_file:
+    gpx_url = flight.get("gpxUrl") or ""
+    if not gpx_url:
         return []
-    csv_path = settings.data_path / csv_file.lstrip("./")
-    if not csv_path.exists():
+    if gpx_url.startswith("/api/gpx/uploads/"):
+        gpx_path = settings.data_path / "assets" / "gpx" / "uploads" / gpx_url.removeprefix("/api/gpx/uploads/")
+    else:
+        return []
+    if not gpx_path.exists():
         return []
     coords = []
     try:
-        with open(csv_path, "r", encoding="utf-8") as f:
-            for row in csv.DictReader(f):
-                pos = row.get("Position", "").strip('"')
-                if pos:
-                    parts = pos.split(",")
-                    if len(parts) == 2:
-                        try:
-                            coords.append([float(parts[0]), float(parts[1])])
-                        except ValueError:
-                            pass
+        tree = ET.parse(gpx_path)
+        root = tree.getroot()
+        ns = root.tag.split("}")[0] + "}" if root.tag.startswith("{") else ""
+        for trkpt in root.findall(f".//{ns}trkpt"):
+            lat, lon = trkpt.get("lat"), trkpt.get("lon")
+            if lat and lon:
+                coords.append([float(lat), float(lon)])
     except Exception:
         pass
     return _sample(coords, MAX_GPS_POINTS)
