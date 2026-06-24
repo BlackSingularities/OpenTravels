@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { useQuery } from '@tanstack/react-query'
 import { travelsApi } from '../../api/travels'
 import { mapApi } from '../../api/index'
@@ -6,7 +7,7 @@ import { queryKeys } from '../../config/queryKeys'
 import {
   Building2, MapPin, Camera, Wallet, Route, Gift,
   Trophy, ChevronLeft, ChevronRight,
-  LogIn, LogOut, Ruler,
+  LogIn, LogOut, Ruler, X,
 } from 'lucide-react'
 import ImageWithFallback from '../../components/ui/ImageWithFallback'
 import TripCalendar from '../../components/travel/TripCalendar'
@@ -91,8 +92,21 @@ function DonutChart({ total, segments }: {
 
 function AccommodationCard({ acc }: { acc: any }) {
   const [currentPhoto, setCurrentPhoto] = useState(0)
+  const [fullscreen, setFullscreen] = useState<number | null>(null)
   const photos: string[] = acc.photos ?? []
   const hasPhotos = photos.length > 0
+
+  useEffect(() => {
+    if (fullscreen === null) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFullscreen(null)
+      else if (e.key === 'ArrowLeft')  setFullscreen(i => Math.max(0, (i ?? 0) - 1))
+      else if (e.key === 'ArrowRight') setFullscreen(i => Math.min(photos.length - 1, (i ?? 0) + 1))
+    }
+    document.addEventListener('keydown', onKey)
+    document.body.style.overflow = 'hidden'
+    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = '' }
+  }, [fullscreen, photos.length])
 
   const nights = (acc.checkIn && acc.checkOut)
     ? Math.max(0, Math.floor((new Date(acc.checkOut).getTime() - new Date(acc.checkIn).getTime()) / 86400000))
@@ -114,15 +128,39 @@ function AccommodationCard({ acc }: { acc: any }) {
     acc.floor != null && acc.floor !== '' && `${acc.floor === 0 ? 'Parter' : `${acc.floor} piętro`}`,
   ].filter(Boolean) as string[]
 
+  const fsIdx = fullscreen ?? 0
+
   return (
-    <div className="accommodation-card">
+    <>
+      {fullscreen !== null && createPortal(
+        <div className="fullscreen-image-modal" onClick={() => setFullscreen(null)}>
+          <button className="fullscreen-close" type="button" onClick={() => setFullscreen(null)}><X size={24} /></button>
+          {photos.length > 1 && (
+            <>
+              <button className="fullscreen-nav fullscreen-prev" type="button"
+                onClick={e => { e.stopPropagation(); setFullscreen(i => Math.max(0, (i ?? 0) - 1)) }}>
+                <ChevronLeft size={26} />
+              </button>
+              <button className="fullscreen-nav fullscreen-next" type="button"
+                onClick={e => { e.stopPropagation(); setFullscreen(i => Math.min(photos.length - 1, (i ?? 0) + 1)) }}>
+                <ChevronRight size={26} />
+              </button>
+              <div className="fullscreen-counter">{fsIdx + 1} / {photos.length}</div>
+            </>
+          )}
+          <img src={imgUrl(photos[fsIdx])} alt={acc.name} onClick={e => e.stopPropagation()} />
+        </div>,
+        document.body,
+      )}
+      <div className="accommodation-card">
       <div className="accommodation-gallery">
           <div className="accommodation-gallery-main">
             {hasPhotos ? (
               <ImageWithFallback
                 src={imgUrl(photos[currentPhoto])}
                 alt={acc.name}
-                className="accommodation-photo-main"
+                className="accommodation-photo-main accommodation-photo-clickable"
+                onClick={() => setFullscreen(currentPhoto)}
               />
             ) : (
               <div className="accommodation-photo-placeholder">
@@ -136,10 +174,10 @@ function AccommodationCard({ acc }: { acc: any }) {
             )}
             {photos.length > 1 && (
               <div className="accommodation-gallery-nav">
-                <button className="gallery-nav-btn" onClick={() => setCurrentPhoto(p => Math.max(0, p - 1))} disabled={currentPhoto === 0}>
+                <button className="gallery-nav-btn" onClick={e => { e.stopPropagation(); setCurrentPhoto(p => Math.max(0, p - 1)) }} disabled={currentPhoto === 0}>
                   <ChevronLeft size={16} />
                 </button>
-                <button className="gallery-nav-btn" onClick={() => setCurrentPhoto(p => Math.min(photos.length - 1, p + 1))} disabled={currentPhoto === photos.length - 1}>
+                <button className="gallery-nav-btn" onClick={e => { e.stopPropagation(); setCurrentPhoto(p => Math.min(photos.length - 1, p + 1)) }} disabled={currentPhoto === photos.length - 1}>
                   <ChevronRight size={16} />
                 </button>
               </div>
@@ -223,6 +261,7 @@ function AccommodationCard({ acc }: { acc: any }) {
         )}
       </div>
     </div>
+    </>
   )
 }
 
