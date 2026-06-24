@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { editorApi } from '../../api/editor'
 import type { OdwiedzoneMiasto } from '../../types'
@@ -173,6 +173,29 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
     }
   }
 
+  // Auto-save cities immediately to backend (if travelId already exists)
+  const autoSaveCities = useCallback(async (newCities: OdwiedzoneMiasto[]) => {
+    if (!travelId) return
+    const data: Record<string, unknown> = {
+      name: name || '',
+      description,
+      startDate,
+      endDate,
+      countries,
+      participants,
+      tags,
+      odwiedzone_miasta: newCities,
+      ...(coverUrl ? { coverImage: coverUrl } : {}),
+    }
+    try {
+      await editorApi.updateTravel(travelId, data)
+      void queryClient.invalidateQueries({ queryKey: ['travels'] })
+      void queryClient.invalidateQueries({ queryKey: ['travel'] })
+    } catch {
+      // silent – user can still save via main form
+    }
+  }, [travelId, name, description, startDate, endDate, countries, participants, tags, coverUrl, queryClient])
+
   // City form handlers
   const openAddCity = () => {
     setEditCityIdx(null)
@@ -192,21 +215,23 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
     setCityForm(emptyCityForm())
   }
 
-  const handleCitySave = (e: React.FormEvent) => {
+  const handleCitySave = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!cityForm.kraj.trim() || !cityForm.miasto.trim()) return
-    if (editCityIdx !== null) {
-      setOdwiedzoneMiasta(prev => prev.map((m, i) => i === editCityIdx ? { ...cityForm } : m))
-    } else {
-      setOdwiedzoneMiasta(prev => [...prev, { ...cityForm }])
-    }
+    const newCities = editCityIdx !== null
+      ? odwiedzoneMiasta.map((m, i) => i === editCityIdx ? { ...cityForm } : m)
+      : [...odwiedzoneMiasta, { ...cityForm }]
+    setOdwiedzoneMiasta(newCities)
     setShowCityForm(false)
     setEditCityIdx(null)
     setCityForm(emptyCityForm())
+    await autoSaveCities(newCities)
   }
 
-  const removeCity = (idx: number) => {
-    setOdwiedzoneMiasta(prev => prev.filter((_, i) => i !== idx))
+  const removeCity = async (idx: number) => {
+    const newCities = odwiedzoneMiasta.filter((_, i) => i !== idx)
+    setOdwiedzoneMiasta(newCities)
+    await autoSaveCities(newCities)
   }
 
   return (
