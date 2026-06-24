@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { Link } from 'react-router-dom'
@@ -10,7 +10,7 @@ import {
 import { placesApi } from '../api/index'
 import { editorApi } from '../api/editor'
 import { queryKeys } from '../config/queryKeys'
-import { formatCurrency, formatDate } from '../utils/formatters'
+import { formatCurrency, formatDate, formatPriceWithPln } from '../utils/formatters'
 import { ATTRACTION_SUBCATEGORY_LABELS } from '../config/constants'
 import { imgUrl } from '../utils/imageUrl'
 import EmptyState from '../components/ui/EmptyState'
@@ -123,7 +123,7 @@ function AttractionModal({ place, onClose, onDelete }: { place: any; onClose: ()
               {place.price > 0 && (
                 <div className="expense-modal-field">
                   <div className="expense-modal-field-label"><CreditCard size={12} />Cena</div>
-                  <div className="expense-modal-field-value">{formatCurrency(place.price, place.currency)}</div>
+                  <div className="expense-modal-field-value">{formatPriceWithPln(place.price, place.currency, place.pricePln)}</div>
                 </div>
               )}
               {place.country && (
@@ -238,7 +238,13 @@ export default function AttractionsPage() {
 
   const places = data?.items ?? []
   const hasFilters = !!(search || category || subcategory)
-  const ratedCount = places.filter((p: any) => p.rating > 0).length
+
+  const stats = useMemo(() => {
+    const totalPln = places.reduce((sum: number, p: any) => sum + (Number(p.pricePln) || (p.currency === 'PLN' ? Number(p.price) : 0)), 0)
+    const countries = new Set(places.map((p: any) => p.country).filter(Boolean)).size
+    const trips = new Set(places.map((p: any) => p.travelId).filter(Boolean)).size
+    return { totalPln, countries, trips }
+  }, [places])
 
   return (
     <div className="page-container accommodations-view">
@@ -267,10 +273,24 @@ export default function AttractionsPage() {
           </div>
         </div>
         <div className="stat-card gradient-quaternary">
-          <div className="stat-emoji">⭐</div>
+          <div className="stat-emoji">💸</div>
           <div className="stat-content">
-            <div className="stat-value">{ratedCount}</div>
-            <div className="stat-label">Z oceną</div>
+            <div className="stat-value">{Math.round(stats.totalPln).toLocaleString('pl-PL')}</div>
+            <div className="stat-label">PLN wydano</div>
+          </div>
+        </div>
+        <div className="stat-card gradient-quinary">
+          <div className="stat-emoji">🌍</div>
+          <div className="stat-content">
+            <div className="stat-value">{stats.countries}</div>
+            <div className="stat-label">Krajów</div>
+          </div>
+        </div>
+        <div className="stat-card gradient-senary">
+          <div className="stat-emoji">🧳</div>
+          <div className="stat-content">
+            <div className="stat-value">{stats.trips}</div>
+            <div className="stat-label">Podróży</div>
           </div>
         </div>
       </div>
@@ -357,7 +377,7 @@ export default function AttractionsPage() {
                     )}
                     {place.price > 0 && (
                       <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-secondary)', marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 3 }}>
-                        <CreditCard size={11} /> {formatCurrency(place.price, place.currency)}
+                        <CreditCard size={11} /> {formatPriceWithPln(place.price, place.currency, place.pricePln)}
                         {place.sharedCost && <span title="Koszt wspólny z transportem" style={{ color: '#38a169' }}>·shared</span>}
                       </span>
                     )}
