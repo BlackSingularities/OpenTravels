@@ -212,6 +212,10 @@ export default function StatisticsPage() {
     fin.avgPerDay > 0 && { emoji: '📅', value: formatCurrency(fin.avgPerDay), label: 'PLN za dzień', sub: 'średni koszt', idx: 4 },
     fin.avgPerCountry > 0 && { emoji: '🌍', value: formatCurrency(fin.avgPerCountry), label: 'PLN za kraj', sub: 'średni koszt', idx: 5 },
     g.avgTripDays > 0 && { emoji: '🧳', value: g.avgTripDays, label: 'Dni/podróż', sub: 'średnio', idx: 0 },
+    hasPatterns && { emoji: '🌱', value: seasonal.Wiosna ?? 0, label: 'Wiosna', sub: 'podróży', idx: 1 },
+    hasPatterns && { emoji: '☀️', value: seasonal.Lato ?? 0, label: 'Lato', sub: 'podróży', idx: 2 },
+    hasPatterns && { emoji: '🍂', value: seasonal.Jesień ?? 0, label: 'Jesień', sub: 'podróży', idx: 3 },
+    hasPatterns && { emoji: '❄️', value: seasonal.Zima ?? 0, label: 'Zima', sub: 'podróży', idx: 4 },
   ]
 
   return (
@@ -221,15 +225,6 @@ export default function StatisticsPage() {
           <StatCard key={index} {...card} />
         ))}
       </div>
-
-      {hasPatterns && (
-        <div className="global-stats seasonal-stats">
-          <StatCard emoji="🌱" value={seasonal.Wiosna ?? 0} label="Wiosna" sub="podróży" idx={0} />
-          <StatCard emoji="☀️" value={seasonal.Lato ?? 0} label="Lato" sub="podróży" idx={1} />
-          <StatCard emoji="🍂" value={seasonal.Jesień ?? 0} label="Jesień" sub="podróży" idx={2} />
-          <StatCard emoji="❄️" value={seasonal.Zima ?? 0} label="Zima" sub="podróży" idx={3} />
-        </div>
-      )}
 
       {Object.keys(loc.continents ?? {}).length > 0 && (
         <div className="stats-section">
