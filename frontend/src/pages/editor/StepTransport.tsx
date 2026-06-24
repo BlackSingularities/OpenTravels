@@ -273,6 +273,7 @@ interface FlightForm {
   ticketFiles: File[]
   gpxUrl?: string
   gpxStats?: GpxStats
+  csvFile?: string
 }
 
 const emptyFlight = (): FlightForm => ({
@@ -296,7 +297,9 @@ function FlightsTab({ travelId }: { travelId: string }) {
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [fr24Uploading, setFr24Uploading] = useState(false)
   const ticketInputRef = useRef<HTMLInputElement>(null)
+  const fr24InputRef = useRef<HTMLInputElement>(null)
 
   const load = useCallback(async () => {
     try {
@@ -327,8 +330,9 @@ function FlightsTab({ travelId }: { travelId: string }) {
       price: item.price != null ? String(item.price) : '', currency: item.currency ?? 'EUR',
       pricePln: '', notes: item.notes ?? '',
       ticketFiles: [],
-      gpxUrl: (item as Flight & { gpxUrl?: string }).gpxUrl,
-      gpxStats: (item as Flight & { gpxStats?: GpxStats }).gpxStats,
+      gpxUrl: item.gpxUrl,
+      gpxStats: item.gpxStats,
+      csvFile: item.csvFile,
     })
     setShowForm(true)
     setError(null)
@@ -417,6 +421,30 @@ function FlightsTab({ travelId }: { travelId: string }) {
     }
   }
 
+  const handleFr24Upload = async (file: File) => {
+    if (!editId) return
+    setFr24Uploading(true)
+    try {
+      const result = await editorApi.uploadFr24(editId, file)
+      setF('csvFile', result.csvFile)
+    } catch {
+      setError('Błąd podczas wgrywania pliku FR24.')
+    } finally {
+      setFr24Uploading(false)
+      if (fr24InputRef.current) fr24InputRef.current.value = ''
+    }
+  }
+
+  const handleFr24Delete = async () => {
+    if (!editId) return
+    try {
+      await editorApi.deleteFr24(editId)
+      setF('csvFile', undefined)
+    } catch {
+      setError('Błąd podczas usuwania pliku FR24.')
+    }
+  }
+
   return (
     <div className="items-section">
       <div className="items-header">
@@ -449,11 +477,14 @@ function FlightsTab({ travelId }: { travelId: string }) {
                   {item.airline ?? ''}{item.flightNumber ? ` ${item.flightNumber}` : ''}
                   {item.departureTime ? ` · ${item.departureTime.slice(0, 10)}` : ''}
                   {item.price ? ` · ${item.price} ${item.currency}` : ''}
-                  {(item as Flight & { gpxUrl?: string }).gpxUrl && (
-                    <a href={(item as Flight & { gpxUrl?: string }).gpxUrl} download
-                      onClick={e => e.stopPropagation()}
+                  {item.gpxUrl && (
+                    <a href={item.gpxUrl} download onClick={e => e.stopPropagation()}
                       style={{ marginLeft: 6, color: '#22c55e', fontSize: '0.75rem', textDecoration: 'none' }}
                       title="Pobierz GPX">🗺️ GPX</a>
+                  )}
+                  {item.csvFile && (
+                    <span style={{ marginLeft: 6, color: '#60a5fa', fontSize: '0.75rem' }}
+                      title="Trasa FR24">📡 FR24</span>
                   )}
                 </div>
               </div>
@@ -559,6 +590,35 @@ function FlightsTab({ travelId }: { travelId: string }) {
             currentStats={form.gpxStats}
             onChanged={(url, stats) => { setF('gpxUrl', url ?? undefined); setF('gpxStats', stats ?? undefined) }}
           />
+
+          <div className="field">
+            <label>Trasa FlightRadar24 (CSV)</label>
+            {form.csvFile ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontSize: '0.85rem' }}>
+                <span style={{ color: 'var(--color-success, #22c55e)' }}>
+                  📡 {form.csvFile.split('/').pop()}
+                </span>
+                <button type="button" className="btn-danger" style={{ fontSize: '0.75rem', padding: '2px 8px' }}
+                  onClick={handleFr24Delete}>Usuń</button>
+              </div>
+            ) : (
+              <label className={`btn-upload${!editId ? ' disabled' : ''}`}
+                title={!editId ? 'Najpierw zapisz lot, żeby wgrać plik FR24' : undefined}>
+                {fr24Uploading ? 'Wgrywanie...' : '+ Dodaj plik FR24 CSV'}
+                <input
+                  ref={fr24InputRef}
+                  type="file"
+                  accept=".csv"
+                  hidden
+                  disabled={!editId || fr24Uploading}
+                  onChange={e => {
+                    const file = e.target.files?.[0]
+                    if (file) void handleFr24Upload(file)
+                  }}
+                />
+              </label>
+            )}
+          </div>
 
           {error && <div style={{ color: 'var(--color-danger)', fontSize: '0.875rem' }}>{error}</div>}
           <div className="editor-actions">

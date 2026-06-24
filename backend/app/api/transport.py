@@ -1,13 +1,16 @@
 import csv
+import json
+import re
 import xml.etree.ElementTree as ET
 import math
-from fastapi import APIRouter, Depends, Query, HTTPException
+from fastapi import APIRouter, Depends, Query, HTTPException, UploadFile, File
 from typing import Optional
 
 from ..dependencies import get_current_user
 from ..services.user_service import User
 from ..services.data_service import get_data_service
 from ..services.currency_service import currency_service
+from ..database import db
 from ..config import settings
 
 router = APIRouter(prefix="/api/transport", tags=["transport"])
@@ -136,28 +139,55 @@ def _sample_gps(points: list, max_pts: int = 500) -> list:
     return points[::math.ceil(len(points) / max_pts)]
 
 
-def _load_flight_gps(flight: dict) -> list:
-    gpx_url = flight.get("gpxUrl") or ""
-    if not gpx_url:
-        return []
-    if gpx_url.startswith("/api/gpx/uploads/"):
-        gpx_path = settings.data_path / "assets" / "gpx" / "uploads" / gpx_url.removeprefix("/api/gpx/uploads/")
-    else:
-        return []
-    if not gpx_path.exists():
-        return []
+def _parse_fr24_csv(csv_path) -> list:
     coords = []
     try:
-        tree = ET.parse(gpx_path)
-        root = tree.getroot()
-        ns = root.tag.split("}")[0] + "}" if root.tag.startswith("{") else ""
-        for trkpt in root.findall(f".//{ns}trkpt"):
-            lat, lon = trkpt.get("lat"), trkpt.get("lon")
-            if lat and lon:
-                coords.append([float(lat), float(lon)])
+        with open(csv_path, encoding="utf-8") as f:
+            for row in csv.DictReader(f):
+                pos = row.get("Position", "").strip('"')
+                if pos:
+                    parts = pos.split(",")
+                    if len(parts) == 2:
+                        try:
+                            coords.append([float(parts[0]), float(parts[1])])
+                        except ValueError:
+                            pass
     except Exception:
         pass
-    return _sample_gps(coords)
+    return coords
+
+
+def _load_flight_gps(flight: dict) -> list:
+    gpx_url = flight.get("gpxUrl") or ""
+    csv_file = flight.get("csvFile") or ""
+
+    if gpx_url:
+        if gpx_url.startswith("/api/gpx/uploads/"):
+            gpx_path = settings.data_path / "assets" / "gpx" / "uploads" / gpx_url.removeprefix("/api/gpx/uploads/")
+        else:
+            return []
+        if not gpx_path.exists():
+            return []
+        coords = []
+        try:
+            tree = ET.parse(gpx_path)
+            root = tree.getroot()
+            ns = root.tag.split("}")[0] + "}" if root.tag.startswith("{") else ""
+            for trkpt in root.findall(f".//{ns}trkpt"):
+                lat, lon = trkpt.get("lat"), trkpt.get("lon")
+                if lat and lon:
+                    coords.append([float(lat), float(lon)])
+        except Exception:
+            pass
+        return _sample_gps(coords)
+
+    if csv_file:
+        csv_path = settings.data_path / csv_file.lstrip("./")
+        if not csv_path.exists():
+            return []
+        return _sample_gps(_parse_fr24_csv(csv_path))
+
+    return []
 
 
 def _load_transport_gps(transport: dict) -> list:
@@ -227,6 +257,57 @@ async def get_flight_route(flight_id: str, current_user: User = Depends(get_curr
     if not flight:
         raise HTTPException(404, "Flight not found")
     return _load_flight_gps(flight)
+
+
+@router.post("/flights/{flight_id}/fr24")
+async def upload_flight_fr24(
+    flight_id: str,
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+):
+    """Upload a FlightRadar24 CSV file for a flight and link it."""
+    if not file.filename or not file.filename.lower().endswith(".csv"):
+        raise HTTPException(400, "Only .csv files are accepted")
+    safe = re.sub(r"[^\w\-.]", "_", file.filename)
+    dest_dir = settings.data_path / "data" / "loty_fr24"
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    dest = dest_dir / safe
+    content = await file.read()
+    dest.write_bytes(content)
+    csv_file = f"./data/loty_fr24/{safe}"
+    with db() as conn:
+        row = conn.execute(
+            "SELECT data FROM flights WHERE id=? AND user_id=?",
+            (flight_id, current_user.id),
+        ).fetchone()
+        if not row:
+            raise HTTPException(404, "Flight not found")
+        data = json.loads(row[0])
+        data["csvFile"] = csv_file
+        conn.execute(
+            "UPDATE flights SET data=? WHERE id=? AND user_id=?",
+            (json.dumps(data), flight_id, current_user.id),
+        )
+    return {"csvFile": csv_file}
+
+
+@router.delete("/flights/{flight_id}/fr24")
+async def delete_flight_fr24(flight_id: str, current_user: User = Depends(get_current_user)):
+    """Remove the FR24 CSV link from a flight (file stays on disk)."""
+    with db() as conn:
+        row = conn.execute(
+            "SELECT data FROM flights WHERE id=? AND user_id=?",
+            (flight_id, current_user.id),
+        ).fetchone()
+        if not row:
+            raise HTTPException(404, "Flight not found")
+        data = json.loads(row[0])
+        data.pop("csvFile", None)
+        conn.execute(
+            "UPDATE flights SET data=? WHERE id=? AND user_id=?",
+            (json.dumps(data), flight_id, current_user.id),
+        )
+    return {"ok": True}
 
 
 @router.get("/car-trips/{trip_id}/route")

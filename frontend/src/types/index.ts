@@ -148,6 +148,7 @@ export interface Flight {
   notes?: string
   gpxUrl?: string
   gpxStats?: GpxStats
+  csvFile?: string
   ticketFile?: string[]
   pricePln?: number
 }

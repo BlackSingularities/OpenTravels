@@ -79,6 +79,15 @@ export const editorApi = {
   deleteModel3d: (souvenirId: string) =>
     client.delete(`/editor/souvenirs/${souvenirId}/model3d`).then(r => r.data),
 
+  // FR24 CSV files (flights only)
+  uploadFr24: (flightId: string, file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return client.post(`/transport/flights/${flightId}/fr24`, form).then(r => r.data as { csvFile: string })
+  },
+  deleteFr24: (flightId: string) =>
+    client.delete(`/transport/flights/${flightId}/fr24`).then(r => r.data),
+
   // GPX files (per transport record)
   uploadGpx: (transportType: 'flight' | 'car_trip' | 'other_transport', itemId: string, file: File) => {
     const form = new FormData()

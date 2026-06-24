@@ -151,7 +151,7 @@ def create_other_transport(user_id: int, travel_id: str, data: dict) -> str:
 
 
 # Fields managed by dedicated endpoints — must never be wiped by a form update
-_PRESERVED_FIELDS = ("gpxUrl", "gpxStats", "travelId")
+_PRESERVED_FIELDS = ("gpxUrl", "gpxStats", "csvFile", "travelId")
 
 
 def _preserve_server_fields(data: dict, table: str, item_id: str, user_id: int) -> dict:

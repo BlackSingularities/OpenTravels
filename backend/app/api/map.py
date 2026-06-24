@@ -37,28 +37,56 @@ def _sample(points: list, max_pts: int) -> list:
     return points[::math.ceil(len(points) / max_pts)]
 
 
-def _load_flight_gps(flight: dict) -> list:
-    gpx_url = flight.get("gpxUrl") or ""
-    if not gpx_url:
-        return []
-    if gpx_url.startswith("/api/gpx/uploads/"):
-        gpx_path = settings.data_path / "assets" / "gpx" / "uploads" / gpx_url.removeprefix("/api/gpx/uploads/")
-    else:
-        return []
-    if not gpx_path.exists():
-        return []
+def _parse_fr24_csv(csv_path) -> list:
+    import csv as csv_mod
     coords = []
     try:
-        tree = ET.parse(gpx_path)
-        root = tree.getroot()
-        ns = root.tag.split("}")[0] + "}" if root.tag.startswith("{") else ""
-        for trkpt in root.findall(f".//{ns}trkpt"):
-            lat, lon = trkpt.get("lat"), trkpt.get("lon")
-            if lat and lon:
-                coords.append([float(lat), float(lon)])
+        with open(csv_path, encoding="utf-8") as f:
+            for row in csv_mod.DictReader(f):
+                pos = row.get("Position", "").strip('"')
+                if pos:
+                    parts = pos.split(",")
+                    if len(parts) == 2:
+                        try:
+                            coords.append([float(parts[0]), float(parts[1])])
+                        except ValueError:
+                            pass
     except Exception:
         pass
-    return _sample(coords, MAX_GPS_POINTS)
+    return coords
+
+
+def _load_flight_gps(flight: dict) -> list:
+    gpx_url = flight.get("gpxUrl") or ""
+    csv_file = flight.get("csvFile") or ""
+
+    if gpx_url:
+        if gpx_url.startswith("/api/gpx/uploads/"):
+            gpx_path = settings.data_path / "assets" / "gpx" / "uploads" / gpx_url.removeprefix("/api/gpx/uploads/")
+        else:
+            return []
+        if not gpx_path.exists():
+            return []
+        coords = []
+        try:
+            tree = ET.parse(gpx_path)
+            root = tree.getroot()
+            ns = root.tag.split("}")[0] + "}" if root.tag.startswith("{") else ""
+            for trkpt in root.findall(f".//{ns}trkpt"):
+                lat, lon = trkpt.get("lat"), trkpt.get("lon")
+                if lat and lon:
+                    coords.append([float(lat), float(lon)])
+        except Exception:
+            pass
+        return _sample(coords, MAX_GPS_POINTS)
+
+    if csv_file:
+        csv_path = settings.data_path / csv_file.lstrip("./")
+        if not csv_path.exists():
+            return []
+        return _sample(_parse_fr24_csv(csv_path), MAX_GPS_POINTS)
+
+    return []
 
 
 def _load_transport_gps(transport: dict) -> list:
@@ -97,7 +125,7 @@ def _build_flights(flights):
         tc = _parse_coords(f.get("to", {}).get("coordinates"))
         if not fc or not tc:
             continue
-        gps = _load_flight_gps(f) if f.get("gpxUrl") else []
+        gps = _load_flight_gps(f) if (f.get("gpxUrl") or f.get("csvFile")) else []
         result.append({
             "id": f.get("id"), "from": {"airport": f.get("from", {}).get("airport"), "city": f.get("from", {}).get("city"), "coordinates": fc},
             "to": {"airport": f.get("to", {}).get("airport"), "city": f.get("to", {}).get("city"), "coordinates": tc},
