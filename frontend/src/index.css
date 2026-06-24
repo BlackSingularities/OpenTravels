@@ -2187,6 +2187,7 @@ body {
 
 .trip-calendar-grid-enhanced {
   display: flex;
+  justify-content: safe center;
   gap: var(--spacing-md);
   overflow-x: auto;
   overflow-y: visible;
