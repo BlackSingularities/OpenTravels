@@ -7,9 +7,13 @@ __pycache__/
 *.pyc
 *.pyo
 
-# Dane użytkownika — nie wchodzą do repo, wgrywane ręcznie na serwer
+# Dane użytkownika — nie wchodzą do repo, montowane przez Docker na serwerze
 backend/data/
+backend/assets/
 assets/images/
+
+# Worktrees agentów Claude Code
+.claude/worktrees/
 
 # Sekret środowiskowy
 backend/.env
