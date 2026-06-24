@@ -3,14 +3,26 @@ Seed demo user and sample travels data.
 Called once at startup; idempotent via version check.
 """
 import json
+from datetime import date, timedelta
 from ..database import db
 from .user_service import get_demo_user, create_demo_user
 
-SEED_VERSION = "3"  # bump to force re-seed
+SEED_VERSION = "4"  # bump to force re-seed
 
 
 def _p(photo_id: str, w: int = 900, h: int = 600) -> str:
     return f"https://images.unsplash.com/photo-{photo_id}?w={w}&h={h}&q=80&auto=format&fit=crop"
+
+
+def _dates(start: str, end: str) -> list:
+    """All dates from start to end inclusive."""
+    s = date.fromisoformat(start)
+    e = date.fromisoformat(end)
+    result, d = [], s
+    while d <= e:
+        result.append(d.isoformat())
+        d += timedelta(days=1)
+    return result
 
 
 TRAVELS = [
@@ -24,51 +36,51 @@ TRAVELS = [
         "tags": ["azja", "kultura", "street food", "bullet train", "sakura"],
         "coverImage": _p("1540959733332-eab4deabeeaf"),
         "odwiedzone_miasta": [
-            {"miasto": "Tokio", "kraj": "Japonia", "daty": ["2024-03-20", "2024-03-25"]},
-            {"miasto": "Kioto", "kraj": "Japonia", "daty": ["2024-03-25", "2024-03-30"]},
-            {"miasto": "Osaka", "kraj": "Japonia", "daty": ["2024-03-30", "2024-04-03"]},
+            {"miasto": "Tokio", "kraj": "Japonia", "daty": _dates("2024-03-20", "2024-03-25")},
+            {"miasto": "Kioto", "kraj": "Japonia", "daty": _dates("2024-03-25", "2024-03-30")},
+            {"miasto": "Osaka", "kraj": "Japonia", "daty": _dates("2024-03-30", "2024-04-03")},
         ],
         "timeline": [
             {
+                "type": "activity",
                 "date": "2024-03-20",
-                "title": "Lądowanie w Tokio",
+                "name": "Lądowanie w Tokio",
                 "description": "Przylot do Narita po 11h lotu. Pierwsze wrażenia — cisza, porządek i automaty z kawą dosłownie wszędzie.",
-                "photos": [_p("1503899036084-c55cdd92da26"), _p("1540959733332-eab4deabeeaf")],
                 "location": "Tokio, Japonia",
             },
             {
+                "type": "activity",
                 "date": "2024-03-21",
-                "title": "Shibuya i Harajuku",
+                "name": "Shibuya i Harajuku",
                 "description": "Słynne skrzyżowanie Shibuya Crossing, Takeshita Street i wieczorny spacer wzdłuż neonów.",
-                "photos": [_p("1542051841857-5f90071e7989"), _p("1493976040374-85c8e12f0c0e")],
                 "location": "Tokio, Japonia",
             },
             {
+                "type": "activity",
                 "date": "2024-03-22",
-                "title": "Senso-ji i Akihabara",
+                "name": "Senso-ji i Akihabara",
                 "description": "Świątynia Senso-ji w Asakusa — sakura właśnie kwitła. Po południu elektroniczne szaleństwo w Akihabarze.",
-                "photos": [_p("1528360983277-13d401cdc186"), _p("1590559899731-a382839e5549")],
                 "location": "Tokio, Japonia",
             },
             {
+                "type": "activity",
                 "date": "2024-03-25",
-                "title": "Shinkansen do Kioto",
+                "name": "Shinkansen do Kioto",
                 "description": "Podróż Shinkansen Nozomi — 513 km w 2h 15min. Widok na Fuji przez okno.",
-                "photos": [_p("1545569341-9eb8b30979d9")],
                 "location": "Kioto, Japonia",
             },
             {
+                "type": "activity",
                 "date": "2024-03-26",
-                "title": "Fushimi Inari i Gion",
+                "name": "Fushimi Inari i Gion",
                 "description": "Tysiące torii na górze Inari i wieczorny spacer przez dzielnicę gejsz Gion.",
-                "photos": [_p("1528360983277-13d401cdc186"), _p("1493976040374-85c8e12f0c0e")],
                 "location": "Kioto, Japonia",
             },
             {
+                "type": "activity",
                 "date": "2024-03-30",
-                "title": "Osaka — jedzenie i zamek",
+                "name": "Osaka — jedzenie i zamek",
                 "description": "Takoyaki, okonomiyaki i ramen — Osaka to gastronomiczna stolica Japonii. Zamek Osaka w zachodnim słońcu.",
-                "photos": [_p("1610543657811-feef44d8e7d0"), _p("1573397664877-c82706e18b91")],
                 "location": "Osaka, Japonia",
             },
         ],
@@ -112,38 +124,38 @@ TRAVELS = [
         "tags": ["roadtrip", "włochy", "wino", "historia", "renesans"],
         "coverImage": _p("1534258936925-c58bed479fcb"),
         "odwiedzone_miasta": [
-            {"miasto": "Rzym", "kraj": "Włochy", "daty": ["2023-07-08", "2023-07-09"]},
-            {"miasto": "Florencja", "kraj": "Włochy", "daty": ["2023-07-09", "2023-07-14"]},
-            {"miasto": "Siena", "kraj": "Włochy", "daty": ["2023-07-14", "2023-07-17"]},
-            {"miasto": "Piza", "kraj": "Włochy", "daty": ["2023-07-17", "2023-07-20"]},
+            {"miasto": "Rzym", "kraj": "Włochy", "daty": _dates("2023-07-08", "2023-07-09")},
+            {"miasto": "Florencja", "kraj": "Włochy", "daty": _dates("2023-07-09", "2023-07-14")},
+            {"miasto": "Siena", "kraj": "Włochy", "daty": _dates("2023-07-14", "2023-07-17")},
+            {"miasto": "Piza", "kraj": "Włochy", "daty": _dates("2023-07-17", "2023-07-20")},
         ],
         "timeline": [
             {
+                "type": "activity",
                 "date": "2023-07-09",
-                "title": "Florencja — Uffizi i Ponte Vecchio",
+                "name": "Florencja — Uffizi i Ponte Vecchio",
                 "description": "Galeria Uffizi z Botticellim i Leonardem da Vinci. Wieczorny spacer po Ponte Vecchio.",
-                "photos": [_p("1534258936925-c58bed479fcb"), _p("1476174695857-11d8f66e2220")],
                 "location": "Florencja, Włochy",
             },
             {
+                "type": "activity",
                 "date": "2023-07-11",
-                "title": "Kopuła Brunelleschiego",
+                "name": "Kopuła Brunelleschiego",
                 "description": "Wdrapanie na szczyt Duomo — 463 schody i niesamowita panorama Florencji.",
-                "photos": [_p("1523906834658-6e24ef2386f9")],
                 "location": "Florencja, Włochy",
             },
             {
+                "type": "activity",
                 "date": "2023-07-14",
-                "title": "Winnice pod Sieną",
+                "name": "Winnice pod Sieną",
                 "description": "Degustacja Chianti Classico w winnicach Castello di Ama. Zachód słońca wśród cyprysów.",
-                "photos": [_p("1568797629192-789acf8e8279"), _p("1523906834658-6e24ef2386f9")],
                 "location": "Siena, Włochy",
             },
             {
+                "type": "activity",
                 "date": "2023-07-17",
-                "title": "Krzywa Wieża w Pizie",
+                "name": "Krzywa Wieża w Pizie",
                 "description": "Klasyczne zdjęcie przy Krzywej Wieży. Campo dei Miracoli robi wrażenie nawet przy tłumach.",
-                "photos": [_p("1571167685870-2d9adf5b3fbb")],
                 "location": "Piza, Włochy",
             },
         ],
@@ -178,35 +190,35 @@ TRAVELS = [
         "tags": ["usa", "metropolia", "muzea", "jazz", "jesień"],
         "coverImage": _p("1496442226666-8d4d0e62e6e9"),
         "odwiedzone_miasta": [
-            {"miasto": "Nowy Jork", "kraj": "USA", "daty": ["2023-10-05", "2023-10-13"]},
+            {"miasto": "Nowy Jork", "kraj": "USA", "daty": _dates("2023-10-05", "2023-10-13")},
         ],
         "timeline": [
             {
+                "type": "activity",
                 "date": "2023-10-06",
-                "title": "Central Park i Upper East Side",
+                "name": "Central Park i Upper East Side",
                 "description": "Jesienny Central Park w pełnej krasie. Metropolitan Museum of Art — 3 godziny to za mało.",
-                "photos": [_p("1534430480872-3498386e7856"), _p("1496442226666-8d4d0e62e6e9")],
                 "location": "Nowy Jork, USA",
             },
             {
+                "type": "activity",
                 "date": "2023-10-07",
-                "title": "Brooklyn Bridge o świcie",
+                "name": "Brooklyn Bridge o świcie",
                 "description": "Wstałem o 5:30 żeby przejść Brooklyn Bridge bez tłumów. Panorama Manhattanu z wody — bezcenna.",
-                "photos": [_p("1549778399-f1c0b37dbda0"), _p("1558618666-fcd25c85cd64")],
                 "location": "Brooklyn, Nowy Jork, USA",
             },
             {
+                "type": "activity",
                 "date": "2023-10-08",
-                "title": "Jazz w Village Vanguard",
+                "name": "Jazz w Village Vanguard",
                 "description": "Wieczorny koncert jazzowy w legendarnym Village Vanguard. Potem kolacja w koreańskim BBQ.",
-                "photos": [_p("1560930950-5cc20b80bd74")],
                 "location": "Greenwich Village, Nowy Jork, USA",
             },
             {
+                "type": "activity",
                 "date": "2023-10-09",
-                "title": "MOMA i High Line",
+                "name": "MOMA i High Line",
                 "description": "Museum of Modern Art z Warhola i Picassa. Park High Line — stara linia kolejowa przemieniona w ogród.",
-                "photos": [_p("1534430480872-3498386e7856")],
                 "location": "Nowy Jork, USA",
             },
         ],
@@ -232,44 +244,44 @@ TRAVELS = [
         "tags": ["azja", "plaże", "street food", "świątynie", "egzotyka"],
         "coverImage": _p("1508009603885-50cf7c579365"),
         "odwiedzone_miasta": [
-            {"miasto": "Bangkok", "kraj": "Tajlandia", "daty": ["2022-01-15", "2022-01-20"]},
-            {"miasto": "Koh Samui", "kraj": "Tajlandia", "daty": ["2022-01-20", "2022-01-25"]},
-            {"miasto": "Chiang Mai", "kraj": "Tajlandia", "daty": ["2022-01-25", "2022-01-28"]},
+            {"miasto": "Bangkok", "kraj": "Tajlandia", "daty": _dates("2022-01-15", "2022-01-20")},
+            {"miasto": "Koh Samui", "kraj": "Tajlandia", "daty": _dates("2022-01-20", "2022-01-25")},
+            {"miasto": "Chiang Mai", "kraj": "Tajlandia", "daty": _dates("2022-01-25", "2022-01-28")},
         ],
         "timeline": [
             {
+                "type": "activity",
                 "date": "2022-01-16",
-                "title": "Wat Pho i Grand Palace",
+                "name": "Wat Pho i Grand Palace",
                 "description": "Leżący Budda w Wat Pho — 46 metrów złoconego posągu. Grand Palace jak z bajki.",
-                "photos": [_p("1508009603885-50cf7c579365"), _p("1552465011-b4e21bf6e79a")],
                 "location": "Bangkok, Tajlandia",
             },
             {
+                "type": "activity",
                 "date": "2022-01-17",
-                "title": "Bazar Chatuchak",
+                "name": "Bazar Chatuchak",
                 "description": "Jeden z największych tygodniowych targów na świecie — 15 000 stoisk. Wróciłem z torbą pełną rzeczy.",
-                "photos": [_p("1519677100203-a0e668c92439")],
                 "location": "Bangkok, Tajlandia",
             },
             {
+                "type": "activity",
                 "date": "2022-01-21",
-                "title": "Plaże Koh Samui",
+                "name": "Plaże Koh Samui",
                 "description": "Chaweng Beach i Lamai Beach — turkusowa woda, coconut shake i relaks po intensywnym Bangkoku.",
-                "photos": [_p("1552465011-b4e21bf6e79a")],
                 "location": "Koh Samui, Tajlandia",
             },
             {
+                "type": "activity",
                 "date": "2022-01-25",
-                "title": "Słonie w Chiang Mai",
+                "name": "Słonie w Chiang Mai",
                 "description": "Sanktuarium słoni Elephant Nature Park — możliwość karmienia i kąpieli ze słoniami w etyczny sposób.",
-                "photos": [_p("1528360983277-13d401cdc186")],
                 "location": "Chiang Mai, Tajlandia",
             },
             {
+                "type": "activity",
                 "date": "2022-01-26",
-                "title": "Doi Inthanon — dach Tajlandii",
+                "name": "Doi Inthanon — dach Tajlandii",
                 "description": "Najwyższy szczyt Tajlandii (2565 m npm), wodospady i mglisty las tropikalny.",
-                "photos": [_p("1582672060674-bc2bd808a8b5")],
                 "location": "Chiang Mai, Tajlandia",
             },
         ],
@@ -313,36 +325,36 @@ TRAVELS = [
         "tags": ["europa", "kultura", "historia", "weekend", "piwo"],
         "coverImage": _p("1519677100203-a0e668c92439"),
         "odwiedzone_miasta": [
-            {"miasto": "Praga", "kraj": "Czechy", "daty": ["2023-04-07", "2023-04-10"]},
-            {"miasto": "Wiedeń", "kraj": "Austria", "daty": ["2023-04-10", "2023-04-14"]},
+            {"miasto": "Praga", "kraj": "Czechy", "daty": _dates("2023-04-07", "2023-04-10")},
+            {"miasto": "Wiedeń", "kraj": "Austria", "daty": _dates("2023-04-10", "2023-04-14")},
         ],
         "timeline": [
             {
+                "type": "activity",
                 "date": "2023-04-08",
-                "title": "Zamek Praski i Hradczany",
+                "name": "Zamek Praski i Hradczany",
                 "description": "Wzgórze Hradczany z dalekosiężnymi widokami. Katedra Św. Wita i Złota Uliczka.",
-                "photos": [_p("1519677100203-a0e668c92439"), _p("1541849546-216549ae216d")],
                 "location": "Praga, Czechy",
             },
             {
+                "type": "activity",
                 "date": "2023-04-09",
-                "title": "Stare Miasto i Most Karola",
+                "name": "Stare Miasto i Most Karola",
                 "description": "Most Karola o wschodzie słońca — bez tłumów, tylko mgła nad Wełtawą i muzycy.",
-                "photos": [_p("1541849546-216549ae216d")],
                 "location": "Praga, Czechy",
             },
             {
+                "type": "activity",
                 "date": "2023-04-11",
-                "title": "Wiedeń — Pałac Schönbrunn",
+                "name": "Wiedeń — Pałac Schönbrunn",
                 "description": "Letnia rezydencja Habsburgów, 1441 pomieszczeń. Ogród w stylu barokowym z widokiem na miasto.",
-                "photos": [_p("1516550135131-21a8d37c7017")],
                 "location": "Wiedeń, Austria",
             },
             {
+                "type": "activity",
                 "date": "2023-04-12",
-                "title": "Albertina i Kunsthistorisches Museum",
+                "name": "Albertina i Kunsthistorisches Museum",
                 "description": "Rembrandt, Rubens i Monet w Albertinie. Wieczorem Sachertorte w oryginalnym Café Sacher.",
-                "photos": [_p("1610543657811-feef44d8e7d0")],
                 "location": "Wiedeń, Austria",
             },
         ],
