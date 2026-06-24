@@ -140,13 +140,15 @@ function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => void })
               <X size={15} />
             </button>
             {/* Provider logo or Hotel icon with flag overlay */}
-            <div className="expense-modal-icon" style={{ position: 'relative', background: 'rgba(49,130,206,0.13)', border: '2px solid rgba(49,130,206,0.4)', color: '#3182ce', overflow: logo ? 'hidden' : undefined, padding: logo ? '8px' : undefined }}>
+            <div className="expense-modal-icon" style={{ position: 'relative', background: '#3182ce22', border: '2px solid #3182ce66', color: '#3182ce' }}>
               {logo
-                ? <img src={logo} alt={acc.provider ?? ''} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                ? <div style={{ width: '100%', height: '100%', padding: '8px', boxSizing: 'border-box', overflow: 'hidden', borderRadius: 'inherit' }}>
+                    <img src={logo} alt={acc.provider ?? ''} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                  </div>
                 : <Hotel size={26} />
               }
               {flagEmoji && (
-                <span className={flagEmoji} style={{ position: 'absolute', bottom: -4, right: -4, fontSize: '0.85rem', lineHeight: 1 }} title={acc.country}></span>
+                <span className={flagEmoji} style={{ position: 'absolute', bottom: -4, right: -4, fontSize: '0.85rem', lineHeight: 1, zIndex: 1 }} title={acc.country}></span>
               )}
             </div>
             <div className="expense-modal-title-section">
