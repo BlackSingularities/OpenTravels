@@ -6537,3 +6537,70 @@ body {
   .activity-icon-emoji,
   .transport-icon-emoji { font-size: 0.8rem; }
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   POPRAWKI v2 — jednokolumnowa strona oferty + reszta responsywności
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Overview grid: TYLKO 1 kolumna na tabletach i telefonach ─ */
+/* Nadpisuje regułę 1fr 1fr z 1023px — strona oferty zawsze 1-kolumnowa poza desktop */
+@media (max-width: 1023px) {
+  .overview-grid { grid-template-columns: 1fr !important; }
+  .overview-full-width,
+  .overview-two-cols,
+  .accommodation-section { grid-column: 1 !important; }
+}
+
+/* ── Wydatki: wykres + zestawienie — responsive grid ─────────── */
+.expenses-chart-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+}
+@media (max-width: 767px) {
+  .expenses-chart-grid { grid-template-columns: 1fr; }
+}
+
+/* ── Stat cards wewnątrz overview — brak min-width na mobile ─── */
+@media (max-width: 767px) {
+  .overview-grid .stat-card { min-width: 0; }
+  .overview-grid .global-stats { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ── Gallery preview: 4 → 3 kolumny na małych telefonach ──────── */
+@media (max-width: 479px) {
+  .photo-gallery-preview { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* ── Strona pamiątek (SouvenirsPage): 330px min → 1 kolumna ──── */
+@media (max-width: 767px) {
+  .accommodations-container.souvenirs-container.grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── Souvenirs grid w zakładce: 260px → 1 kolumna na małych ekranach */
+@media (max-width: 479px) {
+  .souvenirs-grid { grid-template-columns: 1fr; }
+}
+
+/* ── Budget expense items: compact vertical layout na xs ─────── */
+@media (max-width: 479px) {
+  .budget-expense-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+  }
+  .budget-expense-amount { align-self: flex-end; }
+}
+
+/* ── Accommodation gallery: niższa na małych telefonach ───────── */
+@media (max-width: 479px) {
+  .accommodation-gallery-main { height: 200px; }
+}
+
+/* ── Timeline tab: event cards nie wylewają się poza ekran ────── */
+@media (max-width: 767px) {
+  .timeline-event-card { min-width: 0; }
+  .timeline-event-photos { grid-template-columns: repeat(3, 1fr); }
+}

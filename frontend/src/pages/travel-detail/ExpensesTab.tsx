@@ -75,7 +75,7 @@ export default function ExpensesTab({ travelId }: Props) {
       </div>
 
       {/* ── Chart + breakdown ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
+      <div className="expenses-chart-grid">
 
         {/* Pie chart */}
         <div className="info-section">
