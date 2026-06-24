@@ -88,6 +88,51 @@ function getDate(item: any): string {
   return item.departureTime || item.startDate || item.date || ''
 }
 
+function fmt(d: Date): { date: string; time: string } {
+  const dd = String(d.getDate()).padStart(2, '0')
+  const mm = String(d.getMonth() + 1).padStart(2, '0')
+  const yyyy = d.getFullYear()
+  const hh = String(d.getHours()).padStart(2, '0')
+  const min = String(d.getMinutes()).padStart(2, '0')
+  return { date: `${dd}-${mm}-${yyyy}`, time: `${hh}:${min}` }
+}
+
+function formatTimeRange(item: any): string {
+  let depDate = '', depTime = '', arrDate = '', arrTime = ''
+
+  if (item.category === 'car') {
+    depDate = item.date || ''
+    depTime = item.departureTime || ''
+    arrDate = item.arrivalDate || item.date || ''
+    arrTime = item.arrivalTime || ''
+  } else {
+    if (item.departureTime) {
+      const d = new Date(item.departureTime)
+      if (!isNaN(d.getTime())) { const p = fmt(d); depDate = p.date; depTime = p.time }
+    }
+    if (!depDate && item.date) depDate = formatDate(item.date)
+    if (item.arrivalTime) {
+      const d = new Date(item.arrivalTime)
+      if (!isNaN(d.getTime())) { const p = fmt(d); arrDate = p.date; arrTime = p.time }
+    }
+  }
+
+  if (depDate) {
+    const depDateFmt = item.category === 'car' ? formatDate(depDate) : depDate
+    const arrDateFmt = item.category === 'car' ? formatDate(arrDate) : arrDate
+
+    if (depTime && arrTime) {
+      if (depDateFmt === arrDateFmt) {
+        return `${depDateFmt} ${depTime} → ${arrTime}`
+      }
+      return `${depDateFmt} ${depTime} → ${arrDateFmt} ${arrTime}`
+    }
+    if (depTime) return `${depDateFmt} ${depTime}`
+    return depDateFmt
+  }
+  return '—'
+}
+
 function getPrice(item: any): number {
   const raw = item.pricePln ?? item.price ?? item.rentalCost ?? 0
   return typeof raw === 'string' ? parseFloat(raw) || 0 : (Number(raw) || 0)
@@ -106,21 +151,9 @@ function TransportCard({ item, travelName, onClick }: {
 }) {
   const cfg = TRANSPORT_CONFIG[item.category] || { label: item.category, color: '#718096' }
   const route = getRoute(item)
-  const dateStr = formatDate(getDate(item))
+  const timeRange = formatTimeRange(item)
   const price = getPrice(item)
   const currency = getCurrency(item)
-
-  let timeStr = ''
-  if (item.departureTime) {
-    if (item.category === 'car' && /^\d{2}:\d{2}$/.test(item.departureTime)) {
-      timeStr = item.departureTime
-    } else {
-      const d = new Date(item.departureTime)
-      if (!isNaN(d.getTime())) {
-        timeStr = d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })
-      }
-    }
-  }
 
   let additionalInfo: React.ReactNode = null
   if (item.category === 'flight' && item.flightNumber) {
@@ -143,7 +176,7 @@ function TransportCard({ item, travelName, onClick }: {
       </div>
       <div className="transport-card-body">
         <div className="transport-card-meta">
-          <span><Calendar size={11} /> {dateStr}{timeStr ? ` ${timeStr}` : ''}</span>
+          <span><Calendar size={11} /> {timeRange}</span>
           {item.distance ? <span><Ruler size={11} /> {item.distance.toLocaleString('pl-PL')} km</span> : null}
           {item.duration ? <span><Clock size={11} /> {fmtDurMin(item.duration)}</span> : null}
           {additionalInfo}
