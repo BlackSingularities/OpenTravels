@@ -58,19 +58,28 @@ def build_timeline(travel: dict, flights: list, car_trips: list, other_transport
     # Car trips
     for car in car_trips:
         date_str = car.get("date", "")
+        time_str = car.get("departureTime") or None
+        # departureTime may be just "HH:MM" or a full datetime
+        if time_str and "T" in time_str:
+            date_str = time_str.split("T")[0]
+            time_str = time_str.split("T")[1][:5]
+        elif time_str and len(time_str) <= 5:
+            pass  # already "HH:MM"
+        trip_cost = car.get("tripCost") or car.get("rentalCost") or 0
+        fuel_cost = car.get("fuelCost") or 0
         timeline.append({
             "type": "transport",
             "transportType": "car",
             "date": date_str,
-            "time": None,
+            "time": time_str,
             "from": car.get("from"),
             "to": car.get("to"),
             "vehicle": car.get("vehicle"),
             "distance": car.get("distance"),
-            "price": (car.get("rentalCost") or 0) + (car.get("fuelCost") or 0),
-            "currency": "PLN",
+            "price": trip_cost + fuel_cost,
+            "currency": car.get("tripCurrency") or "PLN",
             "notes": car.get("notes"),
-            "_sortKey": _sort_key(date_str, None),
+            "_sortKey": _sort_key(date_str, time_str),
         })
 
     # Accommodation check-ins / check-outs

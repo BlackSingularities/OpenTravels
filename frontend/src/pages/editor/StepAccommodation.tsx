@@ -74,6 +74,12 @@ const emptyForm = (): AccForm => ({
   photos: [],
 })
 
+function toDatetimeLocal(value?: string): string {
+  if (!value) return ''
+  if (value.includes('T')) return value.slice(0, 16)  // already datetime
+  return `${value}T14:00`  // date-only → default 14:00 for check-in
+}
+
 export default function StepAccommodation({ travelId, onDataChange }: StepAccommodationProps) {
   const queryClient = useQueryClient()
   const [items, setItems] = useState<(Accommodation & { _id?: string })[]>([])
@@ -118,8 +124,8 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
       address: item.address ?? '',
       timezone: item.timezone ?? '',
       coordinates: item.coordinates ?? '',
-      checkIn: item.checkIn ?? '',
-      checkOut: item.checkOut ?? '',
+      checkIn: toDatetimeLocal(item.checkIn),
+      checkOut: toDatetimeLocal(item.checkOut),
       price: item.price != null ? String(item.price) : '',
       currency: item.currency ?? 'EUR',
       beds: item.beds != null ? String(item.beds) : '',
@@ -275,7 +281,9 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
                   <div className="item-card-title">{item.name}</div>
                   <div className="item-card-sub">
                     {item.city}
-                    {item.checkIn && item.checkOut ? ` · ${item.checkIn} – ${item.checkOut}` : ''}
+                    {item.checkIn && item.checkOut
+                      ? ` · ${item.checkIn.slice(0, 16).replace('T', ' ')} – ${item.checkOut.slice(0, 16).replace('T', ' ')}`
+                      : ''}
                     {item.price ? ` · ${item.price} ${item.currency}` : ''}
                   </div>
                 </div>
@@ -326,12 +334,12 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
 
             <div className="form-row">
               <div className="field">
-                <label>Data zameldowania</label>
-                <input type="date" value={form.checkIn} onChange={e => setField('checkIn', e.target.value)} />
+                <label>Data i godz. zameldowania</label>
+                <input type="datetime-local" value={form.checkIn} onChange={e => setField('checkIn', e.target.value)} />
               </div>
               <div className="field">
-                <label>Data wymeldowania</label>
-                <input type="date" value={form.checkOut} onChange={e => setField('checkOut', e.target.value)} />
+                <label>Data i godz. wymeldowania</label>
+                <input type="datetime-local" value={form.checkOut} onChange={e => setField('checkOut', e.target.value)} />
               </div>
             </div>
 

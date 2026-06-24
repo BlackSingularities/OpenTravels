@@ -158,12 +158,15 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
   if (transport?.carTrips) {
     for (const c of transport.carTrips as CarTrip[]) {
       if (!c.date) continue
-      const d = new Date(c.date)
+      const dateTimeStr = c.departureTime
+        ? `${c.date}T${c.departureTime}`
+        : c.date
+      const d = new Date(dateTimeStr)
       if (isNaN(d.getTime())) continue
-      const dateKey = d.toISOString().split('T')[0]
+      const dateKey = c.date.split('T')[0]
       addTransport(dateKey, {
         type: 'transport', icon: TRANSPORT_ICON.car, colorClass: TRANSPORT_COLOR_CLASS.car,
-        from: c.from, to: c.to, time: d.getTime(), transportType: 'car',
+        from: c.from, to: c.to, time: c.departureTime ? d.getTime() : 0, transportType: 'car',
       })
     }
   }
