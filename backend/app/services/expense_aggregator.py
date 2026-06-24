@@ -51,6 +51,8 @@ def _determine_acc_type(name: str) -> str:
 def _accommodation_expense(acc: dict, travel_id: str) -> Optional[dict]:
     if not acc.get("name") or not acc.get("checkIn"):
         return None
+    if not acc.get("price") or acc["price"] <= 0:
+        return None
     name = acc["name"]
     return {
         "id": f"acc_{travel_id}_{name.replace(' ', '_')[:40]}",
@@ -76,6 +78,8 @@ def _flight_expense(flight: dict) -> Optional[dict]:
     dep = flight.get("departureTime", "")
     if not from_city or not to_city or not dep:
         return None
+    if not flight.get("price") or flight["price"] <= 0:
+        return None
     return {
         "id": f"flight_{flight.get('id', dep)}",
         "travelId": flight.get("travelId", ""),
@@ -98,6 +102,8 @@ def _car_trip_expense(car: dict) -> Optional[dict]:
     if not car.get("from") or not car.get("to") or not car.get("date"):
         return None
     total = (car.get("tripCost") or car.get("rentalCost") or 0) + (car.get("fuelCost") or 0)
+    if total <= 0:
+        return None
     return {
         "id": f"car_{car.get('id', car['date'])}",
         "travelId": car.get("travelId", ""),
@@ -119,6 +125,8 @@ def _car_trip_expense(car: dict) -> Optional[dict]:
 def _other_transport_expense(t: dict) -> Optional[dict]:
     dep_date = t.get("date") or t.get("departureTime")
     if not t.get("from") or not t.get("to") or not dep_date:
+        return None
+    if not t.get("price") or t["price"] <= 0:
         return None
     date_str = dep_date.split("T")[0] if "T" in dep_date else dep_date
     t_type = t.get("type", "")
@@ -143,6 +151,8 @@ def _other_transport_expense(t: dict) -> Optional[dict]:
 
 def _souvenir_expense(s: dict) -> Optional[dict]:
     if not s.get("name") or not s.get("date"):
+        return None
+    if not s.get("price") or s["price"] <= 0:
         return None
     return {
         "id": f"souvenir_{s.get('id', s['date'])}",
