@@ -32,6 +32,17 @@ def create_travel(user_id: int, data: dict) -> str:
 def update_travel(user_id: int, item_id: str, data: dict) -> bool:
     data["id"] = item_id
     with db() as conn:
+        # Preserve embedded arrays managed by dedicated endpoints —
+        # update_travel only handles top-level travel metadata.
+        existing_row = conn.execute(
+            "SELECT data FROM travels WHERE id = ? AND user_id = ?",
+            (item_id, user_id),
+        ).fetchone()
+        if existing_row:
+            existing = json.loads(existing_row[0])
+            for key in ("accommodation", "timeline"):
+                if key in existing:
+                    data[key] = existing[key]
         cur = conn.execute(
             "UPDATE travels SET data = ? WHERE id = ? AND user_id = ?",
             (json.dumps(data), item_id, user_id),
