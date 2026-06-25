@@ -242,7 +242,7 @@ function GpxSection({
 // Import Leaflet type for FitBounds
 import type L from 'leaflet'
 const CLASSES = ['Economy', 'Premium Economy', 'Business', 'First']
-const OTHER_TYPES = ['pociąg', 'autobus', 'prom', 'metro', 'tramwaj', 'taksówka', 'inne']
+const OTHER_TYPES = ['pociąg', 'autobus', 'prom', 'metro', 'tramwaj', 'taksówka', 'pieszo', 'inne']
 const OTHER_TYPE_META: Record<string, { icon: string; label: string }> = {
   pociąg: { icon: '🚆', label: 'Pociągi' },
   autobus: { icon: '🚌', label: 'Autobusy' },
@@ -250,6 +250,7 @@ const OTHER_TYPE_META: Record<string, { icon: string; label: string }> = {
   metro: { icon: '🚇', label: 'Metro' },
   tramwaj: { icon: '🚊', label: 'Tramwaje' },
   taksówka: { icon: '🚕', label: 'Taksówki' },
+  pieszo: { icon: '🚶', label: 'Pieszo' },
   inne: { icon: '🧭', label: 'Inne' },
 }
 
@@ -257,7 +258,7 @@ const OTHER_TYPE_META: Record<string, { icon: string; label: string }> = {
 const EN_TO_PL: Record<string, string> = {
   train: 'pociąg', bus: 'autobus', ferry: 'prom', metro: 'metro',
   tram: 'tramwaj', taxi: 'taksówka', tuk_tuk: 'inne', 'tuk-tuk': 'inne',
-  scooter: 'inne', bicycle: 'inne', walk: 'inne', cable_car: 'inne', other: 'inne',
+  scooter: 'inne', bicycle: 'inne', walk: 'pieszo', cable_car: 'inne', other: 'inne',
 }
 
 function normalizeOtherType(type: string | undefined): string {
@@ -1050,7 +1051,7 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
   }
 
   const typeIcon = (type: string) => {
-    const map: Record<string, string> = { pociąg: '🚆', autobus: '🚌', prom: '⛴️', metro: '🚇', tramwaj: '🚋', taksówka: '🚕', inne: '🚐' }
+    const map: Record<string, string> = { pociąg: '🚆', autobus: '🚌', prom: '⛴️', metro: '🚇', tramwaj: '🚋', taksówka: '🚕', pieszo: '🚶', inne: '🚐' }
     return map[type] ?? '🚐'
   }
 
