@@ -1,7 +1,7 @@
 import { mediaUrl } from '../config/env'
 
-export function imgUrl(path?: string | null): string | undefined {
-  if (!path) return undefined
+export function imgUrl(path?: string | null | unknown): string | undefined {
+  if (!path || typeof path !== 'string') return undefined
   if (path.startsWith('/api/images/')) return mediaUrl(path)
   const normalized = path.replace(/\\/g, '/')
   const prefix = normalized.indexOf('assets/images/')

@@ -7,6 +7,18 @@ import { useAuthStore } from '../../stores/authStore'
 
 const TravelMiniMap = lazy(() => import('./TravelMiniMap'))
 
+const TRANSPORT_ICONS: Record<string, string> = {
+  flight:   '✈️',
+  car:      '🚗',
+  train:    '🚂',
+  bus:      '🚌',
+  ferry:    '⛴️',
+  metro:    '🚇',
+  tram:     '🚋',
+  bicycle:  '🚲',
+  other:    '🚀',
+}
+
 interface TravelCardProps {
   travel: TravelSummary
   expensePln?: number
@@ -22,6 +34,7 @@ export default function TravelCard({ travel, expensePln }: TravelCardProps) {
   const flightCount = travel.flightCount ?? 0
   const photoCount = travel.photoCount ?? 0
   const hasMap = arcs.length > 0
+  const transportIcon = travel.mainTransportMode ? TRANSPORT_ICONS[travel.mainTransportMode] : null
 
   return (
     <Link to={`/travel/${travel.id}`} className="travel-card">
@@ -38,11 +51,21 @@ export default function TravelCard({ travel, expensePln }: TravelCardProps) {
           <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, #667eea, #764ba2)' }} />
         )}
 
-        {/* Edit button — top left, visible on hover */}
+        {/* Dominant transport icon — top left, always visible */}
+        {transportIcon && (
+          <div className="travel-card-transport-icon" title={travel.mainTransportMode}>
+            <span style={{ fontSize: '1.05rem', filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.55))' }}>
+              {transportIcon}
+            </span>
+          </div>
+        )}
+
+        {/* Edit button — visible on hover, positioned below transport icon */}
         {!isDemo && (
           <button
             className="travel-card-edit-btn"
             title="Edytuj podróż"
+            style={transportIcon ? { top: 'calc(var(--spacing-sm) + 34px)' } : undefined}
             onClick={e => { e.preventDefault(); navigate(`/travel/${travel.id}/edit`) }}
           >
             ✏️

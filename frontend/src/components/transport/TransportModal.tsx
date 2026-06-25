@@ -8,6 +8,7 @@ import { useQuery } from '@tanstack/react-query'
 import { TRANSPORT_CONFIG } from '../../config/constants'
 import { formatDate, formatCurrency, formatPriceWithPln } from '../../utils/formatters'
 import { transportApi } from '../../api/index'
+import { mediaUrl } from '../../config/env'
 import { useUIStore } from '../../stores/uiStore'
 import { getMapProvider } from '../../config/mapProviders'
 
@@ -393,12 +394,13 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                   {allTickets.map((url, i) => {
+                    const resolved = mediaUrl(url) ?? url
                     const filename = url.split('/').pop() ?? `bilet-${i + 1}`
                     const isPdf = filename.toLowerCase().endsWith('.pdf')
                     return isPdf ? (
                       <a
                         key={i}
-                        href={url}
+                        href={resolved}
                         target="_blank"
                         rel="noopener noreferrer"
                         style={{
@@ -417,14 +419,14 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
                     ) : (
                       <a
                         key={i}
-                        href={url}
+                        href={resolved}
                         target="_blank"
                         rel="noopener noreferrer"
                         style={{ display: 'inline-block', borderRadius: 8, overflow: 'hidden', border: '1px solid var(--border-color)', flexShrink: 0 }}
                         title={filename}
                       >
                         <img
-                          src={url}
+                          src={resolved}
                           alt={filename}
                           style={{ display: 'block', width: 80, height: 60, objectFit: 'cover' }}
                         />

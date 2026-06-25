@@ -257,11 +257,20 @@ def reassign_flat(user_id: int, table: str, ids: list[str], new_travel_id: str) 
         return 0
     placeholders = ",".join("?" * len(ids))
     with db() as conn:
-        cur = conn.execute(
-            f"UPDATE {table} SET travel_id=? WHERE id IN ({placeholders}) AND user_id=?",
-            [new_travel_id, *ids, user_id],
-        )
-    return cur.rowcount
+        rows = conn.execute(
+            f"SELECT id, data FROM {table} WHERE id IN ({placeholders}) AND user_id=?",
+            [*ids, user_id],
+        ).fetchall()
+        count = 0
+        for row in rows:
+            d = json.loads(row["data"])
+            d["travelId"] = new_travel_id
+            conn.execute(
+                f"UPDATE {table} SET travel_id=?, data=? WHERE id=? AND user_id=?",
+                (new_travel_id, json.dumps(d), row["id"], user_id),
+            )
+            count += 1
+    return count
 
 
 def reassign_accommodation(user_id: int, from_travel_id: str, acc_id: str, to_travel_id: str) -> bool:

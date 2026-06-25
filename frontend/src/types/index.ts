@@ -29,6 +29,7 @@ export interface TravelSummary {
   flightCount?: number
   photoCount?: number
   mapArcs?: Array<{ from: [number, number]; to: [number, number]; gpsPoints?: [number, number][] }>
+  mainTransportMode?: string
 }
 
 export interface Accommodation {

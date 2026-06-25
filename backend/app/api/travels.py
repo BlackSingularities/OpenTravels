@@ -127,6 +127,33 @@ def _travel_summary(t: dict, flights: list, photo_count: int, other_transports: 
                 arc["gpsPoints"] = gps
             map_arcs.append(arc)
 
+    # Dominant transport mode by km
+    _TYPE_MAP = {
+        "car": "car", "train": "train", "bus": "bus", "ferry": "ferry",
+        "metro": "metro", "tram": "tram", "bicycle": "bicycle",
+    }
+    km_by_mode: dict[str, float] = {}
+    for f in flights:
+        km = float(f.get("distance") or 0)
+        km_by_mode["flight"] = km_by_mode.get("flight", 0) + km
+    for tr in (other_transports or []):
+        raw_type = tr.get("type") or "other"
+        mode = _TYPE_MAP.get(raw_type, "other")
+        km = float(tr.get("distance") or (tr.get("gpxStats") or {}).get("distanceKm") or 0)
+        km_by_mode[mode] = km_by_mode.get(mode, 0) + km
+    main_mode: str | None = None
+    if km_by_mode:
+        if max(km_by_mode.values()) > 0:
+            main_mode = max(km_by_mode, key=lambda k: km_by_mode[k])
+        else:
+            # No km data — use count
+            counts: dict[str, int] = {"flight": len(flights)}
+            for tr in (other_transports or []):
+                mode = _TYPE_MAP.get(tr.get("type") or "other", "other")
+                counts[mode] = counts.get(mode, 0) + 1
+            if any(v > 0 for v in counts.values()):
+                main_mode = max(counts, key=lambda k: counts[k])
+
     return {
         "id": t["id"], "name": t["name"], "description": t.get("description"),
         "startDate": start, "endDate": end,
@@ -136,7 +163,7 @@ def _travel_summary(t: dict, flights: list, photo_count: int, other_transports: 
         "durationDays": days, "accommodationCount": len(t.get("accommodation", [])),
         "timelineCount": len(t.get("timeline", [])), "citiesCount": len(t.get("odwiedzone_miasta", [])),
         "tags": t.get("tags", []), "flightCount": len(flights), "photoCount": photo_count,
-        "mapArcs": map_arcs,
+        "mapArcs": map_arcs, "mainTransportMode": main_mode,
     }
 
 

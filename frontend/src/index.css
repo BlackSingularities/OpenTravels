@@ -1260,6 +1260,19 @@ body {
 .travel-card:hover .travel-card-edit-btn { opacity: 1; }
 .travel-card-edit-btn:hover { background: rgba(99,102,241,0.85); }
 
+.travel-card-transport-icon {
+  position: absolute;
+  top: var(--spacing-sm);
+  left: var(--spacing-sm);
+  z-index: 1001;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
 .travel-card-flags {
   position: absolute;
   top: var(--spacing-sm);
