@@ -1,11 +1,20 @@
+import logging
+import sys
 from pydantic_settings import BaseSettings
 from pathlib import Path
 from typing import List
 import json
 
+logger = logging.getLogger(__name__)
 
 _BACKEND_DIR = Path(__file__).parent.parent
 _PROJECT_DIR = _BACKEND_DIR.parent
+
+_WEAK_SECRETS = {
+    "change-me-in-production-min-32-chars-long",
+    "travels-super-secret-jwt-key-min-32-chars-ok",
+    "podrozownik-2-super-secret-jwt-key-min-32-chars",
+}
 
 
 class Settings(BaseSettings):
@@ -18,9 +27,17 @@ class Settings(BaseSettings):
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
 
+    def validate_secrets(self) -> None:
+        if self.jwt_secret in _WEAK_SECRETS or len(self.jwt_secret) < 32:
+            logger.critical(
+                "FATAL: JWT_SECRET is weak or default. "
+                "Generate a strong secret: python3 -c \"import secrets; print(secrets.token_hex(32))\""
+            )
+            sys.exit(1)
+
     @property
     def db_path(self) -> Path:
-        return _BACKEND_DIR / "data" / "travels.db"
+        return self.data_path / "data" / "travels.db"
 
     @property
     def images_path(self) -> Path:

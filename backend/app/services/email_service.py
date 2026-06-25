@@ -1,3 +1,4 @@
+import logging
 import smtplib
 import ssl
 from email.mime.multipart import MIMEMultipart
@@ -5,6 +6,8 @@ from email.mime.text import MIMEText
 from typing import Optional
 
 from .user_service import get_smtp_settings
+
+logger = logging.getLogger(__name__)
 
 
 def _smtp_config() -> Optional[dict]:
@@ -126,5 +129,5 @@ def _send(cfg: dict, to: str, subject: str, html: str) -> bool:
                 s.sendmail(msg["From"], [to], msg.as_string())
         return True
     except Exception as e:
-        print(f"[email] send failed: {e}")
+        logger.error("[email] send failed: %s", e)
         return False

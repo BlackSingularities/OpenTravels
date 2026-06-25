@@ -142,6 +142,7 @@ app.include_router(bulk_router)
 async def startup():
     import json
     from .database import init_db
+    settings.validate_secrets()
     from .services.currency_service import currency_service
     init_db()
     from .services.demo_seed import seed_demo
