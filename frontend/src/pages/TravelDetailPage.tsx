@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react'
-import { useParams } from 'react-router-dom'
+import { useEffect } from 'react'
+import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { travelsApi } from '../api/travels'
 import { queryKeys } from '../config/queryKeys'
@@ -29,14 +29,18 @@ const TABS = [
   { id: 'map',        label: 'Mapa' },
 ]
 
+const VALID_TABS = new Set(TABS.map(t => t.id))
+
 export default function TravelDetailPage() {
-  const { travelId } = useParams<{ travelId: string }>()
-  const [activeTab, setActiveTab] = useState('overview')
+  const { travelId, tab } = useParams<{ travelId: string; tab?: string }>()
+  const navigate = useNavigate()
+  const activeTab = VALID_TABS.has(tab ?? '') ? tab! : 'overview'
   const { heroCollapsed, setHeroCollapsed } = useUIStore()
 
-  // Reset przy nawigacji między podróżami
+  const setActiveTab = (id: string) => navigate(`/travel/${travelId}/${id}`, { replace: true })
+
+  // Reset przy nawigacji między podróżami (bez zmiany taba)
   useEffect(() => {
-    setActiveTab('overview')
     setHeroCollapsed(false)
   }, [travelId, setHeroCollapsed])
 

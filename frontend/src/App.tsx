@@ -107,6 +107,7 @@ export default function App() {
                 <Route path="travel/new" element={<TravelEditorPage />} />
                 <Route path="travel/:travelId/edit" element={<TravelEditorPage />} />
                 <Route path="travel/:travelId" element={<TravelDetailPage />} />
+                <Route path="travel/:travelId/:tab" element={<TravelDetailPage />} />
                 <Route path="transport" element={<TransportPage />} />
                 <Route path="expenses" element={<ExpensesPage />} />
                 <Route path="souvenirs" element={<SouvenirsPage />} />

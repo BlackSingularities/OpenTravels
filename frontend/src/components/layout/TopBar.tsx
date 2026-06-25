@@ -106,10 +106,11 @@ export default function TopBar() {
   const isGallery = location.pathname === '/gallery'
   const isTransport = location.pathname === '/transport'
 
-  // Tylko strona szczegółów podróży (nie edycja, nie /new)
-  const travelDetailMatch = location.pathname.match(/^\/travel\/([^/]+)$/)
+  // Tylko strona szczegółów podróży (nie edycja, nie /new) — obsługuje /travel/:id i /travel/:id/:tab
+  const travelDetailMatch = location.pathname.match(/^\/travel\/([^/]+)(?:\/([^/]+))?$/)
   const travelId = travelDetailMatch?.[1] ?? null
-  const isTravelDetail = !!travelId && travelId !== 'new'
+  const activeTab = travelDetailMatch?.[2] ?? null
+  const isTravelDetail = !!travelId && travelId !== 'new' && !location.pathname.endsWith('/edit')
 
   // Pasek tytułu dla innych tras
   const travelRouteMatch = location.pathname.match(/^\/travel\/([^/]+)/)
@@ -207,13 +208,13 @@ export default function TopBar() {
                 <div style={{ width: 1, height: 18, background: 'var(--glass-border)', margin: '0 2px' }} />
               )}
               {nextTravel && (
-                <NavBtn to={`/travel/${nextTravel.id}`} onClick={resetTab}>
+                <NavBtn to={activeTab ? `/travel/${nextTravel.id}/${activeTab}` : `/travel/${nextTravel.id}`} onClick={resetTab}>
                   <ChevronLeft size={13} />
                   Nowsza
                 </NavBtn>
               )}
               {prevTravel && (
-                <NavBtn to={`/travel/${prevTravel.id}`} onClick={resetTab}>
+                <NavBtn to={activeTab ? `/travel/${prevTravel.id}/${activeTab}` : `/travel/${prevTravel.id}`} onClick={resetTab}>
                   Starsza
                   <ChevronRight size={13} />
                 </NavBtn>
