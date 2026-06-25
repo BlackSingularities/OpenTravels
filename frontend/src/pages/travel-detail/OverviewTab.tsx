@@ -404,46 +404,50 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
       <TripCalendar travel={travel} photos={photos} travelId={travelId} />
 
       {/* ── 2. Gallery + Mini Map ── */}
-      <div className="overview-full-width gallery-map-container">
-        {/* Gallery */}
-        <div className="gallery-section">
-          <div className="photo-gallery-preview">
-            {(photos.length > 12 ? photos.slice(0, 11) : photos).map((p: Photo) => (
-              <button key={p.id} type="button" className="photo-preview-item" onClick={() => openLightbox(p.id, photoIds)}>
-                <img
-                  src={imgUrl(p.thumbnailPath ?? p.imagePath) ?? ''}
-                  alt={p.description ?? p.location ?? ''}
-                  loading="lazy"
-                />
-                <div className="photo-preview-overlay">
-                  <Camera size={16} />
-                </div>
-                {(p.location || p.description) && (
-                  <div className="photo-preview-tag">
-                    <MapPin size={10} /> {p.location || p.description}
-                  </div>
+      {(photos.length > 0 || miniMapRoutes.length > 0) && (
+        <div className={`overview-full-width gallery-map-container${photos.length === 0 || miniMapRoutes.length === 0 ? ' gallery-map-single' : ''}`}>
+          {/* Gallery */}
+          {photos.length > 0 && (
+            <div className="gallery-section">
+              <div className="photo-gallery-preview">
+                {(photos.length > 12 ? photos.slice(0, 11) : photos).map((p: Photo) => (
+                  <button key={p.id} type="button" className="photo-preview-item" onClick={() => openLightbox(p.id, photoIds)}>
+                    <img
+                      src={imgUrl(p.thumbnailPath ?? p.imagePath) ?? ''}
+                      alt={p.description ?? p.location ?? ''}
+                      loading="lazy"
+                    />
+                    <div className="photo-preview-overlay">
+                      <Camera size={16} />
+                    </div>
+                    {(p.location || p.description) && (
+                      <div className="photo-preview-tag">
+                        <MapPin size={10} /> {p.location || p.description}
+                      </div>
+                    )}
+                  </button>
+                ))}
+                {photos.length > 12 && (
+                  <button type="button" className="photo-preview-item photo-preview-more" onClick={onOpenPhotos}>
+                    <div className="photo-preview-more-content">
+                      <Camera size={22} />
+                      <span>+{photos.length - 11}</span>
+                      <div style={{ fontSize: '0.7rem', marginTop: 2, opacity: 0.8 }}>więcej zdjęć</div>
+                    </div>
+                  </button>
                 )}
-              </button>
-            ))}
-            {photos.length > 12 && (
-              <button type="button" className="photo-preview-item photo-preview-more" onClick={onOpenPhotos}>
-                <div className="photo-preview-more-content">
-                  <Camera size={22} />
-                  <span>+{photos.length - 11}</span>
-                  <div style={{ fontSize: '0.7rem', marginTop: 2, opacity: 0.8 }}>więcej zdjęć</div>
-                </div>
-              </button>
-            )}
-          </div>
-        </div>
+              </div>
+            </div>
+          )}
 
-        {/* Mini map */}
-        {miniMapRoutes.length > 0 && (
-          <div className="map-section">
-            <TravelMiniMap routes={miniMapRoutes} />
-          </div>
-        )}
-      </div>
+          {/* Mini map */}
+          {miniMapRoutes.length > 0 && (
+            <div className="map-section">
+              <TravelMiniMap routes={miniMapRoutes} />
+            </div>
+          )}
+        </div>
+      )}
 
       {/* ── 3. Budget (2/3) ── */}
       {expenses.length > 0 && (

@@ -4563,6 +4563,8 @@ body {
 }
 .gallery-section { min-height: 200px; }
 .map-section { min-height: 200px; border-radius: var(--radius-lg); overflow: hidden; }
+.gallery-map-container.gallery-map-single { grid-template-columns: 1fr; }
+.gallery-map-container.gallery-map-single .map-section { min-height: 340px; }
 
 .photo-gallery-preview {
   display: grid;
