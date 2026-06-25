@@ -469,12 +469,13 @@ def calculate_statistics(
         for t in longest_travels_list if _days(t) > 0
     ]
 
-    continent_stats_map: dict = defaultdict(lambda: {"countries": set(), "travels": set(), "totalDays": 0, "totalExpenses": 0.0, "totalPhotos": 0})
+    continent_stats_map: dict = defaultdict(lambda: {"countries": set(), "travels": set(), "totalDays": 0.0, "totalExpenses": 0.0, "totalPhotos": 0.0})
     photo_by_travel: dict = defaultdict(int)
     for p in photos:
         tid = p.get("travelId")
         if tid:
             photo_by_travel[tid] += 1
+
     for t in travels:
         cont_for_travel: set = set()
         for c in t.get("countries", []):
@@ -482,16 +483,49 @@ def calculate_statistics(
             continent_stats_map[cont]["countries"].add(c)
             continent_stats_map[cont]["travels"].add(t.get("id"))
             cont_for_travel.add(cont)
-        if t.get("startDate") and t.get("endDate"):
-            try:
-                d = max(0, (date.fromisoformat(t["endDate"]) - date.fromisoformat(t["startDate"])).days + 1)
-                n_conts = max(len(cont_for_travel), 1)
-                for cont in cont_for_travel:
-                    continent_stats_map[cont]["totalDays"] += d / n_conts
-                    continent_stats_map[cont]["totalExpenses"] += by_travel.get(t.get("id"), 0.0) / n_conts
-                    continent_stats_map[cont]["totalPhotos"] += photo_by_travel.get(t.get("id"), 0) / n_conts
-            except Exception:
-                pass
+        if not cont_for_travel:
+            continue
+
+        total_trip_days = _days(t)
+        travel_expense = by_travel.get(t.get("id"), 0.0)
+        travel_photos = photo_by_travel.get(t.get("id"), 0)
+
+        # Build real nights-per-country from accommodation checkIn/checkOut dates
+        nights_by_country: dict[str, float] = defaultdict(float)
+        for acc in t.get("accommodation", []):
+            ci = _parse_date(acc.get("checkIn"))
+            co = _parse_date(acc.get("checkOut"))
+            country = acc.get("country") or ""
+            if ci and co and co > ci and country:
+                nights_by_country[country] += (co - ci).days
+
+        # Map accommodation nights to continents
+        nights_by_cont: dict[str, float] = defaultdict(float)
+        for country, nights in nights_by_country.items():
+            cont = continent_map.get(country, "Inne")
+            if cont in cont_for_travel:
+                nights_by_cont[cont] += nights
+
+        acc_nights_total = sum(nights_by_cont.values())
+
+        if acc_nights_total > 0:
+            # Days covered by accommodations — use real distribution
+            # Days not covered (travel days, missing acc data) — split evenly
+            uncovered = max(0.0, total_trip_days - acc_nights_total)
+            n_conts = max(len(cont_for_travel), 1)
+            for cont in cont_for_travel:
+                real_days = nights_by_cont.get(cont, 0.0) + uncovered / n_conts
+                weight = real_days / max(total_trip_days, 1)
+                continent_stats_map[cont]["totalDays"] += real_days
+                continent_stats_map[cont]["totalExpenses"] += travel_expense * weight
+                continent_stats_map[cont]["totalPhotos"] += travel_photos * weight
+        else:
+            # No accommodation data — fall back to equal split across continents
+            n_conts = max(len(cont_for_travel), 1)
+            for cont in cont_for_travel:
+                continent_stats_map[cont]["totalDays"] += total_trip_days / n_conts
+                continent_stats_map[cont]["totalExpenses"] += travel_expense / n_conts
+                continent_stats_map[cont]["totalPhotos"] += travel_photos / n_conts
 
     continent_stats_out = [
         {
