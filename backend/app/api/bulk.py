@@ -28,12 +28,25 @@ def _travel_name_map(ds: DataService) -> Dict[str, str]:
 async def list_accommodations(current_user: User = Depends(get_current_user)):
     uid = get_effective_user_id(current_user.id)
     ds = get_data_service(uid)
-    names = _travel_name_map(ds)
     result = []
     for travel in ds.travels:
         tid = travel.get("id", "")
         tname = travel.get("name", tid)
-        for acc in travel.get("accommodation", []):
+        accs = travel.get("accommodation", [])
+        needs_save = any(not a.get("id") for a in accs)
+        if needs_save:
+            for a in accs:
+                if not a.get("id"):
+                    a["id"] = svc.generate_id()
+            travel["accommodation"] = accs
+            from ..database import db
+            import json as _json
+            with db() as conn:
+                conn.execute(
+                    "UPDATE travels SET data=? WHERE id=? AND user_id=?",
+                    (_json.dumps(travel), tid, uid),
+                )
+        for acc in accs:
             result.append({**acc, "travelId": tid, "travelName": tname})
     return result
 
