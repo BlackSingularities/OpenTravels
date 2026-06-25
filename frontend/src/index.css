@@ -3160,9 +3160,12 @@ body {
   flex-direction: column;
 }
 .accommodations-container.souvenirs-container.grid {
-  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 1rem;
   padding-inline: 0.25rem;
+}
+.souvenirs-container .accommodation-list-card {
+  height: auto;
 }
 .accommodations-stats {
   margin: 0 0 1.5rem;

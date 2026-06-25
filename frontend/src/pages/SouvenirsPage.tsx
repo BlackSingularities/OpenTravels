@@ -393,7 +393,7 @@ export default function SouvenirsPage() {
                 type="button"
                 onClick={() => setSelected(s)}
               >
-                <div className="souvenir-image accommodation-card-image" style={{ height: 185 }}>
+                <div className="souvenir-image accommodation-card-image" style={{ height: 140 }}>
                   {has3d && src3d ? (
                     <model-viewer
                       src={src3d}
