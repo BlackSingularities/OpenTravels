@@ -1,7 +1,7 @@
 import json
 from typing import Any, Dict, Optional
 
-from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, Query, UploadFile
 
 from ..dependencies import get_current_user
 from ..services.user_service import User, get_effective_user_id
@@ -312,6 +312,19 @@ async def delete_timeline_event(
     current_user: User = Depends(get_current_user),
 ):
     ok = svc.delete_timeline_event(get_effective_user_id(current_user.id), travel_id, event_id)
+    if not ok:
+        raise HTTPException(404, "Timeline event not found")
+    return {"ok": True}
+
+
+@router.delete("/travels/{travel_id}/timeline-by-match")
+async def delete_timeline_event_by_match(
+    travel_id: str,
+    name: str = Query(...),
+    date: str = Query(...),
+    current_user: User = Depends(get_current_user),
+):
+    ok = svc.delete_timeline_event_by_match(get_effective_user_id(current_user.id), travel_id, name, date)
     if not ok:
         raise HTTPException(404, "Timeline event not found")
     return {"ok": True}

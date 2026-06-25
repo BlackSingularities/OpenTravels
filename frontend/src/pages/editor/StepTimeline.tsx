@@ -93,6 +93,7 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [editNoIdKey, setEditNoIdKey] = useState<{ name: string; date: string } | null>(null)
   const [transports, setTransports] = useState<TransportData | null>(null)
   const [showTransportPicker, setShowTransportPicker] = useState(false)
   const [galleryPhotos, setGalleryPhotos] = useState<Photo[]>([])
@@ -135,6 +136,7 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
   const openAdd = () => {
     setEditId(null)
     setEditName('')
+    setEditNoIdKey(null)
     setForm(emptyForm())
     setShowForm(true)
     setShowTransportPicker(false)
@@ -143,6 +145,7 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
 
   const openEdit = (item: TimelineEvent) => {
     setEditId(item.id ?? null)
+    setEditNoIdKey(!item.id && item.name && item.date ? { name: item.name, date: item.date } : null)
     setEditName(item.name ?? '')
     setForm({
       date: item.date ?? '',
@@ -173,6 +176,7 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
     setShowForm(false)
     setEditId(null)
     setEditName('')
+    setEditNoIdKey(null)
     setForm(emptyForm())
     setShowTransportPicker(false)
     setError(null)
@@ -270,6 +274,10 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
     try {
       if (editId) {
         await editorApi.updateTimelineEvent(travelId, editId, payload)
+      } else if (editNoIdKey) {
+        // Legacy item without id — delete original then create with proper id
+        await editorApi.deleteTimelineEventByMatch(travelId, editNoIdKey.name, editNoIdKey.date)
+        await editorApi.createTimelineEvent(travelId, payload)
       } else {
         await editorApi.createTimelineEvent(travelId, payload)
       }
@@ -279,6 +287,7 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
       setShowForm(false)
       setEditId(null)
       setEditName('')
+      setEditNoIdKey(null)
       setSaved(true)
       setTimeout(() => setSaved(false), 2000)
     } catch {
@@ -288,10 +297,17 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
     }
   }
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (item: TimelineEvent) => {
     if (!window.confirm('Usunąć tę aktywność?')) return
     try {
-      await editorApi.deleteTimelineEvent(travelId, id)
+      if (item.id) {
+        await editorApi.deleteTimelineEvent(travelId, item.id)
+      } else if (item.name && item.date) {
+        await editorApi.deleteTimelineEventByMatch(travelId, item.name, item.date)
+      } else {
+        setError('Nie można usunąć — brak identyfikatora. Edytuj i zapisz ten wpis, aby nadać mu ID.')
+        return
+      }
       await load()
       void queryClient.invalidateQueries({ queryKey: queryKeys.travels.timeline(travelId) })
       void queryClient.invalidateQueries({ queryKey: ['places'] })
@@ -363,7 +379,7 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
                 </div>
                 <div className="item-card-actions">
                   <button className="btn-icon" type="button" onClick={() => openEdit(item)}>Edytuj</button>
-                  <button className="btn-danger" type="button" onClick={() => item.id ? handleDelete(item.id) : setError('Ten wpis nie ma ID — zapisz go ponownie, żeby móc go usunąć.')}>Usuń</button>
+                  <button className="btn-danger" type="button" onClick={() => handleDelete(item)}>Usuń</button>
                 </div>
               </div>
             ))}

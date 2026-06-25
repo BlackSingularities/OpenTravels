@@ -48,6 +48,8 @@ export const editorApi = {
     client.put(`/editor/travels/${travelId}/timeline/${eventId}`, data).then(r => r.data),
   deleteTimelineEvent: (travelId: string, eventId: string) =>
     client.delete(`/editor/travels/${travelId}/timeline/${eventId}`).then(r => r.data),
+  deleteTimelineEventByMatch: (travelId: string, name: string, date: string) =>
+    client.delete(`/editor/travels/${travelId}/timeline-by-match`, { params: { name, date } }).then(r => r.data),
 
   // Souvenirs
   createSouvenir: (travelId: string, data: Record<string, unknown>) =>

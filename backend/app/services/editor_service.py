@@ -739,6 +739,33 @@ def delete_timeline_event(user_id: int, travel_id: str, event_id: str) -> bool:
     return True
 
 
+def delete_timeline_event_by_match(user_id: int, travel_id: str, name: str, date: str) -> bool:
+    """Delete the first timeline entry matching name+date that has no id (legacy imported data)."""
+    with db() as conn:
+        travel = _get_travel_data(conn, user_id, travel_id)
+        if travel is None:
+            return False
+        timeline = travel.get("timeline") or []
+        idx_to_delete = next(
+            (i for i, e in enumerate(timeline)
+             if not e.get("id") and e.get("name") == name and e.get("date") == date),
+            None,
+        )
+        if idx_to_delete is None:
+            # Fallback: match any entry with this name+date (including ones with id)
+            idx_to_delete = next(
+                (i for i, e in enumerate(timeline)
+                 if e.get("name") == name and e.get("date") == date),
+                None,
+            )
+        if idx_to_delete is None:
+            return False
+        timeline.pop(idx_to_delete)
+        travel["timeline"] = timeline
+        _save_travel_data(conn, user_id, travel_id, travel)
+    return True
+
+
 # ---------------------------------------------------------------------------
 # Image file operations
 # ---------------------------------------------------------------------------
