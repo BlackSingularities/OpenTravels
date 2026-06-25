@@ -25,6 +25,7 @@ const TransportStatisticsPage = lazy(() => import('./pages/TransportStatisticsPa
 const CountriesPage = lazy(() => import('./pages/CountriesPage'))
 const TravelEditorPage = lazy(() => import('./pages/TravelEditorPage'))
 const EditorIndexPage = lazy(() => import('./pages/EditorIndexPage'))
+const BulkEditorPage = lazy(() => import('./pages/BulkEditorPage'))
 const AiEditorPage = lazy(() => import('./pages/AiEditorPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 const PublicTravelPage = lazy(() => import('./pages/PublicTravelPage'))
@@ -97,6 +98,7 @@ export default function App() {
                 <Route path="gallery" element={<GalleryPage />} />
                 <Route path="map" element={<Map2DPage />} />
                 <Route path="editor" element={<EditorIndexPage />} />
+                <Route path="editor/bulk" element={<BulkEditorPage />} />
                 <Route path="editor/ai" element={<AiEditorPage />} />
                 <Route path="travel/new" element={<TravelEditorPage />} />
                 <Route path="travel/:travelId/edit" element={<TravelEditorPage />} />

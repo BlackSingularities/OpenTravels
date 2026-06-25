@@ -263,6 +263,12 @@ export default function EditorIndexPage() {
             >
               🤖 Edytor AI
             </button>
+            <Link
+              to="/editor/bulk"
+              style={{ display: 'block', textAlign: 'center', fontSize: '0.75rem', padding: '0.4rem', borderRadius: 6, background: 'var(--bg-secondary)', color: 'var(--text-secondary)', textDecoration: 'none', border: '1px solid var(--border-color)' }}
+            >
+              🗂 Edytor zbiorczy
+            </Link>
             {confirmDelete ? (
               <div style={{ display: 'flex', gap: '0.3rem' }}>
                 <button onClick={handleDelete} disabled={!!deletingId}

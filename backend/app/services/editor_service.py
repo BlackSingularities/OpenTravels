@@ -248,6 +248,123 @@ def _delete_model3d_file(url: str) -> None:
 
 
 # ---------------------------------------------------------------------------
+# Bulk reassign (move items between travels)
+# ---------------------------------------------------------------------------
+
+def reassign_flat(user_id: int, table: str, ids: list[str], new_travel_id: str) -> int:
+    """Change travel_id for flat-table entities (flights, car_trips, other_transports, souvenirs, photos)."""
+    if not ids:
+        return 0
+    placeholders = ",".join("?" * len(ids))
+    with db() as conn:
+        cur = conn.execute(
+            f"UPDATE {table} SET travel_id=? WHERE id IN ({placeholders}) AND user_id=?",
+            [new_travel_id, *ids, user_id],
+        )
+    return cur.rowcount
+
+
+def reassign_accommodation(user_id: int, from_travel_id: str, acc_id: str, to_travel_id: str) -> bool:
+    """Move an accommodation from one travel's JSON to another."""
+    with db() as conn:
+        src_row = conn.execute("SELECT data FROM travels WHERE id=? AND user_id=?", (from_travel_id, user_id)).fetchone()
+        dst_row = conn.execute("SELECT data FROM travels WHERE id=? AND user_id=?", (to_travel_id, user_id)).fetchone()
+    if not src_row or not dst_row:
+        return False
+    src = json.loads(src_row[0])
+    dst = json.loads(dst_row[0])
+    accs = src.get("accommodation", [])
+    target = next((a for a in accs if a.get("id") == acc_id), None)
+    if not target:
+        return False
+    src["accommodation"] = [a for a in accs if a.get("id") != acc_id]
+    dst.setdefault("accommodation", []).append(target)
+    with db() as conn:
+        conn.execute("UPDATE travels SET data=? WHERE id=? AND user_id=?", (json.dumps(src), from_travel_id, user_id))
+        conn.execute("UPDATE travels SET data=? WHERE id=? AND user_id=?", (json.dumps(dst), to_travel_id, user_id))
+    return True
+
+
+def reassign_timeline_event(user_id: int, from_travel_id: str, event_id: str, to_travel_id: str) -> bool:
+    """Move a timeline event from one travel's JSON to another."""
+    with db() as conn:
+        src_row = conn.execute("SELECT data FROM travels WHERE id=? AND user_id=?", (from_travel_id, user_id)).fetchone()
+        dst_row = conn.execute("SELECT data FROM travels WHERE id=? AND user_id=?", (to_travel_id, user_id)).fetchone()
+    if not src_row or not dst_row:
+        return False
+    src = json.loads(src_row[0])
+    dst = json.loads(dst_row[0])
+    events = src.get("timeline", [])
+    target = next((e for e in events if e.get("id") == event_id), None)
+    if not target:
+        return False
+    src["timeline"] = [e for e in events if e.get("id") != event_id]
+    dst.setdefault("timeline", []).append(target)
+    with db() as conn:
+        conn.execute("UPDATE travels SET data=? WHERE id=? AND user_id=?", (json.dumps(src), from_travel_id, user_id))
+        conn.execute("UPDATE travels SET data=? WHERE id=? AND user_id=?", (json.dumps(dst), to_travel_id, user_id))
+    return True
+
+
+def bulk_delete_flat(user_id: int, table: str, ids: list[str]) -> int:
+    if not ids:
+        return 0
+    placeholders = ",".join("?" * len(ids))
+    with db() as conn:
+        cur = conn.execute(
+            f"DELETE FROM {table} WHERE id IN ({placeholders}) AND user_id=?",
+            [*ids, user_id],
+        )
+    return cur.rowcount
+
+
+def bulk_delete_accommodations(user_id: int, items: list[dict]) -> int:
+    """items: [{travel_id, acc_id}]"""
+    count = 0
+    travel_updates: dict[str, str] = {}
+    with db() as conn:
+        by_travel: dict[str, list[str]] = {}
+        for item in items:
+            tid, aid = item["travel_id"], item["acc_id"]
+            by_travel.setdefault(tid, []).append(aid)
+        for tid, acc_ids in by_travel.items():
+            row = conn.execute("SELECT data FROM travels WHERE id=? AND user_id=?", (tid, user_id)).fetchone()
+            if not row:
+                continue
+            travel = json.loads(row[0])
+            before = len(travel.get("accommodation", []))
+            travel["accommodation"] = [a for a in travel.get("accommodation", []) if a.get("id") not in acc_ids]
+            count += before - len(travel["accommodation"])
+            travel_updates[tid] = json.dumps(travel)
+        for tid, data_str in travel_updates.items():
+            conn.execute("UPDATE travels SET data=? WHERE id=? AND user_id=?", (data_str, tid, user_id))
+    return count
+
+
+def bulk_delete_timeline(user_id: int, items: list[dict]) -> int:
+    """items: [{travel_id, event_id}]"""
+    count = 0
+    travel_updates: dict[str, str] = {}
+    with db() as conn:
+        by_travel: dict[str, list[str]] = {}
+        for item in items:
+            tid, eid = item["travel_id"], item["event_id"]
+            by_travel.setdefault(tid, []).append(eid)
+        for tid, event_ids in by_travel.items():
+            row = conn.execute("SELECT data FROM travels WHERE id=? AND user_id=?", (tid, user_id)).fetchone()
+            if not row:
+                continue
+            travel = json.loads(row[0])
+            before = len(travel.get("timeline", []))
+            travel["timeline"] = [e for e in travel.get("timeline", []) if e.get("id") not in event_ids]
+            count += before - len(travel["timeline"])
+            travel_updates[tid] = json.dumps(travel)
+        for tid, data_str in travel_updates.items():
+            conn.execute("UPDATE travels SET data=? WHERE id=? AND user_id=?", (data_str, tid, user_id))
+    return count
+
+
+# ---------------------------------------------------------------------------
 # GPX files
 # ---------------------------------------------------------------------------
 

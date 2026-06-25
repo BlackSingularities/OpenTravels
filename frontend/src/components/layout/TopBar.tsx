@@ -23,6 +23,7 @@ const pageTitles: Record<string, string> = {
   '/statistics/transport': 'Statystyki transportu',
   '/statistics': 'Statystyki ogólne',
   '/editor/ai': 'Edytor AI',
+  '/editor/bulk': 'Edytor zbiorczy',
   '/editor': 'Edytor podróży',
   '/travel/new': 'Nowa podróż',
   '/travel': 'Edycja podróży',

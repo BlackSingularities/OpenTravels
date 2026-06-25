@@ -259,6 +259,14 @@ export default function Sidebar() {
                 <Bot size={18} strokeWidth={1.8} />
                 <span>Edytor AI</span>
               </NavLink>
+              <NavLink
+                to="/editor/bulk"
+                className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+                onClick={closeOnMobile}
+              >
+                <FolderEdit size={18} strokeWidth={1.8} />
+                <span>Edytor zbiorczy</span>
+              </NavLink>
               <button
                 onClick={() => setSettingsOpen(o => !o)}
                 className={`nav-item${settingsOpen ? ' active' : ''}`}

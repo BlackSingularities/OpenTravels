@@ -27,6 +27,7 @@ from .api.editor import router as editor_router
 from .api.ai import router as ai_router
 from .api.sharing import router as sharing_router
 from .api.public import router as public_router
+from .api.bulk import router as bulk_router
 
 # ---------------------------------------------------------------------------
 # Logging
@@ -131,6 +132,7 @@ app.include_router(editor_router)
 app.include_router(ai_router)
 app.include_router(sharing_router)
 app.include_router(public_router)
+app.include_router(bulk_router)
 
 
 # ---------------------------------------------------------------------------
