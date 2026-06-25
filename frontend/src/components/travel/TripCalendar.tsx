@@ -11,7 +11,8 @@ import { getActivityIcon } from '../../utils/activityIcons'
 
 const TRANSPORT_ICON: Record<string, string> = {
   flight: '✈️', car: '🚗', train: '🚆', bus: '🚌', ferry: '⛴️',
-  tram: '🚊', cable_car: '🚡', taxi: '🚕', scooter: '🛵', 'tuk-tuk': '🛺', other: '🚌',
+  tram: '🚊', cable_car: '🚡', taxi: '🚕', scooter: '🛵', 'tuk-tuk': '🛺',
+  walk: '🚶', bicycle: '🚲', metro: '🚇', other: '🚌',
 }
 
 const TRANSPORT_COLOR_CLASS: Record<string, string> = {
@@ -98,6 +99,9 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
     let timeMs = 0
     if (item.date?.includes('T')) {
       const d = new Date(item.date)
+      if (!isNaN(d.getTime())) timeMs = d.getTime()
+    } else if (item.time && item.date) {
+      const d = new Date(`${item.date.split('T')[0]}T${item.time}`)
       if (!isNaN(d.getTime())) timeMs = d.getTime()
     }
 
@@ -188,7 +192,7 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
   }
 
   // ── accommodation by date ──
-  const accByDate: Record<string, { city: string }[]> = {}
+  const accByDate: Record<string, { city: string; country?: string }[]> = {}
   for (const acc of (travel.accommodation ?? [])) {
     if (!acc.checkIn || !acc.checkOut) continue
     const checkIn = new Date(acc.checkIn)
@@ -198,7 +202,7 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
     for (const d = new Date(checkIn); d.toISOString().split('T')[0] <= checkOutDateOnly; d.setDate(d.getDate() + 1)) {
       const dateKey = d.toISOString().split('T')[0]
       if (!accByDate[dateKey]) accByDate[dateKey] = []
-      accByDate[dateKey].push({ city: acc.city ?? '' })
+      accByDate[dateKey].push({ city: acc.city ?? '', country: acc.country })
     }
   }
 
@@ -255,9 +259,12 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
               return a.time - b.time
             })
 
-            // Flags: only countries where person actually is this day
+            // Flags: from odwiedzone_miasta.kraj, fallback to accommodation.country
             const countriesForDay = countryByDate[dateKey] ?? []
-            const flagsForDay = countriesForDay
+            const accCountriesForDay = (accByDate[dateKey] ?? [])
+              .map(a => a.country).filter((c): c is string => !!c)
+            const allCountriesForDay = [...new Set([...countriesForDay, ...accCountriesForDay])]
+            const flagsForDay = allCountriesForDay
               .map(c => ({ country: c, emoji: getFlagEmoji(c) }))
               .filter(f => f.emoji !== '')
               .slice(0, 2)

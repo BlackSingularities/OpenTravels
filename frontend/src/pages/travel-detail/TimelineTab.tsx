@@ -79,6 +79,7 @@ function EventIcon({ type, transportType }: { type: string; transportType?: stri
     if (transportType === 'bus') return <Bus size={18} />
     if (transportType === 'ferry') return <Ship size={18} />
     if (transportType === 'bicycle') return <Bike size={18} />
+    if (transportType === 'walk') return <span style={{ fontSize: 16 }}>🚶</span>
     return <Car size={18} />
   }
   if (type === 'activity') return <span className="timeline-activity-emoji">{getActivityIcon(transportType)}</span>

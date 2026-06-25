@@ -2,6 +2,18 @@ from typing import List, Optional
 
 from .currency_service import currency_service
 
+_PL_TO_EN_TYPE = {
+    'pociąg': 'train', 'autobus': 'bus', 'prom': 'ferry',
+    'metro': 'metro', 'tramwaj': 'tram', 'taksówka': 'taxi',
+    'pieszo': 'walk', 'inne': 'other', 'rower': 'bicycle',
+}
+
+
+def _normalize_transport_type(t: str | None) -> str | None:
+    if not t:
+        return t
+    return _PL_TO_EN_TYPE.get(t, t)
+
 
 def _to_float(value, default: float = 0.0) -> float:
     try:
@@ -63,7 +75,7 @@ def build_timeline(travel: dict, flights: list, car_trips: list, other_transport
         time_str = dep.split("T")[1][:5] if "T" in dep else None
         timeline.append({
             "type": "transport",
-            "transportType": t.get("type"),
+            "transportType": _normalize_transport_type(t.get("type")),
             "date": date_str,
             "time": time_str,
             "from": t.get("from"),
