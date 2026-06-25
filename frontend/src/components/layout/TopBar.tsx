@@ -199,6 +199,17 @@ export default function TopBar() {
             </>
           )}
 
+          {isTravelDetail && activeTab === 'transport' && (
+            <>
+              <ToggleBtn active={transportLayout === 'grid'} onClick={() => setTransportLayout('grid')} title="Kafelki">
+                <LayoutGrid size={15} />
+              </ToggleBtn>
+              <ToggleBtn active={transportLayout === 'table'} onClick={() => setTransportLayout('table')} title="Tabela">
+                <Table2 size={15} />
+              </ToggleBtn>
+            </>
+          )}
+
           {isTravelDetail && activeTab === 'timeline' && (
             <>
               <ToggleBtn active={timelineLayout === 'grid'} onClick={() => setTimelineLayout('grid')} title="Oś czasu">

@@ -15,6 +15,13 @@ import { TransportModal } from '../components/transport/TransportModal'
 import { FlightCard } from '../components/transport/FlightCard'
 import { useUIStore } from '../stores/uiStore'
 
+const PL_TO_EN_TYPE: Record<string, string> = {
+  'pociąg': 'train', 'autobus': 'bus', 'prom': 'ferry',
+  'metro': 'metro', 'tramwaj': 'tram', 'taksówka': 'taxi',
+  'pieszo': 'walk', 'inne': 'other', 'rower': 'bicycle',
+}
+const normalizeType = (t?: string) => t ? (PL_TO_EN_TYPE[t] ?? t) : 'other'
+
 const TAB_CONFIG = [
   { key: 'all',     label: 'Wszystkie' },
   { key: 'flight',  label: 'Loty' },
@@ -25,6 +32,8 @@ const TAB_CONFIG = [
   { key: 'ferry',   label: 'Promy' },
   { key: 'tuk-tuk', label: 'Tuk-tuki' },
   { key: 'scooter', label: 'Skutery' },
+  { key: 'walk',    label: 'Pieszo' },
+  { key: 'bicycle', label: 'Rower' },
 ]
 
 const CO2_FACTORS: Record<string, number> = {
@@ -62,6 +71,7 @@ function TransportIcon({ type, size = 16 }: { type: string; size?: number }) {
     case 'ferry':   return <Ship {...props} />
     case 'bicycle': return <Bike {...props} />
     case 'taxi':    return <Car {...props} />
+    case 'walk':    return <span style={{ fontSize: props.size }}>🚶</span>
     default:        return <Ruler {...props} />
   }
 }
@@ -279,7 +289,7 @@ export default function TransportPage() {
   const allTransport = useMemo(() => [
     ...((flightsData?.items ?? []) as any[]).map((f: any) => ({ ...f, category: 'flight' })),
     ...(carData as any[]).map((c: any) => ({ ...c, category: 'car' })),
-    ...(otherData as any[]).map((t: any) => ({ ...t, category: t.type || 'other' })),
+    ...(otherData as any[]).map((t: any) => ({ ...t, category: normalizeType(t.type) })),
   ], [flightsData, carData, otherData])
 
   const travelsMap = useMemo(() => {

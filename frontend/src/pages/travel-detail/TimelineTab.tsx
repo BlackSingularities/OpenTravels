@@ -15,7 +15,7 @@ import EmptyState from '../../components/ui/EmptyState'
 import { useUIStore } from '../../stores/uiStore'
 import type { Photo } from '../../types'
 
-interface Props { travelId: string }
+interface Props { travelId: string; startDate?: string; endDate?: string }
 
 const EVENT_COLORS: Record<string, string> = {
   flight: '#e53e3e',
@@ -113,7 +113,7 @@ function getEventTimeDisplay(event: any) {
   return start || event.time || '—'
 }
 
-export default function TimelineTab({ travelId }: Props) {
+export default function TimelineTab({ travelId, startDate, endDate }: Props) {
   const [collapsed, setCollapsed] = useState(false)
   const { timelineLayout } = useUIStore()
 
@@ -163,17 +163,32 @@ export default function TimelineTab({ travelId }: Props) {
     grouped[date].push(event)
   }
 
-  const sortedDates = Object.keys(grouped).sort((a, b) => {
-    const da = new Date(a).getTime()
-    const db = new Date(b).getTime()
-    if (isNaN(da) && isNaN(db)) return 0
-    if (isNaN(da)) return 1
-    if (isNaN(db)) return -1
-    return da - db
-  })
+  // Generate full date range (fill empty days between first and last event, or use travel dates)
+  const eventDates = Object.keys(grouped).filter(d => !isNaN(new Date(d).getTime())).sort()
+  const rangeStart = startDate ?? eventDates[0]
+  const rangeEnd = endDate ?? eventDates[eventDates.length - 1]
+  const allDatesInRange: string[] = []
+  if (rangeStart && rangeEnd) {
+    const cur = new Date(rangeStart)
+    const last = new Date(rangeEnd)
+    while (cur <= last) {
+      allDatesInRange.push(cur.toISOString().split('T')[0])
+      cur.setDate(cur.getDate() + 1)
+    }
+  }
+  // Include any event dates outside the range (e.g. "Brak daty")
+  const sortedDates = [
+    ...allDatesInRange,
+    ...Object.keys(grouped).filter(d => !allDatesInRange.includes(d)),
+  ]
+  if (!allDatesInRange.length) {
+    // Fallback: just use event dates sorted
+    sortedDates.length = 0
+    sortedDates.push(...Object.keys(grouped).sort((a, b) => new Date(a).getTime() - new Date(b).getTime()))
+  }
 
   // Sort events within each day by time
-  for (const date of sortedDates) {
+  for (const date of Object.keys(grouped)) {
     grouped[date].sort((a, b) => {
       const ta = a.time ?? '00:00'
       const tb = b.time ?? '00:00'
@@ -181,7 +196,7 @@ export default function TimelineTab({ travelId }: Props) {
     })
   }
 
-  const totalDays = sortedDates.length
+  const totalDays = allDatesInRange.length || sortedDates.length
   const totalEvents = timeline.length
 
   if (timelineLayout === 'table') {
@@ -253,7 +268,7 @@ export default function TimelineTab({ travelId }: Props) {
       <div className="timeline-axis-container">
         <div className="timeline-axis-wrapper">
           {sortedDates.map((date, dayIndex) => {
-            const events = grouped[date]
+            const events = grouped[date] ?? []
             const dateObj = new Date(date)
             const isValidDate = !isNaN(dateObj.getTime())
             const dayOfMonth = isValidDate ? dateObj.getDate() : '?'

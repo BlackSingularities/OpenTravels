@@ -249,7 +249,7 @@ export default function TravelDetailPage() {
       {/* ── TAB CONTENT ── */}
       <div className="tab-content-area">
         {activeTab === 'overview'   && <OverviewTab travel={travel} travelId={travelId!} onOpenPhotos={() => setActiveTab('photos')} />}
-        {activeTab === 'timeline'   && <TimelineTab travelId={travelId!} />}
+        {activeTab === 'timeline'   && <TimelineTab travelId={travelId!} startDate={travel.startDate} endDate={travel.endDate} />}
         {activeTab === 'photos'     && <PhotosTab travelId={travelId!} />}
         {activeTab === 'transport'  && <TransportTab travelId={travelId!} />}
         {activeTab === 'expenses'   && <ExpensesTab travelId={travelId!} />}

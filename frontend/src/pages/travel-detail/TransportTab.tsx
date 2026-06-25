@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useUIStore } from '../../stores/uiStore'
 import { useQuery } from '@tanstack/react-query'
 import { travelsApi } from '../../api/travels'
 import { queryKeys } from '../../config/queryKeys'
@@ -127,6 +128,7 @@ function TransportCard({ t, onClick }: { t: any; onClick: () => void }) {
 export default function TransportTab({ travelId }: Props) {
   const [activeType, setActiveType] = useState('all')
   const [selected, setSelected] = useState<any>(null)
+  const { transportLayout } = useUIStore()
 
   const { data, isLoading } = useQuery({
     queryKey: queryKeys.travels.transport(travelId),
@@ -237,7 +239,9 @@ export default function TransportTab({ travelId }: Props) {
               {tab.label}
               {tab.id !== 'all' && (
                 <span className="transport-tab-count">
-                  {allTransport.filter(t => t.type === tab.id).length}
+                  {tab.id === 'walk'
+                    ? allTransport.filter(t => t.type === 'walk' || t.type === 'pieszo').length
+                    : allTransport.filter(t => t.type === tab.id).length}
                 </span>
               )}
             </button>
@@ -245,14 +249,57 @@ export default function TransportTab({ travelId }: Props) {
         </div>
       )}
 
-      {/* ── Transport grid ── */}
-      <div className="transport-grid">
-        {filtered.map((t: any, i: number) => (
-          t.type === 'flight'
-            ? <FlightCard key={t.id ?? i} item={t} onClick={() => setSelected(t)} />
-            : <TransportCard key={t.id ?? i} t={t} onClick={() => setSelected(t)} />
-        ))}
-      </div>
+      {/* ── Transport grid / table ── */}
+      {transportLayout === 'table' ? (
+        <div className="tab-table-container">
+          <table className="tab-table">
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Typ</th>
+                <th>Trasa</th>
+                <th>Dystans</th>
+                <th>Czas</th>
+                <th style={{ textAlign: 'right' }}>Koszt</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((t: any, i: number) => {
+                const cfg = TRANSPORT_CONFIG[t.type] || { label: t.type || 'Inne', color: '#718096' }
+                const route = getRoute(t)
+                const dateStr = formatDate(getDate(t))
+                const priceRaw = t.pricePln ?? t.price ?? t.rentalCost ?? 0
+                const price = typeof priceRaw === 'string' ? parseFloat(priceRaw) || 0 : (Number(priceRaw) || 0)
+                return (
+                  <tr key={t.id ?? i} onClick={() => setSelected(t)} style={{ cursor: 'pointer' }}>
+                    <td style={{ whiteSpace: 'nowrap' }}>{dateStr || '—'}</td>
+                    <td>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.78rem', padding: '2px 8px', borderRadius: 99, background: `${cfg.color}22`, color: cfg.color }}>
+                        <TransportIcon type={t.type} size={12} />
+                        {cfg.label}
+                      </span>
+                    </td>
+                    <td>{route}</td>
+                    <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{t.distance ? `${t.distance} km` : '—'}</td>
+                    <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{t.duration ? fmtDurMin(t.duration) : '—'}</td>
+                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                      {price > 0 ? formatPriceWithPln(price, t.currency || 'PLN', t.pricePln) : '—'}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="transport-grid">
+          {filtered.map((t: any, i: number) => (
+            t.type === 'flight'
+              ? <FlightCard key={t.id ?? i} item={t} onClick={() => setSelected(t)} />
+              : <TransportCard key={t.id ?? i} t={t} onClick={() => setSelected(t)} />
+          ))}
+        </div>
+      )}
 
       {/* ── Modal ── */}
       {selected && (
