@@ -10,7 +10,7 @@ import {
 import { placesApi } from '../api/index'
 import { editorApi } from '../api/editor'
 import { queryKeys } from '../config/queryKeys'
-import { formatCurrency, formatDate, formatPriceWithPln } from '../utils/formatters'
+import { formatDate, formatPriceWithPln } from '../utils/formatters'
 import { ATTRACTION_SUBCATEGORY_LABELS } from '../config/constants'
 import { imgUrl } from '../utils/imageUrl'
 import EmptyState from '../components/ui/EmptyState'
