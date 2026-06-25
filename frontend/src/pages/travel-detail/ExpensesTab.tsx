@@ -135,31 +135,40 @@ export default function ExpensesTab({ travelId }: Props) {
         </div>
       </div>
 
-      {/* ── Top expenses list ── */}
+      {/* ── Expenses grid ── */}
       <div className="info-section">
         <div className="info-section-title">
           <CreditCard size={16} />
           Lista wydatków ({expenses.length})
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+        <div className="transport-grid">
           {sortedExpenses.map((e: any, i: number) => {
             const catCfg = EXPENSE_CATEGORIES[e.category]
+            const color = catCfg?.color ?? '#718096'
             return (
-              <div key={e.id ?? i} className="budget-expense-item">
-                <div className="budget-expense-rank">{i + 1}</div>
-                <div className="budget-expense-details">
-                  <div className="budget-expense-name">{e.name}</div>
-                  <div className="budget-expense-meta">
-                    <span>{formatDate(e.date)}</span>
-                    <span>{catCfg?.label ?? e.category}</span>
+              <div key={e.id ?? i} className="transport-card">
+                <div className="transport-card-header" style={{ background: `linear-gradient(135deg, ${color}, ${color}cc)` }}>
+                  <div className="transport-card-icon">
+                    <CreditCard size={15} />
+                  </div>
+                  <span className="transport-card-travel-name">{e.name}</span>
+                </div>
+                <div className="transport-card-body">
+                  <div className="transport-card-meta">
+                    {e.date && <span>{formatDate(e.date)}</span>}
+                    {catCfg && <span>{catCfg.label}</span>}
                     {e.paymentMethod && <span>{e.paymentMethod}</span>}
                   </div>
-                </div>
-                <div className="budget-expense-amount">
-                  {formatCurrency(e.amount, e.currency)}
-                  {e.currency !== 'PLN' && (
-                    <div className="budget-expense-currency">{formatCurrency(e.amountPln)} PLN</div>
-                  )}
+                  <div className="transport-card-footer">
+                    <span className="transport-card-amount">
+                      {formatCurrency(e.amount, e.currency)}
+                    </span>
+                    {e.currency !== 'PLN' && (
+                      <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                        {formatCurrency(e.amountPln)} PLN
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
             )
