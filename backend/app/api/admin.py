@@ -30,55 +30,93 @@ def _user_dict(u: User) -> dict:
     }
 
 
+import time as _time
+
 @router.get("/analytics")
 async def analytics(_: User = Depends(get_admin_user)):
+    t0 = _time.monotonic()
     with db() as conn:
-        # Users
-        users_total = conn.execute("SELECT COUNT(*) FROM users WHERE is_demo=0").fetchone()[0]
-        users_active = conn.execute("SELECT COUNT(*) FROM users WHERE is_active=1 AND is_approved=1 AND is_demo=0").fetchone()[0]
-        users_pending = conn.execute("SELECT COUNT(*) FROM users WHERE is_approved=0 AND is_demo=0").fetchone()[0]
-        users_blocked = conn.execute("SELECT COUNT(*) FROM users WHERE is_active=0 AND is_approved=1 AND is_demo=0").fetchone()[0]
-        users_admin = conn.execute("SELECT COUNT(*) FROM users WHERE is_admin=1 AND is_demo=0").fetchone()[0]
+        # ── Users ────────────────────────────────────────────────
+        users_total    = conn.execute("SELECT COUNT(*) FROM users WHERE is_demo=0").fetchone()[0]
+        users_active   = conn.execute("SELECT COUNT(*) FROM users WHERE is_active=1 AND is_approved=1 AND is_demo=0").fetchone()[0]
+        users_pending  = conn.execute("SELECT COUNT(*) FROM users WHERE is_approved=0 AND is_demo=0").fetchone()[0]
+        users_blocked  = conn.execute("SELECT COUNT(*) FROM users WHERE is_active=0 AND is_approved=1 AND is_demo=0").fetchone()[0]
+        users_admin    = conn.execute("SELECT COUNT(*) FROM users WHERE is_admin=1 AND is_demo=0").fetchone()[0]
+        # Activation funnel: registered → approved → activated
+        users_approved   = conn.execute("SELECT COUNT(*) FROM users WHERE is_approved=1 AND is_demo=0").fetchone()[0]
+        users_activated  = conn.execute("SELECT COUNT(*) FROM users WHERE activated_at IS NOT NULL AND is_demo=0").fetchone()[0]
 
-        # Content counts (excluding demo user)
+        # ── Content (excluding demo) ──────────────────────────────
         demo_row = conn.execute("SELECT id FROM users WHERE is_demo=1 LIMIT 1").fetchone()
-        demo_id = demo_row[0] if demo_row else -1
+        demo_id  = demo_row[0] if demo_row else -1
 
-        travels_total = conn.execute(
-            "SELECT COUNT(*) FROM travels WHERE user_id != ? AND id != 'demo-seed-version'", (demo_id,)
-        ).fetchone()[0]
-        photos_total = conn.execute("SELECT COUNT(*) FROM photos WHERE user_id != ?", (demo_id,)).fetchone()[0]
-        flights_total = conn.execute("SELECT COUNT(*) FROM flights WHERE user_id != ?", (demo_id,)).fetchone()[0]
-        souvenirs_total = conn.execute("SELECT COUNT(*) FROM souvenirs WHERE user_id != ?", (demo_id,)).fetchone()[0]
-        car_trips_total = conn.execute("SELECT COUNT(*) FROM car_trips WHERE user_id != ?", (demo_id,)).fetchone()[0]
-        other_transports_total = conn.execute("SELECT COUNT(*) FROM other_transports WHERE user_id != ?", (demo_id,)).fetchone()[0]
+        travels_total         = conn.execute("SELECT COUNT(*) FROM travels WHERE user_id != ? AND id != 'demo-seed-version'", (demo_id,)).fetchone()[0]
+        photos_total          = conn.execute("SELECT COUNT(*) FROM photos WHERE user_id != ?", (demo_id,)).fetchone()[0]
+        flights_total         = conn.execute("SELECT COUNT(*) FROM flights WHERE user_id != ?", (demo_id,)).fetchone()[0]
+        souvenirs_total       = conn.execute("SELECT COUNT(*) FROM souvenirs WHERE user_id != ?", (demo_id,)).fetchone()[0]
+        car_trips_total       = conn.execute("SELECT COUNT(*) FROM car_trips WHERE user_id != ?", (demo_id,)).fetchone()[0]
+        other_transports_total= conn.execute("SELECT COUNT(*) FROM other_transports WHERE user_id != ?", (demo_id,)).fetchone()[0]
 
-        # Top users by travel count
+        # ── Per-user averages ─────────────────────────────────────
+        active_users_count = max(users_active, 1)
+        avg_travels  = round(travels_total  / active_users_count, 1)
+        avg_photos   = round(photos_total   / active_users_count, 1)
+        avg_flights  = round(flights_total  / active_users_count, 1)
+
+        # ── Top users: travels + photos ───────────────────────────
         top_users = conn.execute("""
-            SELECT u.username, u.email, COUNT(t.id) as travel_count
+            SELECT u.username,
+                   COUNT(DISTINCT CASE WHEN t.id != 'demo-seed-version' THEN t.id END) AS travel_count,
+                   COUNT(DISTINCT p.id) AS photo_count
             FROM users u
-            LEFT JOIN travels t ON t.user_id = u.id AND t.id != 'demo-seed-version'
+            LEFT JOIN travels t  ON t.user_id = u.id
+            LEFT JOIN photos  p  ON p.user_id = u.id
             WHERE u.is_demo = 0
             GROUP BY u.id
-            ORDER BY travel_count DESC
+            ORDER BY travel_count DESC, photo_count DESC
             LIMIT 10
         """).fetchall()
 
-        # Registrations last 14 days
+        # ── Registrations last 30 days (daily) ───────────────────
         regs = conn.execute("""
-            SELECT DATE(created_at) as day, COUNT(*) as cnt
+            SELECT DATE(created_at) AS day, COUNT(*) AS cnt
             FROM users
-            WHERE is_demo = 0
-              AND created_at >= DATE('now', '-13 days')
-            GROUP BY day
-            ORDER BY day
+            WHERE is_demo = 0 AND created_at >= DATE('now', '-29 days')
+            GROUP BY day ORDER BY day
         """).fetchall()
 
-    # DB file size
+        # ── Registrations last 12 months (monthly) ───────────────
+        regs_monthly = conn.execute("""
+            SELECT strftime('%Y-%m', created_at) AS month, COUNT(*) AS cnt
+            FROM users
+            WHERE is_demo = 0 AND created_at >= DATE('now', '-365 days')
+            GROUP BY month ORDER BY month
+        """).fetchall()
+
+        # ── Share tokens ──────────────────────────────────────────
+        shares_total = conn.execute("SELECT COUNT(*) FROM share_tokens").fetchone()[0]
+        shares_active = conn.execute(
+            "SELECT COUNT(*) FROM share_tokens WHERE expires_at IS NULL OR expires_at > datetime('now')"
+        ).fetchone()[0]
+
+    db_query_ms = round((_time.monotonic() - t0) * 1000, 1)
+
+    # ── File sizes ────────────────────────────────────────────────
     db_size_bytes = 0
+    images_size_bytes = 0
     try:
         db_size_bytes = os.path.getsize(str(settings.db_path))
     except OSError:
+        pass
+    try:
+        images_path = settings.images_path
+        for root, _, files in os.walk(images_path):
+            for f in files:
+                try:
+                    images_size_bytes += os.path.getsize(os.path.join(root, f))
+                except OSError:
+                    pass
+    except Exception:
         pass
 
     return {
@@ -89,6 +127,12 @@ async def analytics(_: User = Depends(get_admin_user)):
             "blocked": users_blocked,
             "admins": users_admin,
         },
+        "funnel": {
+            "registered": users_total,
+            "approved": users_approved,
+            "activated": users_activated,
+            "active": users_active,
+        },
         "content": {
             "travels": travels_total,
             "photos": photos_total,
@@ -97,15 +141,26 @@ async def analytics(_: User = Depends(get_admin_user)):
             "other_transports": other_transports_total,
             "souvenirs": souvenirs_total,
         },
+        "averages": {
+            "travels_per_user": avg_travels,
+            "photos_per_user": avg_photos,
+            "flights_per_user": avg_flights,
+        },
+        "sharing": {
+            "tokens_total": shares_total,
+            "tokens_active": shares_active,
+        },
         "top_users": [
-            {"username": r[0], "email": r[1], "travel_count": r[2]}
+            {"username": r[0], "travel_count": r[1], "photo_count": r[2]}
             for r in top_users
         ],
-        "registrations_14d": [
-            {"day": r[0], "count": r[1]}
-            for r in regs
-        ],
-        "db_size_bytes": db_size_bytes,
+        "registrations_30d": [{"day": r[0], "count": r[1]} for r in regs],
+        "registrations_12m": [{"month": r[0], "count": r[1]} for r in regs_monthly],
+        "system": {
+            "db_size_bytes": db_size_bytes,
+            "images_size_bytes": images_size_bytes,
+            "db_query_ms": db_query_ms,
+        },
     }
 
 
