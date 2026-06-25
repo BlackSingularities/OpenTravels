@@ -485,10 +485,11 @@ def calculate_statistics(
         if t.get("startDate") and t.get("endDate"):
             try:
                 d = max(0, (date.fromisoformat(t["endDate"]) - date.fromisoformat(t["startDate"])).days + 1)
+                n_conts = max(len(cont_for_travel), 1)
                 for cont in cont_for_travel:
-                    continent_stats_map[cont]["totalDays"] += d
-                    continent_stats_map[cont]["totalExpenses"] += by_travel.get(t.get("id"), 0.0) / max(len(cont_for_travel), 1)
-                    continent_stats_map[cont]["totalPhotos"] += photo_by_travel.get(t.get("id"), 0)
+                    continent_stats_map[cont]["totalDays"] += d / n_conts
+                    continent_stats_map[cont]["totalExpenses"] += by_travel.get(t.get("id"), 0.0) / n_conts
+                    continent_stats_map[cont]["totalPhotos"] += photo_by_travel.get(t.get("id"), 0) / n_conts
             except Exception:
                 pass
 
@@ -497,9 +498,9 @@ def calculate_statistics(
             "name": k,
             "countriesCount": len(v["countries"]),
             "travels": len(v["travels"]),
-            "totalDays": v["totalDays"],
+            "totalDays": round(v["totalDays"]),
             "totalExpenses": round(v["totalExpenses"], 0),
-            "totalPhotos": v["totalPhotos"],
+            "totalPhotos": round(v["totalPhotos"]),
         }
         for k, v in continent_stats_map.items() if v["travels"]
     ]
