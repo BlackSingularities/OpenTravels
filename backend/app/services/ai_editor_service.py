@@ -36,6 +36,10 @@ def _json_request(url: str, api_key: Optional[str] = None, payload: Optional[dic
         raise RuntimeError(f"OpenRouter error {exc.code}: {detail}") from exc
 
 
+def _is_gpx(filename: str) -> bool:
+    return Path(filename).suffix.lower() == ".gpx"
+
+
 def _file_to_content_part(filename: str, mime_type: str, content: bytes) -> dict:
     import base64
     b64 = base64.b64encode(content).decode("ascii")
@@ -254,7 +258,19 @@ async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], pro
         if len(file_bytes) > MAX_AI_FILE_BYTES:
             raise ValueError(f"File too large: {filename}")
         mime_type = upload.content_type or mimetypes.guess_type(filename)[0] or "application/octet-stream"
-        purpose = (purposes[i] if purposes and i < len(purposes) else None) or "auto"
+        raw_purpose = (purposes[i] if purposes and i < len(purposes) else None) or "auto"
+
+        # Normalize gpx purpose — may carry transport type: "gpx:pieszo" → purpose="gpx", transport_type="pieszo"
+        gpx_transport_type = ""
+        if raw_purpose.startswith("gpx"):
+            if ":" in raw_purpose:
+                gpx_transport_type = raw_purpose.split(":", 1)[1]
+            purpose = "gpx"
+        else:
+            purpose = raw_purpose
+
+        is_gpx_file = _is_gpx(filename) or purpose == "gpx"
+
         local_path = _safe_temp_path(user_id, session_id, filename)
         local_path.write_bytes(file_bytes)
         ai_bytes = file_bytes
@@ -275,17 +291,52 @@ async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], pro
             "size": len(file_bytes),
             "localPath": str(local_path),
             "purpose": purpose,
+            "isGpx": is_gpx_file,
+            "gpxTransportType": gpx_transport_type,
         })
-        purpose_hint = {
-            "auto": "classify automatically",
-            "context": "read-only context for AI — do NOT save to database, do NOT include in attachmentIds",
-            "photo": "save as gallery photo (section=photo)",
-            "transport": "save as transport ticket (section=flight/carTrip/otherTransport, attach as ticketUrls)",
-            "souvenir": "save as souvenir (section=souvenir)",
-            "accommodation": "save as accommodation photo (section=accommodation)",
-        }.get(purpose, "classify automatically")
-        content_parts[0]["text"] += f"\n\nAttachment {attachment_id}: {filename} ({mime_type}, {len(file_bytes)} bytes{resized_note}) — user purpose: {purpose_hint}"
-        content_parts.append(_file_to_content_part(filename, ai_mime, ai_bytes))
+
+        if is_gpx_file:
+            # Parse GPX stats and inject as text — don't send binary to AI
+            gpx_stats_text = ""
+            try:
+                stats = editor_service.parse_gpx(file_bytes)
+                parts = []
+                if stats.get("distanceKm"):
+                    parts.append(f"distance={stats['distanceKm']:.2f}km")
+                if stats.get("durationMin"):
+                    h, m = divmod(int(stats["durationMin"]), 60)
+                    parts.append(f"duration={f'{h}h{m:02d}min' if h else f'{m}min'}")
+                if stats.get("startCoord"):
+                    c = stats["startCoord"]
+                    parts.append(f"startCoord=[{c[0]:.5f},{c[1]:.5f}]")
+                if stats.get("endCoord"):
+                    c = stats["endCoord"]
+                    parts.append(f"endCoord=[{c[0]:.5f},{c[1]:.5f}]")
+                if stats.get("elevationGainM"):
+                    parts.append(f"elevGain={stats['elevationGainM']:.0f}m")
+                if parts:
+                    gpx_stats_text = " [" + ", ".join(parts) + "]"
+            except Exception:
+                pass
+            transport_hint = f" (transport type: {gpx_transport_type})" if gpx_transport_type else ""
+            purpose_hint = (
+                f"GPS track file{transport_hint} — create an otherTransport record. "
+                f"Use startCoord/endCoord for fromCoordinates/toCoordinates, set distance and duration from stats. "
+                f"Set type={gpx_transport_type or 'walk'}.{gpx_stats_text}"
+            )
+            content_parts[0]["text"] += f"\n\nAttachment {attachment_id}: {filename} (GPX track, {len(file_bytes)} bytes){gpx_stats_text} — user purpose: {purpose_hint}"
+            # Do NOT add GPX binary to content_parts — stats in text are sufficient
+        else:
+            purpose_hint = {
+                "auto": "classify automatically",
+                "context": "read-only context for AI — do NOT save to database, do NOT include in attachmentIds",
+                "photo": "save as gallery photo (section=photo)",
+                "transport": "save as transport ticket (section=flight/carTrip/otherTransport, attach as ticketUrls)",
+                "souvenir": "save as souvenir (section=souvenir)",
+                "accommodation": "save as accommodation photo (section=accommodation)",
+            }.get(purpose, "classify automatically")
+            content_parts[0]["text"] += f"\n\nAttachment {attachment_id}: {filename} ({mime_type}, {len(file_bytes)} bytes{resized_note}) — user purpose: {purpose_hint}"
+            content_parts.append(_file_to_content_part(filename, ai_mime, ai_bytes))
 
     payload = {
         "model": model,
@@ -443,8 +494,10 @@ def _attach_to_data(user_id: int, travel_id: str, draft: dict, change: dict) -> 
     section = change.get("section")
 
     if section in ("flight", "carTrip", "otherTransport") and attachments:
-        urls = [_store_attachment(user_id, travel_id, a, "tickets") for a in attachments]
-        data["ticketUrls"] = [*(data.get("ticketUrls") or []), *urls]
+        ticket_atts = [a for a in attachments if not a.get("isGpx") and not _is_gpx(a.get("filename", ""))]
+        if ticket_atts:
+            urls = [_store_attachment(user_id, travel_id, a, "tickets") for a in ticket_atts]
+            data["ticketUrls"] = [*(data.get("ticketUrls") or []), *urls]
     elif section == "accommodation" and attachments:
         urls = [_store_attachment(user_id, travel_id, a, "accommodation") for a in attachments if str(a.get("mimeType", "")).startswith("image/")]
         if urls:
@@ -457,6 +510,21 @@ def _attach_to_data(user_id: int, travel_id: str, draft: dict, change: dict) -> 
         if first_image:
             data["imagePath"] = _store_attachment(user_id, travel_id, first_image, "souvenirs")
     return data
+
+
+def _upload_gpx_for_change(user_id: int, draft: dict, change: dict, transport_type: str, item_id: str) -> None:
+    """Upload GPX attachments to a newly created transport record."""
+    all_meta = draft.get("attachments") or []
+    gpx_ids = {a["id"] for a in all_meta if a.get("isGpx") or _is_gpx(a.get("filename", ""))}
+    change_ids = set(change.get("attachmentIds") or [])
+    # Upload GPX files referenced by this change OR any gpx-purpose files (there's usually only one)
+    for aid in (change_ids | gpx_ids):
+        att = _load_temp_attachment(user_id, draft, aid)
+        if att and (_is_gpx(att.get("filename", "")) or att.get("isGpx")):
+            try:
+                editor_service.upload_gpx(user_id, transport_type, item_id, att["bytes"], att["filename"])
+            except Exception:
+                pass
 
 
 def apply_ai_draft(user_id: int, draft: dict, accepted_change_ids: list[str], apply_policy: str = "empty_only") -> dict:
@@ -510,7 +578,8 @@ def apply_ai_draft(user_id: int, draft: dict, accepted_change_ids: list[str], ap
                 current = _get_table_record_raw(user_id, "flights", item_id) or {}
                 editor_service.update_flight(user_id, item_id, _merge_update(current, data, apply_policy))
             else:
-                editor_service.create_flight(user_id, travel_id, data)
+                new_id = editor_service.create_flight(user_id, travel_id, data)
+                _upload_gpx_for_change(user_id, draft, change, "flight", new_id)
         elif section == "carTrip":
             if action == "delete":
                 if not item_id:
@@ -522,7 +591,8 @@ def apply_ai_draft(user_id: int, draft: dict, accepted_change_ids: list[str], ap
                 current = _get_table_record_raw(user_id, "car_trips", item_id) or {}
                 editor_service.update_car_trip(user_id, item_id, _merge_update(current, data, apply_policy))
             else:
-                editor_service.create_car_trip(user_id, travel_id, data)
+                new_id = editor_service.create_car_trip(user_id, travel_id, data)
+                _upload_gpx_for_change(user_id, draft, change, "car_trip", new_id)
         elif section == "otherTransport":
             if action == "delete":
                 if not item_id:
@@ -534,7 +604,8 @@ def apply_ai_draft(user_id: int, draft: dict, accepted_change_ids: list[str], ap
                 current = _get_table_record_raw(user_id, "other_transports", item_id) or {}
                 editor_service.update_other_transport(user_id, item_id, _merge_update(current, data, apply_policy))
             else:
-                editor_service.create_other_transport(user_id, travel_id, data)
+                new_id = editor_service.create_other_transport(user_id, travel_id, data)
+                _upload_gpx_for_change(user_id, draft, change, "other_transport", new_id)
         elif section == "timeline":
             data["type"] = data.get("type") or "activity"
             if action == "delete":

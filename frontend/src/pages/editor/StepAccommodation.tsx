@@ -231,6 +231,19 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
     }
   }
 
+  const handleDuplicate = async (item: Accommodation & { _id?: string }) => {
+    try {
+      const { _id, id, ...rest } = item as any
+      await editorApi.createAccommodation(travelId, { ...rest, name: `${rest.name} (kopia)`, checkIn: '', checkOut: '' })
+      await loadItems()
+      void queryClient.invalidateQueries({ queryKey: queryKeys.travels.accommodations(travelId) })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.travels.timeline(travelId) })
+      onDataChange?.()
+    } catch {
+      setError('Błąd podczas duplikowania noclegu.')
+    }
+  }
+
   const handleDelete = async (id: string) => {
     if (!window.confirm('Usunąć ten nocleg?')) return
     try {
@@ -289,6 +302,7 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
                 </div>
                 <div className="item-card-actions">
                   <button className="btn-icon" type="button" onClick={() => openEdit(item)}>Edytuj</button>
+                  <button className="btn-icon" type="button" title="Duplikuj nocleg" onClick={() => handleDuplicate(item)}>Duplikuj</button>
                   {item._id && (
                     <button className="btn-danger" type="button" onClick={() => handleDelete(item._id!)}>Usuń</button>
                   )}

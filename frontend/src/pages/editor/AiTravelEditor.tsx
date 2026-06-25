@@ -44,11 +44,24 @@ const FILE_PURPOSES = [
   { value: 'transport', label: '✈️ Bilet / transport' },
   { value: 'souvenir', label: '🎁 Pamiątka' },
   { value: 'accommodation', label: '🏨 Nocleg' },
+  { value: 'gpx', label: '🗺️ Trasa GPX' },
+]
+
+const GPX_TRANSPORT_TYPES = [
+  { value: 'walk', label: '🚶 Pieszo' },
+  { value: 'bicycle', label: '🚲 Rower' },
+  { value: 'train', label: '🚆 Pociąg' },
+  { value: 'bus', label: '🚌 Autobus' },
+  { value: 'ferry', label: '⛴️ Prom' },
+  { value: 'car', label: '🚗 Samochód' },
+  { value: 'scooter', label: '🛵 Skuter' },
+  { value: 'other', label: '🧭 Inne' },
 ]
 
 interface FileEntry {
   file: File
   purpose: string
+  gpxTransportType?: string
 }
 
 function shortData(data: Record<string, unknown>) {
@@ -122,8 +135,16 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
 
   const addFiles = (next: FileList | File[] | null) => {
     if (!next) return
-    setFiles(prev => [...prev, ...Array.from(next).map(file => ({ file, purpose: 'auto' }))])
+    setFiles(prev => [...prev, ...Array.from(next).map(file => ({
+      file,
+      purpose: file.name.toLowerCase().endsWith('.gpx') ? 'gpx' : 'auto',
+      gpxTransportType: file.name.toLowerCase().endsWith('.gpx') ? 'walk' : undefined,
+    }))])
     if (fileRef.current) fileRef.current.value = ''
+  }
+
+  const setFileGpxType = (index: number, gpxTransportType: string) => {
+    setFiles(prev => prev.map((entry, i) => i === index ? { ...entry, gpxTransportType } : entry))
   }
 
   const addPastedImages = (items: DataTransferItemList | undefined) => {
@@ -172,7 +193,11 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
         prompt,
         applyPolicy,
         files: files.map(e => e.file),
-        filePurposes: files.map(e => e.purpose),
+        filePurposes: files.map(e =>
+          e.purpose === 'gpx' && e.gpxTransportType
+            ? `gpx:${e.gpxTransportType}`
+            : e.purpose
+        ),
       })
       setDraft(result)
       setSelected(new Set(result.changes.filter(c => c.enabled !== false).map(c => c.id)))
@@ -335,7 +360,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
             }}
           >
             <FileUp size={22} />
-            <strong>Dodaj bilety, PDF-y lub zdjęcia</strong>
+            <strong>Dodaj bilety, PDF-y, zdjęcia lub pliki GPX</strong>
             <span>{files.length ? `${files.length} plików gotowych` : 'Przeciągnij, kliknij albo wklej'}
               {bigImageCount > 0 && <span style={{ color: 'var(--accent-secondary)', marginLeft: 6 }}>· {bigImageCount} duże zdjęcia zostaną zmniejszone dla AI</span>}
             </span>
@@ -345,7 +370,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
             type="file"
             multiple
             hidden
-            accept="image/*,.pdf,.txt,.csv,.json"
+            accept="image/*,.pdf,.txt,.csv,.json,.gpx"
             onChange={e => addFiles(e.target.files)}
           />
 
@@ -391,6 +416,18 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
                       <option key={p.value} value={p.value}>{p.label}</option>
                     ))}
                   </select>
+                  {entry.purpose === 'gpx' && (
+                    <select
+                      className="ai-file-purpose"
+                      value={entry.gpxTransportType ?? 'walk'}
+                      onChange={e => setFileGpxType(index, e.target.value)}
+                      title="Typ transportu GPX"
+                    >
+                      {GPX_TRANSPORT_TYPES.map(t => (
+                        <option key={t.value} value={t.value}>{t.label}</option>
+                      ))}
+                    </select>
+                  )}
                   <button type="button" onClick={() => removeFile(index)} title="Usuń plik">
                     <Trash2 size={14} />
                   </button>

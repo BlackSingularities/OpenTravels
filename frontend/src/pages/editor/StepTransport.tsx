@@ -439,6 +439,18 @@ function FlightsTab({ travelId }: { travelId: string }) {
     }
   }
 
+  const handleDuplicate = async (item: Flight) => {
+    try {
+      const { id, gpxUrl, gpxStats, csvFile, ...rest } = item as any
+      await editorApi.createFlight(travelId, rest)
+      await load()
+      void queryClient.invalidateQueries({ queryKey: queryKeys.travels.transport(travelId) })
+      void queryClient.invalidateQueries({ queryKey: ['transport'] })
+    } catch {
+      setError('Błąd podczas duplikowania lotu.')
+    }
+  }
+
   const handleDelete = async (id: string) => {
     if (!window.confirm('Usunąć ten lot?')) return
     try {
@@ -521,6 +533,7 @@ function FlightsTab({ travelId }: { travelId: string }) {
               </div>
               <div className="item-card-actions">
                 <button className="btn-icon" type="button" onClick={() => openEdit(item)}>Edytuj</button>
+                <button className="btn-icon" type="button" title="Duplikuj lot" onClick={() => handleDuplicate(item)}>Duplikuj</button>
                 <button className="btn-danger" type="button" onClick={() => handleDelete(item.id)}>Usuń</button>
               </div>
             </div>
@@ -809,6 +822,18 @@ function CarTripsTab({ travelId }: { travelId: string }) {
     finally { setSaving(false) }
   }
 
+  const handleDuplicate = async (item: CarTrip) => {
+    try {
+      const { id, gpxUrl, gpxStats, ...rest } = item as any
+      await editorApi.createCarTrip(travelId, rest)
+      await load()
+      void queryClient.invalidateQueries({ queryKey: queryKeys.travels.transport(travelId) })
+      void queryClient.invalidateQueries({ queryKey: ['transport'] })
+    } catch {
+      setError('Błąd podczas duplikowania przejazdu.')
+    }
+  }
+
   const handleDelete = async (id: string) => {
     if (!window.confirm('Usunąć ten przejazd samochodem?')) return
     try {
@@ -858,6 +883,7 @@ function CarTripsTab({ travelId }: { travelId: string }) {
                   </div>
                   <div className="item-card-actions">
                     <button className="btn-icon" type="button" onClick={() => openEdit(item)}>Edytuj</button>
+                    <button className="btn-icon" type="button" title="Duplikuj przejazd" onClick={() => handleDuplicate(item)}>Duplikuj</button>
                     <button className="btn-danger" type="button" onClick={() => handleDelete(item.id)}>Usuń</button>
                   </div>
                 </div>
@@ -1111,6 +1137,18 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
     finally { setSaving(false) }
   }
 
+  const handleDuplicate = async (item: OtherTransport) => {
+    try {
+      const { id, gpxUrl, gpxStats, ...rest } = item as any
+      await editorApi.createOtherTransport(travelId, rest)
+      await load()
+      void queryClient.invalidateQueries({ queryKey: queryKeys.travels.transport(travelId) })
+      void queryClient.invalidateQueries({ queryKey: ['transport'] })
+    } catch {
+      setError('Błąd podczas duplikowania transportu.')
+    }
+  }
+
   const handleDelete = async (id: string) => {
     if (!window.confirm('Usunąć ten transport?')) return
     try {
@@ -1160,6 +1198,7 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
                   </div>
                   <div className="item-card-actions">
                     <button className="btn-icon" type="button" onClick={() => openEdit(item)}>Edytuj</button>
+                    <button className="btn-icon" type="button" title="Duplikuj transport" onClick={() => handleDuplicate(item)}>Duplikuj</button>
                     <button className="btn-danger" type="button" onClick={() => handleDelete(item.id)}>Usuń</button>
                   </div>
                 </div>
