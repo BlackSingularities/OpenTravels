@@ -109,7 +109,7 @@ function AccommodationCard({ acc }: { acc: any }) {
   }, [fullscreen, photos.length])
 
   const nights = (acc.checkIn && acc.checkOut)
-    ? Math.max(0, Math.floor((new Date(acc.checkOut).getTime() - new Date(acc.checkIn).getTime()) / 86400000))
+    ? Math.max(0, Math.round((new Date(acc.checkOut.slice(0, 10)).getTime() - new Date(acc.checkIn.slice(0, 10)).getTime()) / 86400000))
     : null
   const perNight = (nights && acc.price && nights > 0) ? acc.price / nights : null
 

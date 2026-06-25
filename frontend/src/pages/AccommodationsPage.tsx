@@ -8,7 +8,7 @@ import {
 } from 'lucide-react'
 import { accommodationsApi, travelsApi } from '../api/index'
 import { queryKeys } from '../config/queryKeys'
-import { formatCurrency, formatPriceWithPln } from '../utils/formatters'
+import { formatCurrency, formatPriceWithPln, pluralize } from '../utils/formatters'
 import { getFlagEmoji } from '../utils/countryFlags'
 import { imgUrl } from '../utils/imageUrl'
 import { withBase } from '../config/env'
@@ -27,7 +27,7 @@ const PROVIDER_LOGO: Record<string, string> = {
 
 function nightsBetween(acc: any): number {
   if (!acc.checkIn || !acc.checkOut) return 0
-  return Math.max(0, Math.ceil((new Date(acc.checkOut).getTime() - new Date(acc.checkIn).getTime()) / 86400000))
+  return Math.max(0, Math.round((new Date(acc.checkOut.slice(0, 10)).getTime() - new Date(acc.checkIn.slice(0, 10)).getTime()) / 86400000))
 }
 
 function providerLogo(provider?: string): string | null {
@@ -204,7 +204,7 @@ function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => void })
               <div className="expense-modal-grid">
                 {field('Zameldowanie', formatDateWithTime(acc.checkIn), <LogIn size={12} />)}
                 {field('Wymeldowanie', formatDateWithTime(acc.checkOut), <LogOut size={12} />)}
-                {field('Noce', nights > 0 ? `${nights} ${nights === 1 ? 'noc' : 'nocy'}` : null, <Moon size={12} />)}
+                {field('Noce', nights > 0 ? pluralize(nights, 'noc', 'noce', 'nocy') : null, <Moon size={12} />)}
                 {field('Łóżka', acc.beds ? `${acc.beds} ${acc.beds === 1 ? 'łóżko' : 'łóżka'}` : null, <Bed size={12} />)}
                 {field('Piętro', acc.floor != null && acc.floor !== '' ? (Number(acc.floor) === 0 ? 'Parter' : `Piętro ${acc.floor}`) : null, <Building2 size={12} />)}
                 {field('Usługodawca', acc.provider, <Hotel size={12} />)}
