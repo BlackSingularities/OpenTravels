@@ -6,14 +6,46 @@ import { queryKeys } from '../config/queryKeys'
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts'
 import { formatCurrency, formatDate } from '../utils/formatters'
 import { EXPENSE_CATEGORIES } from '../config/constants'
-import { CreditCard, MapPin, Calendar, X, Tag, Wallet, Search, Plane, Building2, UtensilsCrossed, Ticket, Gift, Bookmark, Briefcase } from 'lucide-react'
+import { CreditCard, MapPin, Calendar, X, Tag, Wallet, Search, Plane, Building2, UtensilsCrossed, Ticket, Gift, Bookmark, Briefcase, Car, Train, Bus, Ship, Bike } from 'lucide-react'
 import EmptyState from '../components/ui/EmptyState'
 import Pagination from '../components/ui/Pagination'
 
-function ExpenseIcon({ category, size = 16 }: { category?: string; size?: number }) {
+// Detect transport subtype from expense name prefix and return clean display name
+const TRANSPORT_PREFIXES: Array<{ prefix: string; type: string }> = [
+  { prefix: 'Lot ',               type: 'flight' },
+  { prefix: 'Taxi: ',             type: 'taxi' },
+  { prefix: 'Taksówka: ',         type: 'taxi' },
+  { prefix: 'Pociąg: ',           type: 'train' },
+  { prefix: 'Autobus: ',          type: 'bus' },
+  { prefix: 'Przejazd samochodem: ', type: 'car' },
+  { prefix: 'Prom: ',             type: 'ferry' },
+  { prefix: 'Metro: ',            type: 'metro' },
+  { prefix: 'Tramwaj: ',          type: 'tram' },
+  { prefix: 'Rower: ',            type: 'bicycle' },
+  { prefix: 'Inne: ',             type: 'other' },
+]
+
+function parseTransportName(name: string): { type: string; displayName: string } {
+  for (const { prefix, type } of TRANSPORT_PREFIXES) {
+    if (name.startsWith(prefix)) return { type, displayName: name.slice(prefix.length) }
+  }
+  return { type: 'flight', displayName: name }
+}
+
+function ExpenseIcon({ category, name = '', size = 16 }: { category?: string; name?: string; size?: number }) {
   const p = { size }
+  if (category === 'transport') {
+    const { type } = parseTransportName(name)
+    switch (type) {
+      case 'flight':  return <Plane {...p} />
+      case 'train': case 'metro': case 'tram': return <Train {...p} />
+      case 'bus':     return <Bus {...p} />
+      case 'ferry':   return <Ship {...p} />
+      case 'bicycle': return <Bike {...p} />
+      default:        return <Car {...p} />
+    }
+  }
   switch (category) {
-    case 'transport':      return <Plane {...p} />
     case 'zakwaterowanie': return <Building2 {...p} />
     case 'jedzenie':       return <UtensilsCrossed {...p} />
     case 'atrakcje':       return <Ticket {...p} />
@@ -61,7 +93,7 @@ function ExpenseModal({ expense, travelName, travelId, onClose }: {
             <X size={15} />
           </button>
           <div className="expense-modal-icon" style={{ background: `${cfg?.color ?? '#718096'}22`, border: `2px solid ${cfg?.color ?? '#718096'}66`, color: cfg?.color ?? 'var(--accent-primary)' }}>
-            <ExpenseIcon category={expense.category} size={22} />
+            <ExpenseIcon category={expense.category} name={expense.name} size={22} />
           </div>
           <div className="expense-modal-title-section">
             <h3 className="expense-modal-title">{expense.name}</h3>
@@ -313,11 +345,14 @@ export default function ExpensesPage() {
             const cfg = EXPENSE_CATEGORIES[e.category]
             const travel = travelsMap[String(e.travelId)]
             const color = cfg?.color ?? '#718096'
+            const displayName = e.category === 'transport'
+              ? parseTransportName(e.name).displayName
+              : e.name
             return (
               <div key={e.id} className="transport-card" onClick={() => setSelected(e)} style={{ cursor: 'pointer' }}>
                 <div className="transport-card-header" style={{ background: `linear-gradient(135deg, ${color}, ${color}cc)` }}>
                   <div className="transport-card-icon">
-                    <ExpenseIcon category={e.category} size={16} />
+                    <ExpenseIcon category={e.category} name={e.name} size={16} />
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div className="transport-card-travel-name">
@@ -329,7 +364,7 @@ export default function ExpensesPage() {
                   </div>
                 </div>
                 <div className="transport-card-body">
-                  <div className="transport-card-title">{e.name}</div>
+                  <div className="transport-card-title">{displayName}</div>
                   <div className="transport-card-meta">
                     {e.date && <span><Calendar size={11} /> {formatDate(e.date)}</span>}
                     {e.location && <span style={{ gridColumn: '1 / -1', justifyContent: 'center' }}><MapPin size={11} /> {e.location}</span>}
