@@ -6,7 +6,7 @@ import { queryKeys } from '../config/queryKeys'
 import {
   ArrowLeft, ChevronLeft, ChevronRight, ChevronDown, ChevronUp,
   Calendar, Clock, MapPin, Globe, Hotel, Plane, Camera,
-  TrendingUp, Gift, Building2
+  TrendingUp, Gift, Building2, Share2
 } from 'lucide-react'
 import ImageWithFallback from '../components/ui/ImageWithFallback'
 import { imgUrl } from '../utils/imageUrl'
@@ -18,6 +18,7 @@ import TransportTab from './travel-detail/TransportTab'
 import ExpensesTab from './travel-detail/ExpensesTab'
 import SouvenirsTab from './travel-detail/SouvenirsTab'
 import MapTab from './travel-detail/MapTab'
+import ShareModal from '../components/travel/ShareModal'
 
 const TABS = [
   { id: 'overview',   label: 'Przegląd' },
@@ -33,6 +34,7 @@ export default function TravelDetailPage() {
   const { travelId } = useParams<{ travelId: string }>()
   const [activeTab, setActiveTab] = useState('overview')
   const [heroCollapsed, setHeroCollapsed] = useState(false)
+  const [shareOpen, setShareOpen] = useState(false)
 
   const { data: travel, isLoading } = useQuery({
     queryKey: queryKeys.travels.detail(travelId!),
@@ -136,6 +138,13 @@ export default function TravelDetailPage() {
             </Link>
           </div>
           <div className="travel-nav-right">
+            <button
+              className="hero-collapse-btn"
+              onClick={() => setShareOpen(true)}
+              title="Udostępnij podróż"
+            >
+              <Share2 size={16} />
+            </button>
             <button
               className="hero-collapse-btn"
               onClick={() => setHeroCollapsed(c => !c)}
@@ -293,6 +302,14 @@ export default function TravelDetailPage() {
         {activeTab === 'souvenirs'  && <SouvenirsTab travelId={travelId!} />}
         {activeTab === 'map'        && <MapTab travelId={travelId!} />}
       </div>
+
+      {shareOpen && (
+        <ShareModal
+          travelId={travelId!}
+          travelName={travel.name}
+          onClose={() => setShareOpen(false)}
+        />
+      )}
     </div>
   )
 }

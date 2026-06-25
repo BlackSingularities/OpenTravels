@@ -92,6 +92,15 @@ CREATE TABLE IF NOT EXISTS souvenirs (
     data TEXT NOT NULL,
     PRIMARY KEY (id, user_id)
 );
+
+CREATE TABLE IF NOT EXISTS share_tokens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    token TEXT UNIQUE NOT NULL,
+    travel_id TEXT NOT NULL,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    expires_at TEXT,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
+);
 """
 
 

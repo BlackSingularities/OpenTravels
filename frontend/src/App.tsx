@@ -27,6 +27,7 @@ const TravelEditorPage = lazy(() => import('./pages/TravelEditorPage'))
 const EditorIndexPage = lazy(() => import('./pages/EditorIndexPage'))
 const AiEditorPage = lazy(() => import('./pages/AiEditorPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
+const PublicTravelPage = lazy(() => import('./pages/PublicTravelPage'))
 const DevTools = lazy(() =>
   import('@tanstack/react-query-devtools').then(m => ({ default: m.ReactQueryDevtools }))
 )
@@ -89,6 +90,7 @@ export default function App() {
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/activate" element={<ActivatePage />} />
+              <Route path="/shared/:token" element={<PublicTravelPage />} />
               <Route element={<PrivateRoute />}>
                 <Route index element={<DashboardPage />} />
                 <Route path="admin" element={<AdminPage />} />
