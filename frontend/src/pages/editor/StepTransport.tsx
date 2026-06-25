@@ -265,11 +265,20 @@ function normalizeOtherType(type: string | undefined): string {
   return EN_TO_PL[type] ?? (OTHER_TYPES.includes(type) ? type : 'inne')
 }
 
-// Extract HH:MM from ISO datetime or pass through plain HH:MM
-function extractTime(val: string | undefined): string {
-  if (!val) return ''
-  const m = val.match(/(\d{2}:\d{2})/)
-  return m ? m[1] : ''
+// Split ISO datetime (or bare date/time) into { date, time }
+function splitDateTime(val: string | undefined): { date: string; time: string } {
+  if (!val) return { date: '', time: '' }
+  const isoMatch = val.match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/)
+  if (isoMatch) return { date: isoMatch[1], time: isoMatch[2] }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(val)) return { date: val, time: '' }
+  if (/^\d{2}:\d{2}/.test(val)) return { date: '', time: val.slice(0, 5) }
+  return { date: '', time: '' }
+}
+
+// Combine date + time back to ISO for saving
+function joinDateTime(date: string, time: string): string {
+  if (date && time) return `${date}T${time}`
+  return date || time || ''
 }
 }
 
@@ -961,7 +970,8 @@ function CarTripsTab({ travelId }: { travelId: string }) {
 interface OtherForm {
   type: string; from: string; to: string
   fromCoordinates: string; toCoordinates: string; timezone: string
-  departureTime: string; arrivalTime: string
+  departureDate: string; departureTime: string
+  arrivalDate: string; arrivalTime: string
   duration: string; distance: string; operator: string; price: string; currency: string; notes: string
   ticketFiles: File[]
   existingTicketUrls: string[]
@@ -971,7 +981,8 @@ interface OtherForm {
 const emptyOther = (type = 'pociąg'): OtherForm => ({
   type, from: '', to: '',
   fromCoordinates: '', toCoordinates: '', timezone: '',
-  departureTime: '', arrivalTime: '',
+  departureDate: '', departureTime: '',
+  arrivalDate: '', arrivalTime: '',
   duration: '', distance: '', operator: '', price: '', currency: 'PLN', notes: '',
   ticketFiles: [], existingTicketUrls: [],
 })
@@ -1014,7 +1025,8 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
       fromCoordinates: item.fromCoordinates ? item.fromCoordinates.join(',') : '',
       toCoordinates: item.toCoordinates ? item.toCoordinates.join(',') : '',
       timezone: item.timezone ?? '',
-      departureTime: extractTime(item.departureTime), arrivalTime: extractTime(item.arrivalTime),
+      ...(() => { const d = splitDateTime(item.departureTime); return { departureDate: d.date, departureTime: d.time } })(),
+      ...(() => { const d = splitDateTime(item.arrivalTime); return { arrivalDate: d.date, arrivalTime: d.time } })(),
       duration: item.duration != null ? String(item.duration) : '',
       distance: item.distance != null ? String(item.distance) : '',
       operator: item.operator ?? '',
@@ -1073,7 +1085,8 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
       ...(form.fromCoordinates ? { fromCoordinates: parseCoords(form.fromCoordinates) } : {}),
       ...(form.toCoordinates ? { toCoordinates: parseCoords(form.toCoordinates) } : {}),
       ...(form.timezone ? { timezone: form.timezone } : {}),
-      departureTime: form.departureTime, arrivalTime: form.arrivalTime,
+      departureTime: joinDateTime(form.departureDate, form.departureTime),
+      arrivalTime: joinDateTime(form.arrivalDate, form.arrivalTime),
       duration: form.duration || undefined,
       distance: form.distance ? parseFloat(form.distance) : undefined,
       operator: form.operator,
@@ -1185,7 +1198,11 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
             <div className="field"><label>Strefa czasowa</label><input type="text" value={form.timezone} onChange={e => setF('timezone', e.target.value)} placeholder="np. Europe/Warsaw" /></div>
           </div>
           <div className="form-row">
+            <div className="field"><label>Data odjazdu</label><input type="date" value={form.departureDate} onChange={e => setF('departureDate', e.target.value)} /></div>
             <div className="field"><label>Godz. odjazdu</label><input type="time" value={form.departureTime} onChange={e => setF('departureTime', e.target.value)} /></div>
+          </div>
+          <div className="form-row">
+            <div className="field"><label>Data przyjazdu</label><input type="date" value={form.arrivalDate} onChange={e => setF('arrivalDate', e.target.value)} /></div>
             <div className="field"><label>Godz. przyjazdu</label><input type="time" value={form.arrivalTime} onChange={e => setF('arrivalTime', e.target.value)} /></div>
           </div>
           <div className="form-row three">
