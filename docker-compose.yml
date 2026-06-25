@@ -8,12 +8,21 @@ services:
     environment:
       JWT_SECRET: ${JWT_SECRET}
       JWT_ALGORITHM: HS256
-      JWT_EXPIRE_HOURS: "24"
+      JWT_EXPIRE_HOURS: "168"
+      CORS_ORIGINS: ${CORS_ORIGINS:-["https://redzikowski.com"]}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
+      SENTRY_DSN: ${SENTRY_DSN:-}
     volumes:
       - ./persist/data:/app/backend/data
       - ./persist/images:/app/assets/images
       - ./persist/gpx:/app/backend/assets/gpx
       - ./persist/models3d:/app/backend/assets/models3d
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health/ready')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
     networks:
       - webproxy
 

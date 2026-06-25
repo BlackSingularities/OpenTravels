@@ -22,8 +22,11 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expire_hours: int = 168  # 7 days
     data_path: Path = _BACKEND_DIR
+    # Production: set CORS_ORIGINS=["https://yourdomain.com"] in .env — never leave localhost here
     cors_origins: List[str] = ["http://localhost:5173", "http://localhost:3000"]
+    # Production: set APP_BASE_URL=https://yourdomain.com/travels in .env
     app_base_url: str = "http://localhost:8080"
+    sentry_dsn: str = ""
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
 

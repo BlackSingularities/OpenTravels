@@ -4,6 +4,7 @@ import { useAuthStore } from './stores/authStore'
 import { authApi } from './api/auth'
 import AppLayout from './components/layout/AppLayout'
 import ErrorBoundary from './components/ui/ErrorBoundary'
+import CookieConsent from './components/ui/CookieConsent'
 import { BASE_PATH } from './config/env'
 import { useEffect, lazy, Suspense } from 'react'
 
@@ -29,6 +30,7 @@ const BulkEditorPage = lazy(() => import('./pages/BulkEditorPage'))
 const AiEditorPage = lazy(() => import('./pages/AiEditorPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 const PublicTravelPage = lazy(() => import('./pages/PublicTravelPage'))
+const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'))
 const DevTools = lazy(() =>
   import('@tanstack/react-query-devtools').then(m => ({ default: m.ReactQueryDevtools }))
 )
@@ -86,11 +88,13 @@ export default function App() {
       <QueryClientProvider client={queryClient}>
         <BrowserRouter basename={BASE_PATH === '/' ? undefined : BASE_PATH.replace(/\/$/, '')}>
           <DemoInit />
+          <CookieConsent />
           <Suspense fallback={<LoadingSpinner />}>
             <Routes>
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/activate" element={<ActivatePage />} />
+              <Route path="/privacy" element={<PrivacyPolicyPage />} />
               <Route path="/shared/:token" element={<PublicTravelPage />} />
               <Route element={<PrivateRoute />}>
                 <Route index element={<DashboardPage />} />

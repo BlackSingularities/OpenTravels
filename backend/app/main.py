@@ -9,6 +9,11 @@ from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 
 from .config import settings
+
+if settings.sentry_dsn:
+    import sentry_sdk
+    from sentry_sdk.integrations.fastapi import FastApiIntegration
+    sentry_sdk.init(dsn=settings.sentry_dsn, integrations=[FastApiIntegration()], traces_sample_rate=0.1)
 from .auth.router import router as auth_router
 from .api.travels import router as travels_router
 from .api.photos import router as photos_router
@@ -164,3 +169,16 @@ async def startup():
 @app.get("/api/health")
 async def health():
     return {"status": "ok"}
+
+
+@app.get("/api/health/ready")
+async def health_ready():
+    from .database import get_connection
+    try:
+        conn = get_connection()
+        conn.execute("SELECT 1").fetchone()
+        conn.close()
+        return {"status": "ready", "db": "ok"}
+    except Exception as e:
+        logger.error("Health check DB failed: %s", e)
+        return JSONResponse(status_code=503, content={"status": "unavailable", "db": "error"})
