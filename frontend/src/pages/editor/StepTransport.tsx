@@ -253,6 +253,18 @@ const OTHER_TYPE_META: Record<string, { icon: string; label: string }> = {
   inne: { icon: '🧭', label: 'Inne' },
 }
 
+// English type names (from imported/legacy data) → Polish editor types
+const EN_TO_PL: Record<string, string> = {
+  train: 'pociąg', bus: 'autobus', ferry: 'prom', metro: 'metro',
+  tram: 'tramwaj', taxi: 'taksówka', tuk_tuk: 'inne', 'tuk-tuk': 'inne',
+  scooter: 'inne', bicycle: 'inne', walk: 'inne', cable_car: 'inne', other: 'inne',
+}
+
+function normalizeOtherType(type: string | undefined): string {
+  if (!type) return 'inne'
+  return EN_TO_PL[type] ?? (OTHER_TYPES.includes(type) ? type : 'inne')
+}
+
 function otherTypeIcon(type: string) {
   return OTHER_TYPE_META[type]?.icon ?? '🧭'
 }
@@ -972,7 +984,8 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
   const load = useCallback(async () => {
     try {
       const data = await travelsApi.transport(travelId)
-      setItems(Array.isArray(data?.other) ? data.other : [])
+      const raw: OtherTransport[] = Array.isArray(data?.other) ? data.other : []
+      setItems(raw.map(item => ({ ...item, type: normalizeOtherType(item.type) })))
     } catch {
       setItems([])
     } finally {
