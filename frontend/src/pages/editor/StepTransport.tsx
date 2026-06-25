@@ -280,7 +280,6 @@ function joinDateTime(date: string, time: string): string {
   if (date && time) return `${date}T${time}`
   return date || time || ''
 }
-}
 
 function otherTypeIcon(type: string) {
   return OTHER_TYPE_META[type]?.icon ?? '🧭'
