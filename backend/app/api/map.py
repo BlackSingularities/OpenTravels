@@ -149,6 +149,19 @@ def _coords_from_gpx_stats(item: dict, key: str) -> list | None:
     return None
 
 
+_PL_TO_EN_TYPE = {
+    'pociąg': 'train', 'autobus': 'bus', 'prom': 'ferry',
+    'metro': 'bus', 'tramwaj': 'bus', 'taksówka': 'taxi',
+    'pieszo': 'walk', 'inne': 'other',
+}
+
+
+def _normalize_type(t: str | None) -> str | None:
+    if not t:
+        return t
+    return _PL_TO_EN_TYPE.get(t, t)
+
+
 def _build_car_trips(car_trips):
     result = []
     for c in car_trips:
@@ -185,7 +198,7 @@ def _build_transports(transports):
         if not fc or not tc:
             continue
         result.append({
-            "id": t.get("id"), "type": t.get("type"), "from": t.get("from"), "to": t.get("to"),
+            "id": t.get("id"), "type": _normalize_type(t.get("type")), "from": t.get("from"), "to": t.get("to"),
             "fromCoordinates": fc, "toCoordinates": tc, "distance": t.get("distance"),
             "duration": t.get("duration"), "departureTime": t.get("departureTime"),
             "travelId": t.get("travelId"), "hasGPS": len(gps) > 1, "gpsCoordinates": gps,
