@@ -198,7 +198,7 @@ async def list_travels(
             photos_by_travel[tid] = photos_by_travel.get(tid, 0) + 1
 
     other_by_travel: dict[str, list] = {}
-    for tr in [*ds.car_trips, *ds.other_transports]:
+    for tr in [*[{**c, "type": c.get("type") or "car"} for c in ds.car_trips], *ds.other_transports]:
         tid = tr.get("travelId")
         if tid:
             other_by_travel.setdefault(tid, []).append(tr)

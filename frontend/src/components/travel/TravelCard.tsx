@@ -16,7 +16,7 @@ const TRANSPORT_ICONS: Record<string, string> = {
   metro:    '🚇',
   tram:     '🚋',
   bicycle:  '🚲',
-  other:    '🚀',
+  other:    '🧭',
 }
 
 interface TravelCardProps {
@@ -54,7 +54,7 @@ export default function TravelCard({ travel, expensePln }: TravelCardProps) {
         {/* Dominant transport icon — top left, always visible */}
         {transportIcon && (
           <div className="travel-card-transport-icon" title={travel.mainTransportMode}>
-            <span style={{ fontSize: '1.05rem', filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.55))' }}>
+            <span style={{ fontSize: '1.5rem', filter: 'drop-shadow(0 1px 4px rgba(0,0,0,0.6))' }}>
               {transportIcon}
             </span>
           </div>
