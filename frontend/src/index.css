@@ -2104,7 +2104,7 @@ body {
    TRAVEL DETAIL — SOUVENIRS
    ================================================ */
 .souvenirs-grid {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(200px,1fr)); gap: var(--spacing-md);
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(200px,1fr)); gap: var(--spacing-sm);
 }
 .souvenir-card {
   background: var(--bg-secondary); border-radius: var(--radius-lg); overflow: hidden;
@@ -3055,7 +3055,7 @@ body {
 .countries-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 1rem;
+  gap: var(--spacing-sm);
 }
 .country-card-new .travel-card-image { height: 200px; }
 .country-card {
@@ -3120,7 +3120,7 @@ body {
 .accommodations-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 1rem;
+  gap: var(--spacing-sm);
 }
 .acc-page-card {
   background: var(--bg-tertiary); border-radius: var(--radius-lg);
@@ -3628,7 +3628,7 @@ body {
 .attractions-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 0.6rem;
+  gap: var(--spacing-sm);
 }
 .attraction-card {
   display: flex; align-items: flex-start; gap: 0.75rem;
@@ -3679,7 +3679,7 @@ body {
 .tp-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 1rem; margin-bottom: 1.5rem;
+  gap: var(--spacing-sm); margin-bottom: 1.5rem;
 }
 .tp-card {
   background: var(--bg-tertiary); border-radius: var(--radius-lg);
@@ -3966,7 +3966,7 @@ body {
 .expenses-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  gap: 1rem; margin-bottom: 1.5rem;
+  gap: var(--spacing-sm); margin-bottom: 1.5rem;
 }
 .expense-card {
   background: var(--bg-tertiary); border-radius: var(--radius-lg);
