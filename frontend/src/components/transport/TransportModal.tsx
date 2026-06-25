@@ -21,6 +21,7 @@ function TransportIcon({ type, size = 22 }: { type: string; size?: number }) {
     case 'bus':     return <Bus {...p} />
     case 'ferry':   return <Ship {...p} />
     case 'bicycle': return <Bike {...p} />
+    case 'walk':    return <span style={{ fontSize: size }}>🚶</span>
     default:        return <Car {...p} />
   }
 }
@@ -315,13 +316,42 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
           <ModalField label="Cena" value={priceStr} />
         </>)
       }
-      default:
+      case 'walk':
+      case 'bicycle': {
+        const depRaw = t.departureTime || t.date || ''
+        const arrRaw = t.arrivalTime || ''
+        const fmtDt = (raw: string) => {
+          if (!raw) return null
+          const d = new Date(raw)
+          if (!isNaN(d.getTime())) return formatDate(raw, 'dd-MM-yyyy HH:mm')
+          return raw.length <= 5 ? raw : formatDate(raw)
+        }
         return (<>
-          <ModalField label="Data" value={formatDate(t.date)} />
+          <ModalField label="Data" value={fmtDt(depRaw)} />
+          <ModalField label="Odjazd" value={depRaw.length <= 5 ? depRaw : undefined} />
+          <ModalField label="Dojście" value={fmtDt(arrRaw)} />
+          <ModalField label="Czas" value={fmtDur(t.duration)} />
           <ModalField label="Dystans" value={t.distance ? `${t.distance.toLocaleString('pl-PL')} km` : null} />
-          <ModalField label="Typ" value={t.type || typeKey} />
           <ModalField label="Cena" value={priceStr} />
         </>)
+      }
+      default: {
+        const depRaw = t.departureTime || t.date || ''
+        const fmtDt = (raw: string) => {
+          if (!raw) return null
+          const d = new Date(raw)
+          if (!isNaN(d.getTime())) return formatDate(raw, 'dd-MM-yyyy HH:mm')
+          return raw.length <= 5 ? raw : formatDate(raw)
+        }
+        const typeCfg = TRANSPORT_CONFIG[t.type] || TRANSPORT_CONFIG[typeKey]
+        return (<>
+          <ModalField label="Data" value={fmtDt(depRaw)} />
+          <ModalField label="Dystans" value={t.distance ? `${t.distance.toLocaleString('pl-PL')} km` : null} />
+          <ModalField label="Czas" value={fmtDur(t.duration)} />
+          <ModalField label="Typ" value={typeCfg?.label ?? t.type ?? typeKey} />
+          <ModalField label="Cena" value={priceStr} />
+        </>)
+      }
     }
   }
 
