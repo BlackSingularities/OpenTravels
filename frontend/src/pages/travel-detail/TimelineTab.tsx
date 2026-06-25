@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { travelsApi } from '../../api/travels'
+import { weatherApi } from '../../api/index'
 import { queryKeys } from '../../config/queryKeys'
 import {
   Plane, Building, LogOut, Car, MapPin, Utensils, Train,
@@ -121,7 +122,13 @@ export default function TimelineTab({ travelId }: Props) {
     queryKey: queryKeys.travels.photos(travelId),
     queryFn: () => travelsApi.photos(travelId),
   })
+  const { data: weatherData = [] } = useQuery<any[]>({
+    queryKey: queryKeys.weather.travel(travelId),
+    queryFn: () => weatherApi.travel(travelId),
+    staleTime: 60 * 60 * 1000,
+  })
 
+  const weatherByDate = new Map(weatherData.map((w: any) => [w.date, w]))
   const photosById = new Map(photos.map(photo => [photo.id, photo]))
   const resolveEventPhoto = (photoRef: string) => {
     const photo = photosById.get(photoRef)
@@ -216,6 +223,21 @@ export default function TimelineTab({ travelId }: Props) {
                     <div className="timeline-day-name">{dayOfWeek}</div>
                   </div>
                 </div>
+
+                {weatherByDate.has(date) && (() => {
+                  const w = weatherByDate.get(date)
+                  return (
+                    <div className="timeline-weather-chip">
+                      <span className="timeline-weather-icon">{w.icon}</span>
+                      {w.tempMax != null && (
+                        <span className="timeline-weather-temp">
+                          {w.tempMax}° / {w.tempMin}°
+                        </span>
+                      )}
+                      <span className="timeline-weather-desc">{w.description}</span>
+                    </div>
+                  )
+                })()}
 
                 <div className="timeline-events-column">
                   {events.map((event: any, eventIndex: number) => {

@@ -88,7 +88,6 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
   const [endDate, setEndDate] = useState('')
   const [countries, setCountries] = useState<string[]>([])
   const [participants, setParticipants] = useState<string[]>([])
-  const [tags, setTags] = useState<string[]>([])
   const [coverUrl, setCoverUrl] = useState('')
   const [coverUploading, setCoverUploading] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -110,7 +109,6 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
       setEndDate((initialData.endDate as string) ?? '')
       setCountries((initialData.countries as string[]) ?? [])
       setParticipants((initialData.participants as string[]) ?? [])
-      setTags((initialData.tags as string[]) ?? [])
       setCoverUrl((initialData.coverImage as string) ?? '')
       setOdwiedzoneMiasta((initialData.odwiedzone_miasta as OdwiedzoneMiasto[]) ?? [])
       setCitiesDirty(false)
@@ -151,7 +149,6 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
       endDate,
       countries,
       participants,
-      tags,
       odwiedzone_miasta: odwiedzoneMiasta,
       ...(coverUrl ? { coverImage: coverUrl } : {}),
     }
@@ -275,13 +272,6 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
           values={participants}
           onChange={setParticipants}
           placeholder="np. Adam, Kasia..."
-        />
-
-        <TagInput
-          label="Tagi"
-          values={tags}
-          onChange={setTags}
-          placeholder="np. góry, fiordy..."
         />
 
         {/* Odwiedzone miasta */}

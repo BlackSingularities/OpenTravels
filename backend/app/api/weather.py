@@ -4,10 +4,10 @@ import json
 from datetime import date, datetime
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException
-from functools import lru_cache
 
 from ..dependencies import get_current_user
-from ..services.data_loader import get_data_loader
+from ..services.user_service import User
+from ..services.data_service import get_data_service
 from ..services.geocoding_service import geocoding_service
 
 router = APIRouter(prefix="/api/weather", tags=["weather"])
@@ -105,12 +105,12 @@ def _get_coords(acc: dict) -> Optional[list]:
 
 
 @router.get("/travel/{travel_id}")
-async def get_travel_weather(travel_id: str, _: str = Depends(get_current_user)):
-    if travel_id in _weather_cache:
-        return _weather_cache[travel_id]
+async def get_travel_weather(travel_id: str, current_user: User = Depends(get_current_user)):
+    cache_key = f"{current_user.id}:{travel_id}"
+    if cache_key in _weather_cache:
+        return _weather_cache[cache_key]
 
-    loader = get_data_loader()
-    travel = loader.get_travel_by_id(travel_id)
+    travel = get_data_service(current_user.id).get_travel_by_id(travel_id)
     if not travel:
         raise HTTPException(status_code=404, detail="Travel not found")
 
@@ -137,5 +137,5 @@ async def get_travel_weather(travel_id: str, _: str = Depends(get_current_user))
                 result[d] = {**day, "city": city}
 
     sorted_result = sorted(result.values(), key=lambda x: x["date"])
-    _weather_cache[travel_id] = sorted_result
+    _weather_cache[cache_key] = sorted_result
     return sorted_result
