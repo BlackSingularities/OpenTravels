@@ -14,7 +14,7 @@ import TripCalendar from '../../components/travel/TripCalendar'
 import TravelMiniMap, { type Route as MapRoute } from '../../components/travel/TravelMiniMap'
 import { useUIStore } from '../../stores/uiStore'
 import { imgUrl } from '../../utils/imageUrl'
-import { formatDate, formatCurrency, formatDuration, formatDistance, pluralize } from '../../utils/formatters'
+import { formatDate, formatCurrency, formatPriceWithPln, formatDuration, formatDistance, pluralize } from '../../utils/formatters'
 import type { Photo } from '../../types'
 
 interface Props { travel: any; travelId: string; onOpenPhotos?: () => void }
@@ -246,9 +246,11 @@ function AccommodationCard({ acc }: { acc: any }) {
         {acc.price != null && acc.price > 0 && (
           <div className="accommodation-price">
             <div className="accommodation-price-label">KOSZT ZAKWATEROWANIA</div>
-            <div className="accommodation-price-value">{formatCurrency(acc.price, acc.currency)}</div>
+            <div className="accommodation-price-value">{formatPriceWithPln(acc.price, acc.currency, acc.pricePln)}</div>
             {perNight !== null && (
-              <div className="accommodation-price-per-night">{formatCurrency(perNight, acc.currency)} / noc</div>
+              <div className="accommodation-price-per-night">
+                {formatPriceWithPln(perNight, acc.currency, acc.pricePln && nights ? acc.pricePln / nights : undefined)} / noc
+              </div>
             )}
           </div>
         )}
@@ -289,6 +291,11 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
   const { data: souvenirs = [] } = useQuery({
     queryKey: queryKeys.travels.souvenirs(travelId),
     queryFn: () => travelsApi.souvenirs(travelId),
+  })
+
+  const { data: accsWithPln = [] } = useQuery({
+    queryKey: queryKeys.travels.accommodations(travelId),
+    queryFn: () => travelsApi.accommodations(travelId),
   })
 
   const { data: mapData } = useQuery({
@@ -393,7 +400,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
   }
 
   // Accommodations
-  const accs: any[] = travel.accommodation ?? []
+  const accs: any[] = accsWithPln.length > 0 ? accsWithPln : (travel.accommodation ?? [])
   const totalAccs = accs.length
   const photoIds = photos.map((p: Photo) => p.id)
 
