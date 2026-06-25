@@ -1,4 +1,4 @@
-import { PanelLeftOpen, PanelLeftClose, LayoutGrid, Rows3, List, ChevronDown, ChevronUp, Share2, ChevronLeft, ChevronRight } from 'lucide-react'
+import { PanelLeftOpen, PanelLeftClose, LayoutGrid, Rows3, List, Table2, ChevronDown, ChevronUp, Share2, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useUIStore } from '../../stores/uiStore'
 import { useLocation, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -97,6 +97,9 @@ export default function TopBar() {
     toggleSidebar, sidebarOpen,
     galleryLayout, setGalleryLayout,
     transportLayout, setTransportLayout,
+    timelineLayout, setTimelineLayout,
+    souvenirsLayout, setSouvenirsLayout,
+    expensesLayout, setExpensesLayout,
     heroCollapsed, setHeroCollapsed,
     travelShareOpen, setTravelShareOpen,
   } = useUIStore()
@@ -191,7 +194,40 @@ export default function TopBar() {
                 <LayoutGrid size={15} />
               </ToggleBtn>
               <ToggleBtn active={transportLayout === 'table'} onClick={() => setTransportLayout('table')} title="Tabela">
-                <List size={15} />
+                <Table2 size={15} />
+              </ToggleBtn>
+            </>
+          )}
+
+          {isTravelDetail && activeTab === 'timeline' && (
+            <>
+              <ToggleBtn active={timelineLayout === 'grid'} onClick={() => setTimelineLayout('grid')} title="Oś czasu">
+                <LayoutGrid size={15} />
+              </ToggleBtn>
+              <ToggleBtn active={timelineLayout === 'table'} onClick={() => setTimelineLayout('table')} title="Tabela">
+                <Table2 size={15} />
+              </ToggleBtn>
+            </>
+          )}
+
+          {isTravelDetail && activeTab === 'souvenirs' && (
+            <>
+              <ToggleBtn active={souvenirsLayout === 'grid'} onClick={() => setSouvenirsLayout('grid')} title="Kafelki">
+                <LayoutGrid size={15} />
+              </ToggleBtn>
+              <ToggleBtn active={souvenirsLayout === 'table'} onClick={() => setSouvenirsLayout('table')} title="Tabela">
+                <Table2 size={15} />
+              </ToggleBtn>
+            </>
+          )}
+
+          {isTravelDetail && activeTab === 'expenses' && (
+            <>
+              <ToggleBtn active={expensesLayout === 'grid'} onClick={() => setExpensesLayout('grid')} title="Kafelki">
+                <LayoutGrid size={15} />
+              </ToggleBtn>
+              <ToggleBtn active={expensesLayout === 'table'} onClick={() => setExpensesLayout('table')} title="Tabela">
+                <Table2 size={15} />
               </ToggleBtn>
             </>
           )}

@@ -13,6 +13,9 @@ interface UIStore {
   lightboxPhotoIds: string[]
   galleryLayout: 'thumbnails' | 'list'
   transportLayout: 'grid' | 'table'
+  timelineLayout: 'grid' | 'table'
+  souvenirsLayout: 'grid' | 'table'
+  expensesLayout: 'grid' | 'table'
   heroCollapsed: boolean
   travelShareOpen: boolean
   setSidebarOpen: (open: boolean) => void
@@ -21,6 +24,9 @@ interface UIStore {
   setMapProvider: (provider: MapProviderKey) => void
   setGalleryLayout: (l: 'thumbnails' | 'list') => void
   setTransportLayout: (l: 'grid' | 'table') => void
+  setTimelineLayout: (l: 'grid' | 'table') => void
+  setSouvenirsLayout: (l: 'grid' | 'table') => void
+  setExpensesLayout: (l: 'grid' | 'table') => void
   openLightbox: (photoId: string, photoIds?: string[]) => void
   showNextPhoto: () => void
   showPreviousPhoto: () => void
@@ -36,6 +42,9 @@ const rawGalleryLayout = localStorage.getItem('gallery-layout')
 const savedGalleryLayout: 'thumbnails' | 'list' =
   rawGalleryLayout === 'list' ? 'list' : 'thumbnails'
 const savedTransportLayout = (localStorage.getItem('transport-layout') as 'grid' | 'table') || 'grid'
+const savedTimelineLayout = (localStorage.getItem('timeline-layout') as 'grid' | 'table') || 'grid'
+const savedSouvenirsLayout = (localStorage.getItem('souvenirs-layout') as 'grid' | 'table') || 'grid'
+const savedExpensesLayout = (localStorage.getItem('expenses-layout') as 'grid' | 'table') || 'grid'
 const rawMapProvider = localStorage.getItem('map-provider')
 const savedMapProvider = isMapProviderKey(rawMapProvider) ? rawMapProvider : DEFAULT_MAP_PROVIDER
 
@@ -47,6 +56,9 @@ export const useUIStore = create<UIStore>((set) => ({
   lightboxPhotoIds: [],
   galleryLayout: savedGalleryLayout,
   transportLayout: savedTransportLayout,
+  timelineLayout: savedTimelineLayout,
+  souvenirsLayout: savedSouvenirsLayout,
+  expensesLayout: savedExpensesLayout,
   heroCollapsed: false,
   travelShareOpen: false,
   setSidebarOpen: (open) => set({ sidebarOpen: open }),
@@ -69,6 +81,18 @@ export const useUIStore = create<UIStore>((set) => ({
   setTransportLayout: (l) => {
     localStorage.setItem('transport-layout', l)
     set({ transportLayout: l })
+  },
+  setTimelineLayout: (l) => {
+    localStorage.setItem('timeline-layout', l)
+    set({ timelineLayout: l })
+  },
+  setSouvenirsLayout: (l) => {
+    localStorage.setItem('souvenirs-layout', l)
+    set({ souvenirsLayout: l })
+  },
+  setExpensesLayout: (l) => {
+    localStorage.setItem('expenses-layout', l)
+    set({ expensesLayout: l })
   },
   setHeroCollapsed: (v) => set({ heroCollapsed: v }),
   setTravelShareOpen: (v) => set({ travelShareOpen: v }),

@@ -2104,7 +2104,7 @@ body {
    TRAVEL DETAIL — SOUVENIRS
    ================================================ */
 .souvenirs-grid {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(260px,1fr)); gap: var(--spacing-lg);
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(200px,1fr)); gap: var(--spacing-md);
 }
 .souvenir-card {
   background: var(--bg-secondary); border-radius: var(--radius-lg); overflow: hidden;
@@ -2112,7 +2112,7 @@ body {
   cursor: pointer; display: flex; flex-direction: column;
 }
 .souvenir-card:hover { box-shadow: var(--shadow-lg); }
-.souvenir-image { position: relative; aspect-ratio: 16/10; overflow: hidden; background: var(--bg-tertiary); }
+.souvenir-image { position: relative; height: 110px; overflow: hidden; background: var(--bg-tertiary); }
 .souvenir-image img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s ease; }
 .souvenir-card:hover .souvenir-image img { transform: scale(1.05); }
 .souvenir-image-placeholder {
@@ -2792,6 +2792,26 @@ body {
   transition: box-shadow 0.2s;
 }
 .transport-other-card:hover { box-shadow: var(--shadow-md); }
+
+/* ── Tab table view (shared: timeline, souvenirs, expenses) ── */
+.tab-table-container {
+  overflow-x: auto;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+}
+.tab-table {
+  width: 100%; border-collapse: collapse; font-size: 0.875rem;
+}
+.tab-table thead th {
+  background: var(--bg-tertiary); color: var(--text-secondary);
+  font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;
+  padding: 0.6rem 0.9rem; text-align: left; border-bottom: 1px solid var(--border-color);
+  white-space: nowrap;
+}
+.tab-table tbody tr { border-bottom: 1px solid var(--border-color); transition: background 0.1s; }
+.tab-table tbody tr:last-child { border-bottom: none; }
+.tab-table tbody tr:hover { background: var(--bg-secondary); }
+.tab-table td { padding: 0.55rem 0.9rem; color: var(--text-primary); vertical-align: middle; }
 
 /* ── transport-card (unified grid card — matches Travels 1.0) ── */
 .transport-grid {

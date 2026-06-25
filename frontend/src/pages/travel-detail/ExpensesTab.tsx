@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useUIStore } from '../../stores/uiStore'
 import { travelsApi } from '../../api/travels'
 import { queryKeys } from '../../config/queryKeys'
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts'
@@ -10,6 +11,7 @@ import EmptyState from '../../components/ui/EmptyState'
 interface Props { travelId: string }
 
 export default function ExpensesTab({ travelId }: Props) {
+  const { expensesLayout } = useUIStore()
   const { data: expenses = [], isLoading } = useQuery({
     queryKey: queryKeys.travels.expenses(travelId),
     queryFn: () => travelsApi.expenses(travelId),
@@ -135,45 +137,86 @@ export default function ExpensesTab({ travelId }: Props) {
         </div>
       </div>
 
-      {/* ── Expenses grid ── */}
+      {/* ── Expenses list ── */}
       <div className="info-section">
         <div className="info-section-title">
           <CreditCard size={16} />
           Lista wydatków ({expenses.length})
         </div>
-        <div className="transport-grid">
-          {sortedExpenses.map((e: any, i: number) => {
-            const catCfg = EXPENSE_CATEGORIES[e.category]
-            const color = catCfg?.color ?? '#718096'
-            return (
-              <div key={e.id ?? i} className="transport-card">
-                <div className="transport-card-header" style={{ background: `linear-gradient(135deg, ${color}, ${color}cc)` }}>
-                  <div className="transport-card-icon">
-                    <CreditCard size={15} />
+        {expensesLayout === 'table' ? (
+          <div className="tab-table-container">
+            <table className="tab-table">
+              <thead>
+                <tr>
+                  <th>Nazwa</th>
+                  <th>Kategoria</th>
+                  <th>Data</th>
+                  <th>Metoda</th>
+                  <th style={{ textAlign: 'right' }}>Kwota</th>
+                  <th style={{ textAlign: 'right' }}>PLN</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sortedExpenses.map((e: any, i: number) => {
+                  const catCfg = EXPENSE_CATEGORIES[e.category]
+                  const color = catCfg?.color ?? '#718096'
+                  return (
+                    <tr key={e.id ?? i}>
+                      <td style={{ fontWeight: 500 }}>{e.name}</td>
+                      <td>
+                        {catCfg && (
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.78rem', padding: '2px 8px', borderRadius: 99, background: `${color}22`, color }}>
+                            {catCfg.label}
+                          </span>
+                        )}
+                      </td>
+                      <td style={{ whiteSpace: 'nowrap', color: 'var(--text-muted)' }}>{e.date ? formatDate(e.date) : '—'}</td>
+                      <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{e.paymentMethod ?? '—'}</td>
+                      <td style={{ textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 600 }}>{formatCurrency(e.amount, e.currency)}</td>
+                      <td style={{ textAlign: 'right', whiteSpace: 'nowrap', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                        {e.currency !== 'PLN' ? formatCurrency(e.amountPln) : ''}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="transport-grid">
+            {sortedExpenses.map((e: any, i: number) => {
+              const catCfg = EXPENSE_CATEGORIES[e.category]
+              const color = catCfg?.color ?? '#718096'
+              return (
+                <div key={e.id ?? i} className="transport-card">
+                  <div className="transport-card-header" style={{ background: `linear-gradient(135deg, ${color}, ${color}cc)` }}>
+                    <div className="transport-card-icon">
+                      <CreditCard size={15} />
+                    </div>
+                    <span className="transport-card-travel-name">{e.name}</span>
                   </div>
-                  <span className="transport-card-travel-name">{e.name}</span>
-                </div>
-                <div className="transport-card-body">
-                  <div className="transport-card-meta">
-                    {e.date && <span>{formatDate(e.date)}</span>}
-                    {catCfg && <span>{catCfg.label}</span>}
-                    {e.paymentMethod && <span>{e.paymentMethod}</span>}
-                  </div>
-                  <div className="transport-card-footer">
-                    <span className="transport-card-amount">
-                      {formatCurrency(e.amount, e.currency)}
-                    </span>
-                    {e.currency !== 'PLN' && (
-                      <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                        {formatCurrency(e.amountPln)} PLN
+                  <div className="transport-card-body">
+                    <div className="transport-card-meta">
+                      {e.date && <span>{formatDate(e.date)}</span>}
+                      {catCfg && <span>{catCfg.label}</span>}
+                      {e.paymentMethod && <span>{e.paymentMethod}</span>}
+                    </div>
+                    <div className="transport-card-footer">
+                      <span className="transport-card-amount">
+                        {formatCurrency(e.amount, e.currency)}
                       </span>
-                    )}
+                      {e.currency !== 'PLN' && (
+                        <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                          {formatCurrency(e.amountPln)} PLN
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            )
-          })}
-        </div>
+              )
+            })}
+          </div>
+        )}
       </div>
 
     </div>

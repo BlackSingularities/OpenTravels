@@ -12,6 +12,7 @@ import { TRANSPORT_CONFIG } from '../../config/constants'
 import { imgUrl } from '../../utils/imageUrl'
 import { getActivityIcon } from '../../utils/activityIcons'
 import EmptyState from '../../components/ui/EmptyState'
+import { useUIStore } from '../../stores/uiStore'
 import type { Photo } from '../../types'
 
 interface Props { travelId: string }
@@ -113,6 +114,7 @@ function getEventTimeDisplay(event: any) {
 
 export default function TimelineTab({ travelId }: Props) {
   const [collapsed, setCollapsed] = useState(false)
+  const { timelineLayout } = useUIStore()
 
   const { data: timeline = [], isLoading } = useQuery({
     queryKey: queryKeys.travels.timeline(travelId),
@@ -180,6 +182,50 @@ export default function TimelineTab({ travelId }: Props) {
 
   const totalDays = sortedDates.length
   const totalEvents = timeline.length
+
+  if (timelineLayout === 'table') {
+    return (
+      <div className="tab-table-container">
+        <table className="tab-table">
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Czas</th>
+              <th>Typ</th>
+              <th>Tytuł</th>
+              <th>Lokalizacja / Trasa</th>
+              <th style={{ textAlign: 'right' }}>Kwota</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[...timeline].sort((a: any, b: any) => {
+              const da = (a.date ?? '') + (a.time ?? '')
+              const db = (b.date ?? '') + (b.time ?? '')
+              return da < db ? -1 : da > db ? 1 : 0
+            }).map((event: any, i: number) => {
+              const color = getEventColor(event.type, event.category)
+              return (
+                <tr key={i}>
+                  <td style={{ whiteSpace: 'nowrap' }}>{event.date ?? '—'}</td>
+                  <td style={{ whiteSpace: 'nowrap', color: 'var(--text-muted)' }}>{getEventTimeDisplay(event)}</td>
+                  <td>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.78rem', padding: '2px 8px', borderRadius: 99, background: `${color}22`, color }}>
+                      {getEventTypeLabel(event.type, event.transportType ?? event.category)}
+                    </span>
+                  </td>
+                  <td style={{ fontWeight: 500 }}>{getEventTitle(event)}</td>
+                  <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{getEventSubtitle(event) || (event.location ?? '—')}</td>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    {event.price > 0 ? formatPriceWithPln(event.price, event.currency, event.pricePln) : '—'}
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    )
+  }
 
   return (
     <div className="timeline-modern-container">

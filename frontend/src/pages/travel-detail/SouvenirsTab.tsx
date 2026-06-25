@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useUIStore } from '../../stores/uiStore'
 import { travelsApi } from '../../api/travels'
 import { queryKeys } from '../../config/queryKeys'
 import ImageWithFallback from '../../components/ui/ImageWithFallback'
@@ -35,6 +36,7 @@ function SouvenirIcon({ type, size = 18 }: { type?: string; size?: number }) {
 }
 
 export default function SouvenirsTab({ travelId }: Props) {
+  const { souvenirsLayout } = useUIStore()
   const { data: souvenirs = [], isLoading } = useQuery({
     queryKey: queryKeys.travels.souvenirs(travelId),
     queryFn: () => travelsApi.souvenirs(travelId),
@@ -51,6 +53,44 @@ export default function SouvenirsTab({ travelId }: Props) {
   if (!souvenirs.length) return <EmptyState icon={Gift} title="Brak pamiątek" description="Ta podróż nie ma jeszcze pamiątek" />
 
   const total = souvenirs.reduce((s: number, sv: any) => s + (sv.pricePln ?? sv.amountPln ?? sv.price ?? 0), 0)
+
+  if (souvenirsLayout === 'table') {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <div className="info-section" style={{ padding: '0.5rem 0.75rem' }}>
+          <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{souvenirs.length} pamiątek · {formatCurrency(total)} PLN łącznie</span>
+        </div>
+        <div className="tab-table-container">
+          <table className="tab-table">
+            <thead>
+              <tr>
+                <th>Nazwa</th>
+                <th>Typ</th>
+                <th>Kraj / Lokalizacja</th>
+                <th>Data</th>
+                <th>Dla</th>
+                <th style={{ textAlign: 'right' }}>Kwota</th>
+              </tr>
+            </thead>
+            <tbody>
+              {souvenirs.map((s: any) => (
+                <tr key={s.id}>
+                  <td style={{ fontWeight: 500 }}>{s.name}</td>
+                  <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{SOUVENIR_TYPES[s.type] ?? s.type ?? '—'}</td>
+                  <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{[s.country, s.location].filter(Boolean).join(' · ') || '—'}</td>
+                  <td style={{ whiteSpace: 'nowrap', color: 'var(--text-muted)' }}>{s.date ?? '—'}</td>
+                  <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{s.recipient ?? '—'}</td>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    {s.price > 0 ? formatPriceWithPln(s.price, s.currency, s.pricePln) : '—'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
