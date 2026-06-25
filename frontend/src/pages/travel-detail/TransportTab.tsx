@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { travelsApi } from '../../api/travels'
 import { queryKeys } from '../../config/queryKeys'
-import { Plane, Clock, Ruler, Car, Train, Bus, Ship, Bike, Calendar, Building2 } from 'lucide-react'
+import { Plane, Clock, Ruler, Car, Train, Bus, Ship, Bike, Footprints, Calendar, Building2 } from 'lucide-react'
 import { formatDate, formatDuration, formatDistance, formatPriceWithPln, formatCurrency } from '../../utils/formatters'
 import { TRANSPORT_CONFIG } from '../../config/constants'
 import EmptyState from '../../components/ui/EmptyState'
@@ -21,6 +21,8 @@ const TRANSPORT_TABS = [
   { id: 'ferry',   label: 'Prom' },
   { id: 'tuk-tuk', label: 'Tuk-tuk' },
   { id: 'scooter', label: 'Skuter' },
+  { id: 'walk',    label: 'Pieszo' },
+  { id: 'pieszo',  label: 'Pieszo' },
 ]
 
 function fmtDurMin(minutes: number | string): string {
@@ -48,6 +50,7 @@ function TransportIcon({ type, size = 18 }: { type: string; size?: number }) {
   if (type === 'bus')     return <Bus size={size} />
   if (type === 'ferry')   return <Ship size={size} />
   if (type === 'bicycle') return <Bike size={size} />
+  if (type === 'walk' || type === 'pieszo') return <Footprints size={size} />
   return <Car size={size} />
 }
 
@@ -107,11 +110,13 @@ function TransportCard({ t, onClick }: { t: any; onClick: () => void }) {
           {t.duration ? <span><Clock size={11} /> {fmtDurMin(t.duration)}</span> : null}
           {additionalInfo}
         </div>
-        <div className="transport-card-footer">
-          <div className="transport-card-amount">
-            {price > 0 ? formatPriceWithPln(price, currency, t.pricePln) : '-'}
+        {t.type !== 'walk' && t.type !== 'pieszo' && (
+          <div className="transport-card-footer">
+            <div className="transport-card-amount">
+              {price > 0 ? formatPriceWithPln(price, currency, t.pricePln) : '-'}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   )
@@ -157,11 +162,19 @@ export default function TransportTab({ travelId }: Props) {
   })
 
   const existingTypes = new Set(allTransport.map(t => t.type))
-  const visibleTabs = TRANSPORT_TABS.filter(tab => tab.id === 'all' || existingTypes.has(tab.id))
+  // walk i pieszo traktujemy jako jeden typ
+  const visibleTabs = TRANSPORT_TABS.filter(tab => {
+    if (tab.id === 'all') return true
+    if (tab.id === 'walk') return existingTypes.has('walk') || existingTypes.has('pieszo')
+    if (tab.id === 'pieszo') return false  // ukryj duplikat — walk go zastępuje
+    return existingTypes.has(tab.id)
+  })
 
   const filtered = activeType === 'all'
     ? allTransport
-    : allTransport.filter(t => t.type === activeType)
+    : activeType === 'walk'
+      ? allTransport.filter(t => t.type === 'walk' || t.type === 'pieszo')
+      : allTransport.filter(t => t.type === activeType)
 
   const totalTrips      = allTransport.length
   const totalDistance   = allTransport.reduce((s, t) => s + (t.distance ?? 0), 0)
