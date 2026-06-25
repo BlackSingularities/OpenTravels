@@ -265,6 +265,14 @@ function normalizeOtherType(type: string | undefined): string {
   return EN_TO_PL[type] ?? (OTHER_TYPES.includes(type) ? type : 'inne')
 }
 
+// Extract HH:MM from ISO datetime or pass through plain HH:MM
+function extractTime(val: string | undefined): string {
+  if (!val) return ''
+  const m = val.match(/(\d{2}:\d{2})/)
+  return m ? m[1] : ''
+}
+}
+
 function otherTypeIcon(type: string) {
   return OTHER_TYPE_META[type]?.icon ?? '🧭'
 }
@@ -1006,7 +1014,7 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
       fromCoordinates: item.fromCoordinates ? item.fromCoordinates.join(',') : '',
       toCoordinates: item.toCoordinates ? item.toCoordinates.join(',') : '',
       timezone: item.timezone ?? '',
-      departureTime: item.departureTime ?? '', arrivalTime: item.arrivalTime ?? '',
+      departureTime: extractTime(item.departureTime), arrivalTime: extractTime(item.arrivalTime),
       duration: item.duration != null ? String(item.duration) : '',
       distance: item.distance != null ? String(item.distance) : '',
       operator: item.operator ?? '',
