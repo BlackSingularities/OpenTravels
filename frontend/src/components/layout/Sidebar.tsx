@@ -107,6 +107,10 @@ export default function Sidebar() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const location = useLocation()
   const statsOpen = location.pathname.startsWith('/statistics')
+  const toolsRoutes = ['/admin', '/editor']
+  const toolsOpen = toolsRoutes.some(r => location.pathname.startsWith(r))
+  const [toolsManualOpen, setToolsManualOpen] = useState(false)
+  const toolsExpanded = toolsOpen || toolsManualOpen
 
   const closeOnMobile = () => window.innerWidth < 1024 && setSidebarOpen(false)
 
@@ -232,41 +236,54 @@ export default function Sidebar() {
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              {isAdmin && (
-                <NavLink
-                  to="/admin"
-                  className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
-                  onClick={closeOnMobile}
+              <div className={`nav-group${toolsExpanded ? ' open' : ''}`}>
+                <button
+                  onClick={() => setToolsManualOpen(o => !o)}
+                  className={`nav-item nav-group-trigger${toolsOpen ? ' active' : ''}`}
+                  style={{ width: '100%', border: 'none', cursor: 'pointer', textAlign: 'left' }}
                 >
-                  <Shield size={18} strokeWidth={1.8} />
-                  <span>Admin</span>
-                </NavLink>
-              )}
-              <NavLink
-                to="/editor"
-                end
-                className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
-                onClick={closeOnMobile}
-              >
-                <FolderEdit size={18} strokeWidth={1.8} />
-                <span>Edytor</span>
-              </NavLink>
-              <NavLink
-                to="/editor/ai"
-                className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
-                onClick={closeOnMobile}
-              >
-                <Bot size={18} strokeWidth={1.8} />
-                <span>Edytor AI</span>
-              </NavLink>
-              <NavLink
-                to="/editor/bulk"
-                className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
-                onClick={closeOnMobile}
-              >
-                <FolderEdit size={18} strokeWidth={1.8} />
-                <span>Edytor zbiorczy</span>
-              </NavLink>
+                  <FolderEdit size={18} strokeWidth={1.8} />
+                  <span>Narzędzia</span>
+                  <ChevronDown size={14} className="nav-group-chevron" />
+                </button>
+                <div className="nav-subitems">
+                  {isAdmin && (
+                    <NavLink
+                      to="/admin"
+                      className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`}
+                      onClick={closeOnMobile}
+                    >
+                      <Shield size={15} strokeWidth={1.8} />
+                      <span>Admin</span>
+                    </NavLink>
+                  )}
+                  <NavLink
+                    to="/editor"
+                    end
+                    className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`}
+                    onClick={closeOnMobile}
+                  >
+                    <FolderEdit size={15} strokeWidth={1.8} />
+                    <span>Edytor</span>
+                  </NavLink>
+                  <NavLink
+                    to="/editor/ai"
+                    className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`}
+                    onClick={closeOnMobile}
+                  >
+                    <Bot size={15} strokeWidth={1.8} />
+                    <span>Edytor AI</span>
+                  </NavLink>
+                  <NavLink
+                    to="/editor/bulk"
+                    className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`}
+                    onClick={closeOnMobile}
+                  >
+                    <FolderEdit size={15} strokeWidth={1.8} />
+                    <span>Edytor zbiorczy</span>
+                  </NavLink>
+                </div>
+              </div>
               <button
                 onClick={() => setSettingsOpen(o => !o)}
                 className={`nav-item${settingsOpen ? ' active' : ''}`}
