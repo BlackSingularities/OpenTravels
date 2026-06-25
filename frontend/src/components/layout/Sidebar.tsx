@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { NavLink, useNavigate, Link, useLocation } from 'react-router-dom'
 import {
   LayoutDashboard, Images, Map, Globe, Plane, CreditCard, Gift,
@@ -108,9 +108,12 @@ export default function Sidebar() {
   const location = useLocation()
   const statsOpen = location.pathname.startsWith('/statistics')
   const toolsRoutes = ['/admin', '/editor']
-  const toolsOpen = toolsRoutes.some(r => location.pathname.startsWith(r))
-  const [toolsManualOpen, setToolsManualOpen] = useState(false)
-  const toolsExpanded = toolsOpen || toolsManualOpen
+  const toolsOnRoute = toolsRoutes.some(r => location.pathname.startsWith(r))
+  const [toolsExpanded, setToolsExpanded] = useState(toolsOnRoute)
+
+  useEffect(() => {
+    if (toolsOnRoute) setToolsExpanded(true)
+  }, [toolsOnRoute])
 
   const closeOnMobile = () => window.innerWidth < 1024 && setSidebarOpen(false)
 
@@ -177,23 +180,25 @@ export default function Sidebar() {
               <ChevronDown size={14} className="nav-group-chevron" />
             </NavLink>
             <div className="nav-subitems">
-              <NavLink
-                to="/statistics"
-                end
-                className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`}
-                onClick={closeOnMobile}
-              >
-                <BarChart3 size={15} strokeWidth={1.8} />
-                <span>Ogólne</span>
-              </NavLink>
-              <NavLink
-                to="/statistics/transport"
-                className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`}
-                onClick={closeOnMobile}
-              >
-                <Trophy size={15} strokeWidth={1.8} />
-                <span>Transport</span>
-              </NavLink>
+              <div>
+                <NavLink
+                  to="/statistics"
+                  end
+                  className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`}
+                  onClick={closeOnMobile}
+                >
+                  <BarChart3 size={15} strokeWidth={1.8} />
+                  <span>Ogólne</span>
+                </NavLink>
+                <NavLink
+                  to="/statistics/transport"
+                  className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`}
+                  onClick={closeOnMobile}
+                >
+                  <Trophy size={15} strokeWidth={1.8} />
+                  <span>Transport</span>
+                </NavLink>
+              </div>
             </div>
           </div>
         </nav>
@@ -238,8 +243,8 @@ export default function Sidebar() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               <div className={`nav-group${toolsExpanded ? ' open' : ''}`}>
                 <button
-                  onClick={() => setToolsManualOpen(o => !o)}
-                  className={`nav-item nav-group-trigger${toolsOpen ? ' active' : ''}`}
+                  onClick={() => setToolsExpanded(v => !v)}
+                  className={`nav-item nav-group-trigger${toolsOnRoute ? ' active' : ''}`}
                   style={{ width: '100%', border: 'none', cursor: 'pointer', textAlign: 'left' }}
                 >
                   <FolderEdit size={18} strokeWidth={1.8} />
@@ -247,41 +252,43 @@ export default function Sidebar() {
                   <ChevronDown size={14} className="nav-group-chevron" />
                 </button>
                 <div className="nav-subitems">
-                  {isAdmin && (
+                  <div>
+                    {isAdmin && (
+                      <NavLink
+                        to="/admin"
+                        className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`}
+                        onClick={closeOnMobile}
+                      >
+                        <Shield size={15} strokeWidth={1.8} />
+                        <span>Admin</span>
+                      </NavLink>
+                    )}
                     <NavLink
-                      to="/admin"
+                      to="/editor"
+                      end
                       className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`}
                       onClick={closeOnMobile}
                     >
-                      <Shield size={15} strokeWidth={1.8} />
-                      <span>Admin</span>
+                      <FolderEdit size={15} strokeWidth={1.8} />
+                      <span>Edytor</span>
                     </NavLink>
-                  )}
-                  <NavLink
-                    to="/editor"
-                    end
-                    className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`}
-                    onClick={closeOnMobile}
-                  >
-                    <FolderEdit size={15} strokeWidth={1.8} />
-                    <span>Edytor</span>
-                  </NavLink>
-                  <NavLink
-                    to="/editor/ai"
-                    className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`}
-                    onClick={closeOnMobile}
-                  >
-                    <Bot size={15} strokeWidth={1.8} />
-                    <span>Edytor AI</span>
-                  </NavLink>
-                  <NavLink
-                    to="/editor/bulk"
-                    className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`}
-                    onClick={closeOnMobile}
-                  >
-                    <FolderEdit size={15} strokeWidth={1.8} />
-                    <span>Edytor zbiorczy</span>
-                  </NavLink>
+                    <NavLink
+                      to="/editor/ai"
+                      className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`}
+                      onClick={closeOnMobile}
+                    >
+                      <Bot size={15} strokeWidth={1.8} />
+                      <span>Edytor AI</span>
+                    </NavLink>
+                    <NavLink
+                      to="/editor/bulk"
+                      className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`}
+                      onClick={closeOnMobile}
+                    >
+                      <FolderEdit size={15} strokeWidth={1.8} />
+                      <span>Edytor zbiorczy</span>
+                    </NavLink>
+                  </div>
                 </div>
               </div>
               <button
