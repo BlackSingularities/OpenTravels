@@ -3161,7 +3161,7 @@ body {
 }
 .accommodations-container.souvenirs-container.grid {
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 1rem;
+  gap: var(--spacing-sm);
   padding-inline: 0.25rem;
 }
 .souvenirs-container .accommodation-list-card {
