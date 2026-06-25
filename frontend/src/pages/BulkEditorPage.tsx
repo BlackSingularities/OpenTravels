@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, Fragment } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Trash2, MoveRight, ChevronDown, Pencil, Check, X } from 'lucide-react'
 import { bulkApi } from '../api/bulk'
@@ -312,8 +312,8 @@ function AccommodationsTable({ rows, selected, tab, editState, saving, onToggle,
       <tbody>{rows.map(r => {
         const key = rowKey(tab, r)
         const isEditing = editState?.key === key
-        return <>
-          <tr key={key} style={{ background: isEditing ? 'color-mix(in srgb, var(--accent-primary) 7%, var(--bg-secondary))' : selected.has(key) ? 'color-mix(in srgb, var(--accent-primary) 5%, transparent)' : undefined }}>
+        return <Fragment key={key}>
+          <tr style={{ background: isEditing ? 'color-mix(in srgb, var(--accent-primary) 7%, var(--bg-secondary))' : selected.has(key) ? 'color-mix(in srgb, var(--accent-primary) 5%, transparent)' : undefined }}>
             <Td><input type="checkbox" checked={selected.has(key)} onChange={() => onToggle(key)} /></Td>
             <Td><EditBtn onClick={() => onEditStart(key, r)} /></Td>
             <Td>{r.name ?? r.hotelName ?? '—'}</Td>
@@ -324,7 +324,7 @@ function AccommodationsTable({ rows, selected, tab, editState, saving, onToggle,
             <Td><TravelBadge name={r.travelName} /></Td>
           </tr>
           {isEditing && <EditRow colCount={8} editState={editState!} onSave={onEditSave} onCancel={onEditCancel} saving={saving} tab={tab} />}
-        </>
+        </Fragment>
       })}</tbody>
     </table>
   )
@@ -344,8 +344,8 @@ function FlightsTable({ rows, selected, tab, editState, saving, onToggle, onTogg
         const isEditing = editState?.key === key
         const from = typeof r.from === 'object' ? (r.from?.city ?? r.from?.iata ?? '') : (r.from ?? '')
         const to = typeof r.to === 'object' ? (r.to?.city ?? r.to?.iata ?? '') : (r.to ?? '')
-        return <>
-          <tr key={key} style={{ background: isEditing ? 'color-mix(in srgb, var(--accent-primary) 7%, var(--bg-secondary))' : selected.has(key) ? 'color-mix(in srgb, var(--accent-primary) 5%, transparent)' : undefined }}>
+        return <Fragment key={key}>
+          <tr style={{ background: isEditing ? 'color-mix(in srgb, var(--accent-primary) 7%, var(--bg-secondary))' : selected.has(key) ? 'color-mix(in srgb, var(--accent-primary) 5%, transparent)' : undefined }}>
             <Td><input type="checkbox" checked={selected.has(key)} onChange={() => onToggle(key)} /></Td>
             <Td><EditBtn onClick={() => onEditStart(key, r)} /></Td>
             <Td>{r.airline ?? '—'}</Td>
@@ -357,7 +357,7 @@ function FlightsTable({ rows, selected, tab, editState, saving, onToggle, onTogg
             <Td><TravelBadge name={r.travelName} /></Td>
           </tr>
           {isEditing && <EditRow colCount={9} editState={editState!} onSave={onEditSave} onCancel={onEditCancel} saving={saving} tab={tab} />}
-        </>
+        </Fragment>
       })}</tbody>
     </table>
   )
@@ -375,8 +375,8 @@ function CarTripsTable({ rows, selected, tab, editState, saving, onToggle, onTog
       <tbody>{rows.map(r => {
         const key = rowKey(tab, r)
         const isEditing = editState?.key === key
-        return <>
-          <tr key={key} style={{ background: isEditing ? 'color-mix(in srgb, var(--accent-primary) 7%, var(--bg-secondary))' : selected.has(key) ? 'color-mix(in srgb, var(--accent-primary) 5%, transparent)' : undefined }}>
+        return <Fragment key={key}>
+          <tr style={{ background: isEditing ? 'color-mix(in srgb, var(--accent-primary) 7%, var(--bg-secondary))' : selected.has(key) ? 'color-mix(in srgb, var(--accent-primary) 5%, transparent)' : undefined }}>
             <Td><input type="checkbox" checked={selected.has(key)} onChange={() => onToggle(key)} /></Td>
             <Td><EditBtn onClick={() => onEditStart(key, r)} /></Td>
             <Td>{r.from ?? '—'}</Td>
@@ -386,7 +386,7 @@ function CarTripsTable({ rows, selected, tab, editState, saving, onToggle, onTog
             <Td><TravelBadge name={r.travelName} /></Td>
           </tr>
           {isEditing && <EditRow colCount={7} editState={editState!} onSave={onEditSave} onCancel={onEditCancel} saving={saving} tab={tab} />}
-        </>
+        </Fragment>
       })}</tbody>
     </table>
   )
@@ -408,8 +408,8 @@ function OtherTransportsTable({ rows, selected, tab, editState, saving, onToggle
       <tbody>{rows.map(r => {
         const key = rowKey(tab, r)
         const isEditing = editState?.key === key
-        return <>
-          <tr key={key} style={{ background: isEditing ? 'color-mix(in srgb, var(--accent-primary) 7%, var(--bg-secondary))' : selected.has(key) ? 'color-mix(in srgb, var(--accent-primary) 5%, transparent)' : undefined }}>
+        return <Fragment key={key}>
+          <tr style={{ background: isEditing ? 'color-mix(in srgb, var(--accent-primary) 7%, var(--bg-secondary))' : selected.has(key) ? 'color-mix(in srgb, var(--accent-primary) 5%, transparent)' : undefined }}>
             <Td><input type="checkbox" checked={selected.has(key)} onChange={() => onToggle(key)} /></Td>
             <Td><EditBtn onClick={() => onEditStart(key, r)} /></Td>
             <Td>{TYPE_LABELS[r.type] ?? r.type ?? '—'}</Td>
@@ -420,7 +420,7 @@ function OtherTransportsTable({ rows, selected, tab, editState, saving, onToggle
             <Td><TravelBadge name={r.travelName} /></Td>
           </tr>
           {isEditing && <EditRow colCount={8} editState={editState!} onSave={onEditSave} onCancel={onEditCancel} saving={saving} tab={tab} />}
-        </>
+        </Fragment>
       })}</tbody>
     </table>
   )
@@ -438,8 +438,8 @@ function SouvenirsTable({ rows, selected, tab, editState, saving, onToggle, onTo
       <tbody>{rows.map(r => {
         const key = rowKey(tab, r)
         const isEditing = editState?.key === key
-        return <>
-          <tr key={key} style={{ background: isEditing ? 'color-mix(in srgb, var(--accent-primary) 7%, var(--bg-secondary))' : selected.has(key) ? 'color-mix(in srgb, var(--accent-primary) 5%, transparent)' : undefined }}>
+        return <Fragment key={key}>
+          <tr style={{ background: isEditing ? 'color-mix(in srgb, var(--accent-primary) 7%, var(--bg-secondary))' : selected.has(key) ? 'color-mix(in srgb, var(--accent-primary) 5%, transparent)' : undefined }}>
             <Td><input type="checkbox" checked={selected.has(key)} onChange={() => onToggle(key)} /></Td>
             <Td><EditBtn onClick={() => onEditStart(key, r)} /></Td>
             <Td>{r.name ?? '—'}</Td>
@@ -448,7 +448,7 @@ function SouvenirsTable({ rows, selected, tab, editState, saving, onToggle, onTo
             <Td><TravelBadge name={r.travelName} /></Td>
           </tr>
           {isEditing && <EditRow colCount={6} editState={editState!} onSave={onEditSave} onCancel={onEditCancel} saving={saving} tab={tab} />}
-        </>
+        </Fragment>
       })}</tbody>
     </table>
   )
@@ -466,8 +466,8 @@ function TimelineTable({ rows, selected, tab, editState, saving, onToggle, onTog
       <tbody>{rows.map(r => {
         const key = rowKey(tab, r)
         const isEditing = editState?.key === key
-        return <>
-          <tr key={key} style={{ background: isEditing ? 'color-mix(in srgb, var(--accent-primary) 7%, var(--bg-secondary))' : selected.has(key) ? 'color-mix(in srgb, var(--accent-primary) 5%, transparent)' : undefined }}>
+        return <Fragment key={key}>
+          <tr style={{ background: isEditing ? 'color-mix(in srgb, var(--accent-primary) 7%, var(--bg-secondary))' : selected.has(key) ? 'color-mix(in srgb, var(--accent-primary) 5%, transparent)' : undefined }}>
             <Td><input type="checkbox" checked={selected.has(key)} onChange={() => onToggle(key)} /></Td>
             <Td><EditBtn onClick={() => onEditStart(key, r)} /></Td>
             <Td>{r.name ?? r.title ?? '—'}</Td>
@@ -477,7 +477,7 @@ function TimelineTable({ rows, selected, tab, editState, saving, onToggle, onTog
             <Td><TravelBadge name={r.travelName} /></Td>
           </tr>
           {isEditing && <EditRow colCount={7} editState={editState!} onSave={onEditSave} onCancel={onEditCancel} saving={saving} tab={tab} />}
-        </>
+        </Fragment>
       })}</tbody>
     </table>
   )
