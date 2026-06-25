@@ -1,12 +1,11 @@
-import { useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { travelsApi } from '../api/travels'
 import { queryKeys } from '../config/queryKeys'
 import {
-  ArrowLeft, ChevronLeft, ChevronRight, ChevronDown, ChevronUp,
   Calendar, Clock, MapPin, Globe, Hotel, Plane, Camera,
-  TrendingUp, Gift, Building2, Share2
+  TrendingUp, Gift, Building2
 } from 'lucide-react'
 import ImageWithFallback from '../components/ui/ImageWithFallback'
 import { imgUrl } from '../utils/imageUrl'
@@ -18,7 +17,7 @@ import TransportTab from './travel-detail/TransportTab'
 import ExpensesTab from './travel-detail/ExpensesTab'
 import SouvenirsTab from './travel-detail/SouvenirsTab'
 import MapTab from './travel-detail/MapTab'
-import ShareModal from '../components/travel/ShareModal'
+import { useUIStore } from '../stores/uiStore'
 
 const TABS = [
   { id: 'overview',   label: 'Przegląd' },
@@ -33,18 +32,18 @@ const TABS = [
 export default function TravelDetailPage() {
   const { travelId } = useParams<{ travelId: string }>()
   const [activeTab, setActiveTab] = useState('overview')
-  const [heroCollapsed, setHeroCollapsed] = useState(false)
-  const [shareOpen, setShareOpen] = useState(false)
+  const { heroCollapsed, setHeroCollapsed } = useUIStore()
+
+  // Reset przy nawigacji między podróżami
+  useEffect(() => {
+    setActiveTab('overview')
+    setHeroCollapsed(false)
+  }, [travelId, setHeroCollapsed])
 
   const { data: travel, isLoading } = useQuery({
     queryKey: queryKeys.travels.detail(travelId!),
     queryFn: () => travelsApi.get(travelId!),
     enabled: !!travelId,
-  })
-
-  const { data: allTravels = [] } = useQuery({
-    queryKey: queryKeys.travels.all(),
-    queryFn: () => travelsApi.list(),
   })
 
   // Pre-fetch for hero stat badges (cached and reused by child tabs)
@@ -73,10 +72,6 @@ export default function TravelDetailPage() {
     queryFn: () => travelsApi.timeline(travelId!),
     enabled: !!travelId,
   })
-
-  const currentIndex = allTravels.findIndex((t: any) => t.id === travelId)
-  const prevTravel = currentIndex < allTravels.length - 1 ? allTravels[currentIndex + 1] : null
-  const nextTravel = currentIndex > 0 ? allTravels[currentIndex - 1] : null
 
   const durationDays = (travel?.endDate && travel?.startDate)
     ? Math.max(0, Math.floor((new Date(travel.endDate).getTime() - new Date(travel.startDate).getTime()) / 86400000) + 1)
@@ -129,51 +124,6 @@ export default function TravelDetailPage() {
           alt={travel.name}
           className="travel-hero-image"
         />
-
-        {/* Nav buttons top */}
-        <div className="travel-nav-buttons">
-          <div className="travel-nav-left">
-            <Link to="/" className="travel-back-button" title="Wszystkie podróże">
-              <ArrowLeft size={20} />
-            </Link>
-          </div>
-          <div className="travel-nav-right">
-            <button
-              className="hero-collapse-btn"
-              onClick={() => setShareOpen(true)}
-              title="Udostępnij podróż"
-            >
-              <Share2 size={16} />
-            </button>
-            <button
-              className="hero-collapse-btn"
-              onClick={() => setHeroCollapsed(c => !c)}
-              title={heroCollapsed ? 'Rozwiń zdjęcie' : 'Zwiń zdjęcie'}
-            >
-              {heroCollapsed ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
-            </button>
-            {nextTravel && (
-              <Link
-                to={`/travel/${nextTravel.id}`}
-                onClick={() => setActiveTab('overview')}
-                className="travel-next-button"
-              >
-                <ChevronLeft size={15} />
-                <span className="travel-nav-label">Nowsza</span>
-              </Link>
-            )}
-            {prevTravel && (
-              <Link
-                to={`/travel/${prevTravel.id}`}
-                onClick={() => setActiveTab('overview')}
-                className="travel-prev-button"
-              >
-                <span className="travel-nav-label">Starsza</span>
-                <ChevronRight size={15} />
-              </Link>
-            )}
-          </div>
-        </div>
 
         {/* Overlay: meta + stat badges + tabs */}
         <div className="travel-hero-overlay">
@@ -303,13 +253,6 @@ export default function TravelDetailPage() {
         {activeTab === 'map'        && <MapTab travelId={travelId!} />}
       </div>
 
-      {shareOpen && (
-        <ShareModal
-          travelId={travelId!}
-          travelName={travel.name}
-          onClose={() => setShareOpen(false)}
-        />
-      )}
     </div>
   )
 }

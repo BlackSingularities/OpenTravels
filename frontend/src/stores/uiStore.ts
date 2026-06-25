@@ -13,6 +13,8 @@ interface UIStore {
   lightboxPhotoIds: string[]
   galleryLayout: 'thumbnails' | 'list'
   transportLayout: 'grid' | 'table'
+  heroCollapsed: boolean
+  travelShareOpen: boolean
   setSidebarOpen: (open: boolean) => void
   toggleSidebar: () => void
   toggleDarkMode: () => void
@@ -23,6 +25,8 @@ interface UIStore {
   showNextPhoto: () => void
   showPreviousPhoto: () => void
   closeLightbox: () => void
+  setHeroCollapsed: (v: boolean) => void
+  setTravelShareOpen: (v: boolean) => void
 }
 
 const savedDark = localStorage.getItem('dark_mode') === 'true'
@@ -43,6 +47,8 @@ export const useUIStore = create<UIStore>((set) => ({
   lightboxPhotoIds: [],
   galleryLayout: savedGalleryLayout,
   transportLayout: savedTransportLayout,
+  heroCollapsed: false,
+  travelShareOpen: false,
   setSidebarOpen: (open) => set({ sidebarOpen: open }),
   toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
   toggleDarkMode: () =>
@@ -64,6 +70,8 @@ export const useUIStore = create<UIStore>((set) => ({
     localStorage.setItem('transport-layout', l)
     set({ transportLayout: l })
   },
+  setHeroCollapsed: (v) => set({ heroCollapsed: v }),
+  setTravelShareOpen: (v) => set({ travelShareOpen: v }),
   openLightbox: (id, ids) => set({ lightboxPhotoId: id, lightboxPhotoIds: ids ?? [] }),
   showNextPhoto: () => set((s) => {
     if (!s.lightboxPhotoId || s.lightboxPhotoIds.length < 2) return s
