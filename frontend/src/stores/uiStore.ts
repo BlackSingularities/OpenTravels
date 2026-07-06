@@ -18,7 +18,6 @@ interface UIStore {
   expensesLayout: 'grid' | 'table'
   accommodationsLayout: 'grid' | 'table'
   attractionsLayout: 'grid' | 'table'
-  heroCollapsed: boolean
   travelShareOpen: boolean
   setSidebarOpen: (open: boolean) => void
   toggleSidebar: () => void
@@ -35,7 +34,6 @@ interface UIStore {
   showNextPhoto: () => void
   showPreviousPhoto: () => void
   closeLightbox: () => void
-  setHeroCollapsed: (v: boolean) => void
   setTravelShareOpen: (v: boolean) => void
 }
 
@@ -67,7 +65,6 @@ export const useUIStore = create<UIStore>((set) => ({
   expensesLayout: savedExpensesLayout,
   accommodationsLayout: savedAccommodationsLayout,
   attractionsLayout: savedAttractionsLayout,
-  heroCollapsed: false,
   travelShareOpen: false,
   setSidebarOpen: (open) => set({ sidebarOpen: open }),
   toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
@@ -110,7 +107,6 @@ export const useUIStore = create<UIStore>((set) => ({
     localStorage.setItem('attractions-layout', l)
     set({ attractionsLayout: l })
   },
-  setHeroCollapsed: (v) => set({ heroCollapsed: v }),
   setTravelShareOpen: (v) => set({ travelShareOpen: v }),
   openLightbox: (id, ids) => set({ lightboxPhotoId: id, lightboxPhotoIds: ids ?? [] }),
   showNextPhoto: () => set((s) => {

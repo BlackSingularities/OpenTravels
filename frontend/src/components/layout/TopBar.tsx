@@ -1,4 +1,4 @@
-import { PanelLeftOpen, PanelLeftClose, LayoutGrid, Rows3, List, Table2, ChevronDown, ChevronUp, Share2, ChevronLeft, ChevronRight } from 'lucide-react'
+import { PanelLeftOpen, PanelLeftClose, LayoutGrid, Rows3, List, Table2, Share2, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useUIStore } from '../../stores/uiStore'
 import { useLocation, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -102,7 +102,6 @@ export default function TopBar() {
     expensesLayout, setExpensesLayout,
     accommodationsLayout, setAccommodationsLayout,
     attractionsLayout, setAttractionsLayout,
-    heroCollapsed, setHeroCollapsed,
     travelShareOpen, setTravelShareOpen,
   } = useUIStore()
   const { token } = useAuthStore()
@@ -157,11 +156,6 @@ export default function TopBar() {
   const currentIndex = (allTravels as any[]).findIndex((t: any) => t.id === travelId)
   const nextTravel = currentIndex > 0 ? (allTravels as any[])[currentIndex - 1] : null
   const prevTravel = currentIndex < (allTravels as any[]).length - 1 ? (allTravels as any[])[currentIndex + 1] : null
-
-  const resetTab = () => {
-    // Resetuje heroCollapsed przy nawigacji między podróżami
-    setHeroCollapsed(false)
-  }
 
   return (
     <>
@@ -298,20 +292,17 @@ export default function TopBar() {
               <IconBtn onClick={() => setTravelShareOpen(true)} title="Udostępnij podróż">
                 <Share2 size={15} />
               </IconBtn>
-              <IconBtn onClick={() => setHeroCollapsed(!heroCollapsed)} title={heroCollapsed ? 'Rozwiń zdjęcie' : 'Zwiń zdjęcie'}>
-                {heroCollapsed ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
-              </IconBtn>
               {(nextTravel || prevTravel) && (
                 <div style={{ width: 1, height: 18, background: 'var(--glass-border)', margin: '0 2px' }} />
               )}
               {nextTravel && (
-                <NavBtn to={activeTab ? `/travel/${nextTravel.id}/${activeTab}` : `/travel/${nextTravel.id}`} onClick={resetTab}>
+                <NavBtn to={activeTab ? `/travel/${nextTravel.id}/${activeTab}` : `/travel/${nextTravel.id}`}>
                   <ChevronLeft size={13} />
                   Nowsza
                 </NavBtn>
               )}
               {prevTravel && (
-                <NavBtn to={activeTab ? `/travel/${prevTravel.id}/${activeTab}` : `/travel/${prevTravel.id}`} onClick={resetTab}>
+                <NavBtn to={activeTab ? `/travel/${prevTravel.id}/${activeTab}` : `/travel/${prevTravel.id}`}>
                   Starsza
                   <ChevronRight size={13} />
                 </NavBtn>

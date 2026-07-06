@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { travelsApi } from '../api/travels'
@@ -7,8 +6,6 @@ import {
   Calendar, Clock, MapPin, Globe, Hotel, Plane, Camera,
   TrendingUp, Gift, Building2
 } from 'lucide-react'
-import ImageWithFallback from '../components/ui/ImageWithFallback'
-import { imgUrl } from '../utils/imageUrl'
 import { formatDateRange, pluralize, formatCurrency, formatDistance } from '../utils/formatters'
 import OverviewTab from './travel-detail/OverviewTab'
 import TimelineTab from './travel-detail/TimelineTab'
@@ -17,16 +14,15 @@ import TransportTab from './travel-detail/TransportTab'
 import ExpensesTab from './travel-detail/ExpensesTab'
 import SouvenirsTab from './travel-detail/SouvenirsTab'
 import MapTab from './travel-detail/MapTab'
-import { useUIStore } from '../stores/uiStore'
 
 const TABS = [
-  { id: 'overview',   label: 'Przegląd' },
-  { id: 'timeline',   label: 'Timeline' },
-  { id: 'photos',     label: 'Zdjęcia' },
-  { id: 'transport',  label: 'Transport' },
-  { id: 'expenses',   label: 'Wydatki' },
-  { id: 'souvenirs',  label: 'Pamiątki' },
-  { id: 'map',        label: 'Mapa' },
+  { id: 'overview', label: 'Przegląd' },
+  { id: 'timeline', label: 'Timeline' },
+  { id: 'photos', label: 'Zdjęcia' },
+  { id: 'transport', label: 'Transport' },
+  { id: 'expenses', label: 'Wydatki' },
+  { id: 'souvenirs', label: 'Pamiątki' },
+  { id: 'map', label: 'Mapa' },
 ]
 
 const VALID_TABS = new Set(TABS.map(t => t.id))
@@ -35,14 +31,8 @@ export default function TravelDetailPage() {
   const { travelId, tab } = useParams<{ travelId: string; tab?: string }>()
   const navigate = useNavigate()
   const activeTab = VALID_TABS.has(tab ?? '') ? tab! : 'overview'
-  const { heroCollapsed, setHeroCollapsed } = useUIStore()
 
   const setActiveTab = (id: string) => navigate(`/travel/${travelId}/${id}`, { replace: true })
-
-  // Reset przy nawigacji między podróżami (bez zmiany taba)
-  useEffect(() => {
-    setHeroCollapsed(false)
-  }, [travelId, setHeroCollapsed])
 
   const { data: travel, isLoading } = useQuery({
     queryKey: queryKeys.travels.detail(travelId!),
@@ -50,7 +40,6 @@ export default function TravelDetailPage() {
     enabled: !!travelId,
   })
 
-  // Pre-fetch for hero stat badges (cached and reused by child tabs)
   const { data: heroPhotos = [] } = useQuery({
     queryKey: queryKeys.travels.photos(travelId!),
     queryFn: () => travelsApi.photos(travelId!),
@@ -81,12 +70,11 @@ export default function TravelDetailPage() {
     ? Math.max(0, Math.floor((new Date(travel.endDate).getTime() - new Date(travel.startDate).getTime()) / 86400000) + 1)
     : 0
 
-  // Hero stat data
-  const flightsCount   = heroTransport?.flights?.length ?? 0
-  const carTripsCount  = heroTransport?.carTrips?.length ?? 0
+  const flightsCount = heroTransport?.flights?.length ?? 0
+  const carTripsCount = heroTransport?.carTrips?.length ?? 0
   const activitiesCount = (heroTimeline as any[]).filter((e: any) => e.type === 'activity').length
-  const totalExpPln    = (heroExpenses as any[]).reduce((s: number, e: any) => s + (e.amountPln ?? 0), 0)
-  const totalTransportKm  = [
+  const totalExpPln = (heroExpenses as any[]).reduce((s: number, e: any) => s + (e.amountPln ?? 0), 0)
+  const totalTransportKm = [
     ...(heroTransport?.flights ?? []),
     ...(heroTransport?.carTrips ?? []),
     ...(heroTransport?.other ?? []),
@@ -109,8 +97,8 @@ export default function TravelDetailPage() {
   if (isLoading) {
     return (
       <div className="travel-detail-view">
-        <div style={{ height: '55vh', background: 'var(--bg-tertiary)', animation: 'pulse 2s infinite' }} />
-        <div style={{ padding: '1.5rem' }}>
+        <div className="travel-detail-header" style={{ animation: 'pulse 2s infinite' }} />
+        <div className="tab-content-area">
           <div style={{ height: 32, width: 300, background: 'var(--bg-tertiary)', borderRadius: 8, animation: 'pulse 2s infinite' }} />
         </div>
       </div>
@@ -121,48 +109,36 @@ export default function TravelDetailPage() {
 
   return (
     <div className="travel-detail-view">
-      {/* ── HERO ── */}
-      <div className={`travel-hero${heroCollapsed ? ' hero-collapsed' : ''}`}>
-        <ImageWithFallback
-          src={imgUrl(travel.coverImage)}
-          alt={travel.name}
-          className="travel-hero-image"
-        />
-
-        {/* Overlay: meta + stat badges + tabs */}
-        <div className="travel-hero-overlay">
-          <div className="travel-hero-meta">
-            <span className="travel-hero-meta-item">
-              <Calendar size={14} />
-              {formatDateRange(travel.startDate, travel.endDate)}
-            </span>
-            {durationDays > 0 && (
+      <div className="travel-detail-header">
+        <div className="travel-detail-header-main">
+          <div className="travel-detail-title-group">
+            <h2 className="travel-detail-title">{travel.name}</h2>
+            <div className="travel-hero-meta">
               <span className="travel-hero-meta-item">
-                <Clock size={14} />
-                {pluralize(durationDays, 'dzień', 'dni', 'dni')}
+                <Calendar size={14} />
+                {formatDateRange(travel.startDate, travel.endDate)}
               </span>
-            )}
-            {travel.countries?.length > 0 && (
-              <span className="travel-hero-meta-item">
-                <MapPin size={14} />
-                {travel.countries.join(' · ')}
-              </span>
-            )}
-            {travel.participants?.length > 0 && (
-              <span className="travel-hero-meta-item">
-                👥 {travel.participants.join(', ')}
-              </span>
-            )}
+              {durationDays > 0 && (
+                <span className="travel-hero-meta-item">
+                  <Clock size={14} />
+                  {pluralize(durationDays, 'dzień', 'dni', 'dni')}
+                </span>
+              )}
+              {travel.countries?.length > 0 && (
+                <span className="travel-hero-meta-item">
+                  <MapPin size={14} />
+                  {travel.countries.join(' · ')}
+                </span>
+              )}
+              {travel.participants?.length > 0 && (
+                <span className="travel-hero-meta-item">
+                  👥 {travel.participants.join(', ')}
+                </span>
+              )}
+            </div>
           </div>
 
-          {/* ── Compact stat badges ── */}
-          <div className="hero-stats-compact">
-            {durationDays > 0 && (
-              <span className="hero-stat-compact" title={`${durationDays} dni`}>
-                <Calendar size={12} />
-                {pluralize(durationDays, 'dzień', 'dni', 'dni')}
-              </span>
-            )}
+          <div className="hero-stats-compact" aria-label="Parametry podróży">
             {travel.countries?.length > 0 && (
               <span className="hero-stat-compact" title={travel.countries.join(', ')}>
                 <Globe size={12} />
@@ -188,19 +164,19 @@ export default function TravelDetailPage() {
               </span>
             )}
             {Object.entries(otherTransportCounts).map(([type, count]) => (
-              <span key={type} className="hero-stat-compact" title={`${type}: ${Number(count)}`}>
+              <span key={type} className="hero-stat-compact optional" title={`${type}: ${Number(count)}`}>
                 <span className="hero-stat-emoji">{transportIcon(type)}</span>
                 {Number(count)}
               </span>
             ))}
             {totalTransportKm > 0 && (
-              <span className="hero-stat-compact" title="Łączny dystans transportu">
+              <span className="hero-stat-compact wide" title="Łączny dystans transportu">
                 <MapPin size={12} />
                 {formatDistance(totalTransportKm)}
               </span>
             )}
             {travel.accommodation?.length > 0 && (
-              <span className="hero-stat-compact" title="Noclegi">
+              <span className="hero-stat-compact optional" title="Noclegi">
                 <Hotel size={12} />
                 {travel.accommodation.length}
               </span>
@@ -212,51 +188,49 @@ export default function TravelDetailPage() {
               </span>
             )}
             {activitiesCount > 0 && (
-              <span className="hero-stat-compact" title="Aktywności">
+              <span className="hero-stat-compact optional" title="Aktywności">
                 <MapPin size={12} />
                 {activitiesCount}
               </span>
             )}
             {(heroSouvenirs as any[]).length > 0 && (
-              <span className="hero-stat-compact" title="Pamiątki">
+              <span className="hero-stat-compact optional" title="Pamiątki">
                 <Gift size={12} />
                 {(heroSouvenirs as any[]).length}
               </span>
             )}
             {totalExpPln > 0 && (
-              <span className="hero-stat-compact" title="Wydatki">
+              <span className="hero-stat-compact wide" title="Wydatki">
                 <TrendingUp size={12} />
                 {formatCurrency(totalExpPln)}
               </span>
             )}
           </div>
+        </div>
 
-          {/* Tabs */}
-          <div className="travel-tabs">
-            {TABS.map(tab => (
-              <button
-                key={tab.id}
-                className={`tab-button${activeTab === tab.id ? ' active' : ''}`}
-                onClick={() => setActiveTab(tab.id)}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+        <div className="travel-tabs">
+          {TABS.map(tab => (
+            <button
+              key={tab.id}
+              className={`tab-button${activeTab === tab.id ? ' active' : ''}`}
+              onClick={() => setActiveTab(tab.id)}
+              type="button"
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* ── TAB CONTENT ── */}
       <div className="tab-content-area">
-        {activeTab === 'overview'   && <OverviewTab travel={travel} travelId={travelId!} onOpenPhotos={() => setActiveTab('photos')} />}
-        {activeTab === 'timeline'   && <TimelineTab travelId={travelId!} startDate={travel.startDate} endDate={travel.endDate} />}
-        {activeTab === 'photos'     && <PhotosTab travelId={travelId!} />}
-        {activeTab === 'transport'  && <TransportTab travelId={travelId!} />}
-        {activeTab === 'expenses'   && <ExpensesTab travelId={travelId!} />}
-        {activeTab === 'souvenirs'  && <SouvenirsTab travelId={travelId!} />}
-        {activeTab === 'map'        && <MapTab travelId={travelId!} />}
+        {activeTab === 'overview' && <OverviewTab travel={travel} travelId={travelId!} onOpenPhotos={() => setActiveTab('photos')} />}
+        {activeTab === 'timeline' && <TimelineTab travelId={travelId!} startDate={travel.startDate} endDate={travel.endDate} />}
+        {activeTab === 'photos' && <PhotosTab travelId={travelId!} />}
+        {activeTab === 'transport' && <TransportTab travelId={travelId!} />}
+        {activeTab === 'expenses' && <ExpensesTab travelId={travelId!} />}
+        {activeTab === 'souvenirs' && <SouvenirsTab travelId={travelId!} />}
+        {activeTab === 'map' && <MapTab travelId={travelId!} />}
       </div>
-
     </div>
   )
 }

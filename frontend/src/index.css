@@ -1622,11 +1622,6 @@ body {
   background: var(--bg-tertiary);
 }
 
-.travel-hero-image {
-  width: 100%; height: 100%;
-  object-fit: cover; display: block;
-}
-
 .travel-hero::after {
   content: '';
   position: absolute; inset: 0;
@@ -2507,21 +2502,6 @@ body {
 .hero-stat-compact:hover { background: rgba(255,255,255,0.25); }
 .hero-stat-compact svg { flex-shrink: 0; }
 .hero-stat-emoji { line-height: 1; font-size: 0.82rem; }
-
-.hero-collapse-btn {
-  display: flex; align-items: center; justify-content: center;
-  width: 36px; height: 36px; border-radius: 50%;
-  background: rgba(255,255,255,0.18); backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.3);
-  color: white; cursor: pointer; transition: all 0.2s;
-}
-.hero-collapse-btn:hover { background: rgba(255,255,255,0.32); transform: scale(1.08); }
-
-.travel-hero.hero-collapsed { height: 160px; min-height: 160px; }
-.travel-hero.hero-collapsed .travel-hero-title { font-size: 1.2rem; margin-bottom: 0.2rem; }
-.travel-hero.hero-collapsed .travel-hero-meta { display: none; }
-.travel-hero.hero-collapsed .hero-stats-compact { display: none; }
-.travel-hero.hero-collapsed .travel-hero-overlay { padding-bottom: 0.5rem; }
 
 /* ================================================
    TIMELINE — HORIZONTAL AXIS (new)
@@ -6375,6 +6355,191 @@ body {
 .public-travel-description h2,
 .public-travel-description h3 {
   color: #f8fafc;
+}
+
+/* Travel detail no longer uses a photo hero. Keep the page header compact,
+   with stats visible only where there is enough room. */
+.travel-detail-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: 1rem 1.5rem 0;
+  background: color-mix(in srgb, var(--bg-primary) 92%, transparent);
+  border-bottom: 1px solid var(--glass-border);
+  backdrop-filter: blur(var(--blur-md));
+  -webkit-backdrop-filter: blur(var(--blur-md));
+}
+
+.travel-detail-header-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 1rem;
+  margin-bottom: 0.8rem;
+}
+
+.travel-detail-title-group {
+  min-width: 0;
+}
+
+.travel-detail-title {
+  margin: 0 0 0.55rem;
+  color: var(--text-primary);
+  font-size: 1.25rem;
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+.travel-detail-header .travel-hero-meta {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  margin: 0;
+}
+
+.travel-detail-header .travel-hero-meta-item {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0.32rem 0.55rem;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--glass-bg-light);
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 550;
+  backdrop-filter: none;
+}
+
+.travel-detail-header .travel-hero-meta-item:hover {
+  background: var(--glass-bg-light);
+}
+
+.travel-detail-header .hero-stats-compact {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  max-width: min(52vw, 720px);
+  margin: 0;
+}
+
+.travel-detail-header .hero-stat-compact {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.24rem 0.55rem;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: default;
+  letter-spacing: 0;
+  backdrop-filter: none;
+}
+
+.travel-detail-header .hero-stat-compact:hover {
+  background: var(--bg-tertiary);
+}
+
+.travel-detail-header .hero-stat-compact svg {
+  color: var(--accent-primary);
+  flex-shrink: 0;
+}
+
+.travel-detail-header .hero-stat-emoji {
+  line-height: 1;
+  font-size: 0.82rem;
+}
+
+.travel-detail-header .travel-tabs {
+  display: flex;
+  gap: 0.35rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0 0 0.65rem;
+  margin: 0;
+}
+
+.travel-detail-header .travel-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.travel-detail-header .tab-button {
+  flex: 0 0 auto;
+  min-width: max-content;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.48rem 0.85rem;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-base);
+  white-space: nowrap;
+  backdrop-filter: none;
+}
+
+.travel-detail-header .tab-button::after {
+  display: none;
+}
+
+.travel-detail-header .tab-button:hover {
+  background: var(--glass-bg-light);
+  color: var(--text-primary);
+}
+
+.travel-detail-header .tab-button.active {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: #fff;
+}
+
+@media (max-width: 1180px) {
+  .travel-detail-header .hero-stat-compact.optional {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .travel-detail-header-main {
+    grid-template-columns: 1fr;
+  }
+  .travel-detail-header .hero-stats-compact {
+    justify-content: flex-start;
+    max-width: none;
+  }
+  .travel-detail-header .hero-stat-compact.wide {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .travel-detail-header {
+    padding: 0.8rem 1rem 0;
+  }
+  .travel-detail-title {
+    font-size: 1.05rem;
+  }
+  .travel-detail-header .travel-hero-meta-item {
+    font-size: 0.75rem;
+    padding: 0.25rem 0.45rem;
+  }
+  .travel-detail-header .hero-stats-compact {
+    display: none;
+  }
+  .travel-detail-header .tab-button {
+    padding: 0.42rem 0.65rem;
+    font-size: 0.8rem;
+  }
 }
 .ai-alert {
   display: flex;
