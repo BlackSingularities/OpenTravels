@@ -728,6 +728,99 @@ body {
   color: var(--text-primary);
 }
 
+.top-bar-main {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.top-bar-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.top-bar-actions-inline {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.top-bar-title-stack {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.top-bar-gallery-count {
+  width: fit-content;
+  border-radius: var(--radius-full);
+  background: var(--glass-bg-light);
+  color: var(--text-tertiary);
+  padding: 2px 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.top-bar-travel-detail {
+  height: auto;
+  min-height: var(--topbar-height);
+  padding-top: 0.55rem;
+  padding-bottom: 0.55rem;
+}
+
+.top-bar-travel-detail .top-bar-title {
+  line-height: 1.1;
+}
+
+.top-bar-travel-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.top-bar-travel-meta span,
+.top-bar-travel-stats span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  border: 1px solid var(--glass-border);
+  white-space: nowrap;
+}
+
+.top-bar-travel-meta span {
+  padding: 0.24rem 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.top-bar-travel-meta svg,
+.top-bar-travel-stats svg {
+  color: var(--accent-primary);
+  flex-shrink: 0;
+}
+
+.top-bar-travel-stats {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.32rem;
+  max-width: min(50vw, 760px);
+}
+
+.top-bar-travel-stats span {
+  padding: 0.22rem 0.48rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
 .top-bar-actions {
   display: flex;
   align-items: center;
@@ -1613,84 +1706,8 @@ body {
   flex-direction: column;
 }
 
-.travel-hero {
-  position: relative;
-  height: 55vh;
-  min-height: 380px;
-  overflow: hidden;
-  flex-shrink: 0;
-  background: var(--bg-tertiary);
-}
-
-.travel-hero::after {
-  content: '';
-  position: absolute; inset: 0;
-  background: linear-gradient(to bottom,
-    rgba(0,0,0,0.08) 0%,
-    rgba(0,0,0,0.18) 25%,
-    rgba(0,0,0,0.55) 60%,
-    rgba(0,0,0,0.88) 100%);
-  pointer-events: none; z-index: 1;
-}
-
-.travel-nav-buttons {
-  position: absolute; top: 1.25rem; left: 0; right: 0;
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 0 1.5rem; pointer-events: none; z-index: 10;
-}
-
-.travel-nav-left, .travel-nav-right {
-  display: flex; align-items: center; gap: 0.5rem; pointer-events: all;
-}
-
-.travel-back-button {
-  width: 46px; height: 46px; border-radius: 50%;
-  background: rgba(255,255,255,0.95); backdrop-filter: blur(10px);
-  border: none; color: var(--accent-primary-dark, #2563eb); font-size: 1.2rem;
-  cursor: pointer; display: flex; align-items: center; justify-content: center;
-  transition: all var(--transition-fast); box-shadow: var(--shadow-lg);
-  text-decoration: none;
-}
-.travel-back-button:hover { transform: scale(1.1); background: white; box-shadow: var(--shadow-xl); }
-
-.travel-prev-button, .travel-next-button {
-  display: flex; align-items: center; gap: 0.4rem;
-  padding: 0.45rem 0.9rem; border-radius: var(--radius-full);
-  background: rgba(255,255,255,0.95); backdrop-filter: blur(10px);
-  border: none; color: var(--text-primary); font-size: 0.85rem; font-weight: 600;
-  cursor: pointer; transition: all var(--transition-fast); box-shadow: var(--shadow-lg);
-  text-decoration: none;
-}
-.travel-prev-button:hover, .travel-next-button:hover {
-  transform: translateY(-2px); background: white; box-shadow: var(--shadow-xl);
-  color: var(--accent-primary);
-}
-.travel-nav-label { font-size: 0.85rem; }
-
-.travel-hero-overlay {
-  position: absolute; bottom: 0; left: 0; right: 0;
-  padding: 0 1.5rem; color: white; z-index: 10;
-}
-
-.travel-hero-title {
-  font-size: 2.4rem; font-weight: 800; margin-bottom: 0.6rem;
-  letter-spacing: -0.5px; text-shadow: 0 2px 12px rgba(0,0,0,0.5); line-height: 1.1;
-}
-
-.travel-hero-meta {
-  display: flex; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.75rem;
-}
-
-.travel-hero-meta-item {
-  display: flex; align-items: center; gap: 0.4rem;
-  padding: 0.35rem 0.65rem; border-radius: var(--radius-md);
-  background: rgba(0,0,0,0.42); backdrop-filter: blur(10px);
-  font-size: 0.9rem; transition: background var(--transition-fast);
-}
-.travel-hero-meta-item:hover { background: rgba(0,0,0,0.62); }
-
 /* ================================================
-   TRAVEL DETAIL — TABS (inside hero overlay)
+   TRAVEL DETAIL — TABS
    ================================================ */
 .travel-tabs {
   display: flex; gap: 0.5rem; overflow-x: auto; margin-top: 0.6rem;
@@ -1762,15 +1779,11 @@ body {
 @media (max-width: 1023px) {
   .overview-grid { grid-template-columns: 1fr 1fr; }
   .overview-two-cols { grid-column: span 1; }
-  .travel-hero { height: 240px; min-height: 240px; }
-  .travel-hero-title { font-size: 1.8rem; }
 }
 @media (max-width: 767px) {
   .overview-grid { grid-template-columns: 1fr; }
   .overview-full-width, .overview-two-cols { grid-column: 1; }
-  .travel-hero-meta { gap: 0.4rem; }
   .tab-button { flex: none; }
-  .travel-hero-title { font-size: 1.5rem; }
   .tab-content-area { padding: 1rem; }
 }
 
@@ -2482,26 +2495,6 @@ body {
   .trip-calendar-day-enhanced { min-width: 160px; max-width: 160px; }
   .country-flag-small { height: 16px; }
 }
-
-/* ================================================
-   HERO — COMPACT STAT BADGES + COLLAPSE
-   ================================================ */
-.hero-stats-compact {
-  display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.75rem;
-}
-.hero-stat-compact {
-  display: inline-flex; align-items: center; gap: 0.3rem;
-  padding: 0.2rem 0.55rem; border-radius: var(--radius-full);
-  background: rgba(255,255,255,0.15); backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255,255,255,0.25);
-  color: white; font-size: 0.78rem; font-weight: 600;
-  white-space: nowrap; cursor: default; letter-spacing: 0.2px;
-  transition: background 0.2s;
-}
-.hero-stat-compact:hover { background: rgba(255,255,255,0.25); }
-.hero-stat-compact svg { flex-shrink: 0; }
-.hero-stat-emoji { line-height: 1; font-size: 0.82rem; }
 
 /* ================================================
    TIMELINE — HORIZONTAL AXIS (new)
@@ -6357,106 +6350,15 @@ body {
   color: #f8fafc;
 }
 
-/* Travel detail no longer uses a photo hero. Keep the page header compact,
-   with stats visible only where there is enough room. */
-.travel-detail-header {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  padding: 1rem 1.5rem 0;
-  background: color-mix(in srgb, var(--bg-primary) 92%, transparent);
+.travel-detail-tabs {
+  padding: 0.75rem 1.5rem 0;
+  background: color-mix(in srgb, var(--bg-primary) 94%, transparent);
   border-bottom: 1px solid var(--glass-border);
   backdrop-filter: blur(var(--blur-md));
   -webkit-backdrop-filter: blur(var(--blur-md));
 }
 
-.travel-detail-header-main {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 1rem;
-  margin-bottom: 0.8rem;
-}
-
-.travel-detail-title-group {
-  min-width: 0;
-}
-
-.travel-detail-title {
-  margin: 0 0 0.55rem;
-  color: var(--text-primary);
-  font-size: 1.25rem;
-  font-weight: 750;
-  line-height: 1.2;
-}
-
-.travel-detail-header .travel-hero-meta {
-  display: flex;
-  gap: 0.45rem;
-  flex-wrap: wrap;
-  margin: 0;
-}
-
-.travel-detail-header .travel-hero-meta-item {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  min-width: 0;
-  padding: 0.32rem 0.55rem;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-md);
-  background: var(--glass-bg-light);
-  color: var(--text-secondary);
-  font-size: 0.82rem;
-  font-weight: 550;
-  backdrop-filter: none;
-}
-
-.travel-detail-header .travel-hero-meta-item:hover {
-  background: var(--glass-bg-light);
-}
-
-.travel-detail-header .hero-stats-compact {
-  display: flex;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  max-width: min(52vw, 720px);
-  margin: 0;
-}
-
-.travel-detail-header .hero-stat-compact {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.24rem 0.55rem;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-full);
-  background: var(--bg-secondary);
-  color: var(--text-secondary);
-  font-size: 0.76rem;
-  font-weight: 650;
-  white-space: nowrap;
-  cursor: default;
-  letter-spacing: 0;
-  backdrop-filter: none;
-}
-
-.travel-detail-header .hero-stat-compact:hover {
-  background: var(--bg-tertiary);
-}
-
-.travel-detail-header .hero-stat-compact svg {
-  color: var(--accent-primary);
-  flex-shrink: 0;
-}
-
-.travel-detail-header .hero-stat-emoji {
-  line-height: 1;
-  font-size: 0.82rem;
-}
-
-.travel-detail-header .travel-tabs {
+.travel-detail-tabs .travel-tabs {
   display: flex;
   gap: 0.35rem;
   overflow-x: auto;
@@ -6465,11 +6367,11 @@ body {
   margin: 0;
 }
 
-.travel-detail-header .travel-tabs::-webkit-scrollbar {
+.travel-detail-tabs .travel-tabs::-webkit-scrollbar {
   display: none;
 }
 
-.travel-detail-header .tab-button {
+.travel-detail-tabs .tab-button {
   flex: 0 0 auto;
   min-width: max-content;
   display: flex;
@@ -6488,55 +6390,48 @@ body {
   backdrop-filter: none;
 }
 
-.travel-detail-header .tab-button::after {
+.travel-detail-tabs .tab-button::after {
   display: none;
 }
 
-.travel-detail-header .tab-button:hover {
+.travel-detail-tabs .tab-button:hover {
   background: var(--glass-bg-light);
   color: var(--text-primary);
 }
 
-.travel-detail-header .tab-button.active {
+.travel-detail-tabs .tab-button.active {
   background: var(--accent-primary);
   border-color: var(--accent-primary);
   color: #fff;
 }
 
-@media (max-width: 1180px) {
-  .travel-detail-header .hero-stat-compact.optional {
+@media (max-width: 1280px) {
+  .top-bar-travel-stats .optional {
+    display: none;
+  }
+}
+
+@media (max-width: 1040px) {
+  .top-bar-travel-stats .wide {
     display: none;
   }
 }
 
 @media (max-width: 900px) {
-  .travel-detail-header-main {
-    grid-template-columns: 1fr;
-  }
-  .travel-detail-header .hero-stats-compact {
-    justify-content: flex-start;
-    max-width: none;
-  }
-  .travel-detail-header .hero-stat-compact.wide {
+  .top-bar-travel-stats {
     display: none;
   }
 }
 
 @media (max-width: 640px) {
-  .travel-detail-header {
-    padding: 0.8rem 1rem 0;
+  .top-bar-travel-meta span {
+    font-size: 0.72rem;
+    padding: 0.2rem 0.4rem;
   }
-  .travel-detail-title {
-    font-size: 1.05rem;
+  .travel-detail-tabs {
+    padding: 0.65rem 1rem 0;
   }
-  .travel-detail-header .travel-hero-meta-item {
-    font-size: 0.75rem;
-    padding: 0.25rem 0.45rem;
-  }
-  .travel-detail-header .hero-stats-compact {
-    display: none;
-  }
-  .travel-detail-header .tab-button {
+  .travel-detail-tabs .tab-button {
     padding: 0.42rem 0.65rem;
     font-size: 0.8rem;
   }
@@ -6704,21 +6599,6 @@ body {
   .info-section { padding: var(--spacing-md); }
   .card { padding: var(--spacing-md); }
 
-  /* Nawigacja w szczegółach podróży */
-  .travel-nav-buttons { padding: 0 var(--spacing-md); }
-  .travel-back-button { width: 40px; height: 40px; }
-  .travel-prev-button, .travel-next-button {
-    padding: 0.35rem 0.65rem;
-    font-size: 0.8rem;
-  }
-  .travel-nav-label { display: none; }
-
-  /* Statystyki w nagłówku podróży */
-  .hero-stats-compact { gap: 0.3rem; margin-bottom: 0.6rem; }
-  .hero-stat-compact { font-size: 0.76rem; padding: 0.18rem 0.42rem; }
-  .travel-hero-meta { margin-bottom: 0.6rem; }
-  .travel-hero-meta-item { font-size: 0.82rem; padding: 0.28rem 0.52rem; }
-
   /* Karty noclegów */
   .accommodation-card { height: auto; }
 
@@ -6777,12 +6657,6 @@ body {
 
   /* TopBar */
   .top-bar-title { font-size: 0.9rem; max-width: 45vw; }
-
-  /* Hero podróży */
-  .travel-hero { height: 195px; min-height: 195px; }
-  .travel-hero-title { font-size: 1.15rem; }
-  .hero-stat-compact { font-size: 0.68rem; padding: 0.1rem 0.3rem; }
-  .hero-stats-compact { gap: 0.15rem; margin-bottom: 0.4rem; }
 
   /* Tab content */
   .tab-content-area { padding: var(--spacing-xs) var(--spacing-sm); }

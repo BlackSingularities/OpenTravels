@@ -2,11 +2,6 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { travelsApi } from '../api/travels'
 import { queryKeys } from '../config/queryKeys'
-import {
-  Calendar, Clock, MapPin, Globe, Hotel, Plane, Camera,
-  TrendingUp, Gift, Building2
-} from 'lucide-react'
-import { formatDateRange, pluralize, formatCurrency, formatDistance } from '../utils/formatters'
 import OverviewTab from './travel-detail/OverviewTab'
 import TimelineTab from './travel-detail/TimelineTab'
 import PhotosTab from './travel-detail/PhotosTab'
@@ -40,64 +35,12 @@ export default function TravelDetailPage() {
     enabled: !!travelId,
   })
 
-  const { data: heroPhotos = [] } = useQuery({
-    queryKey: queryKeys.travels.photos(travelId!),
-    queryFn: () => travelsApi.photos(travelId!),
-    enabled: !!travelId,
-  })
-  const { data: heroExpenses = [] } = useQuery({
-    queryKey: queryKeys.travels.expenses(travelId!),
-    queryFn: () => travelsApi.expenses(travelId!),
-    enabled: !!travelId,
-  })
-  const { data: heroTransport } = useQuery({
-    queryKey: queryKeys.travels.transport(travelId!),
-    queryFn: () => travelsApi.transport(travelId!),
-    enabled: !!travelId,
-  })
-  const { data: heroSouvenirs = [] } = useQuery({
-    queryKey: queryKeys.travels.souvenirs(travelId!),
-    queryFn: () => travelsApi.souvenirs(travelId!),
-    enabled: !!travelId,
-  })
-  const { data: heroTimeline = [] } = useQuery({
-    queryKey: queryKeys.travels.timeline(travelId!),
-    queryFn: () => travelsApi.timeline(travelId!),
-    enabled: !!travelId,
-  })
-
-  const durationDays = (travel?.endDate && travel?.startDate)
-    ? Math.max(0, Math.floor((new Date(travel.endDate).getTime() - new Date(travel.startDate).getTime()) / 86400000) + 1)
-    : 0
-
-  const flightsCount = heroTransport?.flights?.length ?? 0
-  const carTripsCount = heroTransport?.carTrips?.length ?? 0
-  const activitiesCount = (heroTimeline as any[]).filter((e: any) => e.type === 'activity').length
-  const totalExpPln = (heroExpenses as any[]).reduce((s: number, e: any) => s + (e.amountPln ?? 0), 0)
-  const totalTransportKm = [
-    ...(heroTransport?.flights ?? []),
-    ...(heroTransport?.carTrips ?? []),
-    ...(heroTransport?.other ?? []),
-  ].reduce((s: number, item: any) => s + (item.distance ?? 0), 0)
-  const otherTransportCounts = (heroTransport?.other ?? []).reduce((acc: Record<string, number>, item: any) => {
-    const type = item.type || 'inne'
-    acc[type] = (acc[type] ?? 0) + 1
-    return acc
-  }, {})
-  const transportIcon = (type: string) => ({
-    pociąg: '🚆',
-    autobus: '🚌',
-    prom: '⛴️',
-    metro: '🚇',
-    tramwaj: '🚊',
-    taksówka: '🚕',
-    inne: '🧭',
-  }[type] ?? '🧭')
-
   if (isLoading) {
     return (
       <div className="travel-detail-view">
-        <div className="travel-detail-header" style={{ animation: 'pulse 2s infinite' }} />
+        <div className="travel-detail-tabs">
+          <div style={{ height: 34, width: 520, maxWidth: '100%', background: 'var(--bg-tertiary)', borderRadius: 8, animation: 'pulse 2s infinite' }} />
+        </div>
         <div className="tab-content-area">
           <div style={{ height: 32, width: 300, background: 'var(--bg-tertiary)', borderRadius: 8, animation: 'pulse 2s infinite' }} />
         </div>
@@ -109,105 +52,7 @@ export default function TravelDetailPage() {
 
   return (
     <div className="travel-detail-view">
-      <div className="travel-detail-header">
-        <div className="travel-detail-header-main">
-          <div className="travel-detail-title-group">
-            <h2 className="travel-detail-title">{travel.name}</h2>
-            <div className="travel-hero-meta">
-              <span className="travel-hero-meta-item">
-                <Calendar size={14} />
-                {formatDateRange(travel.startDate, travel.endDate)}
-              </span>
-              {durationDays > 0 && (
-                <span className="travel-hero-meta-item">
-                  <Clock size={14} />
-                  {pluralize(durationDays, 'dzień', 'dni', 'dni')}
-                </span>
-              )}
-              {travel.countries?.length > 0 && (
-                <span className="travel-hero-meta-item">
-                  <MapPin size={14} />
-                  {travel.countries.join(' · ')}
-                </span>
-              )}
-              {travel.participants?.length > 0 && (
-                <span className="travel-hero-meta-item">
-                  👥 {travel.participants.join(', ')}
-                </span>
-              )}
-            </div>
-          </div>
-
-          <div className="hero-stats-compact" aria-label="Parametry podróży">
-            {travel.countries?.length > 0 && (
-              <span className="hero-stat-compact" title={travel.countries.join(', ')}>
-                <Globe size={12} />
-                {travel.countries.length}
-              </span>
-            )}
-            {travel.odwiedzone_miasta?.length > 0 && (
-              <span className="hero-stat-compact" title="Odwiedzone miasta">
-                <Building2 size={12} />
-                {travel.odwiedzone_miasta.length}
-              </span>
-            )}
-            {flightsCount > 0 && (
-              <span className="hero-stat-compact" title={`${flightsCount} lotów`}>
-                <Plane size={12} />
-                {flightsCount}
-              </span>
-            )}
-            {carTripsCount > 0 && (
-              <span className="hero-stat-compact" title={`${carTripsCount} przejazdów samochodem`}>
-                <span className="hero-stat-emoji">🚗</span>
-                {carTripsCount}
-              </span>
-            )}
-            {Object.entries(otherTransportCounts).map(([type, count]) => (
-              <span key={type} className="hero-stat-compact optional" title={`${type}: ${Number(count)}`}>
-                <span className="hero-stat-emoji">{transportIcon(type)}</span>
-                {Number(count)}
-              </span>
-            ))}
-            {totalTransportKm > 0 && (
-              <span className="hero-stat-compact wide" title="Łączny dystans transportu">
-                <MapPin size={12} />
-                {formatDistance(totalTransportKm)}
-              </span>
-            )}
-            {travel.accommodation?.length > 0 && (
-              <span className="hero-stat-compact optional" title="Noclegi">
-                <Hotel size={12} />
-                {travel.accommodation.length}
-              </span>
-            )}
-            {(heroPhotos as any[]).length > 0 && (
-              <span className="hero-stat-compact" title="Zdjęcia">
-                <Camera size={12} />
-                {(heroPhotos as any[]).length}
-              </span>
-            )}
-            {activitiesCount > 0 && (
-              <span className="hero-stat-compact optional" title="Aktywności">
-                <MapPin size={12} />
-                {activitiesCount}
-              </span>
-            )}
-            {(heroSouvenirs as any[]).length > 0 && (
-              <span className="hero-stat-compact optional" title="Pamiątki">
-                <Gift size={12} />
-                {(heroSouvenirs as any[]).length}
-              </span>
-            )}
-            {totalExpPln > 0 && (
-              <span className="hero-stat-compact wide" title="Wydatki">
-                <TrendingUp size={12} />
-                {formatCurrency(totalExpPln)}
-              </span>
-            )}
-          </div>
-        </div>
-
+      <div className="travel-detail-tabs">
         <div className="travel-tabs">
           {TABS.map(tab => (
             <button
