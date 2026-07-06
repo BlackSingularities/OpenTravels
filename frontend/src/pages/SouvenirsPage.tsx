@@ -16,6 +16,7 @@ import Pagination from '../components/ui/Pagination'
 import { imgUrl, modelUrl } from '../utils/imageUrl'
 import { SOUVENIR_TYPES } from '../config/constants'
 import { getFlagEmoji } from '../utils/countryFlags'
+import { useUIStore } from '../stores/uiStore'
 
 function SouvenirIcon({ type, size = 18 }: { type?: string; size?: number }) {
   const p = { size }
@@ -236,10 +237,48 @@ function SouvenirModal({ s, onClose }: { s: any; onClose: () => void }) {
   )
 }
 
+// ── Table ─────────────────────────────────────────────────────────────────────
+
+function SouvenirsTable({ items, onRowClick }: { items: any[]; onRowClick: (s: any) => void }) {
+  return (
+    <div className="tab-table-container">
+      <table className="tab-table">
+        <thead>
+          <tr>
+            <th>Nazwa</th>
+            <th>Typ</th>
+            <th>Kraj / Lokalizacja</th>
+            <th>Data</th>
+            <th>Dla</th>
+            <th>Podróż</th>
+            <th style={{ textAlign: 'right' }}>Kwota</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((s: any) => (
+            <tr key={s.id} onClick={() => onRowClick(s)} style={{ cursor: 'pointer' }}>
+              <td style={{ fontWeight: 500 }}>{s.name}</td>
+              <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{SOUVENIR_TYPES[s.type] ?? s.type ?? '—'}</td>
+              <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{[s.country, s.location].filter(Boolean).join(' · ') || '—'}</td>
+              <td style={{ whiteSpace: 'nowrap', color: 'var(--text-muted)' }}>{s.date ? formatDate(s.date) : '—'}</td>
+              <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{s.recipient ?? '—'}</td>
+              <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{s.travelName ?? '—'}</td>
+              <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                {s.price > 0 ? formatPriceWithPln(s.price, s.currency, s.pricePln) : '—'}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function SouvenirsPage() {
   const [selected, setSelected] = useState<any>(null)
+  const { souvenirsLayout } = useUIStore()
   const [searchParams, setSearchParams] = useSearchParams()
   const page    = Number(searchParams.get('page') ?? 1)
   const type    = searchParams.get('type') ?? undefined
@@ -377,6 +416,8 @@ export default function SouvenirsPage() {
         </div>
       ) : souvenirs.length === 0 ? (
         <EmptyState icon={Gift} title="Brak pamiątek" description="Zmień kryteria filtrowania" />
+      ) : souvenirsLayout === 'table' ? (
+        <SouvenirsTable items={souvenirs} onRowClick={setSelected} />
       ) : (
         <div className="souvenirs-container grid accommodations-container">
           {souvenirs.map((s: any) => {

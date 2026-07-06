@@ -6,6 +6,7 @@ import { imgUrl } from '../utils/imageUrl'
 import { formatDateRange, pluralize, formatDistance } from '../utils/formatters'
 import { Calendar, MapPin, Globe, Camera, Plane, Car, TrendingUp } from 'lucide-react'
 import { withBase } from '../config/env'
+import MarkdownText from '../components/ui/MarkdownText'
 
 // ── Local error boundary so crashes don't kill the whole app ──────────────────
 
@@ -196,9 +197,10 @@ function PublicTravelContent({ token }: { token: string }) {
       <div style={{ maxWidth: 960, margin: '0 auto', padding: '32px 24px' }}>
 
         {travel.description && (
-          <p style={{ color: '#cbd5e1', fontSize: '0.95rem', lineHeight: 1.75, marginBottom: 32, borderLeft: '3px solid #6366f1', paddingLeft: 16 }}>
-            {String(travel.description)}
-          </p>
+          <MarkdownText
+            text={String(travel.description)}
+            className="public-travel-description"
+          />
         )}
 
         {participants.length > 0 && (

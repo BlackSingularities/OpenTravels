@@ -4,6 +4,7 @@ import { travelsApi } from '../../api/travels'
 import { queryKeys } from '../../config/queryKeys'
 import ImageWithFallback from '../../components/ui/ImageWithFallback'
 import EmptyState from '../../components/ui/EmptyState'
+import MarkdownText from '../../components/ui/MarkdownText'
 import { imgUrl } from '../../utils/imageUrl'
 import { formatCurrency, formatPriceWithPln } from '../../utils/formatters'
 import {
@@ -153,9 +154,7 @@ export default function SouvenirsTab({ travelId }: Props) {
                   </div>
                 )}
                 {s.description && (
-                  <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                    {s.description}
-                  </p>
+                  <MarkdownText className="souvenir-description" text={s.description} />
                 )}
               </div>
             </div>

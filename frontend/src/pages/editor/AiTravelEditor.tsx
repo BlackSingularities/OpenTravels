@@ -58,6 +58,17 @@ const GPX_TRANSPORT_TYPES = [
   { value: 'other', label: '🧭 Inne' },
 ]
 
+const MARKDOWN_REGEN_PROMPT = `Regeneruj markdown w opisach tej podróży i powiązanych obiektów.
+
+Zakres:
+- opis podróży,
+- opisy i notatki aktywności/atrakcji,
+- opisy pamiątek,
+- opisy zdjęć,
+- notatki transportu i noclegów, jeśli są opisowe.
+
+Zachowaj fakty, daty, ceny, lokalizacje, kolejność i identyfikatory. Zmień tylko pola tekstowe typu description/notes na czytelny Markdown: akapity, listy, pogrubienia i linki tam, gdzie pasują.`
+
 interface FileEntry {
   file: File
   purpose: string
@@ -331,6 +342,14 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
                 <option value="replace">Nadpisuj zaakceptowane</option>
               </select>
             </label>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setPrompt(prev => prev.trim() ? `${prev.trim()}\n\n${MARKDOWN_REGEN_PROMPT}` : MARKDOWN_REGEN_PROMPT)}
+            >
+              <RefreshCw size={16} />
+              Regeneruj Markdown
+            </button>
             <button type="button" className="btn-primary" onClick={makeDraft} disabled={loading || !canGenerate}>
               {loading ? <Loader2 size={16} className="spin-icon" /> : <Sparkles size={16} />}
               {loading ? 'Analizowanie...' : 'Wygeneruj podgląd'}

@@ -182,6 +182,11 @@ Return this exact JSON shape:
 
 Use these data contracts (include only relevant fields, omit nulls):
 
+Markdown text:
+- All user-facing long text fields may contain Markdown: description, notes, reason, summary.
+- Preserve intentional line breaks. Use paragraphs, bullet lists, numbered lists, headings, bold text and links when they improve readability.
+- When asked to regenerate Markdown, rewrite only the relevant long text fields and keep facts, dates, prices, coordinates and IDs unchanged.
+
 travel: name, description, startDate(YYYY-MM-DD), endDate(YYYY-MM-DD), countries[], participants[], tags[], odwiedzone_miasta[{{kraj, miasto, daty[]}}].
 
 accommodation: name, city, address, timezone, coordinates([lat,lon] string "lat,lon"), checkIn(YYYY-MM-DD), checkOut(YYYY-MM-DD), price(number), currency, beds(number), floor(number), checkInType(string), usługodawca(provider name), offerlink(URL), wifi(bool), kitchen(bool), airConditioning(bool), washingMachine(bool), elevator(bool), balcony(bool), photos([]).
@@ -193,7 +198,7 @@ GPX for carTrip: extract ONLY distance. Do NOT use GPX timestamps — they are u
 
 otherTransport: type(train|bus|ferry|metro|tramwaj|taxi|tuk-tuk|scooter|bicycle|walk|inne), from, to, fromCoordinates([lat,lon]), toCoordinates([lat,lon]), timezone, departureTime(ISO), arrivalTime(ISO), duration(minutes number), distance(km number), operator, price(number), currency, notes, ticketUrls([]).
 
-timeline(activity): date(YYYY-MM-DD), time(HH:MM), name, description, location, address, coordinates("lat,lon"), category(atrakcje|jedzenie|zakupy|natura|nocleg|rozrywka|sport|inne), subcategory, price(number), currency, paymentMethod(karta|gotówka), notes, photos([]), linkedTransportId, linkedTransportType(flight|carTrip|otherTransport), linkedTransportLabel, sharedCost(bool).
+timeline(activity): date(YYYY-MM-DD), time(HH:MM), name, description, location, address, coordinates("lat,lon"), category(atrakcje|jedzenie|zakupy|natura|nocleg|rozrywka|sport|inne), subcategory, price(number), currency, paymentMethod(karta|gotówka), notes, photos([]), linkedTransports([{id, type(flight|car_trip|other), label}]) — an activity may link multiple transports, sharedCost(bool).
 
 souvenir: name, type, country, location, coordinates("lat,lon"), date(YYYY-MM-DD), price(number), currency, shop, recipient, description, notes, tags([]), imagePath.
 

@@ -249,6 +249,54 @@ class DataService:
                         places.append({**entry, "travelId": travel["id"], "travelName": travel["name"]})
         return places
 
+    def get_linked_attraction_map(self) -> Dict[str, List[dict]]:
+        """Reverse index: transport id -> activities linked to it with sharedCost=True.
+
+        Used only to *display* the attraction's price on a transport that has no
+        price of its own (because it's already counted on the activity) — never
+        added to any cost total.
+        """
+        result: Dict[str, List[dict]] = {}
+        for place in self.get_all_places():
+            if not place.get("sharedCost"):
+                continue
+            linked = place.get("linkedTransports")
+            if not isinstance(linked, list) or not linked:
+                single_id = place.get("linkedTransportId")
+                linked = [{"id": single_id}] if single_id else []
+            for ref in linked:
+                transport_id = ref.get("id") if isinstance(ref, dict) else None
+                if not transport_id:
+                    continue
+                result.setdefault(transport_id, []).append({
+                    "name": place.get("name"),
+                    "price": place.get("price"),
+                    "currency": place.get("currency") or "PLN",
+                })
+        return result
+
+    def attach_linked_attraction_info(self, items: List[dict]) -> List[dict]:
+        """Adds informational-only linkedAttraction* fields to transport items
+        that are linked from a sharedCost activity. Does not affect totals."""
+        attraction_map = self.get_linked_attraction_map()
+        if not attraction_map:
+            return items
+        for item in items:
+            entries = attraction_map.get(item.get("id"))
+            if not entries:
+                continue
+            total = 0.0
+            for entry in entries:
+                try:
+                    total += float(entry.get("price") or 0)
+                except (TypeError, ValueError):
+                    pass
+            currencies = {e.get("currency") for e in entries if e.get("currency")}
+            item["linkedAttractionPrice"] = total
+            item["linkedAttractionCurrency"] = next(iter(currencies)) if len(currencies) == 1 else "PLN"
+            item["linkedAttractionName"] = ", ".join(e["name"] for e in entries if e.get("name"))
+        return items
+
 
 def get_data_service(user_id: int) -> DataService:
     return DataService(user_id)

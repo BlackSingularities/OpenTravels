@@ -1,5 +1,5 @@
 import { Plane, Calendar, Ruler, Clock, Briefcase } from 'lucide-react'
-import { formatDate, formatPriceWithPln } from '../../utils/formatters'
+import { formatDate, transportDisplayPrice } from '../../utils/formatters'
 import { TRANSPORT_CONFIG } from '../../config/constants'
 
 function fmtMin(minutes: number | string): string {
@@ -36,7 +36,7 @@ export function FlightCard({ item, travelName, onClick }: {
   const arrTime  = fmtTime(item.arrivalTime)
   const date     = formatDate((item.departureTime || '').substring(0, 10))
   const price    = typeof item.price === 'string' ? parseFloat(item.price) || 0 : (item.price || 0)
-  const pricePln = typeof item.pricePln === 'number' ? item.pricePln : price
+  const displayPrice = transportDisplayPrice(price, item.currency, item.pricePln, item)
 
   return (
     <div className="transport-card" onClick={onClick} style={{ cursor: 'pointer' }}>
@@ -58,8 +58,12 @@ export function FlightCard({ item, travelName, onClick }: {
           {travelName && <span><Briefcase size={11} /> {travelName}</span>}
         </div>
         <div className="transport-card-footer">
-          <div className="transport-card-amount">
-            {price > 0 ? formatPriceWithPln(price, item.currency || 'PLN', pricePln) : '-'}
+          <div
+            className="transport-card-amount"
+            title={displayPrice.fromAttraction ? `Cena aktywności "${item.linkedAttractionName || ''}" — informacyjnie, nie liczona do kosztów transportu` : undefined}
+            style={displayPrice.fromAttraction ? { fontStyle: 'italic', opacity: 0.75 } : undefined}
+          >
+            {displayPrice.text}
           </div>
         </div>
       </div>

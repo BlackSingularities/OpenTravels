@@ -6,7 +6,7 @@ import { X, Maximize2, Minimize2, Plane, Train, Bus, Car, Ship, Bike, FileText }
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { TRANSPORT_CONFIG } from '../../config/constants'
-import { formatDate, formatCurrency, formatPriceWithPln } from '../../utils/formatters'
+import { formatDate, formatCurrency, transportDisplayPrice } from '../../utils/formatters'
 import { transportApi } from '../../api/index'
 import { mediaUrl } from '../../config/env'
 import { useUIStore } from '../../stores/uiStore'
@@ -27,12 +27,14 @@ function TransportIcon({ type, size = 22 }: { type: string; size?: number }) {
 }
 
 // ── Single field in expense-modal-grid ───────────────────────────
-function ModalField({ label, value }: { label: string; value?: string | number | null }) {
+function ModalField({ label, value, hint }: { label: string; value?: string | number | null; hint?: string }) {
   if (value == null || value === '' || value === 0) return null
   return (
     <div className="expense-modal-field">
       <div className="expense-modal-field-label">{label}</div>
-      <div className="expense-modal-field-value">{String(value)}</div>
+      <div className="expense-modal-field-value" title={hint} style={hint ? { fontStyle: 'italic', opacity: 0.8 } : undefined}>
+        {String(value)}
+      </div>
     </div>
   )
 }
@@ -147,9 +149,13 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
   const typeKey: string = item.category || item.type || 'other'
   const cfg = TRANSPORT_CONFIG[typeKey] || { label: typeKey, color: '#718096' }
 
-  const price = item.price || item.rentalCost || 0
   const currency = item.currency || 'PLN'
-  const priceStr = price > 0 ? formatPriceWithPln(price, currency, item.pricePln) : null
+  const price = item.price || item.rentalCost || 0
+  const displayPrice = transportDisplayPrice(price, currency, item.pricePln, item)
+  const priceStr = displayPrice.text === '—' ? null : displayPrice.text
+  const priceHint = displayPrice.fromAttraction
+    ? `Cena aktywności "${item.linkedAttractionName || ''}" — informacyjnie, nie liczona do kosztów transportu`
+    : undefined
 
   // Modal title
   let title = cfg.label
@@ -206,7 +212,7 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
           <ModalField label="Znak wywoławczy" value={t.callsign} />
           <ModalField label="Miejsce" value={t.seatNumber} />
           <ModalField label="Klasa" value={t.class} />
-          <ModalField label="Cena" value={priceStr} />
+          <ModalField label="Cena" value={priceStr} hint={priceHint} />
         </>)
       }
       case 'train': {
@@ -220,7 +226,7 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
           <ModalField label="Klasa" value={t.class} />
           <ModalField label="Nr pociągu" value={t.trainNumber} />
           <ModalField label="Miejsce" value={t.seatNumber} />
-          <ModalField label="Cena" value={priceStr} />
+          <ModalField label="Cena" value={priceStr} hint={priceHint} />
         </>)
       }
       case 'bus': {
@@ -235,7 +241,7 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
           <ModalField label="Przewoźnik" value={t.company || t.operator} />
           <ModalField label="Nr autobusu" value={t.busNumber} />
           <ModalField label="Miejsce" value={t.seatNumber} />
-          <ModalField label="Cena" value={priceStr} />
+          <ModalField label="Cena" value={priceStr} hint={priceHint} />
         </>)
       }
       case 'car': {
@@ -254,6 +260,7 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
           <ModalField label="Kierowca" value={(t as any).driver} />
           <ModalField label="Koszt" value={t.rentalCost ? formatCurrency(t.rentalCost, currency) : null} />
           <ModalField label="Koszt paliwa" value={t.fuelCost ? formatCurrency(t.fuelCost, currency) : null} />
+          <ModalField label="Cena" value={!t.rentalCost && !t.fuelCost ? priceStr : null} hint={priceHint} />
         </>)
       }
       case 'taxi': {
@@ -267,7 +274,7 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
           <ModalField label="Dystans" value={t.distance ? `${t.distance.toLocaleString('pl-PL')} km` : null} />
           <ModalField label="Operator" value={t.operator} />
           <ModalField label="Typ pojazdu" value={t.vehicleType} />
-          <ModalField label="Cena" value={priceStr} />
+          <ModalField label="Cena" value={priceStr} hint={priceHint} />
         </>)
       }
       case 'ferry': {
@@ -281,7 +288,7 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
           <ModalField label="Dystans" value={t.distance ? `${t.distance.toLocaleString('pl-PL')} km` : null} />
           <ModalField label="Typ promu" value={t.ferryType} />
           <ModalField label="Pojemność" value={t.capacity ? `${t.capacity} osób` : null} />
-          <ModalField label="Cena" value={priceStr} />
+          <ModalField label="Cena" value={priceStr} hint={priceHint} />
         </>)
       }
       case 'scooter': {
@@ -298,7 +305,7 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
           <ModalField label="Dni wynajmu" value={t.rentalDays} />
           <ModalField label="Koszt/dzień" value={t.rentalCostPerDay ? formatCurrency(t.rentalCostPerDay, currency) : null} />
           <ModalField label="Koszt paliwa" value={t.fuelCost ? formatCurrency(t.fuelCost, currency) : null} />
-          <ModalField label="Cena całkowita" value={priceStr} />
+          <ModalField label="Cena całkowita" value={priceStr} hint={priceHint} />
           <ModalField label="Kask" value={t.helmet != null ? (t.helmet ? 'Tak' : 'Nie') : null} />
         </>)
       }
@@ -313,7 +320,7 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
           <ModalField label="Dystans" value={t.distance ? `${t.distance.toLocaleString('pl-PL')} km` : null} />
           <ModalField label="Kierowca" value={t.driver} />
           <ModalField label="Typ pojazdu" value={t.vehicleType} />
-          <ModalField label="Cena" value={priceStr} />
+          <ModalField label="Cena" value={priceStr} hint={priceHint} />
         </>)
       }
       case 'walk':
@@ -332,7 +339,7 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
           <ModalField label="Dojście" value={fmtDt(arrRaw)} />
           <ModalField label="Czas" value={fmtDur(t.duration)} />
           <ModalField label="Dystans" value={t.distance ? `${t.distance.toLocaleString('pl-PL')} km` : null} />
-          <ModalField label="Cena" value={priceStr} />
+          <ModalField label="Cena" value={priceStr} hint={priceHint} />
         </>)
       }
       default: {
@@ -349,7 +356,7 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
           <ModalField label="Dystans" value={t.distance ? `${t.distance.toLocaleString('pl-PL')} km` : null} />
           <ModalField label="Czas" value={fmtDur(t.duration)} />
           <ModalField label="Typ" value={typeCfg?.label ?? t.type ?? typeKey} />
-          <ModalField label="Cena" value={priceStr} />
+          <ModalField label="Cena" value={priceStr} hint={priceHint} />
         </>)
       }
     }

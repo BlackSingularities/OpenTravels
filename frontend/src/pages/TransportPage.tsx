@@ -1,5 +1,6 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useSearchParams } from 'react-router-dom'
 import { transportApi, travelsApi } from '../api/index'
 import { queryKeys } from '../config/queryKeys'
 import {
@@ -7,7 +8,7 @@ import {
   Calendar, CreditCard, Bike,
   Search, AlertCircle, Briefcase, Building2
 } from 'lucide-react'
-import { formatDate, formatPriceWithPln } from '../utils/formatters'
+import { formatDate, transportDisplayPrice } from '../utils/formatters'
 import EmptyState from '../components/ui/EmptyState'
 import Pagination from '../components/ui/Pagination'
 import { TRANSPORT_CONFIG } from '../config/constants'
@@ -162,8 +163,7 @@ function TransportCard({ item, travelName, onClick }: {
   const cfg = TRANSPORT_CONFIG[item.category] || { label: item.category, color: '#718096' }
   const route = getRoute(item)
   const timeRange = formatTimeRange(item)
-  const price = getPrice(item)
-  const currency = getCurrency(item)
+  const displayPrice = transportDisplayPrice(getPrice(item), getCurrency(item), item.pricePln, item)
 
   let additionalInfo: React.ReactNode = null
   if (item.category === 'flight' && item.flightNumber) {
@@ -193,8 +193,12 @@ function TransportCard({ item, travelName, onClick }: {
           {travelName && <span><Briefcase size={11} /> {travelName}</span>}
         </div>
         <div className="transport-card-footer">
-          <div className="transport-card-amount">
-            {price > 0 ? formatPriceWithPln(price, currency, item.pricePln) : '-'}
+          <div
+            className="transport-card-amount"
+            title={displayPrice.fromAttraction ? `Cena aktywności "${item.linkedAttractionName || ''}" — informacyjnie, nie liczona do kosztów transportu` : undefined}
+            style={displayPrice.fromAttraction ? { fontStyle: 'italic', opacity: 0.75 } : undefined}
+          >
+            {displayPrice.text}
           </div>
         </div>
       </div>
@@ -227,7 +231,7 @@ function TransportTable({ items, getTravelName, onRowClick }: {
           {items.map((item, i) => {
             const cfg = TRANSPORT_CONFIG[item.category] || { label: item.category, color: '#718096' }
             const route = getRoute(item)
-            const price = getPrice(item)
+            const displayPrice = transportDisplayPrice(getPrice(item), getCurrency(item), item.pricePln, item)
             return (
               <tr key={item.id ?? i} onClick={() => onRowClick(item)} style={{ cursor: 'pointer' }}>
                 <td>
@@ -240,7 +244,12 @@ function TransportTable({ items, getTravelName, onRowClick }: {
                 <td>{formatDate(getDate(item))}</td>
                 <td>{item.distance ? `${item.distance.toLocaleString('pl-PL')} km` : '-'}</td>
                 <td>{item.duration ? fmtDurMin(item.duration) : '-'}</td>
-                <td>{price > 0 ? formatPriceWithPln(price, getCurrency(item), item.pricePln) : '-'}</td>
+                <td
+                  title={displayPrice.fromAttraction ? `Cena aktywności "${item.linkedAttractionName || ''}" — informacyjnie, nie liczona do kosztów transportu` : undefined}
+                  style={displayPrice.fromAttraction ? { fontStyle: 'italic', opacity: 0.75 } : undefined}
+                >
+                  {displayPrice.text}
+                </td>
                 <td>{getTravelName(item.travelId)}</td>
               </tr>
             )
@@ -266,6 +275,8 @@ export default function TransportPage() {
   const [maxPrice, setMaxPrice] = useState('')
   const [page, setPage] = useState(1)
   const [selected, setSelected] = useState<any>(null)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const openIdHandled = useRef(false)
 
   const { data: flightsData, isLoading: loadingFlights } = useQuery({
     queryKey: queryKeys.transport.flights({ per_page: 10000 }),
@@ -291,6 +302,16 @@ export default function TransportPage() {
     ...(carData as any[]).map((c: any) => ({ ...c, category: 'car' })),
     ...(otherData as any[]).map((t: any) => ({ ...t, category: normalizeType(t.type) })),
   ], [flightsData, carData, otherData])
+
+  // Otwórz konkretny transport po wejściu z linku (np. z aktywności) — jednorazowo
+  const openId = searchParams.get('openId')
+  useEffect(() => {
+    if (!openId || openIdHandled.current || isLoading) return
+    openIdHandled.current = true
+    const match = allTransport.find(t => String(t.id) === openId)
+    if (match) setSelected(match)
+    setSearchParams(prev => { prev.delete('openId'); return prev }, { replace: true })
+  }, [openId, allTransport, isLoading, setSearchParams])
 
   const travelsMap = useMemo(() => {
     const m: Record<string, any> = {}

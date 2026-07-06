@@ -63,6 +63,28 @@ export function formatPriceWithPln(
   return formatCurrency(amount, currency)
 }
 
+/** Cena transportu do wyświetlenia na kafelku/modalu — jeśli transport sam nie ma ceny (price <= 0),
+ * ale jest powiązany z aktywnością o wspólnym koszcie (sharedCost), pokazujemy jej cenę
+ * informacyjnie (fromAttraction: true). Ta kwota nigdy nie wchodzi do żadnych sum — liczy się
+ * tylko oryginalne pole `price` przekazane przez wywołującego. */
+export function transportDisplayPrice(
+  price: number,
+  currency: string | undefined,
+  pricePln: number | undefined,
+  item?: { linkedAttractionPrice?: number; linkedAttractionCurrency?: string },
+): { text: string; fromAttraction: boolean } {
+  if (price > 0) {
+    return { text: formatPriceWithPln(price, currency || 'PLN', pricePln), fromAttraction: false }
+  }
+  if (item?.linkedAttractionPrice) {
+    return {
+      text: formatPriceWithPln(item.linkedAttractionPrice, item.linkedAttractionCurrency || 'PLN'),
+      fromAttraction: true,
+    }
+  }
+  return { text: '—', fromAttraction: false }
+}
+
 export function pluralize(n: number, one: string, few: string, many: string): string {
   if (n === 1) return `${n} ${one}`
   if (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) return `${n} ${few}`

@@ -256,9 +256,15 @@ async def get_travel_expenses(travel_id: str, current_user: User = Depends(get_c
 async def get_travel_transport(travel_id: str, current_user: User = Depends(get_current_user)):
     ds = get_data_service(current_user.id)
     return {
-        "flights": [_add_pln(_resolve_legacy_gpx(f)) for f in ds.get_flights_by_travel_id(travel_id)],
-        "carTrips": [_add_car_pln(_resolve_legacy_gpx(t)) for t in ds.get_car_trips_by_travel_id(travel_id)],
-        "other": [_add_pln(_resolve_legacy_gpx(t)) for t in ds.get_other_transports_by_travel_id(travel_id)],
+        "flights": ds.attach_linked_attraction_info(
+            [_add_pln(_resolve_legacy_gpx(f)) for f in ds.get_flights_by_travel_id(travel_id)]
+        ),
+        "carTrips": ds.attach_linked_attraction_info(
+            [_add_car_pln(_resolve_legacy_gpx(t)) for t in ds.get_car_trips_by_travel_id(travel_id)]
+        ),
+        "other": ds.attach_linked_attraction_info(
+            [_add_pln(_resolve_legacy_gpx(t)) for t in ds.get_other_transports_by_travel_id(travel_id)]
+        ),
     }
 
 

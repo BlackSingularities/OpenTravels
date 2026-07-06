@@ -92,7 +92,8 @@ async def list_flights(
     per_page: int = Query(50, ge=1, le=10000),
     current_user: User = Depends(get_current_user),
 ):
-    flights = get_data_service(current_user.id).flights
+    ds = get_data_service(current_user.id)
+    flights = ds.flights
     if travel_id:
         flights = [f for f in flights if f.get("travelId") == travel_id]
     if airline:
@@ -105,10 +106,11 @@ async def list_flights(
                    or q in (f.get("to", {}).get("city") or "").lower()]
     total = len(flights)
     start = (page - 1) * per_page
+    items = ds.attach_linked_attraction_info([_add_pln(f) for f in flights[start:start + per_page]])
     return {
         "total": total, "page": page, "perPage": per_page,
         "totalPages": (total + per_page - 1) // per_page,
-        "items": [_add_pln(f) for f in flights[start:start + per_page]],
+        "items": items,
     }
 
 
@@ -125,10 +127,11 @@ async def list_car_trips(
     travel_id: Optional[str] = Query(None),
     current_user: User = Depends(get_current_user),
 ):
-    trips = get_data_service(current_user.id).car_trips
+    ds = get_data_service(current_user.id)
+    trips = ds.car_trips
     if travel_id:
         trips = [c for c in trips if c.get("travelId") == travel_id]
-    return [_add_car_pln(t) for t in trips]
+    return ds.attach_linked_attraction_info([_add_car_pln(t) for t in trips])
 
 
 @router.get("/other")
@@ -143,7 +146,7 @@ async def list_other_transports(
         transports = [t for t in transports if t.get("travelId") == travel_id]
     if type_:
         transports = [t for t in transports if t.get("type") == type_]
-    return [_add_pln(t) for t in transports]
+    return ds.attach_linked_attraction_info([_add_pln(t) for t in transports])
 
 
 @router.get("/all")
@@ -160,9 +163,9 @@ async def list_all_transport(
         cars = [c for c in cars if c.get("travelId") == travel_id]
         others = [t for t in others if t.get("travelId") == travel_id]
     return {
-        "flights": [_add_pln(f) for f in flights],
-        "carTrips": [_add_car_pln(c) for c in cars],
-        "other": [_add_pln(t) for t in others],
+        "flights": ds.attach_linked_attraction_info([_add_pln(f) for f in flights]),
+        "carTrips": ds.attach_linked_attraction_info([_add_car_pln(c) for c in cars]),
+        "other": ds.attach_linked_attraction_info([_add_pln(t) for t in others]),
         "totals": {"flights": len(flights), "carTrips": len(cars), "other": len(others)},
     }
 
@@ -393,8 +396,12 @@ async def list_all_transport_combined(
     all_items.sort(key=lambda x: x.get("departureTime") or x.get("date") or "", reverse=True)
     total = len(all_items)
     start = (page - 1) * per_page
+    items = ds.attach_linked_attraction_info([
+        _add_car_pln(i) if i.get("category") == "car" else _add_pln(i)
+        for i in all_items[start:start + per_page]
+    ])
     return {
         "total": total, "page": page, "perPage": per_page,
         "totalPages": (total + per_page - 1) // per_page,
-        "items": [_add_car_pln(i) if i.get("category") == "car" else _add_pln(i) for i in all_items[start:start + per_page]],
+        "items": items,
     }

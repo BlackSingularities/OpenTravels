@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { travelsApi } from '../../api/travels'
 import { queryKeys } from '../../config/queryKeys'
 import { Plane, Clock, Ruler, Car, Train, Bus, Ship, Bike, Footprints, Calendar, Building2 } from 'lucide-react'
-import { formatDate, formatDuration, formatDistance, formatPriceWithPln, formatCurrency } from '../../utils/formatters'
+import { formatDate, formatDuration, formatDistance, transportDisplayPrice, formatCurrency } from '../../utils/formatters'
 import { TRANSPORT_CONFIG } from '../../config/constants'
 import EmptyState from '../../components/ui/EmptyState'
 import { TransportModal } from '../../components/transport/TransportModal'
@@ -78,6 +78,7 @@ function TransportCard({ t, onClick }: { t: any; onClick: () => void }) {
   const priceRaw = t.pricePln ?? t.price ?? t.rentalCost ?? 0
   const price = typeof priceRaw === 'string' ? parseFloat(priceRaw) || 0 : (Number(priceRaw) || 0)
   const currency = t.currency || 'PLN'
+  const displayPrice = transportDisplayPrice(price, currency, t.pricePln, t)
 
   let timeStr = ''
   if (t.departureTime) {
@@ -113,8 +114,12 @@ function TransportCard({ t, onClick }: { t: any; onClick: () => void }) {
         </div>
         {t.type !== 'walk' && t.type !== 'pieszo' && (
           <div className="transport-card-footer">
-            <div className="transport-card-amount">
-              {price > 0 ? formatPriceWithPln(price, currency, t.pricePln) : '-'}
+            <div
+              className="transport-card-amount"
+              title={displayPrice.fromAttraction ? `Cena aktywności "${t.linkedAttractionName || ''}" — informacyjnie, nie liczona do kosztów transportu` : undefined}
+              style={displayPrice.fromAttraction ? { fontStyle: 'italic', opacity: 0.75 } : undefined}
+            >
+              {displayPrice.text}
             </div>
           </div>
         )}
@@ -270,6 +275,7 @@ export default function TransportTab({ travelId }: Props) {
                 const dateStr = formatDate(getDate(t))
                 const priceRaw = t.pricePln ?? t.price ?? t.rentalCost ?? 0
                 const price = typeof priceRaw === 'string' ? parseFloat(priceRaw) || 0 : (Number(priceRaw) || 0)
+                const displayPrice = transportDisplayPrice(price, t.currency, t.pricePln, t)
                 return (
                   <tr key={t.id ?? i} onClick={() => setSelected(t)} style={{ cursor: 'pointer' }}>
                     <td style={{ whiteSpace: 'nowrap' }}>{dateStr || '—'}</td>
@@ -282,8 +288,11 @@ export default function TransportTab({ travelId }: Props) {
                     <td>{route}</td>
                     <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{t.distance ? `${t.distance} km` : '—'}</td>
                     <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{t.duration ? fmtDurMin(t.duration) : '—'}</td>
-                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                      {price > 0 ? formatPriceWithPln(price, t.currency || 'PLN', t.pricePln) : '—'}
+                    <td
+                      style={{ textAlign: 'right', whiteSpace: 'nowrap', ...(displayPrice.fromAttraction ? { fontStyle: 'italic', opacity: 0.75 } : {}) }}
+                      title={displayPrice.fromAttraction ? `Cena aktywności "${t.linkedAttractionName || ''}" — informacyjnie, nie liczona do kosztów transportu` : undefined}
+                    >
+                      {displayPrice.text}
                     </td>
                   </tr>
                 )

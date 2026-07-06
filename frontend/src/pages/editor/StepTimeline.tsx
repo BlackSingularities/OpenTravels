@@ -6,7 +6,8 @@ import { queryKeys } from '../../config/queryKeys'
 import type { Photo, TimelineEvent } from '../../types'
 import LocationPicker from '../../components/ui/LocationPicker'
 import { imgUrl } from '../../utils/imageUrl'
-import { ImagePlus, Link2, X } from 'lucide-react'
+import { getLinkedTransports, type LinkedTransportRef } from '../../utils/linkedTransports'
+import { ImagePlus, Link2, X, Check } from 'lucide-react'
 
 interface StepTimelineProps {
   travelId: string
@@ -30,9 +31,7 @@ interface ActivityForm {
   currency: string
   paymentMethod: string
   notes: string
-  linkedTransportId: string
-  linkedTransportType: string
-  linkedTransportLabel: string
+  linkedTransports: LinkedTransportRef[]
   sharedCost: boolean
   photos: string[]
 }
@@ -51,9 +50,7 @@ const emptyForm = (): ActivityForm => ({
   currency: 'PLN',
   paymentMethod: 'Karta',
   notes: '',
-  linkedTransportId: '',
-  linkedTransportType: '',
-  linkedTransportLabel: '',
+  linkedTransports: [],
   sharedCost: false,
   photos: [],
 })
@@ -161,13 +158,11 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
       currency: item.currency ?? 'PLN',
       paymentMethod: (item as any).paymentMethod ?? 'Karta',
       notes: item.notes ?? '',
-      linkedTransportId: item.linkedTransportId ?? '',
-      linkedTransportType: item.linkedTransportType ?? '',
-      linkedTransportLabel: item.linkedTransportLabel ?? '',
+      linkedTransports: getLinkedTransports(item),
       sharedCost: item.sharedCost ?? false,
       photos: item.photos ?? [],
     })
-    setShowTransportPicker(!!(item.linkedTransportId))
+    setShowTransportPicker(getLinkedTransports(item).length > 0)
     setShowForm(true)
     setError(null)
   }
@@ -182,27 +177,14 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
     setError(null)
   }
 
-  const handleSelectTransport = (value: string) => {
-    if (!value) {
-      setF('linkedTransportId', '')
-      setF('linkedTransportType', '')
-      setF('linkedTransportLabel', '')
-      setF('sharedCost', false)
-      return
-    }
-    const [id, type] = value.split('|')
-    let label = ''
-    if (type === 'flight') {
-      const item = transports?.flights.find((f: any) => f.id === id)
-      if (item) label = transportLabel('flight', item)
-    } else if (type === 'car_trip') {
-      const item = transports?.carTrips.find((c: any) => c.id === id)
-      if (item) label = transportLabel('car_trip', item)
-    } else {
-      const item = transports?.other.find((t: any) => t.id === id)
-      if (item) label = transportLabel('other', item)
-    }
-    setForm(p => ({ ...p, linkedTransportId: id, linkedTransportType: type, linkedTransportLabel: label }))
+  const toggleLinkedTransport = (id: string, type: string, label: string) => {
+    setForm(prev => {
+      const exists = prev.linkedTransports.some(t => t.id === id)
+      const linkedTransports = exists
+        ? prev.linkedTransports.filter(t => t.id !== id)
+        : [...prev.linkedTransports, { id, type, label }]
+      return { ...prev, linkedTransports, sharedCost: linkedTransports.length ? prev.sharedCost : false }
+    })
   }
 
   const photoSrc = (photo: Photo & { url?: string }) =>
@@ -265,10 +247,8 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
       currency: form.currency,
       paymentMethod: form.paymentMethod,
       notes: form.notes,
-      linkedTransportId: form.linkedTransportId || undefined,
-      linkedTransportType: form.linkedTransportType || undefined,
-      linkedTransportLabel: form.linkedTransportLabel || undefined,
-      sharedCost: form.sharedCost || undefined,
+      linkedTransports: form.linkedTransports.length ? form.linkedTransports : undefined,
+      sharedCost: form.linkedTransports.length ? (form.sharedCost || undefined) : undefined,
       photos: form.photos,
     }
     try {
@@ -363,12 +343,17 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
                 <div className="item-card-body">
                   <div className="item-card-title">
                     {item.name}
-                    {item.linkedTransportId && (
-                      <span style={{ marginLeft: 6, fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-                        <Link2 size={10} /> {item.linkedTransportLabel || 'Transport powiązany'}
-                        {item.sharedCost && ' · koszt wspólny'}
-                      </span>
-                    )}
+                    {(() => {
+                      const linked = getLinkedTransports(item)
+                      if (!linked.length) return null
+                      return (
+                        <span style={{ marginLeft: 6, fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                          <Link2 size={10} />
+                          {linked.length === 1 ? (linked[0].label || 'Transport powiązany') : `${linked.length} powiązane transporty`}
+                          {item.sharedCost && ' · koszt wspólny'}
+                        </span>
+                      )
+                    })()}
                   </div>
                   <div className="item-card-sub">
                     {item.date}{item.time ? ` o ${item.time}` : ''}
@@ -528,50 +513,56 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
               <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: 12, marginTop: 4 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                   <label style={{ fontWeight: 600, fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <Link2 size={14} /> Powiązany transport
+                    <Link2 size={14} /> Powiązane transporty {form.linkedTransports.length > 0 ? `(${form.linkedTransports.length})` : ''}
                   </label>
-                  <button type="button" onClick={() => { setShowTransportPicker(false); handleSelectTransport('') }}
+                  <button type="button" onClick={() => { setShowTransportPicker(false); setF('linkedTransports', []); setF('sharedCost', false) }}
                     style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }}>
                     <X size={14} />
                   </button>
                 </div>
-                <div className="field">
-                  <select
-                    value={form.linkedTransportId ? `${form.linkedTransportId}|${form.linkedTransportType}` : ''}
-                    onChange={e => handleSelectTransport(e.target.value)}
-                  >
-                    <option value="">— Wybierz transport —</option>
-                    {transports!.flights.length > 0 && (
-                      <optgroup label="Loty">
-                        {transports!.flights.map((f: any) => (
-                          <option key={f.id} value={`${f.id}|flight`}>
-                            {transportLabel('flight', f)}
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
-                    {transports!.carTrips.length > 0 && (
-                      <optgroup label="Przejazdy autem">
-                        {transports!.carTrips.map((c: any) => (
-                          <option key={c.id} value={`${c.id}|car_trip`}>
-                            {transportLabel('car_trip', c)}
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
-                    {transports!.other.length > 0 && (
-                      <optgroup label="Inny transport">
-                        {transports!.other.map((t: any) => (
-                          <option key={t.id} value={`${t.id}|other`}>
-                            {transportLabel('other', t)}
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
-                  </select>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 220, overflowY: 'auto' }}>
+                  {([
+                    ['Loty', transports!.flights, 'flight'],
+                    ['Przejazdy autem', transports!.carTrips, 'car_trip'],
+                    ['Inny transport', transports!.other, 'other'],
+                  ] as const).map(([groupLabel, groupItems, type]) => groupItems.length > 0 && (
+                    <div key={type}>
+                      <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', margin: '4px 0 2px' }}>
+                        {groupLabel}
+                      </div>
+                      {groupItems.map((t: any) => {
+                        const label = transportLabel(type, t)
+                        const checked = form.linkedTransports.some(lt => lt.id === t.id)
+                        return (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => toggleLinkedTransport(t.id, type, label)}
+                            style={{
+                              display: 'flex', alignItems: 'center', gap: 8, width: '100%',
+                              padding: '6px 10px', borderRadius: 6, textAlign: 'left',
+                              border: `1px solid ${checked ? 'var(--accent-primary)' : 'var(--border-color)'}`,
+                              background: checked ? 'rgba(99,102,241,0.1)' : 'transparent',
+                              color: 'var(--text-primary)', fontSize: '0.82rem', cursor: 'pointer',
+                            }}
+                          >
+                            <span style={{
+                              display: 'flex', alignItems: 'center', justifyContent: 'center',
+                              width: 16, height: 16, borderRadius: 4, flexShrink: 0,
+                              border: `1px solid ${checked ? 'var(--accent-primary)' : 'var(--border-color)'}`,
+                              background: checked ? 'var(--accent-primary)' : 'transparent',
+                            }}>
+                              {checked && <Check size={12} color="white" />}
+                            </span>
+                            {label}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  ))}
                 </div>
-                {form.linkedTransportId && (
-                  <div className="field">
+                {form.linkedTransports.length > 0 && (
+                  <div className="field" style={{ marginTop: 8 }}>
                     <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 400 }}>
                       <input
                         type="checkbox"

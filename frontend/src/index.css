@@ -3899,6 +3899,7 @@ body {
   border-radius: var(--radius-lg);
   font-size: 0.9rem; line-height: 1.7; color: var(--text-secondary);
   position: relative;
+  white-space: pre-line;
 }
 .expense-modal-description::before {
   content: '"'; position: absolute; top: 6px; left: 12px;
@@ -3930,6 +3931,34 @@ body {
 }
 .activity-modal-photo:hover img {
   transform: scale(1.03);
+}
+.activity-modal-photo-pdf {
+  grid-column: span 1 !important;
+  grid-row: span 1 !important;
+  position: relative;
+  background: var(--bg-tertiary);
+}
+.activity-modal-photo-pdf iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+  pointer-events: none;
+}
+.activity-modal-photo-pdf-badge {
+  position: absolute;
+  bottom: 5px;
+  right: 5px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  pointer-events: none;
 }
 
 /* Transport route map inside expense-modal */
@@ -6265,6 +6294,88 @@ body {
   cursor: pointer;
 }
 .ai-file-item button:hover { background: rgba(239,68,68,0.12); color: #ef4444; }
+
+.markdown-text {
+  color: inherit;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.markdown-text p,
+.markdown-text ul,
+.markdown-text ol,
+.markdown-text blockquote,
+.markdown-text h1,
+.markdown-text h2,
+.markdown-text h3 {
+  margin: 0 0 0.65em;
+}
+
+.markdown-text > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown-text ul,
+.markdown-text ol {
+  padding-left: 1.25rem;
+}
+
+.markdown-text li + li {
+  margin-top: 0.25rem;
+}
+
+.markdown-text h1,
+.markdown-text h2,
+.markdown-text h3 {
+  color: var(--text-primary);
+  font-size: 1em;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.markdown-text blockquote {
+  border-left: 3px solid var(--accent-primary);
+  padding-left: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.markdown-text code {
+  border-radius: 4px;
+  background: var(--bg-secondary);
+  padding: 0.1rem 0.25rem;
+  font-size: 0.92em;
+}
+
+.markdown-text a {
+  color: var(--accent-primary);
+  text-decoration: underline;
+}
+
+.timeline-event-description {
+  margin-top: 0.55rem;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.souvenir-description {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.public-travel-description {
+  color: #cbd5e1;
+  font-size: 0.95rem;
+  line-height: 1.75;
+  margin-bottom: 32px;
+  border-left: 3px solid #6366f1;
+  padding-left: 16px;
+}
+
+.public-travel-description h1,
+.public-travel-description h2,
+.public-travel-description h3 {
+  color: #f8fafc;
+}
 .ai-alert {
   display: flex;
   align-items: center;

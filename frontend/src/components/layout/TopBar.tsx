@@ -100,6 +100,8 @@ export default function TopBar() {
     timelineLayout, setTimelineLayout,
     souvenirsLayout, setSouvenirsLayout,
     expensesLayout, setExpensesLayout,
+    accommodationsLayout, setAccommodationsLayout,
+    attractionsLayout, setAttractionsLayout,
     heroCollapsed, setHeroCollapsed,
     travelShareOpen, setTravelShareOpen,
   } = useUIStore()
@@ -108,6 +110,10 @@ export default function TopBar() {
 
   const isGallery = location.pathname === '/gallery'
   const isTransport = location.pathname === '/transport'
+  const isAccommodationsPage = location.pathname === '/accommodations'
+  const isAttractionsPage = location.pathname === '/attractions'
+  const isSouvenirsPage = location.pathname === '/souvenirs'
+  const isExpensesPage = location.pathname === '/expenses'
 
   // Tylko strona szczegółów podróży (nie edycja, nie /new) — obsługuje /travel/:id i /travel/:id/:tab
   const travelDetailMatch = location.pathname.match(/^\/travel\/([^/]+)(?:\/([^/]+))?$/)
@@ -194,6 +200,50 @@ export default function TopBar() {
                 <LayoutGrid size={15} />
               </ToggleBtn>
               <ToggleBtn active={transportLayout === 'table'} onClick={() => setTransportLayout('table')} title="Tabela">
+                <Table2 size={15} />
+              </ToggleBtn>
+            </>
+          )}
+
+          {isAccommodationsPage && (
+            <>
+              <ToggleBtn active={accommodationsLayout === 'grid'} onClick={() => setAccommodationsLayout('grid')} title="Kafelki">
+                <LayoutGrid size={15} />
+              </ToggleBtn>
+              <ToggleBtn active={accommodationsLayout === 'table'} onClick={() => setAccommodationsLayout('table')} title="Tabela">
+                <Table2 size={15} />
+              </ToggleBtn>
+            </>
+          )}
+
+          {isAttractionsPage && (
+            <>
+              <ToggleBtn active={attractionsLayout === 'grid'} onClick={() => setAttractionsLayout('grid')} title="Kafelki">
+                <LayoutGrid size={15} />
+              </ToggleBtn>
+              <ToggleBtn active={attractionsLayout === 'table'} onClick={() => setAttractionsLayout('table')} title="Tabela">
+                <Table2 size={15} />
+              </ToggleBtn>
+            </>
+          )}
+
+          {isSouvenirsPage && (
+            <>
+              <ToggleBtn active={souvenirsLayout === 'grid'} onClick={() => setSouvenirsLayout('grid')} title="Kafelki">
+                <LayoutGrid size={15} />
+              </ToggleBtn>
+              <ToggleBtn active={souvenirsLayout === 'table'} onClick={() => setSouvenirsLayout('table')} title="Tabela">
+                <Table2 size={15} />
+              </ToggleBtn>
+            </>
+          )}
+
+          {isExpensesPage && (
+            <>
+              <ToggleBtn active={expensesLayout === 'grid'} onClick={() => setExpensesLayout('grid')} title="Kafelki">
+                <LayoutGrid size={15} />
+              </ToggleBtn>
+              <ToggleBtn active={expensesLayout === 'table'} onClick={() => setExpensesLayout('table')} title="Tabela">
                 <Table2 size={15} />
               </ToggleBtn>
             </>

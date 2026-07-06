@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import {
   Star, MapPin, CreditCard, X, Calendar,
   Landmark, Utensils, ShoppingBag, Trees, Building2, Music2, Dumbbell, Pin,
-  Briefcase, Trash2, Link2, Search, Tag,
+  Briefcase, Trash2, Link2, Search, Tag, FileText,
 } from 'lucide-react'
 import { placesApi } from '../api/index'
 import { editorApi } from '../api/editor'
@@ -15,6 +15,9 @@ import { ATTRACTION_SUBCATEGORY_LABELS } from '../config/constants'
 import { imgUrl } from '../utils/imageUrl'
 import EmptyState from '../components/ui/EmptyState'
 import Pagination from '../components/ui/Pagination'
+import MarkdownText from '../components/ui/MarkdownText'
+import { useUIStore } from '../stores/uiStore'
+import { getLinkedTransports } from '../utils/linkedTransports'
 
 const ATTRACTION_COLORS: Record<string, string> = {
   atrakcje:   '#d69e2e',
@@ -25,6 +28,10 @@ const ATTRACTION_COLORS: Record<string, string> = {
   rozrywka:   '#e53e3e',
   sport:      '#ed8936',
   inne:       '#718096',
+}
+
+function isPdfFile(name: string): boolean {
+  return name.toLowerCase().split('?')[0].endsWith('.pdf')
 }
 
 function AttractionIcon({ category, size = 16 }: { category?: string; size?: number }) {
@@ -48,11 +55,15 @@ function AttractionModal({ place, onClose, onDelete }: { place: any; onClose: ()
   const photoItems = Array.isArray(place.photoItems) ? place.photoItems : []
   const photoUrls = Array.isArray(place.photoUrls) ? place.photoUrls : []
   const modalPhotos = [
-    ...photoItems.map((photo: any) => ({
-      src: imgUrl(photo.thumbnailPath || photo.imagePath || photo.url),
-      alt: photo.description || photo.filename || place.name,
-    })),
-    ...photoUrls.map((url: string) => ({ src: imgUrl(url), alt: place.name })),
+    ...photoItems.map((photo: any) => {
+      const src = imgUrl(photo.thumbnailPath || photo.imagePath || photo.url)
+      return {
+        src,
+        alt: photo.description || photo.filename || place.name,
+        isPdf: isPdfFile(photo.filename || photo.imagePath || photo.url || ''),
+      }
+    }),
+    ...photoUrls.map((url: string) => ({ src: imgUrl(url), alt: place.name, isPdf: isPdfFile(url) })),
   ].filter(photo => photo.src)
 
   return (
@@ -137,12 +148,12 @@ function AttractionModal({ place, onClose, onDelete }: { place: any; onClose: ()
 
           {place.description && place.description !== place.name && place.description !== 'jedzenie' && (
             <div className="expense-modal-section">
-              <div className="expense-modal-description">{place.description}</div>
+              <MarkdownText className="expense-modal-description" text={place.description} />
             </div>
           )}
           {place.notes && (
             <div className="expense-modal-section">
-              <div className="expense-modal-description">{place.notes}</div>
+              <MarkdownText className="expense-modal-description" text={place.notes} />
             </div>
           )}
 
@@ -150,25 +161,57 @@ function AttractionModal({ place, onClose, onDelete }: { place: any; onClose: ()
             <div className="expense-modal-section">
               <div className="activity-modal-photos">
                 {modalPhotos.map((photo, index) => (
-                  <a key={`${photo.src}-${index}`} href={photo.src} target="_blank" rel="noreferrer" className="activity-modal-photo">
-                    <img src={photo.src} alt={photo.alt} loading="lazy" />
+                  <a
+                    key={`${photo.src}-${index}`}
+                    href={photo.src}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`activity-modal-photo${photo.isPdf ? ' activity-modal-photo-pdf' : ''}`}
+                    title={photo.isPdf ? photo.alt : undefined}
+                  >
+                    {photo.isPdf ? (
+                      <>
+                        <iframe src={`${photo.src}#toolbar=0&navpanes=0&view=FitH`} title={photo.alt} />
+                        <span className="activity-modal-photo-pdf-badge"><FileText size={11} />PDF</span>
+                      </>
+                    ) : (
+                      <img src={photo.src} alt={photo.alt} loading="lazy" />
+                    )}
                   </a>
                 ))}
               </div>
             </div>
           )}
 
-          {place.linkedTransportLabel && (
-            <div className="expense-modal-section">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.875rem', color: 'var(--text-secondary)', padding: '6px 0' }}>
-                <Link2 size={14} />
-                <span>
-                  <strong style={{ color: 'var(--text-primary)' }}>Transport:</strong> {place.linkedTransportLabel}
-                  {place.sharedCost && <span style={{ marginLeft: 6, fontSize: '0.78rem', color: '#38a169' }}> · koszt wspólny</span>}
-                </span>
+          {(() => {
+            const linkedTransports = getLinkedTransports(place)
+            if (!linkedTransports.length) return null
+            return (
+              <div className="expense-modal-section">
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: '0.875rem', color: 'var(--text-secondary)', padding: '6px 0' }}>
+                  <Link2 size={14} style={{ marginTop: 3, flexShrink: 0 }} />
+                  <div>
+                    <strong style={{ color: 'var(--text-primary)' }}>
+                      {linkedTransports.length === 1 ? 'Transport:' : `Transporty (${linkedTransports.length}):`}
+                    </strong>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 4 }}>
+                      {linkedTransports.map((t, i) => (
+                        <Link
+                          key={t.id || i}
+                          to={`/transport?openId=${encodeURIComponent(t.id)}`}
+                          onClick={onClose}
+                          style={{ color: 'var(--accent-primary)', textDecoration: 'underline' }}
+                        >
+                          {t.label || 'Transport'}
+                        </Link>
+                      ))}
+                    </div>
+                    {place.sharedCost && <span style={{ fontSize: '0.78rem', color: '#38a169' }}>· koszt wspólny</span>}
+                  </div>
+                </div>
               </div>
-            </div>
-          )}
+            )
+          })()}
 
           {place.travelName && (
             <div className="expense-modal-section">
@@ -195,8 +238,51 @@ function AttractionModal({ place, onClose, onDelete }: { place: any; onClose: ()
   )
 }
 
+function AttractionsTable({ items, onRowClick }: { items: any[]; onRowClick: (place: any) => void }) {
+  return (
+    <div className="tab-table-container">
+      <table className="tab-table">
+        <thead>
+          <tr>
+            <th>Nazwa</th>
+            <th>Kategoria</th>
+            <th>Lokalizacja</th>
+            <th>Data</th>
+            <th style={{ textAlign: 'right' }}>Cena</th>
+            <th>Podróż</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((place: any, i: number) => {
+            const color = ATTRACTION_COLORS[place.category] ?? '#718096'
+            const categoryLabel = place.category ? place.category.charAt(0).toUpperCase() + place.category.slice(1) : '—'
+            return (
+              <tr key={place.id ?? i} onClick={() => onRowClick(place)} style={{ cursor: 'pointer' }}>
+                <td style={{ fontWeight: 500 }}>{place.name}</td>
+                <td>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.78rem', padding: '2px 8px', borderRadius: 99, background: `${color}22`, color }}>
+                    <AttractionIcon category={place.category} size={12} />
+                    {categoryLabel}
+                  </span>
+                </td>
+                <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{place.location ?? '—'}</td>
+                <td style={{ whiteSpace: 'nowrap' }}>{place.date ? formatDate(place.date) : '—'}</td>
+                <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                  {place.price > 0 ? formatPriceWithPln(place.price, place.currency, place.pricePln) : '—'}
+                </td>
+                <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{place.travelName ?? '—'}</td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
 export default function AttractionsPage() {
   const [selected, setSelected] = useState<any>(null)
+  const { attractionsLayout } = useUIStore()
   const [searchParams, setSearchParams] = useSearchParams()
   const queryClient = useQueryClient()
   const page        = Number(searchParams.get('page') ?? 1)
@@ -343,6 +429,8 @@ export default function AttractionsPage() {
         </div>
       ) : places.length === 0 ? (
         <EmptyState icon={Star} title="Brak aktywności" description="Zmień kryteria filtrowania" />
+      ) : attractionsLayout === 'table' ? (
+        <AttractionsTable items={places} onRowClick={setSelected} />
       ) : (
         <div className="transport-grid">
           {places.map((place: any, i: number) => {
@@ -355,8 +443,8 @@ export default function AttractionsPage() {
                     <AttractionIcon category={place.category} size={16} />
                   </div>
                   <span className="transport-card-travel-name">{place.name}</span>
-                  {place.linkedTransportId && (
-                    <Link2 size={12} style={{ marginLeft: 'auto', opacity: 0.8 }} aria-label={place.linkedTransportLabel} />
+                  {getLinkedTransports(place).length > 0 && (
+                    <Link2 size={12} style={{ marginLeft: 'auto', opacity: 0.8 }} aria-label="Powiązany transport" />
                   )}
                 </div>
                 <div className="transport-card-body" onClick={() => setSelected(place)}>

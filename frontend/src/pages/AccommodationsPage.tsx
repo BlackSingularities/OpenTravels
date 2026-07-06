@@ -14,6 +14,7 @@ import { imgUrl } from '../utils/imageUrl'
 import { withBase } from '../config/env'
 import ImageWithFallback from '../components/ui/ImageWithFallback'
 import EmptyState from '../components/ui/EmptyState'
+import { useUIStore } from '../stores/uiStore'
 
 const PROVIDER_LOGO: Record<string, string> = {
   airbnb: withBase('/icons/platforms/airbnb.svg'),
@@ -275,8 +276,47 @@ function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => void })
   )
 }
 
+function AccommodationsTable({ items, onRowClick }: { items: any[]; onRowClick: (acc: any) => void }) {
+  return (
+    <div className="tab-table-container">
+      <table className="tab-table">
+        <thead>
+          <tr>
+            <th>Nazwa</th>
+            <th>Adres</th>
+            <th>Zameldowanie</th>
+            <th>Wymeldowanie</th>
+            <th>Noce</th>
+            <th style={{ textAlign: 'right' }}>Koszt</th>
+            <th>Podróż</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((acc: any, i: number) => {
+            const nights = nightsBetween(acc)
+            return (
+              <tr key={acc.id ?? `${acc.travelId}-${i}`} onClick={() => onRowClick(acc)} style={{ cursor: 'pointer' }}>
+                <td style={{ fontWeight: 500 }}>{acc.name}</td>
+                <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{accommodationAddress(acc)}</td>
+                <td style={{ whiteSpace: 'nowrap' }}>{formatNumericDate(acc.checkIn) ?? '—'}</td>
+                <td style={{ whiteSpace: 'nowrap' }}>{formatNumericDate(acc.checkOut) ?? '—'}</td>
+                <td>{nights > 0 ? nights : '—'}</td>
+                <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                  {acc.price ? formatPriceWithPln(acc.price, acc.currency || 'PLN', acc.pricePln) : '—'}
+                </td>
+                <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{acc.travelName ?? '—'}</td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
 export default function AccommodationsPage() {
   const [selected, setSelected] = useState<any>(null)
+  const { accommodationsLayout } = useUIStore()
   const [search, setSearch] = useState('')
   const [country, setCountry] = useState('')
   const [travelFilter, setTravelFilter] = useState('')
@@ -384,6 +424,8 @@ export default function AccommodationsPage() {
         </div>
       ) : filtered.length === 0 ? (
         <EmptyState icon={Building2} title="Brak noclegów" description="Nie znaleziono żadnych noclegów" />
+      ) : accommodationsLayout === 'table' ? (
+        <AccommodationsTable items={filtered} onRowClick={setSelected} />
       ) : (
         <div className="souvenirs-container grid accommodations-container">
           {filtered.map((acc: any, i: number) => (

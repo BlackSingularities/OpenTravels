@@ -519,7 +519,11 @@ function FlightsTab({ travelId }: { travelId: string }) {
                 <div className="item-card-sub">
                   {item.airline ?? ''}{item.flightNumber ? ` ${item.flightNumber}` : ''}
                   {item.departureTime ? ` · ${item.departureTime.slice(0, 10)}` : ''}
-                  {item.price ? ` · ${item.price} ${item.currency}` : ''}
+                  {item.price
+                    ? ` · ${item.price} ${item.currency}`
+                    : item.linkedAttractionPrice
+                      ? ` · ${item.linkedAttractionPrice} ${item.linkedAttractionCurrency} (z aktywności, nieliczone)`
+                      : ''}
                   {item.gpxUrl && (
                     <a href={item.gpxUrl} download onClick={e => e.stopPropagation()}
                       style={{ marginLeft: 6, color: '#22c55e', fontSize: '0.75rem', textDecoration: 'none' }}
@@ -1188,7 +1192,11 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
                     <div className="item-card-title">{item.from} → {item.to}</div>
                     <div className="item-card-sub">
                       {item.type}{item.operator ? ` · ${item.operator}` : ''}
-                      {item.price ? ` · ${item.price} ${item.currency}` : ''}
+                      {item.price
+                        ? ` · ${item.price} ${item.currency}`
+                        : item.linkedAttractionPrice
+                          ? ` · ${item.linkedAttractionPrice} ${item.linkedAttractionCurrency} (z aktywności, nieliczone)`
+                          : ''}
                       {(item as OtherTransport & { gpxUrl?: string }).gpxUrl && (
                         <a href={(item as OtherTransport & { gpxUrl?: string }).gpxUrl} download
                           onClick={e => e.stopPropagation()}

@@ -9,6 +9,7 @@ import { EXPENSE_CATEGORIES } from '../config/constants'
 import { CreditCard, MapPin, Calendar, X, Tag, Wallet, Search, Plane, Building2, UtensilsCrossed, Ticket, Gift, Bookmark, Briefcase, Car, Train, Bus, Ship, Bike } from 'lucide-react'
 import EmptyState from '../components/ui/EmptyState'
 import Pagination from '../components/ui/Pagination'
+import { useUIStore } from '../stores/uiStore'
 
 // Detect transport subtype from expense name prefix and return clean display name
 const TRANSPORT_PREFIXES: Array<{ prefix: string; type: string }> = [
@@ -149,10 +150,61 @@ function ExpenseModal({ expense, travelName, travelId, onClose }: {
   )
 }
 
+// ── Expenses Table ───────────────────────────────────────────────────────────
+
+function ExpensesTable({ items, travelsMap, onRowClick }: {
+  items: any[]
+  travelsMap: Record<string, any>
+  onRowClick: (e: any) => void
+}) {
+  return (
+    <div className="tab-table-container">
+      <table className="tab-table">
+        <thead>
+          <tr>
+            <th>Nazwa</th>
+            <th>Kategoria</th>
+            <th>Data</th>
+            <th>Lokalizacja</th>
+            <th>Podróż</th>
+            <th style={{ textAlign: 'right' }}>Kwota</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((e: any) => {
+            const cfg = EXPENSE_CATEGORIES[e.category]
+            const color = cfg?.color ?? '#718096'
+            const travel = travelsMap[String(e.travelId)]
+            const displayName = e.category === 'transport' ? parseTransportName(e.name).displayName : e.name
+            return (
+              <tr key={e.id} onClick={() => onRowClick(e)} style={{ cursor: 'pointer' }}>
+                <td style={{ fontWeight: 500 }}>{displayName}</td>
+                <td>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.78rem', padding: '2px 8px', borderRadius: 99, background: `${color}22`, color }}>
+                    <ExpenseIcon category={e.category} name={e.name} size={12} />
+                    {cfg?.label ?? e.category}
+                  </span>
+                </td>
+                <td style={{ whiteSpace: 'nowrap', color: 'var(--text-muted)' }}>{e.date ? formatDate(e.date) : '—'}</td>
+                <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{e.location ?? '—'}</td>
+                <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{travel?.name ?? '—'}</td>
+                <td style={{ textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 600 }}>
+                  {e.currency !== 'PLN' && e.amountPln ? formatCurrency(e.amountPln) : formatCurrency(e.amount, e.currency)}
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
 // ── Main Page ─────────────────────────────────────────────────────────────────
 
 export default function ExpensesPage() {
   const [selected, setSelected] = useState<any>(null)
+  const { expensesLayout } = useUIStore()
   const [searchParams, setSearchParams] = useSearchParams()
   const page     = Number(searchParams.get('page') ?? 1)
   const category = searchParams.get('category') ?? undefined
@@ -339,6 +391,8 @@ export default function ExpensesPage() {
         </div>
       ) : expenses.length === 0 ? (
         <EmptyState icon={CreditCard} title="Brak wydatków" description="Zmień kryteria filtrowania" />
+      ) : expensesLayout === 'table' ? (
+        <ExpensesTable items={expenses} travelsMap={travelsMap} onRowClick={setSelected} />
       ) : (
         <div className="transport-grid">
           {expenses.map((e: any) => {

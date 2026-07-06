@@ -79,6 +79,8 @@ export interface TimelineEvent {
   paymentMethod?: string
   notes?: string
   // transport linking
+  linkedTransports?: { id: string; type: string; label: string }[]
+  // legacy single-transport fields (kept for reading old records)
   linkedTransportId?: string
   linkedTransportType?: string
   linkedTransportLabel?: string
@@ -152,6 +154,10 @@ export interface Flight {
   csvFile?: string
   ticketFile?: string[]
   pricePln?: number
+  // informational only — price of a linked activity (sharedCost), never counted in totals
+  linkedAttractionPrice?: number
+  linkedAttractionCurrency?: string
+  linkedAttractionName?: string
 }
 
 export interface CarTrip {
@@ -176,6 +182,10 @@ export interface CarTrip {
   notes?: string
   gpxUrl?: string
   gpxStats?: GpxStats
+  // informational only — price of a linked activity (sharedCost), never counted in totals
+  linkedAttractionPrice?: number
+  linkedAttractionCurrency?: string
+  linkedAttractionName?: string
 }
 
 export interface OtherTransport {
@@ -198,6 +208,10 @@ export interface OtherTransport {
   gpxUrl?: string
   gpxStats?: GpxStats
   pricePln?: number
+  // informational only — price of a linked activity (sharedCost), never counted in totals
+  linkedAttractionPrice?: number
+  linkedAttractionCurrency?: string
+  linkedAttractionName?: string
 }
 
 export interface Photo {

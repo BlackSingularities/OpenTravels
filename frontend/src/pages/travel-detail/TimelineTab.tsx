@@ -12,6 +12,7 @@ import { TRANSPORT_CONFIG } from '../../config/constants'
 import { imgUrl } from '../../utils/imageUrl'
 import { getActivityIcon } from '../../utils/activityIcons'
 import EmptyState from '../../components/ui/EmptyState'
+import MarkdownText from '../../components/ui/MarkdownText'
 import { useUIStore } from '../../stores/uiStore'
 import type { Photo } from '../../types'
 
@@ -341,6 +342,12 @@ export default function TimelineTab({ travelId, startDate, endDate }: Props) {
                           </div>
                           {title && <h4 className="timeline-event-title">{title}</h4>}
                           {subtitle && <p className="timeline-event-subtitle">{subtitle}</p>}
+                          {!collapsed && event.description && event.description !== title && (
+                            <MarkdownText className="timeline-event-description" text={event.description} />
+                          )}
+                          {!collapsed && event.notes && (
+                            <MarkdownText className="timeline-event-description" text={event.notes} />
+                          )}
                           {meta.length > 0 && (
                             <div className="timeline-event-meta">{meta.join(' · ')}</div>
                           )}
