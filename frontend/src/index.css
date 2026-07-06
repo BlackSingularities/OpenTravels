@@ -726,6 +726,8 @@ body {
   font-size: 1.4rem;
   font-weight: 700;
   color: var(--text-primary);
+  margin: 0;
+  flex-shrink: 0;
 }
 
 .top-bar-main {
@@ -741,6 +743,7 @@ body {
   justify-content: flex-end;
   gap: 0.55rem;
   min-width: 0;
+  overflow: hidden;
 }
 
 .top-bar-actions-inline {
@@ -751,8 +754,9 @@ body {
 }
 
 .top-bar-title-stack {
-  display: grid;
-  gap: 0.45rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
   min-width: 0;
 }
 
@@ -767,10 +771,8 @@ body {
 }
 
 .top-bar-travel-detail {
-  height: auto;
+  height: var(--topbar-height);
   min-height: var(--topbar-height);
-  padding-top: 0.55rem;
-  padding-bottom: 0.55rem;
 }
 
 .top-bar-travel-detail .top-bar-title {
@@ -779,8 +781,10 @@ body {
 
 .top-bar-travel-meta {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0.35rem;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .top-bar-travel-meta span,
@@ -793,6 +797,7 @@ body {
   color: var(--text-secondary);
   border: 1px solid var(--glass-border);
   white-space: nowrap;
+  flex: 0 0 auto;
 }
 
 .top-bar-travel-meta span {
@@ -810,9 +815,10 @@ body {
 .top-bar-travel-stats {
   display: flex;
   justify-content: flex-end;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0.32rem;
   max-width: min(50vw, 760px);
+  overflow: hidden;
 }
 
 .top-bar-travel-stats span {
