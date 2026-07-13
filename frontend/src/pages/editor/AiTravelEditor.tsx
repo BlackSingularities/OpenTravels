@@ -492,7 +492,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
             ref={fileRef}
             type="file"
             multiple
-            hidden
+            className="visually-hidden-file-input"
             accept="image/*,.pdf,.txt,.csv,.json,.gpx,.doc,.docx,.xls,.xlsx,.kml,.kmz"
             onChange={e => addFiles(e.target.files)}
           />
