@@ -5,7 +5,7 @@ from pydantic import BaseModel
 from typing import Optional
 
 from ..dependencies import get_current_user, get_writable_user
-from ..services.user_service import User
+from ..services.user_service import User, get_effective_user_id
 from ..database import db
 
 router = APIRouter(tags=["sharing"])
@@ -21,10 +21,11 @@ async def create_share_token(
     body: ShareRequest,
     current_user: User = Depends(get_writable_user),
 ):
+    uid = get_effective_user_id(current_user.id)
     with db() as conn:
         travel = conn.execute(
             "SELECT id FROM travels WHERE id = ? AND user_id = ?",
-            (travel_id, current_user.id),
+            (travel_id, uid),
         ).fetchone()
         if not travel:
             raise HTTPException(404, "Travel not found")
@@ -37,7 +38,7 @@ async def create_share_token(
 
         conn.execute(
             "INSERT INTO share_tokens (token, travel_id, user_id, expires_at) VALUES (?, ?, ?, ?)",
-            (token, travel_id, current_user.id, expires_at),
+            (token, travel_id, uid, expires_at),
         )
     return {"token": token, "expires_at": expires_at}
 
@@ -47,11 +48,12 @@ async def list_share_tokens(
     travel_id: str,
     current_user: User = Depends(get_current_user),
 ):
+    uid = get_effective_user_id(current_user.id)
     with db() as conn:
         rows = conn.execute(
             "SELECT token, expires_at, created_at FROM share_tokens "
             "WHERE travel_id = ? AND user_id = ? ORDER BY created_at DESC",
-            (travel_id, current_user.id),
+            (travel_id, uid),
         ).fetchall()
     return [dict(r) for r in rows]
 
@@ -61,10 +63,11 @@ async def delete_share_token(
     token: str,
     current_user: User = Depends(get_writable_user),
 ):
+    uid = get_effective_user_id(current_user.id)
     with db() as conn:
         result = conn.execute(
             "DELETE FROM share_tokens WHERE token = ? AND user_id = ?",
-            (token, current_user.id),
+            (token, uid),
         )
         if result.rowcount == 0:
             raise HTTPException(404, "Token not found")
