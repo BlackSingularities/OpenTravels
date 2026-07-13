@@ -13,6 +13,7 @@ export interface AiChange {
   reason?: string
   attachmentIds?: string[]
   data: Record<string, unknown>
+  before?: Record<string, unknown> | null
 }
 
 export interface AiDraft {

@@ -313,6 +313,29 @@ def _enrich_flight_data(data: dict) -> dict:
     return {k: v for k, v in result.items() if v is not None}
 
 
+def _before_for_change(user_id: int, travel_id: Optional[str], change: dict) -> Optional[dict]:
+    if str(change.get("action", "create")).lower() not in {"update", "delete"}:
+        return None
+    section = change.get("section")
+    data = dict(change.get("data") or {})
+    target_id = _target_id(change, data)
+    if section == "travel" and travel_id:
+        return _get_travel_raw(user_id, travel_id)
+    table = {
+        "flight": "flights",
+        "carTrip": "car_trips",
+        "otherTransport": "other_transports",
+        "souvenir": "souvenirs",
+        "photo": "photos",
+    }.get(section)
+    if table and target_id:
+        return _get_table_record_raw(user_id, table, target_id)
+    if section in {"accommodation", "timeline"} and travel_id and target_id:
+        travel = _get_travel_raw(user_id, travel_id) or {}
+        return _get_embedded_record(travel, section, target_id)
+    return None
+
+
 async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], prompt: str, apply_policy: str, files: list, purposes: Optional[list] = None) -> dict:
     cfg = get_ai_settings(mask_secret=False)
     api_key = cfg.get("ai_openrouter_api_key")
@@ -441,6 +464,9 @@ async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], pro
     draft.setdefault("changes", [])
     draft.setdefault("warnings", [])
     for change in draft["changes"]:
+        before = _before_for_change(user_id, draft.get("travelId"), change)
+        if before:
+            change["before"] = before
         if change.get("section") != "flight" or str(change.get("action", "create")).lower() == "delete":
             continue
         data = dict(change.get("data") or {})

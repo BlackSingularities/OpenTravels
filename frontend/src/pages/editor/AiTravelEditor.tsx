@@ -75,13 +75,51 @@ interface FileEntry {
   gpxTransportType?: string
 }
 
-function shortData(data: Record<string, unknown>) {
-  const entries = Object.entries(data || {}).filter(([, value]) => value !== undefined && value !== null && value !== '')
-  if (!entries.length) return ['Brak danych do podglądu']
-  return entries.slice(0, 6).map(([key, value]) => {
-    const rendered = typeof value === 'object' ? JSON.stringify(value) : String(value)
-    return `${key}: ${rendered}`
-  })
+function flattenData(data: Record<string, unknown>, prefix = ''): Array<{ key: string; value: unknown }> {
+  const rows: Array<{ key: string; value: unknown }> = []
+  for (const [key, value] of Object.entries(data || {})) {
+    const path = prefix ? `${prefix}.${key}` : key
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      rows.push(...flattenData(value as Record<string, unknown>, path))
+    } else {
+      rows.push({ key: path, value })
+    }
+  }
+  return rows
+}
+
+function valueAtPath(data: Record<string, unknown> | null | undefined, path: string): unknown {
+  return path.split('.').reduce<unknown>((current, key) => (
+    current && typeof current === 'object' ? (current as Record<string, unknown>)[key] : undefined
+  ), data)
+}
+
+function displayValue(value: unknown) {
+  if (value === undefined || value === null || value === '') return '—'
+  if (Array.isArray(value)) return value.length ? value.join(', ') : '—'
+  if (typeof value === 'boolean') return value ? 'Tak' : 'Nie'
+  return String(value)
+}
+
+function AiChangeDiff({ change }: { change: AiChange }) {
+  const rows = flattenData(change.data).filter(row => row.key !== 'id')
+  if (!rows.length) return <div className="ai-diff-empty">Brak pól danych</div>
+  return (
+    <div className="ai-diff-grid">
+      {rows.map(row => {
+        const before = valueAtPath(change.before, row.key)
+        const changed = change.action === 'update' && displayValue(before) !== displayValue(row.value)
+        return (
+          <div className="ai-diff-row" key={row.key}>
+            <span className="ai-diff-key">{row.key}</span>
+            {changed && <span className="ai-diff-before">{displayValue(before)}</span>}
+            {changed && <span className="ai-diff-arrow">→</span>}
+            <span className="ai-diff-after">{displayValue(row.value)}</span>
+          </div>
+        )
+      })}
+    </div>
+  )
 }
 
 function fileSize(size: number) {
@@ -257,7 +295,13 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
     setMessage(null)
     try {
       const result = await aiApi.apply(draft, Array.from(selected), applyPolicy)
-      setMessage(`Zastosowano zmian: ${result.applied.length}`)
+      const byAction = result.applied.reduce<Record<string, number>>((acc, item) => {
+        const key = item.action === 'update' ? 'zaktualizowano' : item.action === 'delete' ? 'usunięto' : 'utworzono'
+        acc[key] = (acc[key] || 0) + 1
+        return acc
+      }, {})
+      const details = Object.entries(byAction).map(([label, count]) => `${label}: ${count}`).join(', ')
+      setMessage(`Zmiany zapisane pomyślnie — ${details}.`)
       await qc.invalidateQueries()
       onApplied(result.travelId)
       setDraft(null)
@@ -505,7 +549,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
                           <b>{actionLabels[(change.action || 'create').toLowerCase()] ?? 'Utwórz'}</b>
                         </span>
                         {change.reason && <em>{change.reason}</em>}
-                        <small>{shortData(change.data).join(' · ')}</small>
+                        <AiChangeDiff change={change} />
                       </span>
                     </label>
                     {editingChangeId === change.id ? (
