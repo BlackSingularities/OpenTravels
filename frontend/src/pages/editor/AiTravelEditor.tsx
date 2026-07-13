@@ -101,7 +101,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
   const fileRef = useRef<HTMLInputElement>(null)
   const [mode, setMode] = useState<AiMode>(isEditing ? 'edit' : 'create')
   const [selectedTravelId, setSelectedTravelId] = useState<string>(travelId ?? '')
-  const [applyPolicy, setApplyPolicy] = useState<AiApplyPolicy>('empty_only')
+  const [applyPolicy, setApplyPolicy] = useState<AiApplyPolicy>(isEditing ? 'replace' : 'empty_only')
   const [prompt, setPrompt] = useState('')
   const [files, setFiles] = useState<FileEntry[]>([])
   const [dragOver, setDragOver] = useState(false)
@@ -182,6 +182,11 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
 
   const removeFile = (index: number) => {
     setFiles(prev => prev.filter((_, i) => i !== index))
+  }
+
+  const selectMode = (nextMode: AiMode) => {
+    setMode(nextMode)
+    setApplyPolicy(nextMode === 'edit' ? 'replace' : 'empty_only')
   }
 
   const setFilePurpose = (index: number, purpose: string) => {
@@ -280,7 +285,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
             type="button"
             className={mode === item.id ? 'active' : ''}
             disabled={item.id === 'edit' && !travelId && !travelsLoading && travels.length === 0}
-            onClick={() => setMode(item.id)}
+            onClick={() => selectMode(item.id)}
           >
             <strong>{item.label}</strong>
             <span>{item.hint}</span>
@@ -338,7 +343,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
             <label>
               Zapis
               <select value={applyPolicy} onChange={e => setApplyPolicy(e.target.value as AiApplyPolicy)}>
-                <option value="empty_only">Tylko puste sekcje</option>
+                <option value="empty_only">Tylko puste pola</option>
                 <option value="replace">Nadpisuj zaakceptowane</option>
               </select>
             </label>
