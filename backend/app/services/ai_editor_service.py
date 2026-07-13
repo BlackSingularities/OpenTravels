@@ -346,6 +346,9 @@ async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], pro
     payload = {
         "model": model,
         "temperature": _setting_float(cfg.get("ai_openrouter_temperature"), 0.2),
+        # Without an explicit cap OpenRouter reserves the model's full output
+        # allowance (64k for some models) when checking available credits.
+        "max_tokens": 16000,
         "response_format": {"type": "json_object"},
         "messages": [
             {"role": "system", "content": "You produce strict JSON travel-editor drafts."},
