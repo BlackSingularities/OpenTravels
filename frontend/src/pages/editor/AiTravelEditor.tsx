@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   CheckCircle, Clipboard, FileText, FileUp, Loader2, RefreshCw,
-  Sparkles, Trash2, Wand2
+  Sparkles, Trash2, Wand2, ListChecks, Paperclip, Route, Hotel, CalendarPlus
 } from 'lucide-react'
 import { aiApi, type AiApplyPolicy, type AiChange, type AiDraft, type AiMode } from '../../api/ai'
 import { travelsApi } from '../../api/travels'
@@ -63,6 +63,29 @@ const GPX_TRANSPORT_TYPES = [
   { value: 'other', label: '🧭 Inne' },
 ]
 
+const QUICK_PROMPTS = [
+  { icon: CalendarPlus, label: 'Uzupełnij plan', text: 'Przeanalizuj plan i uzupełnij wszystkie brakujące noclegi, transporty, aktywności, daty, ceny oraz lokalizacje. Nie usuwaj istniejących danych.' },
+  { icon: Route, label: 'Transport i trasy', text: 'Przeanalizuj bilety i trasy. Uzupełnij lotniska, strefy czasowe, współrzędne, czasy trwania, dystanse i przypisz GPX lub CSV do właściwych transportów.' },
+  { icon: Hotel, label: 'Noclegi', text: 'Uzupełnij noclegi na podstawie instrukcji i załączników: adresy, daty i godziny, strefy czasowe, ceny, udogodnienia, usługodawców oraz zdjęcia.' },
+  { icon: ListChecks, label: 'Audyt kompletności', text: 'Sprawdź całą podróż i zaproponuj wyłącznie brakujące lub niespójne dane. Wskaż luki w datach, trasach, strefach czasowych, cenach, lokalizacjach i załącznikach.' },
+]
+
+const FIELD_LABELS: Record<string, string> = {
+  name: 'Nazwa', description: 'Opis', notes: 'Notatki', startDate: 'Początek podróży', endDate: 'Koniec podróży',
+  countries: 'Kraje', participants: 'Uczestnicy', odwiedzone_miasta: 'Odwiedzone miasta', from: 'Skąd', to: 'Dokąd',
+  city: 'Miasto', airport: 'Lotnisko', country: 'Kraj', timezone: 'Strefa czasowa', coordinates: 'Współrzędne',
+  departureTime: 'Odjazd / odlot', arrivalTime: 'Przyjazd / przylot', duration: 'Czas trwania (min)', distance: 'Dystans (km)',
+  flightNumber: 'Numer lotu', callsign: 'Callsign', airline: 'Linia lotnicza', aircraft: 'Samolot', registration: 'Rejestracja',
+  seatNumber: 'Miejsce', class: 'Klasa', price: 'Cena', pricePln: 'Cena w PLN', currency: 'Waluta', ticketUrls: 'Bilety',
+  date: 'Data', time: 'Godzina', location: 'Lokalizacja', address: 'Adres', category: 'Kategoria', subcategory: 'Podkategoria',
+  type: 'Typ', operator: 'Operator', photos: 'Zdjęcia', imagePath: 'Obraz', attachments: 'Załączniki', tags: 'Tagi', recipient: 'Odbiorca', shop: 'Sklep',
+}
+
+function fieldLabel(path: string) {
+  const parts = path.split('.')
+  return parts.map(part => FIELD_LABELS[part] ?? part).join(' · ')
+}
+
 const MARKDOWN_REGEN_PROMPT = `Regeneruj markdown w opisach tej podróży i powiązanych obiektów.
 
 Zakres:
@@ -101,8 +124,12 @@ function valueAtPath(data: Record<string, unknown> | null | undefined, path: str
 
 function displayValue(value: unknown) {
   if (value === undefined || value === null || value === '') return '—'
-  if (Array.isArray(value)) return value.length ? value.join(', ') : '—'
+  if (Array.isArray(value)) {
+    if (!value.length) return '—'
+    return value.map(item => typeof item === 'object' ? JSON.stringify(item) : String(item)).join(', ')
+  }
   if (typeof value === 'boolean') return value ? 'Tak' : 'Nie'
+  if (typeof value === 'object') return JSON.stringify(value)
   return String(value)
 }
 
@@ -116,7 +143,7 @@ function AiChangeDiff({ change }: { change: AiChange }) {
         const changed = change.action === 'update' && displayValue(before) !== displayValue(row.value)
         return (
           <div className="ai-diff-row" key={row.key}>
-            <span className="ai-diff-key">{row.key}</span>
+            <span className="ai-diff-key" title={row.key}>{fieldLabel(row.key)}</span>
             {changed && <span className="ai-diff-before">{displayValue(before)}</span>}
             {changed && <span className="ai-diff-arrow">→</span>}
             <span className="ai-diff-after">{displayValue(row.value)}</span>
@@ -187,6 +214,12 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
     }
     return result
   }, [draft])
+  const selectedChanges = (draft?.changes ?? []).filter(change => selected.has(change.id))
+  const selectedCreates = selectedChanges.filter(change => change.action === 'create').length
+  const selectedUpdates = selectedChanges.filter(change => change.action === 'update').length
+  const selectedDeletes = selectedChanges.filter(change => change.action === 'delete').length
+  const claimedAttachmentIds = new Set(selectedChanges.flatMap(change => change.attachmentIds ?? []))
+  const unclaimedAttachmentCount = (draft?.attachments ?? []).filter(item => item.purpose !== 'context' && !claimedAttachmentIds.has(item.id)).length
 
   const addFiles = (next: FileList | File[] | null) => {
     if (!next) return
@@ -412,6 +445,17 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
             onChange={e => setPrompt(e.target.value)}
             placeholder="Wklej plan podróży, opisz co zmienić albo dodaj pliki i napisz co z nimi zrobić..."
           />
+          <div className="ai-quick-prompts" aria-label="Szybkie instrukcje">
+            {QUICK_PROMPTS.map(item => {
+              const Icon = item.icon
+              return (
+                <button key={item.label} type="button" onClick={() => setPrompt(prev => prev.trim() ? `${prev.trim()}\n\n${item.text}` : item.text)}>
+                  <Icon size={14} />
+                  {item.label}
+                </button>
+              )
+            })}
+          </div>
           <div className="ai-command-footer">
             <label>
               Zapis
@@ -547,6 +591,20 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
             </div>
             <div className="ai-confidence">
               {Math.round((Number(draft.confidence) || 0) * 100)}%
+            </div>
+          </div>
+
+          <div className="ai-preview-toolbar">
+            <div className="ai-preview-totals">
+              <span><b>{selectedCount}</b> wybranych</span>
+              <span className="create"><b>{selectedCreates}</b> nowych</span>
+              <span className="update"><b>{selectedUpdates}</b> aktualizacji</span>
+              <span className="delete"><b>{selectedDeletes}</b> usunięć</span>
+              <span className={unclaimedAttachmentCount ? 'warning' : ''}><Paperclip size={13} /><b>{unclaimedAttachmentCount}</b> bez przypisania</span>
+            </div>
+            <div className="ai-preview-select-actions">
+              <button type="button" onClick={() => setSelected(new Set(draft.changes.map(change => change.id)))}>Zaznacz wszystko</button>
+              <button type="button" onClick={() => setSelected(new Set())}>Wyczyść</button>
             </div>
           </div>
 
