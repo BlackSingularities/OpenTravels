@@ -43,6 +43,10 @@ const FILE_PURPOSES = [
   { value: 'context', label: '📄 Tylko do odczytu' },
   { value: 'photo', label: '📸 Zdjęcie do galerii' },
   { value: 'transport', label: '✈️ Bilet / transport' },
+  { value: 'flight', label: '✈️ Lot' },
+  { value: 'carTrip', label: '🚗 Przejazd autem' },
+  { value: 'otherTransport', label: '🚆 Inny transport' },
+  { value: 'timeline', label: '📍 Aktywność' },
   { value: 'souvenir', label: '🛍️ Zakup' },
   { value: 'accommodation', label: '🏨 Nocleg' },
   { value: 'gpx', label: '🗺️ Trasa GPX' },
@@ -153,6 +157,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
   const [editingChangeId, setEditingChangeId] = useState<string | null>(null)
   const [editingJson, setEditingJson] = useState('')
   const [editingJsonError, setEditingJsonError] = useState<string | null>(null)
+  const [validating, setValidating] = useState(false)
 
   const { data: travels = [], isLoading: travelsLoading } = useQuery<TravelSummary[]>({
     queryKey: ['travels', 'ai-editor-select'],
@@ -221,6 +226,20 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
 
   const removeFile = (index: number) => {
     setFiles(prev => prev.filter((_, i) => i !== index))
+  }
+
+  const toggleChangeAttachment = (changeId: string, attachmentId: string) => {
+    setDraft(prev => prev ? {
+      ...prev,
+      validation: undefined,
+      changes: prev.changes.map(change => {
+        if (change.id !== changeId) return change
+        const ids = new Set(change.attachmentIds ?? [])
+        if (ids.has(attachmentId)) ids.delete(attachmentId)
+        else ids.add(attachmentId)
+        return { ...change, attachmentIds: Array.from(ids) }
+      }),
+    } : prev)
   }
 
   const selectMode = (nextMode: AiMode) => {
@@ -292,9 +311,17 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
   const applyDraft = async () => {
     if (!draft || selectedCount === 0) return
     setApplying(true)
+    setValidating(true)
     setError(null)
     setMessage(null)
     try {
+      const validation = await aiApi.validate(draft, Array.from(selected))
+      setDraft(prev => prev ? { ...prev, validation } : prev)
+      setValidating(false)
+      if (!validation.valid) {
+        setError(`Podgląd zawiera błędy: ${validation.errors.join(' ')}`)
+        return
+      }
       const result = await aiApi.apply(draft, Array.from(selected), applyPolicy)
       const byAction = result.applied.reduce<Record<string, number>>((acc, item) => {
         const key = item.action === 'update' ? 'zaktualizowano' : item.action === 'delete' ? 'usunięto' : 'utworzono'
@@ -311,6 +338,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
     } catch (err: any) {
       setError(err?.response?.data?.detail || err?.message || 'Nie udało się zapisać zmian.')
     } finally {
+      setValidating(false)
       setApplying(false)
     }
   }
@@ -439,7 +467,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
             type="file"
             multiple
             hidden
-            accept="image/*,.pdf,.txt,.csv,.json,.gpx"
+            accept="image/*,.pdf,.txt,.csv,.json,.gpx,.doc,.docx,.xls,.xlsx,.kml,.kmz"
             onChange={e => addFiles(e.target.files)}
           />
 
@@ -551,6 +579,25 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
                         </span>
                         {change.reason && <em>{change.reason}</em>}
                         <AiChangeDiff change={change} />
+                        {!!draft.attachments?.length && (
+                          <div className="ai-change-attachments">
+                            <small>Pliki przypisane do tej zmiany</small>
+                            <div>
+                              {draft.attachments.map(attachment => (
+                                <label key={attachment.id}>
+                                  <input
+                                    type="checkbox"
+                                    checked={(change.attachmentIds ?? []).includes(attachment.id)}
+                                    onChange={() => toggleChangeAttachment(change.id, attachment.id)}
+                                  />
+                                  <FileText size={12} />
+                                  <span>{attachment.filename}</span>
+                                  {attachment.purpose && <b>{attachment.purpose}</b>}
+                                </label>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </span>
                     </label>
                     {editingChangeId === change.id ? (
@@ -593,11 +640,18 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
           {draft.warnings && draft.warnings.length > 0 && (
             <div className="ai-alert">{draft.warnings.join(' ')}</div>
           )}
+          {draft.validation && (
+            <div className={`ai-validation-summary ${draft.validation.valid ? 'valid' : 'invalid'}`}>
+              <strong>{draft.validation.valid ? 'Podgląd gotowy do zapisu' : 'Podgląd wymaga poprawy'}</strong>
+              {draft.validation.errors.map((item, index) => <span key={`e-${index}`}>{item}</span>)}
+              {draft.validation.warnings.map((item, index) => <span key={`w-${index}`}>{item}</span>)}
+            </div>
+          )}
 
           <div className="ai-preview-actions">
             <button type="button" className="btn-primary" onClick={applyDraft} disabled={applying || selectedCount === 0}>
               {applying ? <RefreshCw size={16} className="spin-icon" /> : <CheckCircle size={16} />}
-              {applying ? 'Zapisywanie...' : `Zastosuj (${selectedCount})`}
+              {validating ? 'Sprawdzanie...' : applying ? 'Zapisywanie...' : `Sprawdź i zastosuj (${selectedCount})`}
             </button>
             <button type="button" className="btn-secondary" onClick={() => setDraft(null)} disabled={applying}>
               Odrzuć

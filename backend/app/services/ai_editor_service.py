@@ -21,6 +21,19 @@ MAX_AI_FILE_BYTES = 100 * 1024 * 1024
 AI_IMAGE_RESIZE_THRESHOLD = 5 * 1024 * 1024  # 5 MB
 AI_IMAGE_MAX_PX = 2048
 _TIMEZONE_CACHE: dict[tuple[float, float], Optional[str]] = {}
+AI_SECTIONS = {"travel", "accommodation", "flight", "carTrip", "otherTransport", "timeline", "souvenir", "photo"}
+AI_ACTIONS = {"create", "update", "delete"}
+
+SECTION_REQUIRED_FIELDS = {
+    "travel": ("name",),
+    "accommodation": ("name", "checkIn", "checkOut"),
+    "flight": ("from", "to", "departureTime", "arrivalTime"),
+    "carTrip": ("from", "to", "date"),
+    "otherTransport": ("type", "from", "to"),
+    "timeline": ("name", "date"),
+    "souvenir": ("name", "type"),
+    "photo": (),
+}
 
 
 def _json_request(url: str, api_key: Optional[str] = None, payload: Optional[dict] = None, method: str = "GET") -> dict:
@@ -191,23 +204,23 @@ Markdown text:
 - Preserve intentional line breaks. Use paragraphs, bullet lists, numbered lists, headings, bold text and links when they improve readability.
 - When asked to regenerate Markdown, rewrite only the relevant long text fields and keep facts, dates, prices, coordinates and IDs unchanged.
 
-travel: name, description, startDate(YYYY-MM-DD), endDate(YYYY-MM-DD), countries[], participants[], tags[], odwiedzone_miasta[{{kraj, miasto, daty[]}}].
+travel: name, description, startDate(YYYY-MM-DD), endDate(YYYY-MM-DD), countries[], participants[], tags[], odwiedzone_miasta[{{kraj, miasto, daty[]}}], coverImage, attachments[].
 
-accommodation: name, city, address, timezone, coordinates([lat,lon] string "lat,lon"), checkIn(YYYY-MM-DD), checkOut(YYYY-MM-DD), price(number), currency, beds(number), floor(number), checkInType(string), usługodawca(provider name), offerlink(URL), wifi(bool), kitchen(bool), airConditioning(bool), washingMachine(bool), elevator(bool), balcony(bool), photos([]).
+accommodation: name, city, address, timezone, coordinates(string "lat,lon"), checkIn(ISO local datetime), checkOut(ISO local datetime), price(number), currency, beds(number), floor(number), checkInType(string), usługodawca(provider name), offerlink(URL), wifi(bool), kitchen(bool), airConditioning(bool), washingMachine(bool), elevator(bool), balcony(bool), photos([]), attachments[].
 
-flight: from{{city,airport,country,timezone(IANA name),coordinates([lat,lon])}}, to{{city,airport,country,timezone(IANA name),coordinates([lat,lon])}}, departureTime(ISO local airport time), arrivalTime(ISO local airport time), duration(minutes number), distance(km number), flightNumber, airline, aircraft, seatNumber, class, price(number), currency, notes, ticketUrls([]).
+flight: from{{city,airport,country,timezone(IANA name),coordinates([lat,lon])}}, to{{city,airport,country,timezone(IANA name),coordinates([lat,lon])}}, departureTime(ISO local airport time), arrivalTime(ISO local airport time), duration(minutes number), distance(km number), flightNumber, callsign, airline, aircraft, registration, seatNumber, class, price(number), currency, pricePln(number), notes, ticketUrls([]), gpxUrl, gpxStats, csvFile, attachments[].
 For every flight always provide both airport IATA codes, coordinates, IANA timezones, duration and distance. Treat these as required technical fields even when the user did not mention them.
 
-carTrip: from(city name), to(city name), date(YYYY-MM-DD), departureTime(HH:MM), arrivalDate(YYYY-MM-DD only if different day), arrivalTime(HH:MM), vehicle(car model e.g. "VW Golf"), owner(driver/owner e.g. "Adam"), fromCoordinates([lat,lon]), toCoordinates([lat,lon]), distance(km number), tripCost(optional total trip cost number), tripCurrency(currency code), fuelCost(optional fuel cost number), fuelCurrency(currency code), notes, ticketUrls([]).
+carTrip: from(city name), to(city name), date(YYYY-MM-DD), departureTime(HH:MM), arrivalDate(YYYY-MM-DD only if different day), arrivalTime(HH:MM), vehicle(car model), owner(vehicle owner/rental company), driver, fromCoordinates([lat,lon]), toCoordinates([lat,lon]), distance(km number), tripCost(number), tripCurrency, fuelCost(number), fuelCurrency, notes, ticketUrls([]), gpxUrl, gpxStats, attachments[].
 GPX for carTrip: extract ONLY distance. Do NOT use GPX timestamps — they are unreliable for car trips. Fill times only from tickets/plans.
 
-otherTransport: type(train|bus|ferry|metro|tramwaj|taxi|tuk-tuk|scooter|bicycle|walk|inne), from, to, fromCoordinates([lat,lon]), toCoordinates([lat,lon]), timezone, departureTime(ISO), arrivalTime(ISO), duration(minutes number), distance(km number), operator, price(number), currency, notes, ticketUrls([]).
+otherTransport: type(train|bus|ferry|metro|tramwaj|taxi|tuk-tuk|scooter|bicycle|walk|inne), from, to, fromCoordinates([lat,lon]), toCoordinates([lat,lon]), timezone, departureTime(ISO), arrivalTime(ISO), duration(minutes number), distance(km number), operator, price(number), currency, notes, ticketUrls([]), gpxUrl, gpxStats, attachments[].
 
 timeline(activity): date(YYYY-MM-DD), time(HH:MM), name, description, location, address, coordinates("lat,lon"), category(atrakcje|jedzenie|zakupy|natura|nocleg|rozrywka|sport|inne), subcategory, price(number), currency, paymentMethod(karta|gotówka), notes, photos([]), linkedTransports([{{id, type(flight|car_trip|other), label}}]) — an activity may link multiple transports, sharedCost(bool).
 
 purchase (use internal section="souvenir"): name, type(Wiza|Magnes|Koszulka|Brelok|Pocztówka|Alkohol|Sztuka|Biżuteria|Jedzenie|Inne), country, location, coordinates("lat,lon"), date(YYYY-MM-DD), price(number), currency, shop, recipient, description, notes, tags([]), imagePath. Classify visas and electronic travel authorizations such as eTA and ESTA as type="Wiza".
 
-photo: description, date(YYYY-MM-DD), time(HH:MM), location, coordinates("lat,lon"), tags([]), camera, lens, focalLength, aperture, shutterSpeed, iso(number), people([]), imagePath.
+photo: description, date(YYYY-MM-DD), time(HH:MM), location, coordinates("lat,lon"), tags([]), camera, lens, focalLength, aperture, shutterSpeed, iso(number), people([]), url or imagePath, attachments[].
 
 Attachment handling — for each attachment set attachmentIds on the correct change:
 - flight / carTrip / otherTransport: tickets, boarding passes, PDFs → saved to ticketUrls[]; set attachmentIds on the transport change.
@@ -496,6 +509,47 @@ async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], pro
         change.setdefault("enabled", True)
         change.setdefault("attachmentIds", [])
         change.setdefault("data", {})
+    claimed = {str(aid) for change in draft["changes"] for aid in change.get("attachmentIds", [])}
+    for item in attachments:
+        if item["id"] in claimed or item.get("purpose") == "context":
+            continue
+        if item.get("purpose") == "photo" and str(item.get("mimeType", "")).startswith("image/"):
+            draft["changes"].append({
+                "id": f"attachment_photo_{item['id']}",
+                "enabled": True,
+                "section": "photo",
+                "action": "create",
+                "targetId": None,
+                "title": f"Dodaj zdjęcie {item['filename']}",
+                "reason": "Plik oznaczono jako zdjęcie do galerii.",
+                "attachmentIds": [item["id"]],
+                "data": {"description": Path(item["filename"]).stem},
+            })
+        elif item.get("isGpx") and item.get("purpose") == "gpx":
+            stats = editor_service.parse_gpx(Path(item["localPath"]).read_bytes())
+            start = stats.get("startCoord") or []
+            end = stats.get("endCoord") or []
+            draft["changes"].append({
+                "id": f"attachment_gpx_{item['id']}",
+                "enabled": True,
+                "section": "otherTransport",
+                "action": "create",
+                "targetId": None,
+                "title": f"Dodaj trasę GPX {item['filename']}",
+                "reason": "Plik GPX nie został przypisany przez model, więc utworzono bezpieczną propozycję trasy.",
+                "attachmentIds": [item["id"]],
+                "data": {
+                    "type": item.get("gpxTransportType") or "walk",
+                    "from": "Początek trasy",
+                    "to": "Koniec trasy",
+                    "fromCoordinates": start,
+                    "toCoordinates": end,
+                    "distance": stats.get("distanceKm"),
+                    "duration": stats.get("durationMin"),
+                    "notes": f"Trasa zaimportowana z {item['filename']}",
+                },
+            })
+    draft["validation"] = validate_ai_draft(user_id, draft)
     return draft
 
 
@@ -532,6 +586,21 @@ def _store_attachment(user_id: int, travel_id: str, attachment: dict, subfolder:
         filename=attachment.get("filename") or "attachment.bin",
         subfolder=subfolder,
     )
+
+
+def _store_flight_csv(user_id: int, flight_id: str, attachment: dict) -> str:
+    safe_name = f"{flight_id}_{uuid.uuid4().hex[:8]}.csv"
+    dest_dir = settings.data_path / "data" / "loty_fr24" / str(user_id)
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    (dest_dir / safe_name).write_bytes(attachment["bytes"])
+    csv_file = f"./data/loty_fr24/{user_id}/{safe_name}"
+    current = _get_table_record_raw(user_id, "flights", flight_id)
+    if current is None:
+        raise ValueError("Nie znaleziono lotu dla pliku CSV")
+    current["csvFile"] = csv_file
+    if not editor_service.update_flight(user_id, flight_id, current):
+        raise ValueError("Nie udało się przypisać pliku CSV do lotu")
+    return csv_file
 
 
 def _is_empty(value: Any) -> bool:
@@ -594,6 +663,10 @@ def _purpose_matches_section(purpose: str, section: str) -> bool:
     mapping = {
         "photo": {"photo"},
         "transport": {"flight", "carTrip", "otherTransport"},
+        "flight": {"flight"},
+        "carTrip": {"carTrip"},
+        "otherTransport": {"otherTransport"},
+        "timeline": {"timeline"},
         "souvenir": {"souvenir"},
         "accommodation": {"accommodation"},
     }
@@ -619,40 +692,131 @@ def _attach_to_data(user_id: int, travel_id: str, draft: dict, change: dict) -> 
     section = change.get("section")
 
     if section in ("flight", "carTrip", "otherTransport") and attachments:
-        ticket_atts = [a for a in attachments if not a.get("isGpx") and not _is_gpx(a.get("filename", ""))]
+        ticket_atts = [
+            a for a in attachments
+            if not a.get("isGpx")
+            and not _is_gpx(a.get("filename", ""))
+            and not (section == "flight" and str(a.get("filename", "")).lower().endswith(".csv"))
+        ]
         if ticket_atts:
             urls = [_store_attachment(user_id, travel_id, a, "tickets") for a in ticket_atts]
             data["ticketUrls"] = [*(data.get("ticketUrls") or []), *urls]
     elif section == "accommodation" and attachments:
-        urls = [_store_attachment(user_id, travel_id, a, "accommodation") for a in attachments if str(a.get("mimeType", "")).startswith("image/")]
-        if urls:
+        images = [a for a in attachments if str(a.get("mimeType", "")).startswith("image/")]
+        documents = [a for a in attachments if a not in images]
+        if images:
+            urls = [_store_attachment(user_id, travel_id, a, "accommodation") for a in images]
             data["photos"] = [*(data.get("photos") or []), *urls]
+        if documents:
+            urls = [_store_attachment(user_id, travel_id, a, "attachments") for a in documents]
+            data["attachments"] = [*(data.get("attachments") or []), *urls]
     elif section == "timeline" and attachments:
-        urls = [_store_attachment(user_id, travel_id, a, "timeline") for a in attachments]
-        data["photos"] = [*(data.get("photos") or []), *urls]
+        images = [a for a in attachments if str(a.get("mimeType", "")).startswith("image/")]
+        documents = [a for a in attachments if a not in images]
+        if images:
+            urls = [_store_attachment(user_id, travel_id, a, "timeline") for a in images]
+            data["photos"] = [*(data.get("photos") or []), *urls]
+        if documents:
+            urls = [_store_attachment(user_id, travel_id, a, "attachments") for a in documents]
+            data["attachments"] = [*(data.get("attachments") or []), *urls]
     elif section == "souvenir" and attachments:
         first_image = next((a for a in attachments if str(a.get("mimeType", "")).startswith("image/")), None)
         if first_image:
             data["imagePath"] = _store_attachment(user_id, travel_id, first_image, "souvenirs")
+        documents = [a for a in attachments if a is not first_image]
+        if documents:
+            urls = [_store_attachment(user_id, travel_id, a, "attachments") for a in documents]
+            data["attachments"] = [*(data.get("attachments") or []), *urls]
+    elif attachments:
+        urls = [_store_attachment(user_id, travel_id, a, "attachments") for a in attachments]
+        if urls:
+            data["attachments"] = [*(data.get("attachments") or []), *urls]
     return data
 
 
-def _upload_gpx_for_change(user_id: int, draft: dict, change: dict, transport_type: str, item_id: str) -> None:
-    """Upload GPX attachments to a newly created transport record."""
+def _upload_route_files_for_change(user_id: int, draft: dict, change: dict, transport_type: str, item_id: str) -> list[dict]:
+    """Attach GPX and FlightRadar24 CSV route files to created or updated transport."""
     all_meta = draft.get("attachments") or []
-    gpx_ids = {a["id"] for a in all_meta if a.get("isGpx") or _is_gpx(a.get("filename", ""))}
     change_ids = set(change.get("attachmentIds") or [])
-    # Upload GPX files referenced by this change OR any gpx-purpose files (there's usually only one)
-    for aid in (change_ids | gpx_ids):
+    # Route files must be explicitly assigned to this change. This avoids linking
+    # one GPX track to every transport proposed in the same draft.
+    attached: list[dict] = []
+    for aid in change_ids:
         att = _load_temp_attachment(user_id, draft, aid)
         if att and (_is_gpx(att.get("filename", "")) or att.get("isGpx")):
-            try:
-                editor_service.upload_gpx(user_id, transport_type, item_id, att["bytes"], att["filename"])
-            except Exception:
-                pass
+            result = editor_service.upload_gpx(user_id, transport_type, item_id, att["bytes"], att["filename"])
+            if not result:
+                raise ValueError(f"Nie udało się przypisać GPX: {att['filename']}")
+            attached.append({"id": aid, "kind": "gpx", "url": result.get("url")})
+        elif att and transport_type == "flight" and str(att.get("filename", "")).lower().endswith(".csv"):
+            attached.append({"id": aid, "kind": "csv", "url": _store_flight_csv(user_id, item_id, att)})
+    return attached
+
+
+def validate_ai_draft(user_id: int, draft: dict, accepted_change_ids: Optional[list[str]] = None) -> dict:
+    """Preflight the complete operation so invalid AI output cannot partially edit the database."""
+    errors: list[str] = []
+    warnings: list[str] = []
+    changes = draft.get("changes")
+    if not isinstance(changes, list):
+        return {"valid": False, "errors": ["Brak poprawnej listy zmian."], "warnings": []}
+    accepted = set(accepted_change_ids or [str(c.get("id")) for c in changes if c.get("enabled", True)])
+    known_attachments = {str(a.get("id")) for a in draft.get("attachments", []) if a.get("id")}
+    seen_ids: set[str] = set()
+    claimed_attachments: set[str] = set()
+    travel_id = draft.get("travelId")
+    if travel_id and _get_travel_raw(user_id, str(travel_id)) is None:
+        errors.append("Wybrana podróż nie istnieje albo nie należy do bieżącego użytkownika.")
+
+    for index, change in enumerate(changes):
+        change_id = str(change.get("id") or f"change_{index + 1}")
+        change["id"] = change_id
+        if change_id in seen_ids:
+            errors.append(f"Powtórzony identyfikator zmiany: {change_id}.")
+        seen_ids.add(change_id)
+        if change_id not in accepted:
+            continue
+        section = change.get("section")
+        action = str(change.get("action") or "create").lower()
+        data = change.get("data")
+        if section not in AI_SECTIONS:
+            errors.append(f"{change_id}: nieobsługiwana sekcja „{section}”.")
+            continue
+        if action not in AI_ACTIONS:
+            errors.append(f"{change_id}: nieobsługiwana operacja „{action}”.")
+        if not isinstance(data, dict):
+            errors.append(f"{change_id}: dane zmiany muszą być obiektem.")
+            continue
+        missing_attachment_ids = set(map(str, change.get("attachmentIds") or [])) - known_attachments
+        claimed_attachments.update(map(str, change.get("attachmentIds") or []))
+        if missing_attachment_ids:
+            errors.append(f"{change_id}: brak plików {', '.join(sorted(missing_attachment_ids))}.")
+        target_id = _target_id(change, data)
+        if action in {"update", "delete"} and not target_id and section != "travel":
+            errors.append(f"{change_id}: operacja {action} wymaga targetId.")
+        if action == "create":
+            missing = [field for field in SECTION_REQUIRED_FIELDS[section] if _is_empty(data.get(field))]
+            if missing:
+                warnings.append(f"{change_id}: brakuje zalecanych pól: {', '.join(missing)}.")
+        before = _before_for_change(user_id, travel_id, change)
+        if action in {"update", "delete"} and before is None:
+            errors.append(f"{change_id}: wskazany rekord nie istnieje albo nie należy do użytkownika.")
+
+    if not travel_id and not any(c.get("section") == "travel" and c.get("id") in accepted and str(c.get("action", "create")).lower() == "create" for c in changes):
+        errors.append("Brak podróży docelowej lub zmiany tworzącej podróż.")
+    unclaimed = [
+        a.get("filename") for a in draft.get("attachments", [])
+        if a.get("purpose") != "context" and str(a.get("id")) not in claimed_attachments
+    ]
+    if unclaimed:
+        warnings.append("Pliki bez przypisania do zaakceptowanych zmian: " + ", ".join(filter(None, unclaimed)) + ".")
+    return {"valid": not errors, "errors": errors, "warnings": warnings}
 
 
 def apply_ai_draft(user_id: int, draft: dict, accepted_change_ids: list[str], apply_policy: str = "empty_only") -> dict:
+    validation = validate_ai_draft(user_id, draft, accepted_change_ids)
+    if not validation["valid"]:
+        raise ValueError("Nie można zapisać zmian: " + " ".join(validation["errors"]))
     accepted = set(accepted_change_ids)
     changes = [c for c in draft.get("changes", []) if c.get("id") in accepted]
     travel_id = draft.get("travelId")
@@ -702,9 +866,10 @@ def apply_ai_draft(user_id: int, draft: dict, accepted_change_ids: list[str], ap
                     raise ValueError("Missing targetId for flight update")
                 current = _get_table_record_raw(user_id, "flights", item_id) or {}
                 editor_service.update_flight(user_id, item_id, _merge_update(current, data, apply_policy))
+                _upload_route_files_for_change(user_id, draft, change, "flight", item_id)
             else:
                 new_id = editor_service.create_flight(user_id, travel_id, data)
-                _upload_gpx_for_change(user_id, draft, change, "flight", new_id)
+                _upload_route_files_for_change(user_id, draft, change, "flight", new_id)
         elif section == "carTrip":
             if action == "delete":
                 if not item_id:
@@ -715,9 +880,10 @@ def apply_ai_draft(user_id: int, draft: dict, accepted_change_ids: list[str], ap
                     raise ValueError("Missing targetId for carTrip update")
                 current = _get_table_record_raw(user_id, "car_trips", item_id) or {}
                 editor_service.update_car_trip(user_id, item_id, _merge_update(current, data, apply_policy))
+                _upload_route_files_for_change(user_id, draft, change, "car_trip", item_id)
             else:
                 new_id = editor_service.create_car_trip(user_id, travel_id, data)
-                _upload_gpx_for_change(user_id, draft, change, "car_trip", new_id)
+                _upload_route_files_for_change(user_id, draft, change, "car_trip", new_id)
         elif section == "otherTransport":
             if action == "delete":
                 if not item_id:
@@ -728,9 +894,10 @@ def apply_ai_draft(user_id: int, draft: dict, accepted_change_ids: list[str], ap
                     raise ValueError("Missing targetId for otherTransport update")
                 current = _get_table_record_raw(user_id, "other_transports", item_id) or {}
                 editor_service.update_other_transport(user_id, item_id, _merge_update(current, data, apply_policy))
+                _upload_route_files_for_change(user_id, draft, change, "other_transport", item_id)
             else:
                 new_id = editor_service.create_other_transport(user_id, travel_id, data)
-                _upload_gpx_for_change(user_id, draft, change, "other_transport", new_id)
+                _upload_route_files_for_change(user_id, draft, change, "other_transport", new_id)
         elif section == "timeline":
             data["type"] = data.get("type") or "activity"
             if action == "delete":
@@ -785,7 +952,7 @@ def apply_ai_draft(user_id: int, draft: dict, accepted_change_ids: list[str], ap
                         **data,
                     })
         else:
-            continue
+            raise ValueError(f"Nieobsługiwana sekcja AI: {section}")
         applied.append({"id": change.get("id"), "section": section, "action": action})
 
     session_id = draft.get("sessionId")

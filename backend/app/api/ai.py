@@ -2,7 +2,7 @@ import json
 from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ..dependencies import get_current_user, get_writable_user
 from ..services.user_service import User, get_effective_user_id
@@ -15,6 +15,11 @@ class ApplyBody(BaseModel):
     draft: dict[str, Any]
     acceptedChangeIds: list[str]
     applyPolicy: str = "empty_only"
+
+
+class ValidateBody(BaseModel):
+    draft: dict[str, Any]
+    acceptedChangeIds: list[str] = Field(default_factory=list)
 
 
 @router.get("/config")
@@ -64,3 +69,12 @@ async def apply_ai_editor(body: ApplyBody, current_user: User = Depends(get_writ
         raise HTTPException(400, str(exc))
     except Exception as exc:
         raise HTTPException(500, str(exc))
+
+
+@router.post("/editor/validate")
+async def validate_ai_editor(body: ValidateBody, current_user: User = Depends(get_writable_user)):
+    return svc.validate_ai_draft(
+        get_effective_user_id(current_user.id),
+        body.draft,
+        body.acceptedChangeIds or None,
+    )

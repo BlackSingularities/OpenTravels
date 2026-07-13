@@ -315,3 +315,12 @@ code {
   .app-modal-actions { flex-direction: column-reverse; }
   .app-modal-actions button { width: 100%; }
 }
+.ai-change-attachments { margin-top: .7rem; padding: .65rem; border: 1px solid var(--border-color); border-radius: 9px; background: var(--bg-secondary); }
+.ai-change-attachments > small { display: block; margin-bottom: .45rem; color: var(--text-secondary); font-weight: 700; }
+.ai-change-attachments > div { display: flex; flex-wrap: wrap; gap: .4rem; }
+.ai-change-attachments label { display: inline-flex; align-items: center; gap: .3rem; padding: .3rem .5rem; border: 1px solid var(--border-color); border-radius: 7px; background: var(--bg-primary); cursor: pointer; font-size: .75rem; }
+.ai-change-attachments label b { color: var(--text-muted); font-size: .65rem; }
+.ai-validation-summary { display: grid; gap: .3rem; margin-top: .8rem; padding: .8rem; border: 1px solid; border-radius: 10px; }
+.ai-validation-summary.valid { color: #166534; border-color: #bbf7d0; background: #f0fdf4; }
+.ai-validation-summary.invalid { color: #991b1b; border-color: #fecaca; background: #fef2f2; }
+.ai-validation-summary span { font-size: .78rem; }

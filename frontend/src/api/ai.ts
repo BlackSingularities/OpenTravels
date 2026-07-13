@@ -22,10 +22,17 @@ export interface AiDraft {
   confidence: number
   changes: AiChange[]
   warnings?: string[]
-  attachments?: Array<{ id: string; filename: string; mimeType: string; size: number }>
+  attachments?: Array<{ id: string; filename: string; mimeType: string; size: number; purpose?: string }>
+  validation?: AiValidation
   sessionId?: string
   mode?: AiMode
   applyPolicy?: AiApplyPolicy
+}
+
+export interface AiValidation {
+  valid: boolean
+  errors: string[]
+  warnings: string[]
 }
 
 export const aiApi = {
@@ -55,4 +62,7 @@ export const aiApi = {
       travelId: string
       applied: Array<{ id: string; section: string; action: string }>
     }),
+
+  validate: (draft: AiDraft, acceptedChangeIds: string[]) =>
+    client.post('/ai/editor/validate', { draft, acceptedChangeIds }).then(r => r.data as AiValidation),
 }

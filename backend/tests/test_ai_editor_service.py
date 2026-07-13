@@ -1,4 +1,9 @@
-from app.services.ai_editor_service import _enrich_flight_data, _merge_update, _schema_instruction
+from app.services.ai_editor_service import (
+    _enrich_flight_data,
+    _merge_update,
+    _schema_instruction,
+    validate_ai_draft,
+)
 
 
 def test_schema_instruction_renders_linked_transport_contract():
@@ -52,3 +57,50 @@ def test_enrich_flight_adds_airport_data_distance_and_timezone_aware_duration(mo
     assert enriched["to"]["timezone"] == "America/Toronto"
     assert enriched["duration"] == 540
     assert enriched["distance"] > 6000
+
+
+def test_validate_rejects_unknown_section_before_apply():
+    result = validate_ai_draft(7, {
+        "changes": [{
+            "id": "bad",
+            "section": "unknown",
+            "action": "create",
+            "data": {},
+        }],
+    })
+
+    assert result["valid"] is False
+    assert "nieobsługiwana sekcja" in result["errors"][0]
+
+
+def test_validate_reports_missing_attachment_and_unassigned_file():
+    result = validate_ai_draft(7, {
+        "changes": [{
+            "id": "travel",
+            "section": "travel",
+            "action": "create",
+            "data": {"name": "Kanada"},
+            "attachmentIds": ["missing"],
+        }],
+        "attachments": [{
+            "id": "real",
+            "filename": "bilet.pdf",
+            "purpose": "transport",
+        }],
+    })
+
+    assert result["valid"] is False
+    assert any("brak plików missing" in error for error in result["errors"])
+    assert any("bilet.pdf" in warning for warning in result["warnings"])
+
+
+def test_validate_requires_target_for_update():
+    result = validate_ai_draft(7, {
+        "changes": [
+            {"id": "travel", "section": "travel", "action": "create", "data": {"name": "Kanada"}},
+            {"id": "flight", "section": "flight", "action": "update", "data": {"seatNumber": "12A"}},
+        ],
+    })
+
+    assert result["valid"] is False
+    assert any("wymaga targetId" in error for error in result["errors"])
