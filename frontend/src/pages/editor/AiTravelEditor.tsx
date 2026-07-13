@@ -1,13 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  CheckCircle, Clipboard, FileText, FileUp, Loader2, RefreshCw,
+  CheckCircle, Clipboard, Camera, FileText, FileUp, Loader2, RefreshCw,
   Sparkles, Trash2, Wand2, Paperclip
 } from 'lucide-react'
 import { aiApi, type AiApplyPolicy, type AiChange, type AiDraft, type AiMode } from '../../api/ai'
 import { travelsApi } from '../../api/travels'
 import type { TravelSummary } from '../../types'
 import OperationAlert from '../../components/ui/OperationAlert'
+import { pluralize } from '../../utils/formatters'
+
+const PHOTO_ACCEPT = 'image/*'
+const DOC_ACCEPT = '.pdf,.txt,.csv,.json,.gpx,.doc,.docx,.xls,.xlsx,.kml,.kmz'
 
 interface AiTravelEditorProps {
   travelId: string | null
@@ -161,7 +165,8 @@ function pastedImageName(type: string, index: number) {
 
 export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTravelEditorProps) {
   const qc = useQueryClient()
-  const fileRef = useRef<HTMLInputElement>(null)
+  const photoInputRef = useRef<HTMLInputElement>(null)
+  const docInputRef = useRef<HTMLInputElement>(null)
   const [mode, setMode] = useState<AiMode>(isEditing ? 'edit' : 'create')
   const [selectedTravelId, setSelectedTravelId] = useState<string>(travelId ?? '')
   const [applyPolicy, setApplyPolicy] = useState<AiApplyPolicy>(isEditing ? 'replace' : 'empty_only')
@@ -214,14 +219,19 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
   const claimedAttachmentIds = new Set(selectedChanges.flatMap(change => change.attachmentIds ?? []))
   const unclaimedAttachmentCount = (draft?.attachments ?? []).filter(item => item.purpose !== 'context' && !claimedAttachmentIds.has(item.id)).length
 
-  const addFiles = (next: FileList | File[] | null) => {
-    if (!next) return
-    setFiles(prev => [...prev, ...Array.from(next).map(file => ({
+  const addFiles = (next: FileList | File[] | null, inputToReset?: HTMLInputElement | null) => {
+    // Copy out of the live FileList before clearing the input — resetting
+    // input.value empties the same FileList object `next` may be pointing at.
+    const list = next ? Array.from(next) : []
+    if (inputToReset) inputToReset.value = ''
+    if (list.length === 0) return
+    setFiles(prev => [...prev, ...list.map(file => ({
       file,
       purpose: file.name.toLowerCase().endsWith('.gpx') ? 'gpx' : 'auto',
       gpxTransportType: file.name.toLowerCase().endsWith('.gpx') ? 'walk' : undefined,
     }))])
-    if (fileRef.current) fileRef.current.value = ''
+    setMessage(`Dodano ${pluralize(list.length, 'plik', 'pliki', 'plików')}.`)
+    setError(null)
   }
 
   const setFileGpxType = (index: number, gpxTransportType: string) => {
@@ -244,7 +254,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
 
     if (pasted.length > 0) {
       setFiles(prev => [...prev, ...pasted.map(file => ({ file, purpose: 'photo' }))])
-      setMessage(`Dodano ze schowka: ${pasted.length} obraz${pasted.length === 1 ? '' : 'ów'}.`)
+      setMessage(`Dodano ze schowka: ${pluralize(pasted.length, 'obraz', 'obrazy', 'obrazów')}.`)
       setError(null)
     }
     return pasted.length
@@ -470,8 +480,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
             <Clipboard size={15} />
             <span>Możesz też wkleić obraz ze schowka skrótem Ctrl+V.</span>
           </div>
-          <label
-            htmlFor="ai-file-input"
+          <div
             className={`ai-dropzone${dragOver ? ' drag-over' : ''}`}
             onDragOver={e => { e.preventDefault(); setDragOver(true) }}
             onDragLeave={() => setDragOver(false)}
@@ -482,19 +491,43 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
             }}
           >
             <FileUp size={22} />
-            <strong>Dodaj bilety, PDF-y, zdjęcia lub pliki GPX</strong>
-            <span>{files.length ? `${files.length} plików gotowych` : 'Przeciągnij, kliknij albo wklej'}
+            <strong>{files.length ? `${files.length} plików gotowych` : 'Przeciągnij pliki tutaj'}</strong>
+            <span>albo wybierz z telefonu / komputera
               {bigImageCount > 0 && <span style={{ color: 'var(--accent-secondary)', marginLeft: 6 }}>· {bigImageCount} duże zdjęcia zostaną zmniejszone dla AI</span>}
             </span>
-          </label>
+            <div className="ai-dropzone-buttons">
+              <label htmlFor="ai-photo-input" className="ai-dropzone-btn">
+                <Camera size={16} />
+                Zdjęcia
+              </label>
+              <label htmlFor="ai-doc-input" className="ai-dropzone-btn">
+                <FileText size={16} />
+                Bilety, PDF-y, GPX
+              </label>
+            </div>
+          </div>
+          {/* Two separate, type-scoped inputs — mixing image/* with document
+              extensions in one <input accept> breaks the native multi-select
+              picker UI on several mobile browsers (falls back to single-file
+              or no multi-select at all). Scoping accept per-input keeps each
+              picker in its reliable multi-select mode. */}
           <input
-            id="ai-file-input"
-            ref={fileRef}
+            id="ai-photo-input"
+            ref={photoInputRef}
             type="file"
             multiple
             className="visually-hidden-file-input"
-            accept="image/*,.pdf,.txt,.csv,.json,.gpx,.doc,.docx,.xls,.xlsx,.kml,.kmz"
-            onChange={e => addFiles(e.target.files)}
+            accept={PHOTO_ACCEPT}
+            onChange={e => addFiles(e.target.files, photoInputRef.current)}
+          />
+          <input
+            id="ai-doc-input"
+            ref={docInputRef}
+            type="file"
+            multiple
+            className="visually-hidden-file-input"
+            accept={DOC_ACCEPT}
+            onChange={e => addFiles(e.target.files, docInputRef.current)}
           />
 
           {files.length > 0 && (
@@ -562,7 +595,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
       </div>
 
       {error && <OperationAlert tone="danger" title="Nie udało się wykonać operacji" message={error} onClose={() => setError('')} />}
-      {message && <OperationAlert tone="success" title="Zmiany zapisane" message={message} onClose={() => setMessage('')} />}
+      {message && <OperationAlert tone="success" title="Gotowe" message={message} onClose={() => setMessage('')} />}
 
       {draft && (
         <section className="ai-preview">

@@ -6246,9 +6246,34 @@ body {
   border-radius: 10px;
   background: var(--bg-card);
   color: var(--text-secondary);
-  cursor: pointer;
   text-align: center;
   padding: 1rem;
+}
+.ai-dropzone-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+.ai-dropzone-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 40px;
+}
+.ai-dropzone-btn:hover,
+.ai-dropzone-btn:active {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
 }
 .ai-paste-hint {
   display: flex;
