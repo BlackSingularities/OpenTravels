@@ -9,6 +9,7 @@ from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 
 from .config import settings
+from .services.media_security import is_media_path, verify_media_signature
 
 if settings.sentry_dsn:
     import sentry_sdk
@@ -70,6 +71,12 @@ app.add_middleware(
 # ---------------------------------------------------------------------------
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
+    if is_media_path(request.url.path) and not verify_media_signature(
+        request.url.path,
+        request.query_params.get("expires"),
+        request.query_params.get("sig"),
+    ):
+        return JSONResponse(status_code=403, content={"detail": "Media URL wygasł lub jest nieprawidłowy"})
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"

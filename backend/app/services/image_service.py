@@ -3,6 +3,7 @@ from typing import Optional, List
 from functools import lru_cache
 
 from ..config import settings
+from .media_security import sign_media_url
 
 
 _PREFIXES = ("./assets/images/", "assets/images/", "./assets\\images\\", "assets\\images\\")
@@ -15,7 +16,7 @@ def rewrite_path(raw: Optional[str]) -> Optional[str]:
     normalized = raw.replace("\\", "/")
     if normalized.startswith("/api/images/"):
         resolved = _resolve_existing_image_rel(normalized[len("/api/images/"):])
-        return f"/api/images/{resolved}" if resolved else raw
+        return sign_media_url(f"/api/images/{resolved}" if resolved else raw)
     for prefix in _PREFIXES:
         prefix_norm = prefix.replace("\\", "/")
         if normalized.startswith(prefix_norm):
@@ -23,8 +24,8 @@ def rewrite_path(raw: Optional[str]) -> Optional[str]:
             resolved = _resolve_existing_image_rel(rel)
             if resolved:
                 rel = resolved
-            return f"/api/images/{rel}"
-    return raw
+            return sign_media_url(f"/api/images/{rel}")
+    return sign_media_url(raw)
 
 
 def rewrite_model3d_path(raw: Optional[str]) -> Optional[str]:
@@ -35,8 +36,8 @@ def rewrite_model3d_path(raw: Optional[str]) -> Optional[str]:
         prefix_norm = prefix.replace("\\", "/")
         if normalized.startswith(prefix_norm):
             rel = normalized[len(prefix_norm):]
-            return f"/api/models3d/{rel}"
-    return raw
+            return sign_media_url(f"/api/models3d/{rel}")
+    return sign_media_url(raw)
 
 
 def rewrite_paths(paths: List[Optional[str]]) -> List[Optional[str]]:

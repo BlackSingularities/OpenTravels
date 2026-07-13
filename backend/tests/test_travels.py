@@ -73,11 +73,16 @@ def test_public_share_hides_pdf_attachments(client: TestClient, admin_token: str
     token = r.json()["token"]
 
     public_travel = client.get(f"/api/public/travel/{token}").json()
-    assert public_travel["accommodation"][0]["photos"] == ["/api/images/uploads/hotel.jpg"]
+    accommodation_photos = public_travel["accommodation"][0]["photos"]
+    assert len(accommodation_photos) == 1
+    assert accommodation_photos[0].split("?", 1)[0] == "/api/images/uploads/hotel.jpg"
+    assert "sig=" in accommodation_photos[0]
 
     public_timeline = client.get(f"/api/public/travel/{token}/timeline").json()
     activity = next(item for item in public_timeline if item.get("id") == "act-pdf-test")
-    assert activity["photos"] == ["/api/images/uploads/activity.jpg"]
+    assert len(activity["photos"]) == 1
+    assert activity["photos"][0].split("?", 1)[0] == "/api/images/uploads/activity.jpg"
+    assert "sig=" in activity["photos"][0]
 
     public_transport = client.get(f"/api/public/travel/{token}/transport").json()
     ticket_urls = [
@@ -85,5 +90,7 @@ def test_public_share_hides_pdf_attachments(client: TestClient, admin_token: str
         for flight in public_transport["flights"]
         for url in flight.get("ticketUrls", [])
     ]
-    assert "/api/tickets/boarding-pass.pdf" not in ticket_urls
-    assert "/api/tickets/boarding-pass.png" in ticket_urls
+    ticket_paths = [url.split("?", 1)[0] for url in ticket_urls]
+    assert "/api/tickets/boarding-pass.pdf" not in ticket_paths
+    assert "/api/tickets/boarding-pass.png" in ticket_paths
+    assert all("sig=" in url for url in ticket_urls)

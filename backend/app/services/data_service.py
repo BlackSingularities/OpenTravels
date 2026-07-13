@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Optional
 from ..database import db
 from ..config import settings
 from .image_service import ensure_thumbnail, rewrite_path, rewrite_paths, rewrite_model3d_path
+from .media_security import sign_media_url
 from .currency_service import currency_service
 from .user_service import get_effective_user_id
 
@@ -56,6 +57,19 @@ def _rewrite_souvenir(souvenir: dict) -> dict:
     souvenir["thumbnailPath"] = rewrite_path(souvenir.get("thumbnailPath"))
     souvenir["model3dPath"] = rewrite_model3d_path(souvenir.get("model3dPath"))
     return souvenir
+
+
+def _rewrite_transport_media(item: dict) -> dict:
+    result = dict(item)
+    for key in ("ticketUrls", "ticketFile"):
+        value = result.get(key)
+        if isinstance(value, list):
+            result[key] = [sign_media_url(str(url)) for url in value]
+        elif isinstance(value, str):
+            result[key] = sign_media_url(value)
+    if isinstance(result.get("gpxUrl"), str):
+        result["gpxUrl"] = sign_media_url(result["gpxUrl"])
+    return result
 
 
 # ── reference data (shared, not user-specific) ──────────────────────────────
@@ -119,7 +133,7 @@ class DataService:
             rows = conn.execute(
                 "SELECT travel_id, data FROM flights WHERE user_id=?", (self._uid,)
             ).fetchall()
-        return [_j_with_travel_id(r) for r in rows]
+        return [_rewrite_transport_media(_j_with_travel_id(r)) for r in rows]
 
     def get_flights_by_travel_id(self, travel_id: str) -> List[dict]:
         with db() as conn:
@@ -127,7 +141,7 @@ class DataService:
                 "SELECT travel_id, data FROM flights WHERE user_id=? AND travel_id=?",
                 (self._uid, travel_id)
             ).fetchall()
-        return [_j_with_travel_id(r) for r in rows]
+        return [_rewrite_transport_media(_j_with_travel_id(r)) for r in rows]
 
     # ── car trips ─────────────────────────────────────────────────────────────
 
@@ -137,7 +151,7 @@ class DataService:
             rows = conn.execute(
                 "SELECT travel_id, data FROM car_trips WHERE user_id=?", (self._uid,)
             ).fetchall()
-        return [_j_with_travel_id(r) for r in rows]
+        return [_rewrite_transport_media(_j_with_travel_id(r)) for r in rows]
 
     def get_car_trips_by_travel_id(self, travel_id: str) -> List[dict]:
         with db() as conn:
@@ -145,7 +159,7 @@ class DataService:
                 "SELECT travel_id, data FROM car_trips WHERE user_id=? AND travel_id=?",
                 (self._uid, travel_id)
             ).fetchall()
-        return [_j_with_travel_id(r) for r in rows]
+        return [_rewrite_transport_media(_j_with_travel_id(r)) for r in rows]
 
     # ── other transports ─────────────────────────────────────────────────────
 
@@ -155,7 +169,7 @@ class DataService:
             rows = conn.execute(
                 "SELECT travel_id, data FROM other_transports WHERE user_id=?", (self._uid,)
             ).fetchall()
-        return [_j_with_travel_id(r) for r in rows]
+        return [_rewrite_transport_media(_j_with_travel_id(r)) for r in rows]
 
     def get_other_transports_by_travel_id(self, travel_id: str) -> List[dict]:
         with db() as conn:
@@ -163,7 +177,7 @@ class DataService:
                 "SELECT travel_id, data FROM other_transports WHERE user_id=? AND travel_id=?",
                 (self._uid, travel_id)
             ).fetchall()
-        return [_j_with_travel_id(r) for r in rows]
+        return [_rewrite_transport_media(_j_with_travel_id(r)) for r in rows]
 
     # ── photos ────────────────────────────────────────────────────────────────
 
