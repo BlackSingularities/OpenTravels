@@ -1,15 +1,18 @@
 import json
+import math
 import mimetypes
 import shutil
 import uuid
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
-from urllib import error, request
+from urllib import error, parse, request
+from zoneinfo import ZoneInfo
 
 from ..config import settings
 from ..database import db
 from . import editor_service
-from .data_service import get_data_service
+from .data_service import get_airports, get_data_service
 from .user_service import get_ai_settings
 
 
@@ -17,6 +20,7 @@ OPENROUTER_API = "https://openrouter.ai/api/v1"
 MAX_AI_FILE_BYTES = 100 * 1024 * 1024
 AI_IMAGE_RESIZE_THRESHOLD = 5 * 1024 * 1024  # 5 MB
 AI_IMAGE_MAX_PX = 2048
+_TIMEZONE_CACHE: dict[tuple[float, float], Optional[str]] = {}
 
 
 def _json_request(url: str, api_key: Optional[str] = None, payload: Optional[dict] = None, method: str = "GET") -> dict:
@@ -191,7 +195,8 @@ travel: name, description, startDate(YYYY-MM-DD), endDate(YYYY-MM-DD), countries
 
 accommodation: name, city, address, timezone, coordinates([lat,lon] string "lat,lon"), checkIn(YYYY-MM-DD), checkOut(YYYY-MM-DD), price(number), currency, beds(number), floor(number), checkInType(string), usługodawca(provider name), offerlink(URL), wifi(bool), kitchen(bool), airConditioning(bool), washingMachine(bool), elevator(bool), balcony(bool), photos([]).
 
-flight: from{{city,airport,country,timezone,coordinates([lat,lon])}}, to{{city,airport,country,timezone,coordinates([lat,lon])}}, departureTime(ISO), arrivalTime(ISO), flightNumber, airline, aircraft, seatNumber, class, price(number), currency, notes, ticketUrls([]).
+flight: from{{city,airport,country,timezone(IANA name),coordinates([lat,lon])}}, to{{city,airport,country,timezone(IANA name),coordinates([lat,lon])}}, departureTime(ISO local airport time), arrivalTime(ISO local airport time), duration(minutes number), distance(km number), flightNumber, airline, aircraft, seatNumber, class, price(number), currency, notes, ticketUrls([]).
+For every flight always provide both airport IATA codes, coordinates, IANA timezones, duration and distance. Treat these as required technical fields even when the user did not mention them.
 
 carTrip: from(city name), to(city name), date(YYYY-MM-DD), departureTime(HH:MM), arrivalDate(YYYY-MM-DD only if different day), arrivalTime(HH:MM), vehicle(car model e.g. "VW Golf"), owner(driver/owner e.g. "Adam"), fromCoordinates([lat,lon]), toCoordinates([lat,lon]), distance(km number), tripCost(optional total trip cost number), tripCurrency(currency code), fuelCost(optional fuel cost number), fuelCurrency(currency code), notes, ticketUrls([]).
 GPX for carTrip: extract ONLY distance. Do NOT use GPX timestamps — they are unreliable for car trips. Fill times only from tickets/plans.
@@ -235,6 +240,77 @@ def _extract_json(text: str) -> dict:
     if start >= 0 and end > start:
         raw = raw[start:end + 1]
     return json.loads(raw)
+
+
+def _timezone_for_coordinates(coordinates: list) -> Optional[str]:
+    try:
+        lat, lon = float(coordinates[0]), float(coordinates[1])
+    except (TypeError, ValueError, IndexError):
+        return None
+    key = (round(lat, 4), round(lon, 4))
+    if key in _TIMEZONE_CACHE:
+        return _TIMEZONE_CACHE[key]
+    params = parse.urlencode({"latitude": lat, "longitude": lon, "timezone": "auto", "forecast_days": 1})
+    try:
+        req = request.Request(f"https://api.open-meteo.com/v1/forecast?{params}", headers={"User-Agent": "Travels2.0/1.0"})
+        with request.urlopen(req, timeout=8) as resp:
+            timezone_name = json.loads(resp.read().decode("utf-8")).get("timezone")
+    except Exception:
+        timezone_name = None
+    _TIMEZONE_CACHE[key] = timezone_name
+    return timezone_name
+
+
+def _flight_distance_km(start: list, end: list) -> Optional[int]:
+    try:
+        lat1, lon1 = map(float, start[:2])
+        lat2, lon2 = map(float, end[:2])
+    except (TypeError, ValueError):
+        return None
+    radius_km = 6371.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return round(radius_km * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a)))
+
+
+def _flight_duration_minutes(data: dict) -> Optional[int]:
+    try:
+        departure = datetime.fromisoformat(str(data["departureTime"]).replace("Z", "+00:00"))
+        arrival = datetime.fromisoformat(str(data["arrivalTime"]).replace("Z", "+00:00"))
+        if departure.tzinfo is None:
+            departure = departure.replace(tzinfo=ZoneInfo(data["from"]["timezone"]))
+        if arrival.tzinfo is None:
+            arrival = arrival.replace(tzinfo=ZoneInfo(data["to"]["timezone"]))
+        minutes = round((arrival - departure).total_seconds() / 60)
+        return minutes if minutes >= 0 else None
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def _enrich_flight_data(data: dict) -> dict:
+    result = dict(data)
+    airports = get_airports()
+    for key in ("from", "to"):
+        endpoint = dict(result.get(key) or {})
+        code = str(endpoint.get("airport") or "").upper().strip()
+        reference = airports.get(code) or {}
+        if code:
+            endpoint["airport"] = code
+        for field in ("city", "country", "coordinates"):
+            if not endpoint.get(field) and reference.get(field):
+                endpoint[field] = reference[field]
+        if not endpoint.get("timezone") and endpoint.get("coordinates"):
+            endpoint["timezone"] = _timezone_for_coordinates(endpoint["coordinates"])
+        result[key] = {k: v for k, v in endpoint.items() if v is not None}
+
+    if not result.get("distance"):
+        result["distance"] = _flight_distance_km(result.get("from", {}).get("coordinates"), result.get("to", {}).get("coordinates"))
+    duration = _flight_duration_minutes(result)
+    if duration is not None:
+        result["duration"] = duration
+    return {k: v for k, v in result.items() if v is not None}
 
 
 async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], prompt: str, apply_policy: str, files: list, purposes: Optional[list] = None) -> dict:
@@ -364,6 +440,15 @@ async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], pro
     draft.setdefault("confidence", 0)
     draft.setdefault("changes", [])
     draft.setdefault("warnings", [])
+    for change in draft["changes"]:
+        if change.get("section") != "flight" or str(change.get("action", "create")).lower() == "delete":
+            continue
+        data = dict(change.get("data") or {})
+        target_id = _target_id(change, data)
+        if target_id:
+            existing = _get_table_record_raw(user_id, "flights", target_id) or {}
+            data = _merge_update(existing, data, "replace")
+        change["data"] = _enrich_flight_data(data)
     manifest_dir = settings.data_path / "assets" / "ai_uploads" / "tmp" / str(user_id) / session_id
     manifest_dir.mkdir(parents=True, exist_ok=True)
     (manifest_dir / "manifest.json").write_text(json.dumps(attachments), encoding="utf-8")
