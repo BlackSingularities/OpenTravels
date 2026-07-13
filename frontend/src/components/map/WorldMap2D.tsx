@@ -391,7 +391,7 @@ export default function WorldMap2D({
     >
       {/* ── Filters ────────────────────────────────────────── */}
       {(availableYears.length > 0 || availableTravels.length > 0) && (
-        <div style={{ ...card, position: 'absolute', top: 10, left: 60, zIndex: 1000, display: 'flex', alignItems: 'center', gap: 6, padding: '5px 10px' }}>
+        <div className="map-filter-bar" style={{ ...card, position: 'absolute', top: 10, left: 60, zIndex: 1000, display: 'flex', alignItems: 'center', gap: 6, padding: '5px 10px' }}>
           {availableYears.length > 0 && (
             <select
               style={selectStyle}
@@ -423,7 +423,7 @@ export default function WorldMap2D({
       )}
 
       {/* ── Fullscreen button ──────────────────────────────── */}
-      <button onClick={toggleFullscreen}
+      <button onClick={toggleFullscreen} className="map-fullscreen-btn"
         style={{ ...card, position: 'absolute', top: 10, right: 10, zIndex: 1000, padding: '6px 10px', border: 'none', cursor: 'pointer', fontSize: 16, borderRadius: 10 }}>
         {isFullscreen ? '✕' : '⛶'}
       </button>

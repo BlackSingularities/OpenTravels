@@ -222,7 +222,7 @@ function PhotoMetaEditor({
       </div>
 
       <form onSubmit={handleSave}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+        <div className="form-row">
 
           {/* Left column */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
@@ -236,7 +236,7 @@ function PhotoMetaEditor({
               />
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+            <div className="form-row" style={{ gap: '0.75rem' }}>
               <div className="field">
                 <label>Data</label>
                 <input type="date" value={form.date} onChange={e => set('date', e.target.value)} />
@@ -281,7 +281,7 @@ function PhotoMetaEditor({
               <input type="text" value={form.lens} onChange={e => set('lens', e.target.value)} placeholder="np. FE 35mm f/1.8" />
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+            <div className="form-row" style={{ gap: '0.75rem' }}>
               <div className="field">
                 <label>Ogniskowa</label>
                 <input type="text" value={form.focalLength} onChange={e => set('focalLength', e.target.value)} placeholder="35mm" />
@@ -292,7 +292,7 @@ function PhotoMetaEditor({
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+            <div className="form-row" style={{ gap: '0.75rem' }}>
               <div className="field">
                 <label>Czas naświetlania</label>
                 <input type="text" value={form.shutterSpeed} onChange={e => set('shutterSpeed', e.target.value)} placeholder="1/250" />
