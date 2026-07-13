@@ -351,8 +351,8 @@ function FlightsTab({ travelId }: { travelId: string }) {
     setEditId(item.id)
     setEditLabel(`${item.from?.city ?? ''} → ${item.to?.city ?? ''}`)
     setForm({
-      fromCity: item.from?.city ?? '', fromAirport: item.from?.airport ?? '', fromCountry: item.from?.country ?? '', fromCoordinates: '',
-      toCity: item.to?.city ?? '', toAirport: item.to?.airport ?? '', toCountry: item.to?.country ?? '', toCoordinates: '',
+      fromCity: item.from?.city ?? '', fromAirport: item.from?.airport ?? '', fromCountry: item.from?.country ?? '', fromCoordinates: item.from?.coordinates?.join(',') ?? '',
+      toCity: item.to?.city ?? '', toAirport: item.to?.airport ?? '', toCountry: item.to?.country ?? '', toCoordinates: item.to?.coordinates?.join(',') ?? '',
       departureTime: item.departureTime ?? '', arrivalTime: item.arrivalTime ?? '',
       flightNumber: item.flightNumber ?? '', callsign: '',
       airline: item.airline ?? '', aircraft: item.aircraft ?? '', registration: '',
@@ -399,8 +399,18 @@ function FlightsTab({ travelId }: { travelId: string }) {
     }
 
     const payload: Record<string, unknown> = {
-      from: { city: form.fromCity, airport: form.fromAirport, country: form.fromCountry },
-      to: { city: form.toCity, airport: form.toAirport, country: form.toCountry },
+      from: {
+        city: form.fromCity,
+        airport: form.fromAirport,
+        country: form.fromCountry,
+        ...(form.fromCoordinates ? { coordinates: form.fromCoordinates.split(',').map(Number) } : {}),
+      },
+      to: {
+        city: form.toCity,
+        airport: form.toAirport,
+        country: form.toCountry,
+        ...(form.toCoordinates ? { coordinates: form.toCoordinates.split(',').map(Number) } : {}),
+      },
       departureTime: form.departureTime,
       arrivalTime: form.arrivalTime,
       flightNumber: form.flightNumber,
@@ -1029,6 +1039,7 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const otherTicketInputRef = useRef<HTMLInputElement>(null)
+  const otherFormRef = useRef<HTMLFormElement>(null)
 
   const load = useCallback(async () => {
     try {
@@ -1043,6 +1054,12 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
   }, [travelId])
 
   useEffect(() => { load() }, [load])
+
+  useEffect(() => {
+    if (showForm) {
+      requestAnimationFrame(() => otherFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+    }
+  }, [showForm, editId])
 
   const setF = <K extends keyof OtherForm>(k: K, v: OtherForm[K]) =>
     setForm(p => ({ ...p, [k]: v }))
@@ -1214,7 +1231,7 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
             </div>
           )}
       {showForm && (
-        <form className="inline-form" onSubmit={handleSubmit}>
+        <form ref={otherFormRef} className="inline-form" onSubmit={handleSubmit}>
           <div className="inline-form-header">{editId ? `Edytujesz: ${editLabel}` : `Nowy transport: ${otherTypeLabel(typeFilter)}`}</div>
           <div className="form-row">
             <div className="field">

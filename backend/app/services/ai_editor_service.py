@@ -432,6 +432,9 @@ def _merge_empty(existing: dict, incoming: dict) -> dict:
     for key, value in incoming.items():
         if key == "id":
             continue
+        if isinstance(result.get(key), dict) and isinstance(value, dict):
+            result[key] = _merge_empty(result[key], value)
+            continue
         if _is_empty(result.get(key)) and not _is_empty(value):
             result[key] = value
     return result
@@ -443,6 +446,9 @@ def _merge_update(existing: dict, incoming: dict, apply_policy: str) -> dict:
     result = dict(existing)
     for key, value in incoming.items():
         if key == "id":
+            continue
+        if isinstance(result.get(key), dict) and isinstance(value, dict):
+            result[key] = _merge_update(result[key], value, apply_policy)
             continue
         if not _is_empty(value):
             result[key] = value
