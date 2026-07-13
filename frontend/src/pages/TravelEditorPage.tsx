@@ -18,7 +18,7 @@ const STEPS: Step[] = [
   { icon: '🏨', label: 'Noclegi' },
   { icon: '✈️', label: 'Transport' },
   { icon: '🗺️', label: 'Aktywności' },
-  { icon: '🎁', label: 'Pamiątki' },
+  { icon: '🛍️', label: 'Zakupy' },
   { icon: '📸', label: 'Zdjęcia' },
   { icon: '✅', label: 'Podsumowanie' },
 ]
@@ -304,7 +304,7 @@ function SummaryStep({
             <div className="summary-value">{activities}</div>
           </div>
           <div className="summary-card">
-            <h4>Pamiątki</h4>
+            <h4>Zakupy</h4>
             <div className="summary-value">{Array.isArray(souvenirs) ? souvenirs.length : 0}</div>
           </div>
         </div>

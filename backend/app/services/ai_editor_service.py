@@ -205,7 +205,7 @@ otherTransport: type(train|bus|ferry|metro|tramwaj|taxi|tuk-tuk|scooter|bicycle|
 
 timeline(activity): date(YYYY-MM-DD), time(HH:MM), name, description, location, address, coordinates("lat,lon"), category(atrakcje|jedzenie|zakupy|natura|nocleg|rozrywka|sport|inne), subcategory, price(number), currency, paymentMethod(karta|gotówka), notes, photos([]), linkedTransports([{{id, type(flight|car_trip|other), label}}]) — an activity may link multiple transports, sharedCost(bool).
 
-souvenir: name, type, country, location, coordinates("lat,lon"), date(YYYY-MM-DD), price(number), currency, shop, recipient, description, notes, tags([]), imagePath.
+purchase (use internal section="souvenir"): name, type(Wiza|Magnes|Koszulka|Brelok|Pocztówka|Alkohol|Sztuka|Biżuteria|Jedzenie|Inne), country, location, coordinates("lat,lon"), date(YYYY-MM-DD), price(number), currency, shop, recipient, description, notes, tags([]), imagePath. Classify visas and electronic travel authorizations such as eTA and ESTA as type="Wiza".
 
 photo: description, date(YYYY-MM-DD), time(HH:MM), location, coordinates("lat,lon"), tags([]), camera, lens, focalLength, aperture, shutterSpeed, iso(number), people([]), imagePath.
 
@@ -213,7 +213,7 @@ Attachment handling — for each attachment set attachmentIds on the correct cha
 - flight / carTrip / otherTransport: tickets, boarding passes, PDFs → saved to ticketUrls[]; set attachmentIds on the transport change.
 - accommodation: photos → saved to photos[]; set attachmentIds on the accommodation change.
 - timeline (activity): photos → saved to photos[]; set attachmentIds on the timeline change.
-- souvenir: first image → saved as imagePath; set attachmentIds on the souvenir change.
+- purchase (internal section="souvenir"): first image → saved as imagePath; set attachmentIds on the purchase change.
 - photo: each image → creates a separate photo record automatically; set attachmentIds on a photo change (one per image or one for all if metadata is shared).
 A single attachment can appear in attachmentIds of multiple changes if it serves multiple purposes (e.g. a boarding pass creates a flight AND appears as a timeline event photo).
 User purpose hints tell you the intended section — use them to guide assignment even if file content is ambiguous.

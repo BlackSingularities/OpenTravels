@@ -16,7 +16,7 @@ const TABS = [
   { id: 'photos', label: 'Zdjęcia' },
   { id: 'transport', label: 'Transport' },
   { id: 'expenses', label: 'Wydatki' },
-  { id: 'souvenirs', label: 'Pamiątki' },
+  { id: 'souvenirs', label: 'Zakupy' },
   { id: 'map', label: 'Mapa' },
 ]
 

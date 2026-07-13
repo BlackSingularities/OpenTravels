@@ -17,7 +17,7 @@ const TABS: { id: TabId; label: string; icon: string }[] = [
   { id: 'flights',          label: 'Loty',             icon: '✈️' },
   { id: 'car-trips',        label: 'Samochód',         icon: '🚗' },
   { id: 'other-transports', label: 'Transport',        icon: '🚆' },
-  { id: 'souvenirs',        label: 'Pamiątki',         icon: '🎁' },
+  { id: 'souvenirs',        label: 'Zakupy',           icon: '🛍️' },
   { id: 'timeline',         label: 'Aktywności',       icon: '🗺️' },
 ]
 

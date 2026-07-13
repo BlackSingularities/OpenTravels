@@ -194,8 +194,8 @@ export default function StatisticsPage() {
     acc.topProvider && { emoji: '🏢', value: `${acc.topProvider.count}x`, label: 'Ulubiony nocleg', sub: acc.topProvider.name, idx: 3 },
     acc.longestStay?.nights > 0 && { emoji: '📆', value: `${acc.longestStay.nights} nocy`, label: 'Najdłuższy pobyt', sub: acc.longestStay.city, idx: 4 },
     acc.avgNightsPerStay > 0 && { emoji: '🛏️', value: acc.avgNightsPerStay, label: 'Nocy/pobyt śr.', idx: 5 },
-    sov.totalCost > 0 && { emoji: '💸', value: formatCurrency(sov.totalCost), label: 'PLN na pamiątki', idx: 0 },
-    sov.avgCost > 0 && { emoji: '🧮', value: formatCurrency(sov.avgCost), label: 'PLN/pamiątkę', idx: 1 },
+    sov.totalCost > 0 && { emoji: '💸', value: formatCurrency(sov.totalCost), label: 'PLN na zakupy', idx: 0 },
+    sov.avgCost > 0 && { emoji: '🧮', value: formatCurrency(sov.avgCost), label: 'PLN/zakup', idx: 1 },
     sov.topType && { emoji: '🏷️', value: `${sov.topType.count}x`, label: 'Ulubiony typ', sub: sov.topType.name, idx: 2 },
     sov.topCountry && { emoji: '🌍', value: `${sov.topCountry.count}x`, label: 'Kraj pamiątek', sub: sov.topCountry.name, idx: 3 },
     pho.topCamera && { emoji: '📸', value: `${pho.topCamera.count}x`, label: 'Aparat', sub: pho.topCamera.name, idx: 5 },
@@ -469,14 +469,14 @@ export default function StatisticsPage() {
             )}
 
             {souvenirTypeData.length > 0 && (
-              <ChartCard title="Pamiątki według typu">
+              <ChartCard title="Zakupy według typu">
                 <ResponsiveContainer width="100%" height={240}>
                   <BarChart data={souvenirTypeData} margin={{ top: 8, right: 8, left: -20, bottom: 48 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />
                     <XAxis dataKey="name" tick={{ ...axisStyle, angle: -30, textAnchor: 'end' }} interval={0} />
                     <YAxis tick={axisStyle} allowDecimals={false} />
-                    <Tooltip contentStyle={chartTooltipStyle} formatter={(v) => [`${v}`, 'Pamiątki']} />
-                    <Bar dataKey="liczba" fill="#ec4899" radius={[5, 5, 0, 0]} name="Pamiątki" />
+                    <Tooltip contentStyle={chartTooltipStyle} formatter={(v) => [`${v}`, 'Zakupy']} />
+                    <Bar dataKey="liczba" fill="#ec4899" radius={[5, 5, 0, 0]} name="Zakupy" />
                   </BarChart>
                 </ResponsiveContainer>
               </ChartCard>

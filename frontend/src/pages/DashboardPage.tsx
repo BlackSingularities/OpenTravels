@@ -111,7 +111,7 @@ export default function DashboardPage() {
             <div className="stat-emoji">🎁</div>
             <div className="stat-content">
               <div className="stat-value">{stats.general.totalSouvenirs ?? 0}</div>
-              <div className="stat-label">Pamiątek</div>
+              <div className="stat-label">Zakupów</div>
             </div>
           </div>
           <div className="stat-card gradient-senary">

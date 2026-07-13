@@ -27,7 +27,7 @@ const sectionLabels: Record<string, string> = {
   carTrip: 'Auto',
   otherTransport: 'Transport',
   timeline: 'Aktywności',
-  souvenir: 'Pamiątki',
+  souvenir: 'Zakupy',
   photo: 'Zdjęcia',
 }
 
@@ -42,7 +42,7 @@ const FILE_PURPOSES = [
   { value: 'context', label: '📄 Tylko do odczytu' },
   { value: 'photo', label: '📸 Zdjęcie do galerii' },
   { value: 'transport', label: '✈️ Bilet / transport' },
-  { value: 'souvenir', label: '🎁 Pamiątka' },
+  { value: 'souvenir', label: '🛍️ Zakup' },
   { value: 'accommodation', label: '🏨 Nocleg' },
   { value: 'gpx', label: '🗺️ Trasa GPX' },
 ]

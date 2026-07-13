@@ -26,7 +26,8 @@ const CATEGORY_CFG: Record<string, { emoji: string; color: string; label: string
   zakwaterowanie:   { emoji: '🏨',  color: '#805ad5', label: 'Zakwaterowanie' },
   jedzenie:         { emoji: '🍽️',  color: '#dd6b20', label: 'Jedzenie' },
   atrakcje:         { emoji: '🎟️',  color: '#38a169', label: 'Atrakcje' },
-  'pamiątki':       { emoji: '🎁',  color: '#3182ce', label: 'Pamiątki' },
+  zakupy:           { emoji: '🛍️', color: '#3182ce', label: 'Zakupy' },
+  'pamiątki':       { emoji: '🛍️', color: '#3182ce', label: 'Zakupy' },
   inne:             { emoji: '•',    color: '#718096', label: 'Inne' },
 }
 const TRANSPORT_CFG: Record<string, { emoji: string; label: string; color: string }> = {
@@ -705,7 +706,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
       {souvenirsArr.length > 0 && (
         <div className={`info-section ${allTransport.length > 0 ? '' : 'overview-full-width'} souvenirs-card-enhanced`}>
           <div className="info-section-title">
-            <Gift size={16} /> Pamiątki
+            <Gift size={16} /> Zakupy
           </div>
 
           <div className="global-stats" style={{ marginBottom: '1rem' }}>

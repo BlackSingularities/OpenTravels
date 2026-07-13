@@ -21,7 +21,7 @@ const pageTitles: Record<string, string> = {
   '/transport': 'Transport',
   '/accommodations': 'Noclegi',
   '/attractions': 'Aktywności',
-  '/souvenirs': 'Pamiątki',
+  '/souvenirs': 'Zakupy',
   '/expenses': 'Wydatki',
   '/countries': 'Kraje',
   '/statistics/airports': 'Statystyki transportu',
@@ -250,7 +250,7 @@ export default function TopBar() {
               {travelDetail.accommodation?.length > 0 && <span className="optional" title="Noclegi"><Hotel size={12} /> {travelDetail.accommodation.length}</span>}
               {(travelPhotos as any[]).length > 0 && <span title="Zdjęcia"><Camera size={12} /> {(travelPhotos as any[]).length}</span>}
               {activitiesCount > 0 && <span className="optional" title="Aktywności"><MapPin size={12} /> {activitiesCount}</span>}
-              {(travelSouvenirs as any[]).length > 0 && <span className="optional" title="Pamiątki"><Gift size={12} /> {(travelSouvenirs as any[]).length}</span>}
+              {(travelSouvenirs as any[]).length > 0 && <span className="optional" title="Zakupy"><Gift size={12} /> {(travelSouvenirs as any[]).length}</span>}
               {totalExpPln > 0 && <span className="wide" title="Wydatki"><TrendingUp size={12} /> {formatCurrency(totalExpPln)}</span>}
             </div>
           )}

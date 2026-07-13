@@ -1,3 +1,4 @@
+import json
 import sqlite3
 from contextlib import contextmanager
 from .config import settings
@@ -116,3 +117,17 @@ def init_db() -> None:
             conn.execute("ALTER TABLE users ADD COLUMN data_owner_user_id INTEGER REFERENCES users(id)")
         except Exception:
             pass
+        # Domain migration: travel authorizations are purchases of type "Wiza".
+        # The legacy table name stays unchanged for API/backward compatibility.
+        for row in conn.execute("SELECT id, user_id, data FROM souvenirs").fetchall():
+            try:
+                item = json.loads(row["data"])
+            except (TypeError, json.JSONDecodeError):
+                continue
+            name = str(item.get("name") or "").casefold().strip()
+            if name in {"eta kanada", "esta usa"} and item.get("type") != "Wiza":
+                item["type"] = "Wiza"
+                conn.execute(
+                    "UPDATE souvenirs SET data=? WHERE id=? AND user_id=?",
+                    (json.dumps(item, ensure_ascii=False), row["id"], row["user_id"]),
+                )

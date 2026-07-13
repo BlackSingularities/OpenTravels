@@ -240,7 +240,7 @@ export default function AdminPage() {
                 <StatCard icon={<Camera size={17} />}  label="Zdjęcia"          value={analytics.content.photos}          color="purple" />
                 <StatCard icon={<Plane size={17} />}   label="Loty"             value={analytics.content.flights}         color="cyan" />
                 <StatCard icon={<Car size={17} />}     label="Wycieczki autem"  value={analytics.content.car_trips}       color="green" />
-                <StatCard icon={<Package size={17} />} label="Pamiątki"         value={analytics.content.souvenirs}       color="amber" />
+                <StatCard icon={<Package size={17} />} label="Zakupy"           value={analytics.content.souvenirs}       color="amber" />
               </div>
 
               {/* ── ROW 4: content breakdown bars ── */}
@@ -516,7 +516,7 @@ function ContentBreakdown({ content }: { content: Analytics['content'] }) {
     { label: 'Zdjęcia',          value: content.photos,          color: '#8b5cf6' },
     { label: 'Loty',             value: content.flights,         color: '#06b6d4' },
     { label: 'Wycieczki autem',  value: content.car_trips,       color: '#10b981' },
-    { label: 'Pamiątki',         value: content.souvenirs,       color: '#f59e0b' },
+    { label: 'Zakupy',           value: content.souvenirs,       color: '#f59e0b' },
     { label: 'Inne transport.',  value: content.other_transports, color: '#ec4899' },
   ]
   const total = items.reduce((s, i) => s + i.value, 0) || 1

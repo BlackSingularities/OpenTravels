@@ -24,7 +24,7 @@ const STEPS = [
   { icon: '🏨', label: 'Noclegi' },
   { icon: '✈️', label: 'Transport' },
   { icon: '🗺️', label: 'Aktywności' },
-  { icon: '🎁', label: 'Pamiątki' },
+  { icon: '🛍️', label: 'Zakupy' },
   { icon: '📸', label: 'Zdjęcia' },
 ]
 

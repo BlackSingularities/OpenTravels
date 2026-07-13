@@ -17,7 +17,7 @@ const navItems = [
   { to: '/transport', icon: Plane, label: 'Transport' },
   { to: '/accommodations', icon: Building2, label: 'Noclegi' },
   { to: '/attractions', icon: Star, label: 'Aktywności' },
-  { to: '/souvenirs', icon: Gift, label: 'Pamiątki' },
+  { to: '/souvenirs', icon: Gift, label: 'Zakupy' },
   { to: '/expenses', icon: CreditCard, label: 'Wydatki' },
   { to: '/countries', icon: Globe, label: 'Kraje' },
 ]

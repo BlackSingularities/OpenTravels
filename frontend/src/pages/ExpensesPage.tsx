@@ -50,7 +50,7 @@ function ExpenseIcon({ category, name = '', size = 16 }: { category?: string; na
     case 'zakwaterowanie': return <Building2 {...p} />
     case 'jedzenie':       return <UtensilsCrossed {...p} />
     case 'atrakcje':       return <Ticket {...p} />
-    case 'pamiątki':       return <Gift {...p} />
+    case 'zakupy': case 'pamiątki': return <Gift {...p} />
     case 'inne':           return <Bookmark {...p} />
     default:               return <CreditCard {...p} />
   }

@@ -12,7 +12,7 @@ interface StepSouvenirsProps {
 }
 
 const CURRENCIES = ['PLN', 'EUR', 'USD', 'GBP', 'NOK', 'SEK', 'DKK', 'CZK', 'CHF', 'HUF', 'RON']
-const SOUVENIR_TYPES = ['Magnes', 'Koszulka', 'Brelok', 'Pocztówka', 'Alkohol', 'Sztuka', 'Biżuteria', 'Jedzenie', 'Inne']
+const SOUVENIR_TYPES = ['Wiza', 'Magnes', 'Koszulka', 'Brelok', 'Pocztówka', 'Alkohol', 'Sztuka', 'Biżuteria', 'Jedzenie', 'Inne']
 
 interface SouvenirForm {
   name: string
@@ -51,6 +51,7 @@ const emptyForm = (): SouvenirForm => ({
 })
 
 const TYPE_ICONS: Record<string, string> = {
+  Wiza: '🛂',
   Magnes: '🧲', Koszulka: '👕', Brelok: '🗝️', Pocztówka: '📮',
   Alkohol: '🍾', Sztuka: '🎨', Biżuteria: '💍', Jedzenie: '🍫', Inne: '🎁',
 }
@@ -196,7 +197,7 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!form.name.trim()) {
-      setError('Nazwa pamiątki jest wymagana.')
+      setError('Nazwa zakupu jest wymagana.')
       return
     }
     setSaving(true)
@@ -247,14 +248,14 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
       setSaved(true)
       setTimeout(() => setSaved(false), 2000)
     } catch {
-      setError('Błąd podczas zapisu pamiątki.')
+      setError('Błąd podczas zapisu zakupu.')
     } finally {
       setSaving(false)
     }
   }
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Usunąć tę pamiątkę?')) return
+    if (!window.confirm('Usunąć ten zakup?')) return
     try {
       await editorApi.deleteSouvenir(id)
       await load()
@@ -268,8 +269,8 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
   return (
     <div>
       <div className="editor-step-header">
-        <h2>Pamiątki</h2>
-        <p>Rzeczy przywiezione z podróży</p>
+        <h2>Zakupy</h2>
+        <p>Zakupy, dokumenty i rzeczy związane z podróżą</p>
       </div>
 
       {saved && (
@@ -280,10 +281,10 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
 
       <div className="items-section">
         <div className="items-header">
-          <h3>Pamiątki ({items.length})</h3>
+          <h3>Zakupy ({items.length})</h3>
           {!showForm && (
             <button className="btn-primary" type="button" onClick={openAdd}>
-              + Dodaj pamiątkę
+              + Dodaj zakup
             </button>
           )}
         </div>
@@ -291,7 +292,7 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
         {loading ? (
           <div className="empty-state">Ładowanie...</div>
         ) : items.length === 0 && !showForm ? (
-          <div className="empty-state">Brak pamiątek. Dodaj pierwsze zakupy z tej podróży.</div>
+          <div className="empty-state">Brak zakupów. Dodaj pierwszy zakup z tej podróży.</div>
         ) : (
           <div className="items-list">
             {items.map(item => (
@@ -326,7 +327,7 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
         {showForm && (
           <form className="inline-form" onSubmit={handleSubmit}>
             <div className="inline-form-header">
-              {editId ? `Edytujesz: ${editName}` : 'Nowa pamiątka'}
+              {editId ? `Edytujesz: ${editName}` : 'Nowy zakup'}
             </div>
 
             <div className="form-row">
@@ -401,7 +402,7 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
               label="Tagi"
               values={form.tags}
               onChange={tags => setF('tags', tags)}
-              placeholder="np. pamiątka, prezent..."
+              placeholder="np. zakup, prezent, dokument..."
             />
 
             <div className="field">

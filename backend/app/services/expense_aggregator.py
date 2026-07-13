@@ -193,7 +193,7 @@ def _souvenir_expense(s: dict) -> Optional[dict]:
     return {
         "id": f"souvenir_{s.get('id', s['date'])}",
         "travelId": s.get("travelId", ""),
-        "category": "pamiątki",
+        "category": "zakupy",
         "subcategory": "prezenty",
         "name": s["name"],
         "amount": s.get("price", 0) or 0,

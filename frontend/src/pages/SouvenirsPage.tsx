@@ -5,7 +5,7 @@ import {
   Gift, MapPin, Users, X, Calendar, Store, CreditCard,
   Search, Tag, Maximize2,
   Magnet, Stamp, Trophy, Shirt, UtensilsCrossed, Diamond,
-  Heart, Palette, Wine, Sparkles, Coffee, Scissors,
+  Heart, Palette, Wine, Sparkles, Coffee, Scissors, BadgeCheck,
 } from 'lucide-react'
 import { souvenirsApi } from '../api/index'
 import { queryKeys } from '../config/queryKeys'
@@ -33,6 +33,7 @@ function SouvenirIcon({ type, size = 18 }: { type?: string; size?: number }) {
     case 'kosmetyki':                                     return <Sparkles {...p} />
     case 'kubek':                                         return <Coffee {...p} />
     case 'rękodzieło':                                    return <Scissors {...p} />
+    case 'wiza':                                          return <BadgeCheck {...p} />
     default:                                              return <Gift {...p} />
   }
 }
@@ -88,7 +89,7 @@ function SouvenirMedia({ s, fullscreen = false }: { s: any; fullscreen?: boolean
 
 // ── Modal ─────────────────────────────────────────────────────────────────────
 
-function SouvenirModal({ s, onClose }: { s: any; onClose: () => void }) {
+export function SouvenirModal({ s, onClose }: { s: any; onClose: () => void }) {
   const [fullscreen, setFullscreen] = useState(false)
   const typeLabel = SOUVENIR_TYPES[s.type] ?? s.type
   const flagEmoji = s.country ? getFlagEmoji(s.country) : ''
@@ -332,7 +333,7 @@ export default function SouvenirsPage() {
           <div className="stat-emoji">🎁</div>
           <div className="stat-content">
             <div className="stat-value">{total}</div>
-            <div className="stat-label">Pamiątek</div>
+            <div className="stat-label">Zakupów</div>
           </div>
         </div>
         <div className="stat-card gradient-secondary">
@@ -381,7 +382,7 @@ export default function SouvenirsPage() {
               type="text"
               value={search ?? ''}
               onChange={e => setFilter('search', e.target.value)}
-              placeholder="Nazwa pamiątki..."
+              placeholder="Nazwa zakupu..."
               className="filter-select"
             />
           </div>
@@ -415,7 +416,7 @@ export default function SouvenirsPage() {
           ))}
         </div>
       ) : souvenirs.length === 0 ? (
-        <EmptyState icon={Gift} title="Brak pamiątek" description="Zmień kryteria filtrowania" />
+        <EmptyState icon={Gift} title="Brak zakupów" description="Zmień kryteria filtrowania" />
       ) : souvenirsLayout === 'table' ? (
         <SouvenirsTable items={souvenirs} onRowClick={setSelected} />
       ) : (

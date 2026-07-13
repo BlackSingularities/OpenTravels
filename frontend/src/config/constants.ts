@@ -15,6 +15,8 @@ export const TRANSPORT_CONFIG: Record<string, { label: string; color: string }> 
 }
 
 export const SOUVENIR_TYPES: Record<string, string> = {
+  Wiza: 'Wiza',
+  wiza: 'Wiza',
   magnesy: 'Magnesy',
   pocztówki: 'Pocztówki',
   figurki: 'Figurki',
@@ -30,7 +32,8 @@ export const EXPENSE_CATEGORIES: Record<string, { label: string; color: string }
   zakwaterowanie: { label: 'Zakwaterowanie', color: '#3182ce' },
   jedzenie: { label: 'Jedzenie', color: '#38a169' },
   atrakcje: { label: 'Atrakcje', color: '#d69e2e' },
-  pamiątki: { label: 'Pamiątki', color: '#9f7aea' },
+  zakupy: { label: 'Zakupy', color: '#9f7aea' },
+  pamiątki: { label: 'Zakupy', color: '#9f7aea' },
   inne: { label: 'Inne', color: '#718096' },
 }
 

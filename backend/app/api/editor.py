@@ -186,7 +186,7 @@ async def upload_model3d(
         raise HTTPException(413, f"Plik za duży (max {_MAX_MODEL_SIZE // 1024 // 1024} MB)")
     url = svc.upload_model3d(get_effective_user_id(current_user.id), souvenir_id, content, file.filename)
     if url is None:
-        raise HTTPException(404, "Nie znaleziono pamiątki lub nieobsługiwany format (.glb, .gltf, .obj, .stl, .fbx)")
+        raise HTTPException(404, "Nie znaleziono zakupu lub nieobsługiwany format (.glb, .gltf, .obj, .stl, .fbx)")
     return {"url": url, "ok": True}
 
 

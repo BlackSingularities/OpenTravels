@@ -150,7 +150,7 @@ const LAYERS = [
   { key: 'restaurants',    label: 'Restauracje', em: '🍽️', group: 'places' },
   { key: 'attractions',    label: 'Atrakcje',    em: '🎟️', group: 'places' },
   { key: 'photos',         label: 'Zdjęcia',     em: '📷',  group: 'media' },
-  { key: 'souvenirs',      label: 'Pamiątki',    em: '🎁',  group: 'media' },
+  { key: 'souvenirs',      label: 'Zakupy',      em: '🛍️', group: 'media' },
 ] as const
 type LayerKey = typeof LAYERS[number]['key']
 type Visible = Record<LayerKey, boolean>

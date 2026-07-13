@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useUIStore } from '../../stores/uiStore'
 import { travelsApi } from '../../api/travels'
@@ -13,6 +14,7 @@ import {
   Heart, Palette, Wine, Sparkles, Coffee, Scissors, BookOpen,
 } from 'lucide-react'
 import { SOUVENIR_TYPES } from '../../config/constants'
+import { SouvenirModal } from '../SouvenirsPage'
 
 interface Props { travelId: string }
 
@@ -32,12 +34,14 @@ function SouvenirIcon({ type, size = 18 }: { type?: string; size?: number }) {
     case 'kubek':                                         return <Coffee {...p} />
     case 'rękodzieło':                                    return <Scissors {...p} />
     case 'book':                                          return <BookOpen {...p} />
+    case 'wiza':                                          return <Stamp {...p} />
     default:                                              return <Gift {...p} />
   }
 }
 
 export default function SouvenirsTab({ travelId }: Props) {
   const { souvenirsLayout } = useUIStore()
+  const [selected, setSelected] = useState<any>(null)
   const { data: souvenirs = [], isLoading } = useQuery({
     queryKey: queryKeys.travels.souvenirs(travelId),
     queryFn: () => travelsApi.souvenirs(travelId),
@@ -51,15 +55,16 @@ export default function SouvenirsTab({ travelId }: Props) {
     </div>
   )
 
-  if (!souvenirs.length) return <EmptyState icon={Gift} title="Brak pamiątek" description="Ta podróż nie ma jeszcze pamiątek" />
+  if (!souvenirs.length) return <EmptyState icon={Gift} title="Brak zakupów" description="Ta podróż nie ma jeszcze zakupów" />
 
   const total = souvenirs.reduce((s: number, sv: any) => s + (sv.pricePln ?? sv.amountPln ?? sv.price ?? 0), 0)
 
   if (souvenirsLayout === 'table') {
     return (
+      <>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         <div className="info-section" style={{ padding: '0.5rem 0.75rem' }}>
-          <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{souvenirs.length} pamiątek · {formatCurrency(total)} PLN łącznie</span>
+          <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{souvenirs.length} zakupów · {formatCurrency(total)} PLN łącznie</span>
         </div>
         <div className="tab-table-container">
           <table className="tab-table">
@@ -75,7 +80,7 @@ export default function SouvenirsTab({ travelId }: Props) {
             </thead>
             <tbody>
               {souvenirs.map((s: any) => (
-                <tr key={s.id}>
+                <tr key={s.id} onClick={() => setSelected(s)} style={{ cursor: 'pointer' }}>
                   <td style={{ fontWeight: 500 }}>{s.name}</td>
                   <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{SOUVENIR_TYPES[s.type] ?? s.type ?? '—'}</td>
                   <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{[s.country, s.location].filter(Boolean).join(' · ') || '—'}</td>
@@ -90,6 +95,8 @@ export default function SouvenirsTab({ travelId }: Props) {
           </table>
         </div>
       </div>
+      {selected && <SouvenirModal s={selected} onClose={() => setSelected(null)} />}
+      </>
     )
   }
 
@@ -100,12 +107,12 @@ export default function SouvenirsTab({ travelId }: Props) {
       <div className="info-section">
         <div className="info-section-title">
           <Gift size={16} />
-          Pamiątki
+          Zakupy
         </div>
         <div className="quick-stats-row">
           <div className="stat-item">
             <span className="stat-item-value">{souvenirs.length}</span>
-            <span className="stat-item-label">Pamiątek</span>
+            <span className="stat-item-label">Zakupów</span>
           </div>
           {total > 0 && (
             <div className="stat-item">
@@ -122,7 +129,7 @@ export default function SouvenirsTab({ travelId }: Props) {
           const hasImage = !!(s.thumbnailPath || s.imagePath)
 
           return (
-            <div key={s.id} className="souvenir-card">
+            <div key={s.id} className="souvenir-card" onClick={() => setSelected(s)} role="button" tabIndex={0} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') setSelected(s) }} style={{ cursor: 'pointer' }}>
               <div className="souvenir-image">
                 {hasImage ? (
                   <ImageWithFallback
@@ -161,6 +168,7 @@ export default function SouvenirsTab({ travelId }: Props) {
           )
         })}
       </div>
+      {selected && <SouvenirModal s={selected} onClose={() => setSelected(null)} />}
     </div>
   )
 }
