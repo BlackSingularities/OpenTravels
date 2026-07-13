@@ -1,6 +1,7 @@
 import json
 import math
 import mimetypes
+import re
 import shutil
 import uuid
 from datetime import datetime
@@ -51,6 +52,33 @@ def _json_request(url: str, api_key: Optional[str] = None, payload: Optional[dic
     except error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")
         raise RuntimeError(f"OpenRouter error {exc.code}: {detail}") from exc
+
+
+_AFFORDABLE_TOKENS_RE = re.compile(r"can only afford (\d+)")
+MIN_USABLE_MAX_TOKENS = 2000
+
+
+def _chat_completion(payload: dict, api_key: str) -> dict:
+    """Call OpenRouter chat completions, auto-shrinking max_tokens once if the
+    account's credit balance can't cover the requested amount — this is a
+    balance issue, not a "too much data" issue, so retrying smaller usually
+    still produces a usable (if shorter) draft instead of hard failing."""
+    url = f"{OPENROUTER_API}/chat/completions"
+    try:
+        return _json_request(url, api_key, payload, "POST")
+    except RuntimeError as exc:
+        detail = str(exc)
+        if "OpenRouter error 402" not in detail:
+            raise
+        match = _AFFORDABLE_TOKENS_RE.search(detail)
+        affordable = int(match.group(1)) if match else None
+        if not affordable or affordable < MIN_USABLE_MAX_TOKENS or affordable >= payload["max_tokens"]:
+            raise RuntimeError(
+                "Za mało środków na koncie OpenRouter, aby wygenerować podgląd — to nie kwestia ilości "
+                "danych, tylko limitu kredytów. Doładuj konto na https://openrouter.ai/settings/credits."
+            ) from exc
+        retry_payload = {**payload, "max_tokens": affordable - 200}
+        return _json_request(url, api_key, retry_payload, "POST")
 
 
 def _is_gpx(filename: str) -> bool:
@@ -468,7 +496,7 @@ async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], pro
         ],
         "plugins": [{"id": "file-parser", "pdf": {"engine": "mistral-ocr"}}],
     }
-    response = _json_request(f"{OPENROUTER_API}/chat/completions", api_key, payload, "POST")
+    response = _chat_completion(payload, api_key)
     message = response.get("choices", [{}])[0].get("message", {}).get("content", "{}")
     draft = _extract_json(message)
     draft.setdefault("travelId", travel_id)
