@@ -470,10 +470,9 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
             <Clipboard size={15} />
             <span>Możesz też wkleić obraz ze schowka skrótem Ctrl+V.</span>
           </div>
-          <button
-            type="button"
+          <label
+            htmlFor="ai-file-input"
             className={`ai-dropzone${dragOver ? ' drag-over' : ''}`}
-            onClick={() => fileRef.current?.click()}
             onDragOver={e => { e.preventDefault(); setDragOver(true) }}
             onDragLeave={() => setDragOver(false)}
             onDrop={e => {
@@ -487,8 +486,9 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
             <span>{files.length ? `${files.length} plików gotowych` : 'Przeciągnij, kliknij albo wklej'}
               {bigImageCount > 0 && <span style={{ color: 'var(--accent-secondary)', marginLeft: 6 }}>· {bigImageCount} duże zdjęcia zostaną zmniejszone dla AI</span>}
             </span>
-          </button>
+          </label>
           <input
+            id="ai-file-input"
             ref={fileRef}
             type="file"
             multiple
