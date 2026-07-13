@@ -6220,6 +6220,20 @@ body {
 }
 .ai-command-footer .btn-primary,
 .ai-preview-actions .btn-primary { display: inline-flex; align-items: center; gap: 0.45rem; }
+/* Visually hidden (not display:none) — some mobile WebKit/webview builds don't
+   reliably fire the change event on file inputs that are display:none. */
+.visually-hidden-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+  opacity: 0;
+}
 .ai-dropzone {
   width: 100%;
   min-height: 156px;
