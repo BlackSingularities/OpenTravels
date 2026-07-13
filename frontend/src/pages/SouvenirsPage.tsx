@@ -13,6 +13,7 @@ import { formatDate, formatPriceWithPln } from '../utils/formatters'
 import ImageWithFallback from '../components/ui/ImageWithFallback'
 import EmptyState from '../components/ui/EmptyState'
 import Pagination from '../components/ui/Pagination'
+import AppModal from '../components/ui/AppModal'
 import { imgUrl, modelUrl } from '../utils/imageUrl'
 import { SOUVENIR_TYPES } from '../config/constants'
 import { getFlagEmoji } from '../utils/countryFlags'
@@ -98,56 +99,24 @@ export function SouvenirModal({ s, onClose }: { s: any; onClose: () => void }) {
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (fullscreen) setFullscreen(false)
-        else onClose()
-      }
+      if (e.key === 'Escape' && fullscreen) setFullscreen(false)
     }
+    if (!fullscreen) return
     document.addEventListener('keydown', handler)
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.removeEventListener('keydown', handler)
-      document.body.style.overflow = ''
-    }
-  }, [fullscreen, onClose])
+    return () => document.removeEventListener('keydown', handler)
+  }, [fullscreen])
 
   return (
     <>
-      <div className="expense-modal active" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-        <div className="expense-modal-content" style={{ maxWidth: 620 }}>
-
-          <div className="expense-modal-header">
-            <button className="expense-modal-close" onClick={onClose} title="Zamknij" type="button">
-              <X size={15} />
-            </button>
-            <div className="expense-modal-icon" style={{ position: 'relative', background: '#9f7aea22', border: '2px solid #9f7aea66', color: '#9f7aea' }}>
-              <SouvenirIcon type={s.type} size={22} />
-              {flagEmoji && (
-                <span className={flagEmoji} style={{
-                  position: 'absolute', bottom: -4, right: -4,
-                  fontSize: '0.85rem', lineHeight: 1,
-                }} title={s.country}></span>
-              )}
-            </div>
-            <div className="expense-modal-title-section">
-              <h3 className="expense-modal-title">{s.name}</h3>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 3, flexWrap: 'wrap' }}>
-                {typeLabel && (
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                    <Tag size={11} style={{ color: 'var(--accent-primary)' }} />
-                    {typeLabel}
-                  </span>
-                )}
-                {is3d && (
-                  <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--accent-primary)', background: 'rgba(99,102,241,0.12)', padding: '2px 6px', borderRadius: 4 }}>
-                    3D
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="expense-modal-body" style={{ padding: 0 }}>
+      <AppModal
+        onClose={onClose}
+        closeOnEscape={!fullscreen}
+        maxWidth={620}
+        title={s.name}
+        subtitle={[typeLabel, is3d ? 'Model 3D' : '', flagEmoji ? s.country : ''].filter(Boolean).join(' · ')}
+        icon={<SouvenirIcon type={s.type} size={22} />}
+        bodyClassName="expense-modal-body app-modal-media-body"
+      >
             {/* Media blok — pełna szerokość */}
             {hasMedia && (
               <div style={{ position: 'relative', background: 'var(--bg-secondary)' }}>
@@ -202,10 +171,7 @@ export function SouvenirModal({ s, onClose }: { s: any; onClose: () => void }) {
                 </div>
               )}
             </div>
-          </div>
-
-        </div>
-      </div>
+      </AppModal>
 
       {/* Fullscreen viewer */}
       {fullscreen && (

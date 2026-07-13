@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams, Link } from 'react-router-dom'
 import { expensesApi, travelsApi } from '../api/index'
@@ -6,9 +6,10 @@ import { queryKeys } from '../config/queryKeys'
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts'
 import { formatCurrency, formatDate } from '../utils/formatters'
 import { EXPENSE_CATEGORIES } from '../config/constants'
-import { CreditCard, MapPin, Calendar, X, Tag, Wallet, Search, Plane, Building2, UtensilsCrossed, Ticket, Gift, Bookmark, Briefcase, Car, Train, Bus, Ship, Bike } from 'lucide-react'
+import { CreditCard, MapPin, Calendar, Tag, Wallet, Search, Plane, Building2, UtensilsCrossed, Ticket, Gift, Bookmark, Briefcase, Car, Train, Bus, Ship, Bike } from 'lucide-react'
 import EmptyState from '../components/ui/EmptyState'
 import Pagination from '../components/ui/Pagination'
+import AppModal from '../components/ui/AppModal'
 import { useUIStore } from '../stores/uiStore'
 
 // Detect transport subtype from expense name prefix and return clean display name
@@ -76,29 +77,13 @@ function ExpenseModal({ expense, travelName, travelId, onClose }: {
 }) {
   const cfg = EXPENSE_CATEGORIES[expense.category]
 
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    document.addEventListener('keydown', handler)
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.removeEventListener('keydown', handler)
-      document.body.style.overflow = ''
-    }
-  }, [onClose])
-
   return (
-    <div className="expense-modal active" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="expense-modal-content">
-        <div className="expense-modal-header">
-          <button className="expense-modal-close" onClick={onClose} title="Zamknij" type="button">
-            <X size={15} />
-          </button>
-          <div className="expense-modal-icon" style={{ background: `${cfg?.color ?? '#718096'}22`, border: `2px solid ${cfg?.color ?? '#718096'}66`, color: cfg?.color ?? 'var(--accent-primary)' }}>
-            <ExpenseIcon category={expense.category} name={expense.name} size={22} />
-          </div>
-          <div className="expense-modal-title-section">
-            <h3 className="expense-modal-title">{expense.name}</h3>
-            <div className="expense-modal-amount" style={{ color: cfg?.color ?? 'var(--accent-primary)' }}>
+    <AppModal
+      onClose={onClose}
+      title={expense.name}
+      icon={<ExpenseIcon category={expense.category} name={expense.name} size={22} />}
+    >
+          <div className="expense-modal-amount" style={{ color: cfg?.color ?? 'var(--accent-primary)', marginBottom: '1rem' }}>
               {expense.currency !== 'PLN' && expense.amountPln
                 ? formatCurrency(expense.amountPln)
                 : formatCurrency(expense.amount, expense.currency)}
@@ -107,11 +92,7 @@ function ExpenseModal({ expense, travelName, travelId, onClose }: {
                   (≈ {formatCurrency(expense.amount, expense.currency)})
                 </span>
               )}
-            </div>
           </div>
-        </div>
-
-        <div className="expense-modal-body">
           <div className="expense-modal-section">
             <div className="expense-modal-grid">
               {field('Kategoria', cfg?.label ?? expense.category, <Tag size={12} />)}
@@ -144,9 +125,7 @@ function ExpenseModal({ expense, travelName, travelId, onClose }: {
               </div>
             </div>
           )}
-        </div>
-      </div>
-    </div>
+    </AppModal>
   )
 }
 

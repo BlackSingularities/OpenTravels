@@ -7,6 +7,7 @@ import {
 import { aiApi, type AiApplyPolicy, type AiChange, type AiDraft, type AiMode } from '../../api/ai'
 import { travelsApi } from '../../api/travels'
 import type { TravelSummary } from '../../types'
+import OperationAlert from '../../components/ui/OperationAlert'
 
 interface AiTravelEditorProps {
   travelId: string | null
@@ -506,8 +507,8 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
         </aside>
       </div>
 
-      {error && <div className="ai-alert danger">{error}</div>}
-      {message && <div className="ai-alert success"><CheckCircle size={15} /> {message}</div>}
+      {error && <OperationAlert tone="danger" title="Nie udało się wykonać operacji" message={error} onClose={() => setError('')} />}
+      {message && <OperationAlert tone="success" title="Zmiany zapisane" message={message} onClose={() => setMessage('')} />}
 
       {draft && (
         <section className="ai-preview">

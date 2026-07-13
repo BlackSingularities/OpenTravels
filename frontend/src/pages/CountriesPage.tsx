@@ -4,9 +4,10 @@ import { Link } from 'react-router-dom'
 import { travelsApi } from '../api/travels'
 import { statisticsApi } from '../api/index'
 import { queryKeys } from '../config/queryKeys'
-import { Globe, Search, Calendar, Building2, Plane, X } from 'lucide-react'
+import { Globe, Search, Calendar, Building2, Plane } from 'lucide-react'
 import { getCountryCode, getContinent } from '../utils/countryUtils'
 import EmptyState from '../components/ui/EmptyState'
+import AppModal from '../components/ui/AppModal'
 import type { TravelSummary } from '../types'
 
 interface CountryData {
@@ -37,26 +38,14 @@ function CountryModal({ country, onClose }: { country: CountryData; onClose: () 
   const lastYear  = country.lastVisit  ? new Date(country.lastVisit).getFullYear()  : null
 
   return (
-    <div className="expense-modal active" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="expense-modal-content">
-        <div className="expense-modal-header">
-          <button className="expense-modal-close" onClick={onClose} title="Zamknij" type="button">
-            <X size={15} />
-          </button>
-          <div className="expense-modal-icon" style={{ padding: 0, overflow: 'hidden', borderRadius: 'var(--radius-md)' }}>
-            {flagUrl
-              ? <img src={flagUrl} alt={country.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-              : <Globe size={22} />}
-          </div>
-          <div className="expense-modal-title-section">
-            <h3 className="expense-modal-title">{country.name}</h3>
-            {country.continent && (
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: 3 }}>{country.continent}</div>
-            )}
-          </div>
-        </div>
-
-        <div className="expense-modal-body">
+    <AppModal
+      onClose={onClose}
+      title={country.name}
+      subtitle={country.continent || undefined}
+      icon={flagUrl
+        ? <img src={flagUrl} alt={country.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+        : <Globe size={22} />}
+    >
           <div className="expense-modal-section">
             <div className="expense-modal-grid">
               <div className="expense-modal-field">
@@ -98,9 +87,7 @@ function CountryModal({ country, onClose }: { country: CountryData; onClose: () 
               </div>
             </div>
           )}
-        </div>
-      </div>
-    </div>
+    </AppModal>
   )
 }
 
