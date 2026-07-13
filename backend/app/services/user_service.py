@@ -220,15 +220,21 @@ def has_any_admin() -> bool:
 def get_smtp_settings() -> dict:
     with db() as conn:
         rows = conn.execute("SELECT key, value FROM app_settings WHERE key LIKE 'smtp_%'").fetchall()
-        return {r["key"]: r["value"] for r in rows}
+    data = {r["key"]: r["value"] for r in rows}
+    if data.get("smtp_password"):
+        data["smtp_password"] = _decrypt_setting(data["smtp_password"])
+    return data
 
 
 def save_smtp_settings(settings_dict: dict) -> None:
     with db() as conn:
         for key, value in settings_dict.items():
+            stored = str(value) if value is not None else ""
+            if key == "smtp_password":
+                stored = _encrypt_setting(stored)
             conn.execute(
                 "INSERT OR REPLACE INTO app_settings (key, value) VALUES (?,?)",
-                (key, str(value) if value is not None else "")
+                (key, stored)
             )
 
 
@@ -257,6 +263,21 @@ def _decrypt_setting(value: str) -> str:
         return _settings_cipher().decrypt(token.encode("utf-8")).decode("utf-8")
     except (InvalidToken, ValueError):
         return ""
+
+
+def encrypt_legacy_sensitive_settings() -> None:
+    """One-time, idempotent migration of secrets previously stored as plaintext."""
+    with db() as conn:
+        rows = conn.execute(
+            "SELECT key, value FROM app_settings WHERE key IN ('smtp_password', 'ai_openrouter_api_key')"
+        ).fetchall()
+        for row in rows:
+            value = row["value"] or ""
+            if value and not value.startswith(_ENCRYPTED_PREFIX):
+                conn.execute(
+                    "UPDATE app_settings SET value=? WHERE key=?",
+                    (_encrypt_setting(value), row["key"]),
+                )
 
 
 def get_ai_settings(mask_secret: bool = False) -> dict:

@@ -24,3 +24,10 @@ async def get_admin_user(current_user: User = Depends(get_current_user)) -> User
     if not current_user.is_admin:
         raise HTTPException(status_code=403, detail="Admin access required")
     return current_user
+
+
+async def get_writable_user(current_user: User = Depends(get_current_user)) -> User:
+    """Reject mutations performed with the public demo account."""
+    if current_user.is_demo:
+        raise HTTPException(status_code=403, detail="Tryb demonstracyjny jest tylko do odczytu")
+    return current_user

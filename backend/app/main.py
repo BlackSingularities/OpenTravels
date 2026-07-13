@@ -75,6 +75,15 @@ async def security_headers(request: Request, call_next):
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data: blob: https:; font-src 'self' data:; "
+        "connect-src 'self' https:; worker-src 'self' blob:; object-src 'none'; "
+        "base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    )
+    if request.url.path.startswith(("/api/auth", "/api/settings", "/api/admin")):
+        response.headers["Cache-Control"] = "no-store"
     return response
 
 
@@ -150,6 +159,8 @@ async def startup():
     settings.validate_secrets()
     from .services.currency_service import currency_service
     init_db()
+    from .services.user_service import encrypt_legacy_sensitive_settings
+    encrypt_legacy_sensitive_settings()
     from .services.demo_seed import seed_demo
     try:
         seed_demo()

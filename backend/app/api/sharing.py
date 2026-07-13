@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from typing import Optional
 
-from ..dependencies import get_current_user
+from ..dependencies import get_current_user, get_writable_user
 from ..services.user_service import User
 from ..database import db
 
@@ -19,7 +19,7 @@ class ShareRequest(BaseModel):
 async def create_share_token(
     travel_id: str,
     body: ShareRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_writable_user),
 ):
     with db() as conn:
         travel = conn.execute(
@@ -59,7 +59,7 @@ async def list_share_tokens(
 @router.delete("/api/shares/{token}")
 async def delete_share_token(
     token: str,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_writable_user),
 ):
     with db() as conn:
         result = conn.execute(
