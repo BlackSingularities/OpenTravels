@@ -5,6 +5,7 @@ import { editorApi } from '../../api/editor'
 import { queryKeys } from '../../config/queryKeys'
 import type { Souvenir } from '../../types'
 import LocationPicker from '../../components/ui/LocationPicker'
+import AttachmentsField from '../../components/ui/AttachmentsField'
 import { imgUrl } from '../../utils/imageUrl'
 
 interface StepSouvenirsProps {
@@ -30,6 +31,7 @@ interface SouvenirForm {
   tags: string[]
   imageFile: File | null
   model3dPath?: string
+  attachments: string[]
 }
 
 const emptyForm = (): SouvenirForm => ({
@@ -48,6 +50,7 @@ const emptyForm = (): SouvenirForm => ({
   tags: [],
   imageFile: null,
   model3dPath: undefined,
+  attachments: [],
 })
 
 const TYPE_ICONS: Record<string, string> = {
@@ -170,6 +173,7 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
       tags: item.tags ?? [],
       imageFile: null,
       model3dPath: (item as Souvenir & { model3dPath?: string }).model3dPath,
+      attachments: item.attachments ?? [],
     })
     setImagePreview(item.imagePath ?? null)
     setShowForm(true)
@@ -228,7 +232,8 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
       recipient: form.recipient,
       description: form.description,
       notes: form.notes || undefined,
-      tags: form.tags.length > 0 ? form.tags : undefined,
+      tags: form.tags,
+      attachments: form.attachments,
       ...(imagePath ? { imagePath } : {}),
     }
 
@@ -424,6 +429,15 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
                 )}
               </div>
             </div>
+
+            <AttachmentsField
+              travelId={travelId}
+              value={form.attachments}
+              onChange={next => setF('attachments', next)}
+              subfolder="souvenirs"
+              label="Załączniki (PDF, paragony, gwarancje)"
+              hint="Dodaj paragon, fakturę lub dokument gwarancyjny do tego zakupu/wydatku."
+            />
 
             {/* 3D model section */}
             <div style={{

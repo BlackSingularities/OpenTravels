@@ -293,12 +293,13 @@ function otherTypeLabel(type: string) {
 // ── Flights tab ──────────────────────────────────────────────────────────────
 
 interface FlightForm {
-  fromCity: string; fromAirport: string; fromCountry: string; fromCoordinates: string
-  toCity: string; toAirport: string; toCountry: string; toCoordinates: string
+  fromCity: string; fromAirport: string; fromCountry: string; fromCoordinates: string; fromTimezone: string
+  toCity: string; toAirport: string; toCountry: string; toCoordinates: string; toTimezone: string
   departureTime: string; arrivalTime: string
   flightNumber: string; callsign: string; airline: string; aircraft: string; registration: string
   seatNumber: string; flightClass: string
   price: string; currency: string; pricePln: string; notes: string
+  duration: string; distance: string
   ticketFiles: File[]
   existingTicketUrls: string[]
   gpxUrl?: string
@@ -307,12 +308,13 @@ interface FlightForm {
 }
 
 const emptyFlight = (): FlightForm => ({
-  fromCity: '', fromAirport: '', fromCountry: '', fromCoordinates: '',
-  toCity: '', toAirport: '', toCountry: '', toCoordinates: '',
+  fromCity: '', fromAirport: '', fromCountry: '', fromCoordinates: '', fromTimezone: '',
+  toCity: '', toAirport: '', toCountry: '', toCoordinates: '', toTimezone: '',
   departureTime: '', arrivalTime: '',
   flightNumber: '', callsign: '', airline: '', aircraft: '', registration: '',
   seatNumber: '', flightClass: 'Economy',
   price: '', currency: 'EUR', pricePln: '', notes: '',
+  duration: '', distance: '',
   ticketFiles: [], existingTicketUrls: [],
 })
 
@@ -351,16 +353,18 @@ function FlightsTab({ travelId }: { travelId: string }) {
     setEditId(item.id)
     setEditLabel(`${item.from?.city ?? ''} → ${item.to?.city ?? ''}`)
     setForm({
-      fromCity: item.from?.city ?? '', fromAirport: item.from?.airport ?? '', fromCountry: item.from?.country ?? '', fromCoordinates: item.from?.coordinates?.join(',') ?? '',
-      toCity: item.to?.city ?? '', toAirport: item.to?.airport ?? '', toCountry: item.to?.country ?? '', toCoordinates: item.to?.coordinates?.join(',') ?? '',
+      fromCity: item.from?.city ?? '', fromAirport: item.from?.airport ?? '', fromCountry: item.from?.country ?? '', fromCoordinates: item.from?.coordinates?.join(',') ?? '', fromTimezone: item.from?.timezone ?? '',
+      toCity: item.to?.city ?? '', toAirport: item.to?.airport ?? '', toCountry: item.to?.country ?? '', toCoordinates: item.to?.coordinates?.join(',') ?? '', toTimezone: item.to?.timezone ?? '',
       departureTime: item.departureTime ?? '', arrivalTime: item.arrivalTime ?? '',
-      flightNumber: item.flightNumber ?? '', callsign: '',
-      airline: item.airline ?? '', aircraft: item.aircraft ?? '', registration: '',
+      flightNumber: item.flightNumber ?? '', callsign: item.callsign ?? '',
+      airline: item.airline ?? '', aircraft: item.aircraft ?? '', registration: item.registration ?? '',
       seatNumber: item.seatNumber ?? '', flightClass: item.class ?? 'Economy',
       price: item.price != null ? String(item.price) : '', currency: item.currency ?? 'EUR',
-      pricePln: '', notes: item.notes ?? '',
+      pricePln: item.pricePln != null ? String(item.pricePln) : '', notes: item.notes ?? '',
+      duration: item.duration != null ? String(item.duration) : '',
+      distance: item.distance != null ? String(item.distance) : '',
       ticketFiles: [],
-      existingTicketUrls: [...(item.ticketFile ?? []), ...((item as any).ticketUrls ?? [])],
+      existingTicketUrls: [...(item.ticketFile ?? []), ...(item.ticketUrls ?? [])],
       gpxUrl: item.gpxUrl,
       gpxStats: item.gpxStats,
       csvFile: item.csvFile,
@@ -387,14 +391,17 @@ function FlightsTab({ travelId }: { travelId: string }) {
     setSaving(true)
     setError(null)
 
-    // Upload ticket files if any, merge with existing
+    // Upload ticket files if any, merge with existing. Route through the
+    // document endpoint so PDF tickets/boarding passes are accepted (the image
+    // endpoint rejected application/pdf and silently dropped them).
     const ticketUrls: string[] = [...form.existingTicketUrls]
+    let ticketUploadFailed = false
     for (const file of form.ticketFiles) {
       try {
-        const result = await editorApi.uploadImage(travelId, file, 'tickets')
+        const result = await editorApi.uploadDocument(travelId, file, 'tickets')
         ticketUrls.push(result.url)
       } catch {
-        // skip failed uploads
+        ticketUploadFailed = true
       }
     }
 
@@ -404,28 +411,36 @@ function FlightsTab({ travelId }: { travelId: string }) {
         airport: form.fromAirport,
         country: form.fromCountry,
         ...(form.fromCoordinates ? { coordinates: form.fromCoordinates.split(',').map(Number) } : {}),
+        ...(form.fromTimezone ? { timezone: form.fromTimezone } : {}),
       },
       to: {
         city: form.toCity,
         airport: form.toAirport,
         country: form.toCountry,
         ...(form.toCoordinates ? { coordinates: form.toCoordinates.split(',').map(Number) } : {}),
+        ...(form.toTimezone ? { timezone: form.toTimezone } : {}),
       },
       departureTime: form.departureTime,
       arrivalTime: form.arrivalTime,
       flightNumber: form.flightNumber,
-      callsign: form.callsign || undefined,
+      callsign: form.callsign,
       airline: form.airline,
       aircraft: form.aircraft,
-      registration: form.registration || undefined,
+      registration: form.registration,
       seatNumber: form.seatNumber,
       class: form.flightClass,
       price: form.price ? parseFloat(form.price) : 0,
       currency: form.currency,
-      ...(form.pricePln ? { pricePln: parseFloat(form.pricePln) } : {}),
+      pricePln: form.pricePln ? parseFloat(form.pricePln) : undefined,
+      ...(form.duration ? { duration: parseInt(form.duration) } : {}),
+      ...(form.distance ? { distance: parseFloat(form.distance) } : {}),
       notes: form.notes,
-      ...(ticketUrls.length > 0 ? { ticketUrls } : {}),
+      // Always send (even empty) so removing every ticket actually persists.
+      ticketUrls,
       ...(form.gpxUrl ? { gpxUrl: form.gpxUrl, gpxStats: form.gpxStats } : {}),
+    }
+    if (ticketUploadFailed) {
+      setError('Nie udało się wgrać części biletów — pozostałe dane zapiszą się normalnie.')
     }
     try {
       if (editId) {
@@ -797,7 +812,7 @@ function CarTripsTab({ travelId }: { travelId: string }) {
     const ticketUrls: string[] = [...form.existingTicketUrls]
     for (const file of form.ticketFiles) {
       try {
-        const result = await editorApi.uploadImage(travelId, file, 'tickets')
+        const result = await editorApi.uploadDocument(travelId, file, 'tickets')
         ticketUrls.push(result.url)
       } catch { /* skip */ }
     }
@@ -817,7 +832,7 @@ function CarTripsTab({ travelId }: { travelId: string }) {
       fuelCost: form.fuelCost ? parseFloat(form.fuelCost) : undefined,
       fuelCurrency: form.fuelCurrency,
       notes: form.notes,
-      ...(ticketUrls.length > 0 ? { ticketUrls } : {}),
+      ticketUrls,
       ...(form.gpxUrl ? { gpxUrl: form.gpxUrl, gpxStats: form.gpxStats } : {}),
     }
     try {
@@ -1114,7 +1129,7 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
     const ticketUrls: string[] = [...form.existingTicketUrls]
     for (const file of form.ticketFiles) {
       try {
-        const result = await editorApi.uploadImage(travelId, file, 'tickets')
+        const result = await editorApi.uploadDocument(travelId, file, 'tickets')
         ticketUrls.push(result.url)
       } catch { /* skip */ }
     }
@@ -1139,7 +1154,7 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
       operator: form.operator,
       price: form.price ? parseFloat(form.price) : 0,
       currency: form.currency, notes: form.notes,
-      ...(ticketUrls.length > 0 ? { ticketUrls } : {}),
+      ticketUrls,
       ...(form.gpxUrl ? { gpxUrl: form.gpxUrl, gpxStats: form.gpxStats } : {}),
     }
     try {

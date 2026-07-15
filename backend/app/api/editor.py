@@ -11,7 +11,15 @@ router = APIRouter(prefix="/api/editor", tags=["editor"])
 
 _MAX_IMAGE_SIZE = 30 * 1024 * 1024  # 30 MB
 _MAX_MODEL_SIZE = 50 * 1024 * 1024  # 50 MB
+_MAX_DOCUMENT_SIZE = 30 * 1024 * 1024  # 30 MB
 _ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif"}
+# Documents (receipts, tickets, PDFs) attachable to activities / expenses / transport.
+_ALLOWED_DOCUMENT_TYPES = _ALLOWED_IMAGE_TYPES | {
+    "application/pdf",
+    "application/octet-stream",  # some browsers send this for .pdf
+    "text/plain",
+}
+_ALLOWED_DOCUMENT_EXTS = {".pdf", ".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".heif", ".txt"}
 
 
 def _check_image(file: UploadFile, data: bytes) -> None:
@@ -20,6 +28,17 @@ def _check_image(file: UploadFile, data: bytes) -> None:
     content_type = (file.content_type or "").split(";")[0].strip().lower()
     if content_type and content_type not in _ALLOWED_IMAGE_TYPES:
         raise HTTPException(415, f"Niedozwolony typ pliku: {content_type}")
+
+
+def _check_document(file: UploadFile, data: bytes) -> None:
+    import os
+
+    if len(data) > _MAX_DOCUMENT_SIZE:
+        raise HTTPException(413, f"Plik za duży (max {_MAX_DOCUMENT_SIZE // 1024 // 1024} MB)")
+    content_type = (file.content_type or "").split(";")[0].strip().lower()
+    ext = os.path.splitext(file.filename or "")[1].lower()
+    if content_type and content_type not in _ALLOWED_DOCUMENT_TYPES and ext not in _ALLOWED_DOCUMENT_EXTS:
+        raise HTTPException(415, f"Niedozwolony typ pliku: {content_type or ext or 'nieznany'}")
 
 
 # ---------------------------------------------------------------------------
@@ -461,6 +480,32 @@ async def upload_image(
         subfolder=subfolder,
     )
     return {"url": url}
+
+
+@router.post("/documents/upload")
+async def upload_document(
+    file: UploadFile = File(...),
+    travel_id: str = Form(...),
+    subfolder: str = Form(default="attachments"),
+    current_user: User = Depends(get_writable_user),
+):
+    """Upload a PDF / image / receipt attachment (activities, expenses, tickets)."""
+    file_bytes = await file.read()
+    _check_document(file, file_bytes)
+    safe_subfolder = subfolder if subfolder in ("attachments", "tickets", "souvenirs", "timeline") else "attachments"
+    url = svc.upload_document(
+        user_id=get_effective_user_id(current_user.id),
+        travel_id=travel_id,
+        file_bytes=file_bytes,
+        filename=file.filename or "attachment.bin",
+        subfolder=safe_subfolder,
+    )
+    return {
+        "url": url,
+        "filename": file.filename or "attachment.bin",
+        "mimeType": (file.content_type or "").split(";")[0].strip().lower(),
+        "size": len(file_bytes),
+    }
 
 
 @router.delete("/images")
