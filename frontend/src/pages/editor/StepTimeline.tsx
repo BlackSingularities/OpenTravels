@@ -5,6 +5,7 @@ import { editorApi } from '../../api/editor'
 import { queryKeys } from '../../config/queryKeys'
 import type { Photo, TimelineEvent } from '../../types'
 import LocationPicker from '../../components/ui/LocationPicker'
+import AttachmentsField from '../../components/ui/AttachmentsField'
 import { imgUrl } from '../../utils/imageUrl'
 import { getLinkedTransports, type LinkedTransportRef } from '../../utils/linkedTransports'
 import { ImagePlus, Link2, X, Check } from 'lucide-react'
@@ -34,6 +35,7 @@ interface ActivityForm {
   linkedTransports: LinkedTransportRef[]
   sharedCost: boolean
   photos: string[]
+  attachments: string[]
 }
 
 const emptyForm = (): ActivityForm => ({
@@ -53,6 +55,7 @@ const emptyForm = (): ActivityForm => ({
   linkedTransports: [],
   sharedCost: false,
   photos: [],
+  attachments: [],
 })
 
 interface TransportData {
@@ -161,6 +164,7 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
       linkedTransports: getLinkedTransports(item),
       sharedCost: item.sharedCost ?? false,
       photos: item.photos ?? [],
+      attachments: item.attachments ?? [],
     })
     setShowTransportPicker(getLinkedTransports(item).length > 0)
     setShowForm(true)
@@ -247,9 +251,16 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
       currency: form.currency,
       paymentMethod: form.paymentMethod,
       notes: form.notes,
-      linkedTransports: form.linkedTransports.length ? form.linkedTransports : undefined,
-      sharedCost: form.linkedTransports.length ? (form.sharedCost || undefined) : undefined,
+      // Always send the array so unlinking every transport actually persists, and
+      // null out the legacy single-transport fields so the reverse index doesn't
+      // resurrect a removed link from stale data.
+      linkedTransports: form.linkedTransports,
+      sharedCost: form.linkedTransports.length ? form.sharedCost : false,
+      linkedTransportId: null,
+      linkedTransportType: null,
+      linkedTransportLabel: null,
       photos: form.photos,
+      attachments: form.attachments,
     }
     try {
       if (editId) {
@@ -449,6 +460,15 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
               <label>Notatki</label>
               <textarea value={form.notes} onChange={e => setF('notes', e.target.value)} placeholder="Dodatkowe uwagi..." rows={2} />
             </div>
+
+            <AttachmentsField
+              travelId={travelId}
+              value={form.attachments}
+              onChange={next => setF('attachments', next)}
+              subfolder="timeline"
+              label="Załączniki (PDF, bilety, paragony)"
+              hint="Dodaj bilety wstępu, potwierdzenia rezerwacji lub paragony do tej atrakcji/wydatku."
+            />
 
             <div className="field">
               <div className="activity-photo-header">

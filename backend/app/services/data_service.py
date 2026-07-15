@@ -36,8 +36,12 @@ def _rewrite_travel(travel: dict) -> dict:
     travel["cover-thumbnail"] = rewrite_path(travel.get("cover-thumbnail"))
     for acc in travel.get("accommodation", []):
         acc["photos"] = rewrite_paths(acc.get("photos", []))
+        if acc.get("attachments"):
+            acc["attachments"] = [sign_media_url(str(url)) for url in acc["attachments"]]
     for entry in travel.get("timeline", []):
         entry["photos"] = rewrite_paths(entry.get("photos", []))
+        if entry.get("attachments"):
+            entry["attachments"] = [sign_media_url(str(url)) for url in entry["attachments"]]
     return travel
 
 
@@ -56,12 +60,14 @@ def _rewrite_souvenir(souvenir: dict) -> dict:
     souvenir["imagePath"] = rewrite_path(souvenir.get("imagePath"))
     souvenir["thumbnailPath"] = rewrite_path(souvenir.get("thumbnailPath"))
     souvenir["model3dPath"] = rewrite_model3d_path(souvenir.get("model3dPath"))
+    if souvenir.get("attachments"):
+        souvenir["attachments"] = [sign_media_url(str(url)) for url in souvenir["attachments"]]
     return souvenir
 
 
 def _rewrite_transport_media(item: dict) -> dict:
     result = dict(item)
-    for key in ("ticketUrls", "ticketFile"):
+    for key in ("ticketUrls", "ticketFile", "attachments"):
         value = result.get(key)
         if isinstance(value, list):
             result[key] = [sign_media_url(str(url)) for url in value]
