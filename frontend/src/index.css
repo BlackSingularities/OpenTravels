@@ -2507,13 +2507,73 @@ body {
 }
 .calendar-photo-more:hover { background: linear-gradient(135deg, rgba(49,130,206,.25) 0%, rgba(72,187,120,.15) 100%); border-color: var(--accent-primary); transform: scale(1.05); }
 
-/* ── Responsive ── */
+/* ── Responsive: trip calendar → vertical stacked days on mobile ──
+   On phones the horizontal-scroll narrow columns were unreadable (truncated
+   text, tiny cards). Below 768px each day becomes a full-width card stacked
+   vertically, with a compact one-line header and wrapping event rows. */
 @media (max-width: 767px) {
-  .trip-calendar-day-enhanced { min-width: 170px; max-width: 170px; min-height: 140px; padding: var(--spacing-sm); }
-  .trip-calendar-day-number { font-size: 1.5rem !important; }
+  .trip-calendar-outer { padding: 0; }
+  .trip-calendar-scroll-container { overflow: visible; }
+  .trip-calendar-scroll-container::before { display: none !important; content: none !important; }
+
+  .trip-calendar-grid-enhanced {
+    flex-direction: column;
+    justify-content: flex-start;
+    overflow-x: visible;
+    gap: var(--spacing-sm);
+    padding: 0;
+    scroll-snap-type: none;
+  }
+
+  .trip-calendar-day-enhanced {
+    min-width: 0;
+    max-width: none;
+    width: 100%;
+    min-height: 0;
+    padding: var(--spacing-md);
+    scroll-snap-align: none;
+  }
+
+  /* Compact single-row header: date on the left, weather + flags on the right */
+  .trip-calendar-day-header-enhanced {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    min-height: 0;
+    margin: calc(var(--spacing-md) * -1) calc(var(--spacing-md) * -1) var(--spacing-sm);
+    padding: 10px var(--spacing-md);
+    border-bottom: 1px solid var(--border-color);
+  }
+  .trip-calendar-day-date-info {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: 6px;
+    margin: 0;
+  }
+  .trip-calendar-day-name { font-size: 0.72rem; }
+  .trip-calendar-day-number { font-size: 1.4rem !important; }
+  .trip-calendar-day-month { font-size: 0.78rem; }
+  .trip-calendar-day-meta-row { margin: 0; width: auto; flex: 0 0 auto; }
+  .trip-calendar-day-location { flex-basis: 100%; justify-content: flex-start; }
+
+  /* Event rows: comfortable, full-width, wrapping (no ellipsis truncation) */
+  .trip-calendar-day-timeline { gap: 6px; }
+  .transport-badge,
+  .activity-item {
+    font-size: 0.85rem;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .transport-badge span,
+  .activity-item span { white-space: normal; overflow: visible; }
+  .activity-icon-emoji,
+  .transport-icon-emoji { font-size: 1rem; }
+  .timeline-time { font-size: 0.72rem; }
 }
 @media (max-width: 479px) {
-  .trip-calendar-day-enhanced { min-width: 160px; max-width: 160px; }
   .country-flag-small { height: 16px; }
 }
 
@@ -6930,74 +6990,11 @@ body {
   .countries-grid { grid-template-columns: 1fr; }
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   KALENDARZ PODRÓŻY — Płynne przewijanie poziome na telefonach
-   ═══════════════════════════════════════════════════════════════ */
-
-/* Zapobiegaj "page-bounce" przy poziomym scrollu kalendarza */
+/* Trip calendar: on desktop it scrolls horizontally; the vertical-stack mobile
+   layout (≤767px) lives with the calendar rules above. The old cramped
+   narrow-column mobile CSS + "swipe left/right" hint were removed. */
 .trip-calendar-grid-enhanced {
   overscroll-behavior-x: contain;
-}
-
-/* ── Ulepszenia mobilne kalendarza (≤767px) ──────────────── */
-@media (max-width: 767px) {
-  /* Podpowiedź nad scrollowalną siatką */
-  .trip-calendar-scroll-container::before {
-    content: '← przewiń w lewo lub prawo →';
-    display: block;
-    text-align: center;
-    font-size: 0.67rem;
-    color: var(--text-muted);
-    letter-spacing: 0.04em;
-    padding-bottom: var(--spacing-xs);
-    font-style: italic;
-    opacity: 0.8;
-  }
-
-  /* Mniejsza szczelina, padding końcowy aby widać że da się scrollować */
-  .trip-calendar-grid-enhanced {
-    gap: var(--spacing-sm);
-    padding-right: var(--spacing-sm);
-  }
-
-  /* Widoczny, cienki scrollbar */
-  .trip-calendar-grid-enhanced::-webkit-scrollbar { height: 5px; }
-
-  /* Karty dni */
-  .trip-calendar-day-enhanced { min-height: 148px; }
-  .trip-calendar-day-header-enhanced { min-height: 78px; padding: 0 var(--spacing-sm); }
-}
-
-/* ── Bardzo małe telefony — ultra-kompaktowy kalendarz ────── */
-@media (max-width: 479px) {
-  .trip-calendar-grid-enhanced { gap: 6px; }
-
-  .trip-calendar-day-enhanced {
-    min-width: 152px;
-    max-width: 152px;
-    min-height: 136px;
-    padding: 6px;
-  }
-
-  .trip-calendar-day-number { font-size: 1.3rem !important; }
-  .trip-calendar-day-name  { font-size: 0.6rem; }
-  .trip-calendar-day-month { font-size: 0.62rem; }
-  .trip-calendar-day-location { font-size: 0.72rem; }
-
-  .transport-badge, .activity-item {
-    font-size: 0.65rem;
-    padding: 2px 4px;
-    gap: 2px;
-  }
-
-  .timeline-time {
-    font-size: 0.6rem;
-    padding: 1px 4px;
-    letter-spacing: 0;
-  }
-
-  .activity-icon-emoji,
-  .transport-icon-emoji { font-size: 0.8rem; }
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -7061,9 +7058,48 @@ body {
   .accommodation-gallery-main { height: 200px; }
 }
 
-/* ── Timeline tab: event cards nie wylewają się poza ekran ────── */
+/* ── Timeline tab → vertical timeline on mobile ──────────────────
+   The desktop horizontal axis (280px day blocks + 400px cards) overflowed the
+   screen. Below 768px days stack vertically with a left rail and full-width
+   cards, so nothing is cut off. */
 @media (max-width: 767px) {
-  .timeline-event-card { min-width: 0; }
+  .timeline-modern-container { padding: var(--spacing-md); }
+
+  .timeline-axis-container { overflow-x: visible; padding: 0.25rem 0 0; }
+  .timeline-axis-wrapper {
+    flex-direction: column;
+    gap: 1.5rem;
+    padding-top: 0;
+    min-width: 0;
+  }
+  .timeline-axis-line { display: none; }
+
+  .timeline-day-block { min-width: 0; width: 100%; align-items: stretch; }
+
+  /* Day marker becomes an inline day header (dot • number • name) */
+  .timeline-day-marker {
+    position: static;
+    top: auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.5rem;
+  }
+  .timeline-day-dot { width: 16px; height: 16px; border-width: 3px; box-shadow: 0 0 0 3px rgba(59,130,246,0.2); }
+  .timeline-day-label { text-align: left; padding: 0; display: flex; align-items: baseline; gap: 0.4rem; }
+  .timeline-day-number { font-size: 1.2rem; }
+  .timeline-day-name { margin-top: 0; }
+  .timeline-weather-chip { align-self: flex-start; }
+
+  /* Events: full-width cards on a left rail */
+  .timeline-events-column { padding-top: 0; padding-left: 0.25rem; }
+  .timeline-events-column::before { left: 7px; top: 0.25rem; }
+  .timeline-event-card {
+    min-width: 0;
+    max-width: none;
+    width: 100%;
+    margin-left: 0.75rem;
+  }
   .timeline-event-photos { grid-template-columns: repeat(3, 1fr); }
 }
 
