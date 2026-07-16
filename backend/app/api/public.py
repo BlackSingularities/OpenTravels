@@ -125,6 +125,7 @@ async def get_public_timeline(token: str):
         ds.get_flights_by_travel_id(travel_id),
         ds.get_car_trips_by_travel_id(travel_id),
         ds.get_other_transports_by_travel_id(travel_id),
+        ds.get_souvenirs_by_travel_id(travel_id),
     )
     return _strip_public_pdf_attachments(timeline)
 

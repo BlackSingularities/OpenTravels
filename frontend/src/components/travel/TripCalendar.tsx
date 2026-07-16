@@ -3,7 +3,7 @@ import { travelsApi } from '../../api/travels'
 import { weatherApi } from '../../api/index'
 import { queryKeys } from '../../config/queryKeys'
 import { imgUrl } from '../../utils/imageUrl'
-import type { Travel, Photo, Flight, CarTrip, OtherTransport } from '../../types'
+import type { Travel, Photo, Flight, CarTrip, OtherTransport, Souvenir } from '../../types'
 import { getFlagEmoji } from '../../utils/countryFlags'
 import { getActivityIcon } from '../../utils/activityIcons'
 
@@ -24,7 +24,7 @@ const TRANSPORT_COLOR_CLASS: Record<string, string> = {
 // ─── types ────────────────────────────────────────────────────────────────────
 
 interface DayItem {
-  type: 'transport' | 'activity'
+  type: 'transport' | 'activity' | 'purchase'
   icon: string
   colorClass?: string
   from?: string
@@ -69,6 +69,15 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
     retry: 2,
   })
 
+  const { data: souvenirsData } = useQuery<Souvenir[] | { items: Souvenir[] }>({
+    queryKey: queryKeys.travels.souvenirs(travelId),
+    queryFn: () => travelsApi.souvenirs(travelId),
+    enabled: !!travelId,
+  })
+  const souvenirs: Souvenir[] = Array.isArray(souvenirsData)
+    ? souvenirsData
+    : (souvenirsData?.items ?? [])
+
   if (!travel.startDate || !travel.endDate) return null
 
   const startDate = new Date(travel.startDate)
@@ -112,6 +121,34 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
       photos: [],
       time: timeMs,
       category: item.category,
+    })
+  }
+
+  // ── purchases (Zakupy) by date — shown on the dashboard like restaurants ──
+  const purchasesByDate: Record<string, DayItem[]> = {}
+  for (const s of souvenirs) {
+    const dateKey = (s.date ?? '').split('T')[0]
+    if (!dateKey) continue
+    if (!purchasesByDate[dateKey]) purchasesByDate[dateKey] = []
+
+    let timeMs = 0
+    if (s.date?.includes('T')) {
+      const d = new Date(s.date)
+      if (!isNaN(d.getTime())) timeMs = d.getTime()
+    } else if (s.time && dateKey) {
+      const d = new Date(`${dateKey}T${s.time}`)
+      if (!isNaN(d.getTime())) timeMs = d.getTime()
+    }
+
+    const sType = String(s.type ?? '').toLowerCase()
+    const isFood = sType === 'jedzenie' || sType === 'food' || sType === 'alkohol' || sType === 'alcohol'
+    purchasesByDate[dateKey].push({
+      type: 'purchase',
+      icon: isFood ? '🍽️' : '🛍️',
+      name: s.name ?? '',
+      photos: [],
+      time: timeMs,
+      category: isFood ? 'jedzenie' : 'zakupy',
     })
   }
 
@@ -244,10 +281,12 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
             const dayPhotos = photosByDate[dateKey] ?? []
             const activities = activitiesByDate[dateKey] ?? []
             const transportsToday = transportByDate[dateKey] ?? []
+            const purchasesToday = purchasesByDate[dateKey] ?? []
             const weather = weatherByDate[dateKey]
 
             const timelineItems: DayItem[] = [
               ...activities,
+              ...purchasesToday,
               ...transportsToday,
             ].sort((a, b) => {
               if (a.time === 0 && b.time !== 0) return 1
@@ -274,7 +313,7 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
                 key={dateKey}
                 className={[
                   'trip-calendar-day-enhanced',
-                  activities.length > 0 ? 'has-activity' : '',
+                  (activities.length > 0 || purchasesToday.length > 0) ? 'has-activity' : '',
                   accs.length > 0 ? 'has-accommodation' : '',
                   transportsToday.length > 0 ? 'has-transport' : '',
                 ].filter(Boolean).join(' ')}
