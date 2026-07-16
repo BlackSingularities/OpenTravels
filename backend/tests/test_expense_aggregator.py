@@ -1,0 +1,39 @@
+from app.services.expense_aggregator import build_all_expenses
+
+
+def _expense_names(expenses):
+    return {e["name"] for e in expenses}
+
+
+def test_dateless_food_purchase_still_appears_in_expenses():
+    """Grocery/food purchases logged without a date must not be dropped from the
+    expenses list (the purchases editor makes the date optional)."""
+    souvenirs = [
+        {"id": "s1", "travelId": "t1", "name": "Zakupy spożywcze", "type": "Jedzenie",
+         "price": 45, "currency": "PLN"},  # no date on purpose
+    ]
+    expenses = build_all_expenses([], [], [], [], souvenirs)
+
+    assert "Zakupy spożywcze" in _expense_names(expenses)
+    food = next(e for e in expenses if e["name"] == "Zakupy spożywcze")
+    assert food["category"] == "jedzenie"  # food purchases land in the food bucket
+    assert food["amount"] == 45
+    assert food["amountPln"] == 45  # PLN needs no conversion even without a date
+
+
+def test_non_food_purchase_stays_under_shopping():
+    souvenirs = [
+        {"id": "s2", "travelId": "t1", "name": "Magnes", "type": "Magnes",
+         "price": 10, "currency": "PLN", "date": "2024-05-01"},
+    ]
+    expenses = build_all_expenses([], [], [], [], souvenirs)
+    magnet = next(e for e in expenses if e["name"] == "Magnes")
+    assert magnet["category"] == "zakupy"
+
+
+def test_purchase_without_price_is_still_skipped():
+    souvenirs = [
+        {"id": "s3", "travelId": "t1", "name": "Bez ceny", "type": "Jedzenie", "price": 0},
+    ]
+    expenses = build_all_expenses([], [], [], [], souvenirs)
+    assert "Bez ceny" not in _expense_names(expenses)

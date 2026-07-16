@@ -185,21 +185,32 @@ def _other_transport_expense(t: dict) -> Optional[dict]:
     }
 
 
+_FOOD_SOUVENIR_TYPES = {"jedzenie", "food", "alkohol", "alcohol"}
+
+
 def _souvenir_expense(s: dict) -> Optional[dict]:
-    if not s.get("name") or not s.get("date"):
+    # A purchase counts as an expense as soon as it has a name and a price. The
+    # date is optional in the purchases editor, so requiring it here silently
+    # dropped dateless entries (e.g. grocery/food purchases) from the expense
+    # list — do NOT require it.
+    if not s.get("name"):
         return None
     if _to_float(s.get("price")) <= 0:
         return None
+    date = s.get("date") or ""
+    # Food/drink purchases belong in the "jedzenie" bucket; everything else stays
+    # under general shopping ("zakupy").
+    is_food = str(s.get("type") or "").strip().lower() in _FOOD_SOUVENIR_TYPES
     return {
-        "id": f"souvenir_{s.get('id', s['date'])}",
+        "id": f"souvenir_{s.get('id') or date or s['name']}",
         "travelId": s.get("travelId", ""),
-        "category": "zakupy",
-        "subcategory": "prezenty",
+        "category": "jedzenie" if is_food else "zakupy",
+        "subcategory": "spożywcze" if is_food else "prezenty",
         "name": s["name"],
         "amount": s.get("price", 0) or 0,
         "currency": s.get("currency", "PLN"),
         "manualAmountPln": _manual_pln(s.get("pricePln")),
-        "date": s["date"],
+        "date": date,
         "location": s.get("location", ""),
         "coordinates": s.get("coordinates"),
         "paymentMethod": "karta",
