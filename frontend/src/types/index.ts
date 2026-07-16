@@ -63,7 +63,7 @@ export interface Accommodation {
 
 export interface TimelineEvent {
   id?: string
-  type: 'activity' | 'flight' | 'transport' | 'accommodation-checkin' | 'accommodation-checkout'
+  type: 'activity' | 'flight' | 'transport' | 'accommodation-checkin' | 'accommodation-checkout' | 'purchase'
   date: string
   time?: string
   name?: string
@@ -249,6 +249,7 @@ export interface Souvenir {
   country?: string
   coordinates?: string
   date: string
+  time?: string
   price: number
   currency: string
   shop?: string

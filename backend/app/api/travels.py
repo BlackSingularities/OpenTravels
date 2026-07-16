@@ -232,7 +232,8 @@ async def get_travel_timeline(travel_id: str, current_user: User = Depends(get_c
         raise HTTPException(404, "Travel not found")
     return build_timeline(travel, ds.get_flights_by_travel_id(travel_id),
                           ds.get_car_trips_by_travel_id(travel_id),
-                          ds.get_other_transports_by_travel_id(travel_id))
+                          ds.get_other_transports_by_travel_id(travel_id),
+                          ds.get_souvenirs_by_travel_id(travel_id))
 
 
 @router.get("/{travel_id}/photos")

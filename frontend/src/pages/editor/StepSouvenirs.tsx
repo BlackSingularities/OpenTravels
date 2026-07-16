@@ -22,6 +22,7 @@ interface SouvenirForm {
   location: string
   coordinates: string
   date: string
+  time: string
   price: string
   currency: string
   shop: string
@@ -41,6 +42,7 @@ const emptyForm = (): SouvenirForm => ({
   location: '',
   coordinates: '',
   date: '',
+  time: '',
   price: '',
   currency: 'PLN',
   shop: '',
@@ -164,6 +166,7 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
       location: item.location ?? '',
       coordinates: item.coordinates ?? '',
       date: item.date ?? '',
+      time: item.time ?? '',
       price: item.price != null ? String(item.price) : '',
       currency: item.currency ?? 'PLN',
       shop: item.shop ?? '',
@@ -226,6 +229,7 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
       location: form.location || undefined,
       coordinates: form.coordinates || undefined,
       date: form.date,
+      time: form.time || undefined,
       price: form.price ? parseFloat(form.price) : 0,
       currency: form.currency,
       shop: form.shop,
@@ -348,7 +352,7 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
               </div>
             </div>
 
-            <div className="form-row">
+            <div className="form-row three">
               <div className="field">
                 <label>Kraj</label>
                 <input type="text" value={form.country} onChange={e => setF('country', e.target.value)} placeholder="np. Norwegia" />
@@ -356,6 +360,10 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
               <div className="field">
                 <label>Data zakupu</label>
                 <input type="date" value={form.date} onChange={e => setF('date', e.target.value)} />
+              </div>
+              <div className="field">
+                <label>Godzina (np. wizyta w sklepie)</label>
+                <input type="time" value={form.time} onChange={e => setF('time', e.target.value)} />
               </div>
             </div>
 
