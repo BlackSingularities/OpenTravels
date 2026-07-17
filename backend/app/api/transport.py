@@ -325,6 +325,9 @@ async def upload_flight_fr24(
             raise HTTPException(404, "Flight not found")
         data = json.loads(row[0])
         data["csvFile"] = csv_file
+        # FR24 track is a flight-only distance/endpoint source — recompute now.
+        from ..services.derived_fields import compute_derived
+        compute_derived("flights", data)
         conn.execute(
             "UPDATE flights SET data=? WHERE id=? AND user_id=?",
             (json.dumps(data), flight_id, current_user.id),

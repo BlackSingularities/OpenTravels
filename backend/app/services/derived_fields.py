@@ -12,10 +12,12 @@ consistent regardless of what the client sent:
 """
 from __future__ import annotations
 
+import csv as _csv
 import math
 from datetime import datetime
 from typing import Optional
 
+from ..config import settings
 from .currency_service import currency_service
 
 # Optional heavy dependency — degrade gracefully when it is not installed so the
@@ -126,6 +128,40 @@ def _has_gpx(data: dict) -> bool:
     return bool(data.get("gpxUrl")) and isinstance(data.get("gpxStats"), dict)
 
 
+def _track_from_csv(csv_file) -> list:
+    """Parse a FlightRadar24 CSV export → list of [lat, lng]. Flight-only source."""
+    if not csv_file:
+        return []
+    try:
+        path = settings.data_path / str(csv_file).lstrip("./")
+        if not path.exists():
+            return []
+        pts: list = []
+        with open(path, encoding="utf-8") as f:
+            for row in _csv.DictReader(f):
+                pos = (row.get("Position") or "").strip().strip('"')
+                if pos and "," in pos:
+                    a, b = pos.split(",")[:2]
+                    try:
+                        pts.append([float(a), float(b)])
+                    except ValueError:
+                        pass
+        return pts
+    except Exception:
+        return []
+
+
+def _track_distance_km(points) -> Optional[float]:
+    if not points or len(points) < 2:
+        return None
+    total = 0.0
+    for i in range(len(points) - 1):
+        seg = _haversine_km(points[i], points[i + 1])
+        if seg:
+            total += seg
+    return round(total, 2) if total > 0 else None
+
+
 # ── per-kind entry points ─────────────────────────────────────────────────────
 
 def compute_flight(data: dict) -> dict:
@@ -135,26 +171,41 @@ def compute_flight(data: dict) -> dict:
     tc = _as_coord(to.get("coordinates"))
     if fc:
         frm["coordinates"] = fc
-        tz = _tz_for(fc)
-        if tz:
-            frm["timezone"] = tz
     if tc:
         to["coordinates"] = tc
-        tz = _tz_for(tc)
-        if tz:
-            to["timezone"] = tz
     data["from"], data["to"] = frm, to
 
     def set_from(c):
         frm["coordinates"] = c
     def set_to(c):
         to["coordinates"] = c
-    _apply_gpx_rule(data, set_from, set_to)
 
-    if not _has_gpx(data) and fc and tc and not data.get("distance"):
-        dist = _haversine_km(fc, tc)
-        if dist is not None:
-            data["distance"] = dist
+    # Track source for distance + endpoints, in priority order (flights only use
+    # GPX and the FlightRadar24 CSV; both win over any manual value):
+    if _has_gpx(data):
+        _apply_gpx_rule(data, set_from, set_to)
+    else:
+        track = _track_from_csv(data.get("csvFile"))
+        if len(track) >= 2:
+            dist = _track_distance_km(track)
+            if dist is not None:
+                data["distance"] = dist
+            set_from(track[0])
+            set_to(track[-1])
+        elif fc and tc and not data.get("distance"):
+            # no track at all → great-circle estimate, only when distance is empty
+            dist = _haversine_km(fc, tc)
+            if dist is not None:
+                data["distance"] = dist
+
+    # timezone from the FINAL coordinates (a track may have replaced them)
+    for node in (frm, to):
+        c = _as_coord(node.get("coordinates"))
+        if c:
+            node["coordinates"] = c
+            tz = _tz_for(c)
+            if tz:
+                node["timezone"] = tz
 
     dur = _duration_minutes(data.get("departureTime"), data.get("arrivalTime"),
                             frm.get("timezone"), to.get("timezone"))
