@@ -35,6 +35,7 @@ from .api.sharing import router as sharing_router
 from .api.public import router as public_router
 from .api.bulk import router as bulk_router
 from .api.geocode import router as geocode_router
+from .api.routing import router as routing_router
 
 # ---------------------------------------------------------------------------
 # Logging
@@ -156,6 +157,7 @@ app.include_router(sharing_router)
 app.include_router(public_router)
 app.include_router(bulk_router)
 app.include_router(geocode_router)
+app.include_router(routing_router)
 
 
 # ---------------------------------------------------------------------------

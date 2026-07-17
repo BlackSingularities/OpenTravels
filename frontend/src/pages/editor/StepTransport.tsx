@@ -15,6 +15,7 @@ import {
   transportTypeIcon,
   transportTypeLabel,
 } from '../../config/constants'
+import RouteEditor from '../../components/map/RouteEditor'
 
 interface StepTransportProps {
   travelId: string
@@ -146,6 +147,7 @@ function GpxSection({
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [showMap, setShowMap] = useState(!!currentUrl)
+  const [showEditor, setShowEditor] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
   const filename = currentUrl ? currentUrl.split('/').pop() ?? 'trasa.gpx' : null
@@ -232,6 +234,13 @@ function GpxSection({
               onChange={e => { const f = e.target.files?.[0]; if (f) handleUpload(f) }} />
           </label>
         )}
+
+        {itemId && (
+          <button type="button" onClick={() => setShowEditor(true)}
+            style={{ fontSize: '0.8rem', cursor: 'pointer', padding: '2px 10px', borderRadius: 5, border: '1px solid var(--accent-primary)', color: 'var(--accent-primary)', background: 'transparent' }}>
+            🖊️ {currentUrl ? 'Edytuj trasę' : 'Narysuj trasę'}
+          </button>
+        )}
       </div>
 
       {/* Stats */}
@@ -241,6 +250,16 @@ function GpxSection({
       {showMap && currentUrl && <GpxMapPreview gpxUrl={currentUrl} />}
 
       {error && <div style={{ fontSize: '0.78rem', color: '#ef4444' }}>{error}</div>}
+
+      {showEditor && itemId && (
+        <RouteEditor
+          transportType={transportType}
+          itemId={itemId}
+          initialGpxUrl={currentUrl}
+          onClose={() => setShowEditor(false)}
+          onSaved={(url, stats, startCoord, endCoord) => { onChanged(url, stats, startCoord, endCoord) }}
+        />
+      )}
     </div>
   )
 }
