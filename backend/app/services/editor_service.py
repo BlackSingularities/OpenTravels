@@ -8,6 +8,7 @@ from typing import Optional
 
 from ..config import settings
 from ..database import db
+from .derived_fields import compute_derived
 
 
 def generate_id() -> str:
@@ -72,6 +73,7 @@ def delete_travel(user_id: int, item_id: str) -> bool:
 def create_flight(user_id: int, travel_id: str, data: dict) -> str:
     new_id = generate_id()
     data["id"] = new_id
+    compute_derived("flights", data)
     with db() as conn:
         conn.execute(
             "INSERT INTO flights (id, user_id, travel_id, data) VALUES (?, ?, ?, ?)",
@@ -100,6 +102,7 @@ def delete_flight(user_id: int, item_id: str) -> bool:
 def create_car_trip(user_id: int, travel_id: str, data: dict) -> str:
     new_id = generate_id()
     data["id"] = new_id
+    compute_derived("car_trips", data)
     with db() as conn:
         conn.execute(
             "INSERT INTO car_trips (id, user_id, travel_id, data) VALUES (?, ?, ?, ?)",
@@ -128,6 +131,7 @@ def delete_car_trip(user_id: int, item_id: str) -> bool:
 def create_other_transport(user_id: int, travel_id: str, data: dict) -> str:
     new_id = generate_id()
     data["id"] = new_id
+    compute_derived("other_transports", data)
     with db() as conn:
         conn.execute(
             "INSERT INTO other_transports (id, user_id, travel_id, data) VALUES (?, ?, ?, ?)",
@@ -164,6 +168,7 @@ def _update_flat_record(table: str, user_id: int, item_id: str, data: dict) -> b
             return False
         merged = _merge_preserve(json.loads(row[0]), data)
         merged["id"] = item_id
+        compute_derived(table, merged)
         cur = conn.execute(
             f"UPDATE {table} SET data = ? WHERE id = ? AND user_id = ?",
             (json.dumps(merged), item_id, user_id),
@@ -505,6 +510,7 @@ def upload_gpx(user_id: int, transport_type: str, item_id: str, file_bytes: byte
         data["gpxUrl"] = url
         if stats:
             data["gpxStats"] = stats
+        compute_derived(table, data)  # GPX absolute rule: distance + endpoints from track
         conn.execute(f"UPDATE {table} SET data=? WHERE id=? AND user_id=?", (json.dumps(data), item_id, user_id))
 
     return {"url": url, "stats": stats}

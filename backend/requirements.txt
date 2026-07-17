@@ -10,3 +10,4 @@ aiofiles==24.1.0
 pillow==11.0.0
 slowapi==0.1.9
 sentry-sdk[fastapi]==2.19.2
+timezonefinder>=6.2,<7
