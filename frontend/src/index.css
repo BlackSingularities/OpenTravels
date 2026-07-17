@@ -2239,10 +2239,26 @@ body {
   scrollbar-width: thin;
   scrollbar-color: var(--accent-primary) var(--bg-secondary);
 }
-.trip-calendar-grid-enhanced::-webkit-scrollbar { height: 8px; }
+.trip-calendar-grid-enhanced::-webkit-scrollbar { height: 8px; width: 8px; }
 .trip-calendar-grid-enhanced::-webkit-scrollbar-track { background: var(--bg-secondary); border-radius: 10px; }
 .trip-calendar-grid-enhanced::-webkit-scrollbar-thumb { background: var(--accent-primary); border-radius: 10px; }
 .trip-calendar-grid-enhanced::-webkit-scrollbar-thumb:hover { background: var(--accent-secondary); }
+
+/* Desktop: keep the summary calendar a bounded, scrollable box. A long or busy
+   itinerary (many days / tall days) stays contained instead of pushing the rest
+   of the summary far down — the overflowing days & events scroll inside the
+   calendar. `flex-start` lets each day column keep its natural height so the
+   vertical scroll works (otherwise stretched columns would clip). Mobile stacks
+   vertically and scrolls with the page, so this is desktop-only. */
+@media (min-width: 768px) {
+  .trip-calendar-grid-enhanced {
+    max-height: min(64vh, 580px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    align-items: flex-start;
+    padding-right: 4px;
+  }
+}
 
 .trip-calendar-day-enhanced {
   border-radius: var(--radius-lg);
