@@ -17,7 +17,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <div className={`app-layout${sidebarOpen ? '' : ' sidebar-collapsed'}`}>
       {sidebarOpen && (
         <div
-          className="sidebar-overlay lg:hidden"
+          className="sidebar-overlay"
           onClick={() => setSidebarOpen(false)}
         />
       )}

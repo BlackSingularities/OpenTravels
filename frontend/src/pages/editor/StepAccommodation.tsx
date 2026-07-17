@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
+import { parseCoordInput } from '../../config/constants'
 import { queryKeys } from '../../config/queryKeys'
 import type { Accommodation } from '../../types'
 import LocationPicker from '../../components/ui/LocationPicker'
@@ -39,7 +40,7 @@ interface AccForm {
   beds: string
   floor: string
   checkInType: string
-  usługodawca: string
+  provider: string
   offerlink: string
   wifi: boolean
   kitchen: boolean
@@ -63,7 +64,7 @@ const emptyForm = (): AccForm => ({
   beds: '',
   floor: '',
   checkInType: 'Recepcja',
-  usługodawca: '',
+  provider: '',
   offerlink: '',
   wifi: false,
   kitchen: false,
@@ -123,7 +124,7 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
       city: item.city ?? '',
       address: item.address ?? '',
       timezone: item.timezone ?? '',
-      coordinates: item.coordinates ?? '',
+      coordinates: Array.isArray(item.coordinates) ? item.coordinates.join(',') : (item.coordinates ?? ''),
       checkIn: toDatetimeLocal(item.checkIn),
       checkOut: toDatetimeLocal(item.checkOut),
       price: item.price != null ? String(item.price) : '',
@@ -131,7 +132,7 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
       beds: item.beds != null ? String(item.beds) : '',
       floor: item.floor != null ? String(item.floor) : '',
       checkInType: item.checkInType ?? 'Recepcja',
-      usługodawca: item.usługodawca ?? '',
+      provider: item.provider ?? item.usługodawca ?? '',
       offerlink: item.offerlink ?? '',
       wifi: item.wifi ?? false,
       kitchen: item.kitchen ?? false,
@@ -190,7 +191,7 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
       city: form.city.trim(),
       address: form.address,
       timezone: form.timezone || undefined,
-      coordinates: form.coordinates || undefined,
+      coordinates: parseCoordInput(form.coordinates),
       checkIn: form.checkIn,
       checkOut: form.checkOut,
       price: form.price ? parseFloat(form.price) : 0,
@@ -198,7 +199,7 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
       beds: form.beds ? parseInt(form.beds) : undefined,
       floor: form.floor !== '' ? parseInt(form.floor) : undefined,
       checkInType: form.checkInType,
-      usługodawca: form.usługodawca,
+      provider: form.provider,
       offerlink: form.offerlink,
       wifi: form.wifi,
       kitchen: form.kitchen,
@@ -390,7 +391,7 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
             <div className="form-row">
               <div className="field">
                 <label>Usługodawca</label>
-                <input type="text" value={form.usługodawca} onChange={e => setField('usługodawca', e.target.value)} placeholder="np. Booking.com, Airbnb" />
+                <input type="text" value={form.provider} onChange={e => setField('provider', e.target.value)} placeholder="np. Booking.com, Airbnb" />
               </div>
               <div className="field">
                 <label>Link do oferty</label>

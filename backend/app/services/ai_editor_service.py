@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 from ..config import settings
 from ..database import db
 from . import editor_service
+from .canonical import visited_cities
 from .data_service import get_airports, get_data_service
 from .user_service import get_ai_settings
 
@@ -188,7 +189,7 @@ def _read_context(user_id: int, travel_id: Optional[str], mode: str) -> dict:
                 "startDate": t.get("startDate"),
                 "endDate": t.get("endDate"),
                 "countries": t.get("countries", []),
-                "cities": t.get("odwiedzone_miasta", []),
+                "cities": visited_cities(t),
             }
             for t in travels
         ],
@@ -253,9 +254,9 @@ Markdown text:
 
 Use these data contracts (keys exact; fill every field you can infer):
 
-travel: name, description, startDate(YYYY-MM-DD), endDate(YYYY-MM-DD), countries[], participants[], tags[], odwiedzone_miasta[{{kraj, miasto, daty[]}}], coverImage, attachments[].
+travel: name, description, startDate(YYYY-MM-DD), endDate(YYYY-MM-DD), countries[], participants[], tags[], visitedCities[{{country, city, dates[]}}], coverImage, attachments[].
 
-accommodation: name, city, address, timezone(IANA), coordinates(string "lat,lon"), checkIn(ISO local datetime), checkOut(ISO local datetime), price(number), currency, pricePln(number), beds(number), floor(number), checkInType(string), usługodawca(provider name e.g. Booking.com/Airbnb), offerlink(URL), wifi(bool), kitchen(bool), airConditioning(bool), washingMachine(bool), elevator(bool), balcony(bool), notes, photos([]), attachments[].
+accommodation: name, city, address, timezone(IANA), coordinates([lat, lng] number array), checkIn(ISO local datetime), checkOut(ISO local datetime), price(number), currency, pricePln(number), beds(number), floor(number), checkInType(string), provider(provider name e.g. Booking.com/Airbnb), offerlink(URL), wifi(bool), kitchen(bool), airConditioning(bool), washingMachine(bool), elevator(bool), balcony(bool), notes, photos([]), attachments[].
 
 flight: from{{city,airport(IATA),country,timezone(IANA name),coordinates([lat,lon])}}, to{{city,airport(IATA),country,timezone(IANA name),coordinates([lat,lon])}}, departureTime(ISO local airport time), arrivalTime(ISO local airport time), duration(minutes number), distance(km number), flightNumber(e.g. LO123), callsign(ATC callsign e.g. LOT123, usually airline ICAO + number), airline, aircraft(type e.g. Boeing 737-800), registration(tail number e.g. SP-LVA), seatNumber, class(Economy|Premium Economy|Business|First), price(number), currency, pricePln(number), notes, ticketUrls([]), gpxUrl, gpxStats, csvFile, attachments[].
 For every flight always provide both airport IATA codes, coordinates, IANA timezones, duration and distance. Treat these as required technical fields even when the user did not mention them; derive them from airport data and the schedule.
@@ -263,13 +264,13 @@ For every flight always provide both airport IATA codes, coordinates, IANA timez
 carTrip: from(city name), to(city name), date(YYYY-MM-DD), departureTime(HH:MM), arrivalDate(YYYY-MM-DD only if different day), arrivalTime(HH:MM), vehicle(car model), owner(vehicle owner/rental company), driver, fromCoordinates([lat,lon]), toCoordinates([lat,lon]), distance(km number), tripCost(number), tripCurrency, fuelCost(number), fuelCurrency, pricePln(number), notes, ticketUrls([]), gpxUrl, gpxStats, attachments[].
 GPX for carTrip: extract ONLY distance. Do NOT use GPX timestamps — they are unreliable for car trips. Fill times only from tickets/plans.
 
-otherTransport: type(train|bus|ferry|metro|tramwaj|taxi|tuk-tuk|scooter|bicycle|walk|inne), from, to, fromCoordinates([lat,lon]), toCoordinates([lat,lon]), timezone(IANA), departureTime(ISO), arrivalTime(ISO), duration(minutes number), distance(km number), operator, price(number), currency, pricePln(number), notes, ticketUrls([]), gpxUrl, gpxStats, attachments[].
+otherTransport: type(train|bus|ferry|metro|tram|taxi|walk|other — English slug only), from, to, fromCoordinates([lat,lng]), toCoordinates([lat,lng]), timezone(IANA), departureTime(ISO), arrivalTime(ISO), duration(minutes number), distance(km number), operator, price(number), currency, pricePln(number), notes, ticketUrls([]), gpxUrl, gpxStats, attachments[].
 
-timeline(activity): date(YYYY-MM-DD), time(HH:MM), name, description, location, address, coordinates("lat,lon"), category(atrakcje|jedzenie|zakupy|natura|nocleg|rozrywka|sport|inne), subcategory, price(number), currency, paymentMethod(karta|gotówka), notes, photos([]), attachments[], linkedTransports([{{id, type(flight|car_trip|other), label}}]) — an activity may link multiple transports, sharedCost(bool).
+timeline(activity): date(YYYY-MM-DD), time(HH:MM), name, description, location, address, coordinates([lat,lng]), category(atrakcje|jedzenie|zakupy|natura|nocleg|rozrywka|sport|inne), subcategory, price(number), currency, paymentMethod(karta|gotówka), notes, photos([]), attachments[], linkedTransports([{{id, type(flight|car_trip|other), label}}]) — an activity may link multiple transports, sharedCost(bool).
 
-purchase (use internal section="souvenir"): name, type(Wiza|Magnes|Koszulka|Brelok|Pocztówka|Alkohol|Sztuka|Biżuteria|Jedzenie|Inne), country, location, coordinates("lat,lon"), date(YYYY-MM-DD), price(number), currency, pricePln(number), shop, recipient, description, notes, tags([]), imagePath, attachments[]. Classify visas and electronic travel authorizations such as eTA and ESTA as type="Wiza".
+purchase (use internal section="souvenir"): name, type(Wiza|Magnes|Koszulka|Brelok|Pocztówka|Alkohol|Sztuka|Biżuteria|Jedzenie|Inne), country, location, coordinates([lat,lng]), date(YYYY-MM-DD), price(number), currency, pricePln(number), shop, recipient, description, notes, tags([]), imagePath, attachments[]. Classify visas and electronic travel authorizations such as eTA and ESTA as type="Wiza".
 
-photo: description, date(YYYY-MM-DD), time(HH:MM), location, coordinates("lat,lon"), tags([]), camera, lens, focalLength, aperture, shutterSpeed, iso(number), people([]), url or imagePath, attachments[].
+photo: description, date(YYYY-MM-DD), time(HH:MM), location, coordinates([lat,lng]), tags([]), camera, lens, focalLength, aperture, shutterSpeed, iso(number), people([]), url or imagePath, attachments[].
 
 Attachment handling — for each attachment set attachmentIds on the correct change:
 - flight / carTrip / otherTransport: tickets, boarding passes, PDFs → saved to ticketUrls[]; set attachmentIds on the transport change.

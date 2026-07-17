@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { editorApi } from '../../api/editor'
-import type { OdwiedzoneMiasto } from '../../types'
+import type { OdwiedzoneMiasto, VisitedCity } from '../../types'
 import { imgUrl } from '../../utils/imageUrl'
 
 interface StepBasicInfoProps {
@@ -110,7 +110,10 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
       setCountries((initialData.countries as string[]) ?? [])
       setParticipants((initialData.participants as string[]) ?? [])
       setCoverUrl((initialData.coverImage as string) ?? '')
-      setOdwiedzoneMiasta((initialData.odwiedzone_miasta as OdwiedzoneMiasto[]) ?? [])
+      // Prefer canonical visitedCities; fall back to legacy odwiedzone_miasta.
+      const canonicalCities = (initialData.visitedCities as VisitedCity[] | undefined)
+        ?.map(v => ({ kraj: v.country, miasto: v.city, daty: v.dates ?? [] }))
+      setOdwiedzoneMiasta(canonicalCities ?? (initialData.odwiedzone_miasta as OdwiedzoneMiasto[]) ?? [])
       setCitiesDirty(false)
     }
   }, [initialData])
@@ -149,7 +152,7 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
       endDate,
       countries,
       participants,
-      odwiedzone_miasta: odwiedzoneMiasta,
+      visitedCities: odwiedzoneMiasta.map(m => ({ country: m.kraj, city: m.miasto, dates: m.daty })),
       ...(coverUrl ? { coverImage: coverUrl } : {}),
     }
     try {

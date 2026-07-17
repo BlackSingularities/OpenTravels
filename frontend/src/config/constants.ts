@@ -14,6 +14,63 @@ export const TRANSPORT_CONFIG: Record<string, { label: string; color: string }> 
   none: { label: '-', color: '#a0aec0' },
 }
 
+// ── Canonical transport model ────────────────────────────────────────────────
+// The DB stores transport types as English slugs; Polish labels live only here.
+// Order defines the tab order for "other" transports in the editor.
+export const CANONICAL_TRANSPORT_TYPES = [
+  'train', 'bus', 'ferry', 'metro', 'tram', 'taxi', 'walk', 'other',
+] as const
+export type CanonicalTransportType = (typeof CANONICAL_TRANSPORT_TYPES)[number]
+
+export const TRANSPORT_TYPE_LABELS: Record<string, string> = {
+  flight: 'Lot', car: 'Samochód',
+  train: 'Pociąg', bus: 'Autobus', ferry: 'Prom', metro: 'Metro',
+  tram: 'Tramwaj', taxi: 'Taksówka', walk: 'Pieszo', other: 'Inne',
+}
+
+export const TRANSPORT_TYPE_ICONS: Record<string, string> = {
+  flight: '✈️', car: '🚗',
+  train: '🚆', bus: '🚌', ferry: '⛴️', metro: '🚇',
+  tram: '🚊', taxi: '🚕', walk: '🚶', other: '🧭',
+}
+
+// Legacy (Polish / non-canonical English) → canonical slug. Kept only so the UI
+// stays correct while any un-migrated record is still around; new writes are
+// always canonical. See backend/migrations/canonical_model.py (same mapping).
+const LEGACY_TRANSPORT_TYPE_MAP: Record<string, string> = {
+  'pociąg': 'train', 'pociag': 'train', 'autobus': 'bus', 'prom': 'ferry',
+  'tramwaj': 'tram', 'taksówka': 'taxi', 'taksowka': 'taxi', 'pieszo': 'walk',
+  'inne': 'other', 'tuk-tuk': 'other', 'tuk_tuk': 'other', 'cable_car': 'other',
+  'cablecar': 'other', 'scooter': 'other', 'bicycle': 'other', 'bike': 'other',
+  'walking': 'walk', 'foot': 'walk',
+}
+
+export function normalizeTransportType(t?: string | null): CanonicalTransportType {
+  if (!t) return 'other'
+  const v = String(t).trim().toLowerCase()
+  if (v in LEGACY_TRANSPORT_TYPE_MAP) return LEGACY_TRANSPORT_TYPE_MAP[v] as CanonicalTransportType
+  return (CANONICAL_TRANSPORT_TYPES as readonly string[]).includes(v)
+    ? (v as CanonicalTransportType)
+    : 'other'
+}
+
+export function transportTypeLabel(t?: string | null): string {
+  const slug = normalizeTransportType(t)
+  return TRANSPORT_TYPE_LABELS[slug] ?? 'Inne'
+}
+
+export function transportTypeIcon(t?: string | null): string {
+  const slug = normalizeTransportType(t)
+  return TRANSPORT_TYPE_ICONS[slug] ?? '🧭'
+}
+
+/** Editor input string "lat,lng" → canonical [lat, lng] array; undefined if empty/invalid. */
+export function parseCoordInput(s?: string | null): [number, number] | undefined {
+  if (!s) return undefined
+  const p = String(s).split(',').map(x => parseFloat(x.trim()))
+  return p.length === 2 && !isNaN(p[0]) && !isNaN(p[1]) ? [p[0], p[1]] : undefined
+}
+
 export const SOUVENIR_TYPES: Record<string, string> = {
   Wiza: 'Wiza',
   wiza: 'Wiza',

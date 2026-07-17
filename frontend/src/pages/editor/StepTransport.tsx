@@ -9,6 +9,12 @@ import LocationPicker from '../../components/ui/LocationPicker'
 import { useUIStore } from '../../stores/uiStore'
 import { MAP_PROVIDERS, DEFAULT_MAP_PROVIDER } from '../../config/mapProviders'
 import { withBase } from '../../config/env'
+import {
+  CANONICAL_TRANSPORT_TYPES,
+  normalizeTransportType,
+  transportTypeIcon,
+  transportTypeLabel,
+} from '../../config/constants'
 
 interface StepTransportProps {
   travelId: string
@@ -242,29 +248,10 @@ function GpxSection({
 // Import Leaflet type for FitBounds
 import type L from 'leaflet'
 const CLASSES = ['Economy', 'Premium Economy', 'Business', 'First']
-const OTHER_TYPES = ['pociąg', 'autobus', 'prom', 'metro', 'tramwaj', 'taksówka', 'pieszo', 'inne']
-const OTHER_TYPE_META: Record<string, { icon: string; label: string }> = {
-  pociąg: { icon: '🚆', label: 'Pociągi' },
-  autobus: { icon: '🚌', label: 'Autobusy' },
-  prom: { icon: '⛴️', label: 'Promy' },
-  metro: { icon: '🚇', label: 'Metro' },
-  tramwaj: { icon: '🚊', label: 'Tramwaje' },
-  taksówka: { icon: '🚕', label: 'Taksówki' },
-  pieszo: { icon: '🚶', label: 'Pieszo' },
-  inne: { icon: '🧭', label: 'Inne' },
-}
+// Canonical English slugs stored in the DB; Polish labels/icons come from constants.
+const OTHER_TYPES = [...CANONICAL_TRANSPORT_TYPES]
 
-// English type names (from imported/legacy data) → Polish editor types
-const EN_TO_PL: Record<string, string> = {
-  train: 'pociąg', bus: 'autobus', ferry: 'prom', metro: 'metro',
-  tram: 'tramwaj', taxi: 'taksówka', tuk_tuk: 'inne', 'tuk-tuk': 'inne',
-  scooter: 'inne', bicycle: 'inne', walk: 'pieszo', cable_car: 'inne', other: 'inne',
-}
-
-function normalizeOtherType(type: string | undefined): string {
-  if (!type) return 'inne'
-  return EN_TO_PL[type] ?? (OTHER_TYPES.includes(type) ? type : 'inne')
-}
+const normalizeOtherType = normalizeTransportType
 
 // Split ISO datetime (or bare date/time) into { date, time }
 function splitDateTime(val: string | undefined): { date: string; time: string } {
@@ -282,13 +269,8 @@ function joinDateTime(date: string, time: string): string {
   return date || time || ''
 }
 
-function otherTypeIcon(type: string) {
-  return OTHER_TYPE_META[type]?.icon ?? '🧭'
-}
-
-function otherTypeLabel(type: string) {
-  return OTHER_TYPE_META[type]?.label ?? type
-}
+const otherTypeIcon = transportTypeIcon
+const otherTypeLabel = transportTypeLabel
 
 // ── Flights tab ──────────────────────────────────────────────────────────────
 
@@ -670,7 +652,13 @@ function FlightsTab({ travelId }: { travelId: string }) {
             itemId={editId}
             currentUrl={form.gpxUrl}
             currentStats={form.gpxStats}
-            onChanged={(url, stats) => { setF('gpxUrl', url ?? undefined); setF('gpxStats', stats ?? undefined) }}
+            onChanged={(url, stats, startCoord, endCoord) => {
+              setF('gpxUrl', url ?? undefined); setF('gpxStats', stats ?? undefined)
+              // GPX ABSOLUTE RULE: track always wins over manual start/end/distance.
+              if (startCoord) setF('fromCoordinates', startCoord)
+              if (endCoord) setF('toCoordinates', endCoord)
+              if (stats?.distanceKm != null) setF('distance', String(stats.distanceKm))
+            }}
           />
 
           <div className="field">
@@ -1005,8 +993,10 @@ function CarTripsTab({ travelId }: { travelId: string }) {
             onChanged={(url, stats, startCoord, endCoord) => {
               setF('gpxUrl', url ?? undefined)
               setF('gpxStats', stats ?? undefined)
-              if (startCoord && !form.fromCoordinates) setF('fromCoordinates', startCoord)
-              if (endCoord && !form.toCoordinates) setF('toCoordinates', endCoord)
+              // GPX ABSOLUTE RULE: track always wins over manual start/end/distance.
+              if (startCoord) setF('fromCoordinates', startCoord)
+              if (endCoord) setF('toCoordinates', endCoord)
+              if (stats?.distanceKm != null) setF('distance', String(stats.distanceKm))
             }}
           />
           {error && <div style={{ color: 'var(--color-danger)', fontSize: '0.875rem' }}>{error}</div>}
@@ -1033,7 +1023,7 @@ interface OtherForm {
   gpxUrl?: string; gpxStats?: GpxStats
 }
 
-const emptyOther = (type = 'pociąg'): OtherForm => ({
+const emptyOther = (type = 'train'): OtherForm => ({
   type, from: '', to: '',
   fromCoordinates: '', toCoordinates: '', timezone: '',
   departureDate: '', departureTime: '',
@@ -1113,8 +1103,7 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
   }
 
   const typeIcon = (type: string) => {
-    const map: Record<string, string> = { pociąg: '🚆', autobus: '🚌', prom: '⛴️', metro: '🚇', tramwaj: '🚋', taksówka: '🚕', pieszo: '🚶', inne: '🚐' }
-    return map[type] ?? '🚐'
+    return transportTypeIcon(type)
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -1199,7 +1188,7 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
   return (
     <div className="items-section">
       <div className="items-header">
-        <h3>{typeIcon(typeFilter)} {otherTypeLabel(typeFilter)} ({items.filter(item => (item.type || 'inne') === typeFilter).length})</h3>
+        <h3>{typeIcon(typeFilter)} {otherTypeLabel(typeFilter)} ({items.filter(item => (normalizeOtherType(item.type)) === typeFilter).length})</h3>
         {!showForm && (
           <button className="btn-primary" type="button" onClick={() => { setEditId(null); setEditLabel(''); setForm(emptyOther(typeFilter)); setShowForm(true); setError(null) }}>
             + Dodaj {otherTypeLabel(typeFilter).toLowerCase()}
@@ -1214,16 +1203,16 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
       )}
 
       {loading ? <div className="empty-state">Ładowanie...</div>
-        : items.filter(item => (item.type || 'inne') === typeFilter).length === 0 && !showForm ? <div className="empty-state">Brak pozycji w tej kategorii.</div>
+        : items.filter(item => (normalizeOtherType(item.type)) === typeFilter).length === 0 && !showForm ? <div className="empty-state">Brak pozycji w tej kategorii.</div>
           : (
             <div className="items-list">
-              {items.filter(item => (item.type || 'inne') === typeFilter).map(item => (
+              {items.filter(item => (normalizeOtherType(item.type)) === typeFilter).map(item => (
                 <div key={item.id} className="item-card">
                   <div className="item-card-icon">{typeIcon(item.type)}</div>
                   <div className="item-card-body">
                     <div className="item-card-title">{item.from} → {item.to}</div>
                     <div className="item-card-sub">
-                      {item.type}{item.operator ? ` · ${item.operator}` : ''}
+                      {transportTypeLabel(item.type)}{item.operator ? ` · ${item.operator}` : ''}
                       {item.price
                         ? ` · ${item.price} ${item.currency}`
                         : item.linkedAttractionPrice
@@ -1252,7 +1241,7 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
             <div className="field">
               <label>Typ</label>
               <select value={form.type} onChange={e => setF('type', e.target.value)}>
-                {OTHER_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+                {OTHER_TYPES.map(t => <option key={t} value={t}>{transportTypeLabel(t)}</option>)}
               </select>
             </div>
             <div className="field"><label>Operator</label><input type="text" value={form.operator} onChange={e => setF('operator', e.target.value)} placeholder="np. PKP, Flixbus" /></div>
@@ -1335,8 +1324,10 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
             onChanged={(url, stats, startCoord, endCoord) => {
               setF('gpxUrl', url ?? undefined)
               setF('gpxStats', stats ?? undefined)
-              if (startCoord && !form.fromCoordinates) setF('fromCoordinates', startCoord)
-              if (endCoord && !form.toCoordinates) setF('toCoordinates', endCoord)
+              // GPX ABSOLUTE RULE: track always wins over manual start/end/distance.
+              if (startCoord) setF('fromCoordinates', startCoord)
+              if (endCoord) setF('toCoordinates', endCoord)
+              if (stats?.distanceKm != null) setF('distance', String(stats.distanceKm))
             }}
           />
           {error && <div style={{ color: 'var(--color-danger)', fontSize: '0.875rem' }}>{error}</div>}

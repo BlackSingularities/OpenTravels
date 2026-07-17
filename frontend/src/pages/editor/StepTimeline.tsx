@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
+import { parseCoordInput } from '../../config/constants'
 import { queryKeys } from '../../config/queryKeys'
 import type { Photo, TimelineEvent } from '../../types'
 import LocationPicker from '../../components/ui/LocationPicker'
@@ -154,7 +155,7 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
       description: item.description ?? '',
       location: item.location ?? '',
       address: item.address ?? '',
-      coordinates: item.coordinates ?? '',
+      coordinates: Array.isArray(item.coordinates) ? item.coordinates.join(',') : (item.coordinates ?? ''),
       category: item.category ?? 'Atrakcja',
       subcategory: item.subcategory ?? '',
       price: item.price != null ? String(item.price) : '',
@@ -244,7 +245,7 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
       description: form.description,
       location: form.location,
       address: form.address || undefined,
-      coordinates: form.coordinates || undefined,
+      coordinates: parseCoordInput(form.coordinates),
       category: form.category,
       subcategory: form.subcategory,
       price: form.price ? parseFloat(form.price) : undefined,

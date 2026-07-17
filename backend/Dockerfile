@@ -6,6 +6,7 @@ COPY backend/requirements.txt backend/requirements.txt
 RUN pip install --no-cache-dir -r backend/requirements.txt
 
 COPY backend/app backend/app
+COPY backend/migrations backend/migrations
 COPY backend/run.py backend/run.py
 RUN mkdir -p backend/data /app/assets/images
 
