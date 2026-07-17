@@ -11,13 +11,17 @@ import urllib.parse
 import urllib.request
 from threading import Lock
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
+from slowapi import Limiter
+from slowapi.util import get_remote_address
 
 from ..dependencies import get_current_user
 from ..services.user_service import User
 
 router = APIRouter(prefix="/api/routing", tags=["routing"])
+# Proxies BRouter — cap per-IP so a client can't get the app's IP throttled/banned.
+limiter = Limiter(key_func=get_remote_address)
 
 _BROUTER_URL = "https://brouter.de/brouter"
 # UI profile → BRouter profile
@@ -55,7 +59,8 @@ def _rate_limited_get(url: str):
 
 
 @router.post("/route")
-async def route(req: RouteRequest, current_user: User = Depends(get_current_user)):
+@limiter.limit("30/minute")
+async def route(request: Request, req: RouteRequest, current_user: User = Depends(get_current_user)):
     brouter_profile = _PROFILES.get(req.profile, "car-fast")
     # BRouter expects lon,lat pairs joined by "|"
     try:
