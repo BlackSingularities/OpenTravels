@@ -608,9 +608,11 @@ function FlightsTab({ travelId }: { travelId: string }) {
           </div>
 
           <div className="form-row">
-            <div className="field"><label>Cena w PLN (opcjonalnie)</label><input type="number" min="0" step="0.01" value={form.pricePln} onChange={e => setF('pricePln', e.target.value)} placeholder="0.00" /></div>
             <div className="field"><label>Notatki</label><input type="text" value={form.notes} onChange={e => setF('notes', e.target.value)} placeholder="Opcjonalne uwagi" /></div>
           </div>
+          <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '-0.25rem 0 0.25rem' }}>
+            Cena w PLN, dystans i czas trwania wyliczają się automatycznie (kurs waluty, trasa GPX/FR24, strefy czasowe).
+          </p>
 
           <div className="field">
             <label>Bilet (PDF lub obraz)</label>
@@ -1263,9 +1265,6 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
             placeholder="52.2297,21.0122"
           />
           <div className="form-row">
-            <div className="field"><label>Strefa czasowa</label><input type="text" value={form.timezone} onChange={e => setF('timezone', e.target.value)} placeholder="np. Europe/Warsaw" /></div>
-          </div>
-          <div className="form-row">
             <div className="field"><label>Data odjazdu</label><input type="date" value={form.departureDate} onChange={e => setF('departureDate', e.target.value)} /></div>
             <div className="field"><label>Godz. odjazdu</label><input type="time" value={form.departureTime} onChange={e => setF('departureTime', e.target.value)} /></div>
           </div>
@@ -1273,9 +1272,8 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
             <div className="field"><label>Data przyjazdu</label><input type="date" value={form.arrivalDate} onChange={e => setF('arrivalDate', e.target.value)} /></div>
             <div className="field"><label>Godz. przyjazdu</label><input type="time" value={form.arrivalTime} onChange={e => setF('arrivalTime', e.target.value)} /></div>
           </div>
-          <div className="form-row three">
-            <div className="field"><label>Czas trwania (min)</label><input type="number" min="0" value={form.duration} onChange={e => setF('duration', e.target.value)} placeholder="0" /></div>
-            <div className="field"><label>Dystans (km)</label><input type="number" min="0" value={form.distance} onChange={e => setF('distance', e.target.value)} placeholder="0" /></div>
+          <div className="form-row">
+            <div className="field"><label>Dystans (km)</label><input type="number" min="0" value={form.distance} onChange={e => setF('distance', e.target.value)} placeholder="auto z GPX (bez GPX — wpisz ręcznie)" /></div>
             <div className="field"><label>Cena</label><input type="number" min="0" step="0.01" value={form.price} onChange={e => setF('price', e.target.value)} placeholder="0.00" /></div>
           </div>
           <div className="form-row">

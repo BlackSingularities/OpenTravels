@@ -8,7 +8,7 @@ from typing import Optional
 
 from ..config import settings
 from ..database import db
-from .derived_fields import compute_derived
+from .derived_fields import compute_accommodation, compute_derived
 
 
 def generate_id() -> str:
@@ -633,6 +633,7 @@ def _save_travel_data(conn, user_id: int, travel_id: str, data: dict) -> None:
 def add_accommodation(user_id: int, travel_id: str, data: dict) -> str:
     new_id = generate_id()
     data["id"] = new_id
+    compute_accommodation(data)
     with db() as conn:
         travel = _get_travel_data(conn, user_id, travel_id)
         if travel is None:
@@ -655,6 +656,7 @@ def update_accommodation(user_id: int, travel_id: str, acc_id: str, data: dict) 
             if item.get("id") == acc_id:
                 merged = _merge_preserve(item, data)
                 merged["id"] = acc_id
+                compute_accommodation(merged)
                 accommodations[i] = merged
                 updated = True
                 break

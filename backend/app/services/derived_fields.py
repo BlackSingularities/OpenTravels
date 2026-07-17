@@ -275,6 +275,18 @@ def compute_other_transport(data: dict) -> dict:
     return data
 
 
+def compute_accommodation(data: dict) -> dict:
+    """Accommodations aren't a flat transport table — called directly. Timezone
+    from coordinates; coordinates normalized to [lat, lng]."""
+    c = _as_coord(data.get("coordinates"))
+    if c:
+        data["coordinates"] = c
+        tz = _tz_for(c)
+        if tz:
+            data["timezone"] = tz
+    return data
+
+
 _KIND_DISPATCH = {
     "flights": compute_flight,
     "car_trips": compute_car_trip,

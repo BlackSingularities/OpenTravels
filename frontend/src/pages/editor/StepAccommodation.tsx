@@ -190,7 +190,6 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
       name: form.name.trim(),
       city: form.city.trim(),
       address: form.address,
-      timezone: form.timezone || undefined,
       coordinates: parseCoordInput(form.coordinates),
       checkIn: form.checkIn,
       checkOut: form.checkOut,
@@ -340,12 +339,6 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
               }}
             />
 
-            <div className="form-row">
-              <div className="field">
-                <label>Strefa czasowa</label>
-                <input type="text" value={form.timezone} onChange={e => setField('timezone', e.target.value)} placeholder="np. Europe/Warsaw" />
-              </div>
-            </div>
 
             <div className="form-row">
               <div className="field">
