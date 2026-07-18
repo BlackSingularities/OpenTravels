@@ -5357,6 +5357,10 @@ body {
   padding: 2rem;
   max-width: 900px;
   padding-bottom: 5rem;
+  /* Grid item in a 1fr track: allow it to shrink below content min-content,
+     otherwise a single non-wrapping child forces the whole editor wider than
+     the mobile viewport (horizontal scroll). */
+  min-width: 0;
 }
 
 .editor-step-header {
