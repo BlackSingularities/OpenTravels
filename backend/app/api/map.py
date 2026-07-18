@@ -6,6 +6,7 @@ from ..dependencies import get_current_user
 from ..services.user_service import User
 from ..services.data_service import get_data_service
 from ..services.geocoding_service import geocoding_service
+from ..services.canonical import visited_cities
 from ..config import settings
 
 router = APIRouter(prefix="/api/map", tags=["map"])
@@ -149,17 +150,27 @@ def _coords_from_gpx_stats(item: dict, key: str) -> list | None:
     return None
 
 
-_PL_TO_EN_TYPE = {
-    'pociąg': 'train', 'autobus': 'bus', 'prom': 'ferry',
-    'metro': 'bus', 'tramwaj': 'bus', 'taksówka': 'taxi',
-    'pieszo': 'walk', 'inne': 'other',
+# Legacy (Polish / non-canonical English) → canonical English slug.
+# Kept only to normalize any un-migrated record on read; the DB is canonical
+# after backend/migrations/canonical_model.py. metro/tram stay distinct (the old
+# map folded them into "bus", which silently dropped tram from the world map).
+_CANONICAL_TYPES = {"train", "bus", "ferry", "metro", "tram", "taxi", "walk", "other"}
+_LEGACY_TO_CANONICAL = {
+    "pociąg": "train", "pociag": "train", "autobus": "bus", "prom": "ferry",
+    "tramwaj": "tram", "taksówka": "taxi", "taksowka": "taxi", "pieszo": "walk",
+    "inne": "other", "tuk-tuk": "other", "tuk_tuk": "other", "cable_car": "other",
+    "cablecar": "other", "scooter": "other", "bicycle": "other", "bike": "other",
+    "walking": "walk", "foot": "walk",
 }
 
 
 def _normalize_type(t: str | None) -> str | None:
     if not t:
         return t
-    return _PL_TO_EN_TYPE.get(t, t)
+    v = str(t).strip().lower()
+    if v in _LEGACY_TO_CANONICAL:
+        return _LEGACY_TO_CANONICAL[v]
+    return v if v in _CANONICAL_TYPES else "other"
 
 
 def _build_car_trips(car_trips):
@@ -297,9 +308,9 @@ async def get_world_map_data(
     acc_pins = _build_acc_pins([a for a in ds.get_accommodations() if a.get("travelId") in ids])
     act = _build_activities(travels)
     souvenirs = _build_souvenirs([s for s in ds.souvenirs if s.get("travelId") in ids])
-    cities = [{"miasto": m.get("miasto"), "kraj": m.get("kraj"), "daty": m.get("daty", []),
+    cities = [{"miasto": m["city"], "kraj": m["country"], "daty": m["dates"],
                "travelId": t["id"], "travelName": t["name"]}
-              for t in travels for m in t.get("odwiedzone_miasta", [])]
+              for t in travels for m in visited_cities(t)]
     countries = sorted({c for t in travels for c in t.get("countries", [])})
 
     return {"cities": cities, "flights": flights, "flightArcs": flights, "carTrips": car_trips,
@@ -322,7 +333,7 @@ async def get_travel_map_data(travel_id: str, current_user: User = Depends(get_c
     acc_pins = _build_acc_pins([{**acc, "travelId": travel["id"], "travelName": travel["name"]} for acc in travel.get("accommodation", [])])
     act = _build_activities([travel])
     souvenirs = _build_souvenirs(ds.get_souvenirs_by_travel_id(travel_id))
-    cities = [{"miasto": m.get("miasto"), "kraj": m.get("kraj"), "daty": m.get("daty", [])} for m in travel.get("odwiedzone_miasta", [])]
+    cities = [{"miasto": m["city"], "kraj": m["country"], "daty": m["dates"]} for m in visited_cities(travel)]
 
     return {"cities": cities, "flights": flights, "flightArcs": flights, "carTrips": car_trips,
             "otherTransports": others, "photoPins": photo_pins, "accommodationPins": acc_pins,

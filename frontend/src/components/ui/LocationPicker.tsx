@@ -6,6 +6,7 @@ import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png'
 import markerIcon from 'leaflet/dist/images/marker-icon.png'
 import markerShadow from 'leaflet/dist/images/marker-shadow.png'
 import { MAP_PROVIDERS, DEFAULT_MAP_PROVIDER } from '../../config/mapProviders'
+import client from '../../api/client'
 
 // Fix Leaflet marker icons in Vite/webpack builds
 delete (L.Icon.Default.prototype as unknown as Record<string, unknown>)._getIconUrl
@@ -23,11 +24,10 @@ export interface LocationPickerProps {
   placeholder?: string
 }
 
-interface NominatimResult {
-  lat: string
-  lon: string
+interface GeoResult {
+  lat: number
+  lon: number
   display_name: string
-  place_id: number
 }
 
 function parseCoords(s: string): [number, number] | null {
@@ -38,36 +38,37 @@ function parseCoords(s: string): [number, number] | null {
   return null
 }
 
-const NOMINATIM_BASE = 'https://nominatim.openstreetmap.org'
-const USER_AGENT = 'Podrozownik/2.0'
-
-let lastNominatimCall = 0
-async function nominatimFetch(url: string): Promise<Response> {
-  const now = Date.now()
-  const wait = Math.max(0, 1000 - (now - lastNominatimCall))
-  if (wait > 0) await new Promise(r => setTimeout(r, wait))
-  lastNominatimCall = Date.now()
-  return fetch(url, { headers: { 'User-Agent': USER_AGENT, 'Accept-Language': 'pl,en' } })
+// Extract coordinates from a plain "lat,lng" string OR a pasted Google/Apple Maps link.
+function extractCoords(raw: string): [number, number] | null {
+  const direct = parseCoords(raw)
+  if (direct) return direct
+  const patterns = [
+    /@(-?\d+\.\d+),(-?\d+\.\d+)/,                        // google …/@52.1,21.0,15z
+    /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/,                    // google place !3d…!4d…
+    /[?&](?:q|ll|daddr|destination)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/, // ?q=lat,lng
+  ]
+  for (const re of patterns) {
+    const m = raw.match(re)
+    if (m) return [parseFloat(m[1]), parseFloat(m[2])]
+  }
+  return null
 }
 
+// Geocoding goes through the backend proxy (/api/geocode/*): one server-side
+// User-Agent, shared rate limit and on-disk cache — never call Nominatim directly.
 async function reverseGeocode(lat: number, lon: number): Promise<string | undefined> {
   try {
-    const res = await nominatimFetch(`${NOMINATIM_BASE}/reverse?lat=${lat}&lon=${lon}&format=json`)
-    if (!res.ok) return undefined
-    const data = await res.json()
-    return data.display_name as string
+    const { data } = await client.get('/geocode/reverse', { params: { lat, lon } })
+    return (data?.display_name as string) || undefined
   } catch {
     return undefined
   }
 }
 
-async function forwardGeocode(query: string): Promise<NominatimResult[]> {
+async function forwardGeocode(query: string): Promise<GeoResult[]> {
   try {
-    const res = await nominatimFetch(
-      `${NOMINATIM_BASE}/search?q=${encodeURIComponent(query)}&format=json&limit=5`
-    )
-    if (!res.ok) return []
-    return await res.json()
+    const { data } = await client.get('/geocode/search', { params: { q: query, limit: 6 } })
+    return Array.isArray(data) ? data : []
   } catch {
     return []
   }
@@ -106,7 +107,7 @@ export default function LocationPicker({
   const [open, setOpen] = useState(false)
   const [inputValue, setInputValue] = useState(coordinates)
   const [searchQuery, setSearchQuery] = useState('')
-  const [searchResults, setSearchResults] = useState<NominatimResult[]>([])
+  const [searchResults, setSearchResults] = useState<GeoResult[]>([])
   const [geoLoading, setGeoLoading] = useState(false)
   const [geoError, setGeoError] = useState<string | null>(null)
   const [mapCenter, setMapCenter] = useState<[number, number]>(
@@ -147,15 +148,18 @@ export default function LocationPicker({
   }, [onChange])
 
   const handleInputChange = (val: string) => {
-    setInputValue(val)
-    const parsed = parseCoords(val)
-    if (parsed) {
-      setMapCenter(parsed)
+    // Paste a Google Maps link or "lat,lng" → auto-extract coordinates.
+    const coords = extractCoords(val)
+    if (coords) {
+      const coordStr = `${coords[0].toFixed(6)},${coords[1].toFixed(6)}`
+      setInputValue(coordStr)
+      setMapCenter(coords)
       setMapZoom(13)
-      onChange(val)
-    } else if (val === '') {
-      onChange('')
+      onChange(coordStr)
+      return
     }
+    setInputValue(val)
+    if (val === '') onChange('')
   }
 
   const handleMapClick = useCallback((lat: number, lon: number) => {
@@ -187,9 +191,9 @@ export default function LocationPicker({
     )
   }
 
-  const handleSearchResult = (result: NominatimResult) => {
-    const lat = parseFloat(result.lat)
-    const lon = parseFloat(result.lon)
+  const handleSearchResult = (result: GeoResult) => {
+    const lat = result.lat
+    const lon = result.lon
     const coordStr = `${lat.toFixed(6)},${lon.toFixed(6)}`
     setInputValue(coordStr)
     setMapCenter([lat, lon])
@@ -257,9 +261,9 @@ export default function LocationPicker({
             />
             {searchResults.length > 0 && (
               <div className="location-picker-results">
-                {searchResults.map(r => (
+                {searchResults.map((r, i) => (
                   <div
-                    key={r.place_id}
+                    key={`${r.lat},${r.lon},${i}`}
                     className="location-picker-result"
                     onClick={() => handleSearchResult(r)}
                   >

@@ -69,7 +69,7 @@ const GPX_TRANSPORT_TYPES = [
 
 const FIELD_LABELS: Record<string, string> = {
   name: 'Nazwa', description: 'Opis', notes: 'Notatki', startDate: 'Początek podróży', endDate: 'Koniec podróży',
-  countries: 'Kraje', participants: 'Uczestnicy', odwiedzone_miasta: 'Odwiedzone miasta', from: 'Skąd', to: 'Dokąd',
+  countries: 'Kraje', participants: 'Uczestnicy', visitedCities: 'Odwiedzone miasta', odwiedzone_miasta: 'Odwiedzone miasta', from: 'Skąd', to: 'Dokąd',
   city: 'Miasto', airport: 'Lotnisko', country: 'Kraj', timezone: 'Strefa czasowa', coordinates: 'Współrzędne',
   departureTime: 'Odjazd / odlot', arrivalTime: 'Przyjazd / przylot', duration: 'Czas trwania (min)', distance: 'Dystans (km)',
   flightNumber: 'Numer lotu', callsign: 'Callsign', airline: 'Linia lotnicza', aircraft: 'Samolot', registration: 'Rejestracja',

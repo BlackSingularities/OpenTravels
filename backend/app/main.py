@@ -34,6 +34,8 @@ from .api.ai import router as ai_router
 from .api.sharing import router as sharing_router
 from .api.public import router as public_router
 from .api.bulk import router as bulk_router
+from .api.geocode import router as geocode_router
+from .api.routing import router as routing_router
 
 # ---------------------------------------------------------------------------
 # Logging
@@ -154,6 +156,8 @@ app.include_router(ai_router)
 app.include_router(sharing_router)
 app.include_router(public_router)
 app.include_router(bulk_router)
+app.include_router(geocode_router)
+app.include_router(routing_router)
 
 
 # ---------------------------------------------------------------------------
@@ -173,6 +177,18 @@ async def startup():
         seed_demo()
     except Exception as e:
         logger.warning("Demo seed warning: %s", e)
+    # Canonicalize the data model (idempotent — English keys/slugs, [lat,lng]
+    # coordinates, GPX-derived distance/endpoints). Safe to run on every startup;
+    # a fresh deploy migrates prod once, later restarts are no-ops.
+    try:
+        import importlib.util
+        _mig_path = settings.data_path / "migrations" / "canonical_model.py"
+        _spec = importlib.util.spec_from_file_location("canonical_model", _mig_path)
+        _mod = importlib.util.module_from_spec(_spec)
+        _spec.loader.exec_module(_mod)
+        _mod.run(str(settings.db_path), apply=True)
+    except Exception as e:
+        logger.warning("Canonical migration warning: %s", e)
     rates_path = settings.data_path / "data" / "exchange-rates.json"
     if rates_path.exists():
         try:

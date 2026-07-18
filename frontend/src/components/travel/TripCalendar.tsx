@@ -249,16 +249,18 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
     }
   }
 
-  // ── visited cities + countries by date (from odwiedzone_miasta) ──
+  // ── visited cities + countries by date (canonical visitedCities, legacy fallback) ──
   const visitedByDate: Record<string, string[]> = {}
   const countryByDate: Record<string, string[]> = {}
-  for (const vm of (travel.odwiedzone_miasta ?? [])) {
-    for (const date of (vm.daty ?? [])) {
+  const cityList = travel.visitedCities
+    ?? (travel.odwiedzone_miasta ?? []).map(m => ({ country: m.kraj, city: m.miasto, dates: m.daty }))
+  for (const vm of cityList) {
+    for (const date of (vm.dates ?? [])) {
       if (!visitedByDate[date]) visitedByDate[date] = []
-      visitedByDate[date].push(vm.miasto)
-      if (vm.kraj) {
+      visitedByDate[date].push(vm.city)
+      if (vm.country) {
         if (!countryByDate[date]) countryByDate[date] = []
-        if (!countryByDate[date].includes(vm.kraj)) countryByDate[date].push(vm.kraj)
+        if (!countryByDate[date].includes(vm.country)) countryByDate[date].push(vm.country)
       }
     }
   }

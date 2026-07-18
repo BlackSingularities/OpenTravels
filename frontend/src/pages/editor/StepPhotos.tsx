@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
+import { parseCoordInput } from '../../config/constants'
+import { confirm } from '../../components/ui/confirm'
 import { queryKeys } from '../../config/queryKeys'
 import type { Photo } from '../../types'
 import LocationPicker from '../../components/ui/LocationPicker'
@@ -153,13 +155,13 @@ function PhotoMetaEditor({
     e.preventDefault()
     setSaving(true)
     setError(null)
-    const updated: Photo & { coordinates?: string } = {
+    const updated: Photo = {
       ...photo,
       description: form.description || undefined,
       date: form.date || undefined,
       time: form.time || undefined,
       location: form.location || undefined,
-      coordinates: form.coordinates || undefined,
+      coordinates: parseCoordInput(form.coordinates),
       tags: form.tags.length ? form.tags : undefined,
       camera: form.camera || undefined,
       lens: form.lens || undefined,
@@ -391,7 +393,7 @@ export default function StepPhotos({ travelId }: StepPhotosProps) {
   }
 
   const handleDelete = async (photo: Photo) => {
-    if (!window.confirm('Usunąć to zdjęcie?')) return
+    if (!(await confirm('Usunąć to zdjęcie?'))) return
     try {
       await editorApi.deletePhoto(photo.id)
       setPhotos(prev => prev.filter(p => p.id !== photo.id))

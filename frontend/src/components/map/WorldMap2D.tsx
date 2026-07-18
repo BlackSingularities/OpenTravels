@@ -39,7 +39,7 @@ interface AccPin {
   name: string; city: string; coordinates: [number, number] | string
   travelName?: string; checkIn?: string; checkOut?: string
   price?: number; currency?: string; beds?: number; wifi?: boolean
-  airConditioning?: boolean; photos?: string[]; usługodawca?: string
+  airConditioning?: boolean; photos?: string[]; provider?: string; usługodawca?: string
 }
 interface PhotoPin {
   id?: string; coordinates: [number, number] | string
@@ -103,14 +103,14 @@ const IC = {
   bus:       mkIcon('🚌', '#8b5cf6'),
   ferry:     mkIcon('⛴️', '#06b6d4'),
   taxi:      mkIcon('🚕', '#f97316'),
-  tukTuk:    mkIcon('🛺', '#ec4899'),
-  scooter:   mkIcon('🛵', '#84cc16'),
-  bicycle:   mkIcon('🚲', '#14b8a6'),
+  metro:     mkIcon('🚇', '#2563eb'),
+  tram:      mkIcon('🚊', '#0ea5e9'),
   walk:      mkIcon('🚶', '#6b7280'),
+  other:     mkIcon('🧭', '#64748b'),
 }
 const TYPE_ICON: Record<string, L.DivIcon> = {
   train: IC.train, bus: IC.bus, ferry: IC.ferry, taxi: IC.taxi,
-  'tuk-tuk': IC.tukTuk, scooter: IC.scooter, bicycle: IC.bicycle, walk: IC.walk,
+  metro: IC.metro, tram: IC.tram, walk: IC.walk, other: IC.other,
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -140,11 +140,11 @@ const LAYERS = [
   { key: 'trains',         label: 'Pociągi',     em: '🚂',  group: 'transport' },
   { key: 'buses',          label: 'Autobusy',    em: '🚌',  group: 'transport' },
   { key: 'ferries',        label: 'Promy',       em: '⛴️',  group: 'transport' },
+  { key: 'metros',         label: 'Metro',       em: '🚇',  group: 'transport' },
+  { key: 'trams',          label: 'Tramwaje',    em: '🚊',  group: 'transport' },
   { key: 'taxis',          label: 'Taxi',        em: '🚕',  group: 'transport' },
-  { key: 'tukTuks',        label: 'Tuk-tuki',    em: '🛺',  group: 'transport' },
-  { key: 'scooters',       label: 'Skutery',     em: '🛵',  group: 'transport' },
-  { key: 'bicycles',       label: 'Rowery',      em: '🚲',  group: 'transport' },
   { key: 'walks',          label: 'Spacery',     em: '🚶',  group: 'transport' },
+  { key: 'others',         label: 'Inne',        em: '🧭',  group: 'transport' },
   { key: 'accommodations', label: 'Hotele',      em: '🏨',  group: 'places' },
   { key: 'activities',     label: 'Aktywności',  em: '⭐',  group: 'places' },
   { key: 'restaurants',    label: 'Restauracje', em: '🍽️', group: 'places' },
@@ -164,10 +164,10 @@ function cnt(key: LayerKey, d: MapData, byType: (t: string) => Transport[]): num
     case 'buses':          return byType('bus').length
     case 'ferries':        return byType('ferry').length
     case 'taxis':          return byType('taxi').length
-    case 'tukTuks':        return byType('tuk-tuk').length
-    case 'scooters':       return byType('scooter').length
-    case 'bicycles':       return byType('bicycle').length
+    case 'metros':         return byType('metro').length
+    case 'trams':          return byType('tram').length
     case 'walks':          return byType('walk').length
+    case 'others':         return byType('other').length
     case 'accommodations': return d.accommodationPins?.length ?? 0
     case 'activities':     return d.activities?.length ?? 0
     case 'restaurants':    return d.restaurants?.length ?? 0
@@ -179,7 +179,7 @@ function cnt(key: LayerKey, d: MapData, byType: (t: string) => Transport[]): num
 }
 
 const GROUPS = [
-  { label: 'Transport',     keys: ['flights','carTrips','trains','buses','ferries','taxis','tukTuks','scooters','bicycles','walks'] as LayerKey[] },
+  { label: 'Transport',     keys: ['flights','carTrips','trains','buses','ferries','metros','trams','taxis','walks','others'] as LayerKey[] },
   { label: 'Miejsca',       keys: ['accommodations','activities','restaurants','attractions'] as LayerKey[] },
   { label: 'Wspomnienia',   keys: ['photos','souvenirs'] as LayerKey[] },
 ]
@@ -290,7 +290,7 @@ function AccPopup({ a }: { a: AccPin }) {
       <p style={{ fontWeight: 700, margin: '0 0 4px' }}>🏨 {a.name}</p>
       {a.travelName && <p style={{ margin: '0 0 2px', color: '#6b7280', fontSize: 11 }}>{a.travelName}</p>}
       <p style={{ margin: '0 0 2px', color: '#6b7280', fontSize: 12 }}>{a.city}</p>
-      {a.usługodawca && <p style={{ margin: '0 0 2px', fontSize: 12 }}>🏢 {a.usługodawca}</p>}
+      {(a.provider ?? a.usługodawca) && <p style={{ margin: '0 0 2px', fontSize: 12 }}>🏢 {a.provider ?? a.usługodawca}</p>}
       {a.checkIn && <p style={{ margin: '0 0 2px', fontSize: 12 }}>📅 {fd(a.checkIn)} – {fd(a.checkOut)}</p>}
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', fontSize: 11, marginTop: 4 }}>
         {a.beds && <span>🛏️ {a.beds}</span>}
@@ -439,10 +439,10 @@ export default function WorldMap2D({
         {visible.buses    && byType('bus').map(t => <TransportRoute key={t.id} t={t} />)}
         {visible.ferries  && byType('ferry').map(t => <TransportRoute key={t.id} t={t} />)}
         {visible.taxis    && byType('taxi').map(t => <TransportRoute key={t.id} t={t} />)}
-        {visible.tukTuks  && byType('tuk-tuk').map(t => <TransportRoute key={t.id} t={t} />)}
-        {visible.scooters && byType('scooter').map(t => <TransportRoute key={t.id} t={t} />)}
-        {visible.bicycles && byType('bicycle').map(t => <TransportRoute key={t.id} t={t} />)}
+        {visible.metros   && byType('metro').map(t => <TransportRoute key={t.id} t={t} />)}
+        {visible.trams    && byType('tram').map(t => <TransportRoute key={t.id} t={t} />)}
         {visible.walks    && byType('walk').map(t => <TransportRoute key={t.id} t={t} />)}
+        {visible.others   && byType('other').map(t => <TransportRoute key={t.id} t={t} />)}
 
         {visible.accommodations && data.accommodationPins?.map((a, i) => {
           const pos = pc(a.coordinates); if (!pos) return null

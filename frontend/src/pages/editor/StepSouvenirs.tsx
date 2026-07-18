@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
+import { parseCoordInput } from '../../config/constants'
+import { confirm } from '../../components/ui/confirm'
 import { queryKeys } from '../../config/queryKeys'
 import type { Souvenir } from '../../types'
 import LocationPicker from '../../components/ui/LocationPicker'
@@ -164,7 +166,7 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
       type: item.type ?? 'Inne',
       country: item.country ?? '',
       location: item.location ?? '',
-      coordinates: item.coordinates ?? '',
+      coordinates: Array.isArray(item.coordinates) ? item.coordinates.join(',') : (item.coordinates ?? ''),
       date: item.date ?? '',
       time: item.time ?? '',
       price: item.price != null ? String(item.price) : '',
@@ -227,7 +229,7 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
       type: form.type,
       country: form.country,
       location: form.location || undefined,
-      coordinates: form.coordinates || undefined,
+      coordinates: parseCoordInput(form.coordinates),
       date: form.date,
       time: form.time || undefined,
       price: form.price ? parseFloat(form.price) : 0,
@@ -264,7 +266,7 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
   }
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Usunąć ten zakup?')) return
+    if (!(await confirm('Usunąć ten zakup?'))) return
     try {
       await editorApi.deleteSouvenir(id)
       await load()

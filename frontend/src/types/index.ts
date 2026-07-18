@@ -41,7 +41,8 @@ export interface Accommodation {
   checkOut: string
   price: number
   currency: string
-  coordinates?: string
+  coordinates?: Coordinates
+  /** @deprecated legacy Polish key; migrated to provider */
   usługodawca?: string
   provider?: string
   country?: string
@@ -70,7 +71,7 @@ export interface TimelineEvent {
   description?: string
   address?: string
   location?: string
-  coordinates?: string
+  coordinates?: Coordinates
   photos?: string[]
   price?: number
   currency?: string
@@ -102,6 +103,18 @@ export interface TimelineEvent {
   _sortKey?: string
 }
 
+// Coordinates are canonically stored as [lat, lng]; the string form is legacy
+// and still accepted on read until every record is migrated.
+export type Coordinates = string | [number, number]
+
+// Canonical visited-city shape (English keys).
+export interface VisitedCity {
+  country: string
+  city: string
+  dates: string[]
+}
+
+// Legacy Polish-keyed shape — kept only for reading un-migrated records.
 export interface OdwiedzoneMiasto {
   kraj: string
   miasto: string
@@ -121,7 +134,9 @@ export interface Travel {
   accommodation: Accommodation[]
   timeline: TimelineEvent[]
   tags: string[]
-  odwiedzone_miasta: OdwiedzoneMiasto[]
+  visitedCities?: VisitedCity[]
+  /** @deprecated legacy Polish-keyed cities; migrated to visitedCities */
+  odwiedzone_miasta?: OdwiedzoneMiasto[]
 }
 
 export interface FlightEndpoint {
@@ -225,7 +240,7 @@ export interface Photo {
   imagePath: string
   thumbnailPath: string
   location?: string
-  coordinates?: string
+  coordinates?: Coordinates
   date?: string
   time?: string
   timezone?: string
@@ -247,7 +262,7 @@ export interface Souvenir {
   type: string
   location?: string
   country?: string
-  coordinates?: string
+  coordinates?: Coordinates
   date: string
   time?: string
   price: number

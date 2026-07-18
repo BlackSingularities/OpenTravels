@@ -114,7 +114,7 @@ function AccommodationCard({ acc }: { acc: any }) {
     : null
   const perNight = (nights && acc.price && nights > 0) ? acc.price / nights : null
 
-  const providerKey = (acc.usługodawca ?? '').toLowerCase()
+  const providerKey = (acc.provider ?? acc.usługodawca ?? '').toLowerCase()
   const providerLogo = Object.entries(PROVIDER_LOGO).find(([k]) => providerKey.includes(k))?.[1]
 
   const amenities = [
@@ -170,7 +170,7 @@ function AccommodationCard({ acc }: { acc: any }) {
             )}
             {providerLogo && (
               <div className="accommodation-provider-logo">
-                <img src={providerLogo} alt={acc.usługodawca} />
+                <img src={providerLogo} alt={acc.provider ?? acc.usługodawca} />
               </div>
             )}
             {photos.length > 1 && (
