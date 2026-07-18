@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
 import { parseCoordInput } from '../../config/constants'
+import { confirm } from '../../components/ui/confirm'
 import { queryKeys } from '../../config/queryKeys'
 import type { Photo, TimelineEvent } from '../../types'
 import LocationPicker from '../../components/ui/LocationPicker'
@@ -290,7 +291,7 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
   }
 
   const handleDelete = async (item: TimelineEvent) => {
-    if (!window.confirm('Usunąć tę aktywność?')) return
+    if (!(await confirm('Usunąć tę aktywność?'))) return
     try {
       if (item.id) {
         await editorApi.deleteTimelineEvent(travelId, item.id)

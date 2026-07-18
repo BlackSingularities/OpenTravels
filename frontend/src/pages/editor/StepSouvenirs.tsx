@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
 import { parseCoordInput } from '../../config/constants'
+import { confirm } from '../../components/ui/confirm'
 import { queryKeys } from '../../config/queryKeys'
 import type { Souvenir } from '../../types'
 import LocationPicker from '../../components/ui/LocationPicker'
@@ -265,7 +266,7 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
   }
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Usunąć ten zakup?')) return
+    if (!(await confirm('Usunąć ten zakup?'))) return
     try {
       await editorApi.deleteSouvenir(id)
       await load()

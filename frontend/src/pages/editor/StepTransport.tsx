@@ -16,6 +16,7 @@ import {
   transportTypeLabel,
 } from '../../config/constants'
 import RouteEditor from '../../components/map/RouteEditor'
+import { confirm } from '../../components/ui/confirm'
 
 interface StepTransportProps {
   travelId: string
@@ -478,7 +479,7 @@ function FlightsTab({ travelId }: { travelId: string }) {
   }
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Usunąć ten lot?')) return
+    if (!(await confirm('Usunąć ten lot?'))) return
     try {
       await editorApi.deleteFlight(id)
       await load()
@@ -873,7 +874,7 @@ function CarTripsTab({ travelId }: { travelId: string }) {
   }
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Usunąć ten przejazd samochodem?')) return
+    if (!(await confirm('Usunąć ten przejazd samochodem?'))) return
     try {
       await editorApi.deleteCarTrip(id)
       await load()
@@ -1196,7 +1197,7 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
   }
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Usunąć ten transport?')) return
+    if (!(await confirm('Usunąć ten transport?'))) return
     try {
       await editorApi.deleteOtherTransport(id)
       await load()

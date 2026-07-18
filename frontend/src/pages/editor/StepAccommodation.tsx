@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
 import { parseCoordInput } from '../../config/constants'
+import { confirm } from '../../components/ui/confirm'
 import { queryKeys } from '../../config/queryKeys'
 import type { Accommodation } from '../../types'
 import LocationPicker from '../../components/ui/LocationPicker'
@@ -245,7 +246,7 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
   }
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Usunąć ten nocleg?')) return
+    if (!(await confirm('Usunąć ten nocleg?'))) return
     try {
       await editorApi.deleteAccommodation(travelId, id)
       await loadItems()

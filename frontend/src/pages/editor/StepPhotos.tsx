@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
 import { parseCoordInput } from '../../config/constants'
+import { confirm } from '../../components/ui/confirm'
 import { queryKeys } from '../../config/queryKeys'
 import type { Photo } from '../../types'
 import LocationPicker from '../../components/ui/LocationPicker'
@@ -392,7 +393,7 @@ export default function StepPhotos({ travelId }: StepPhotosProps) {
   }
 
   const handleDelete = async (photo: Photo) => {
-    if (!window.confirm('Usunąć to zdjęcie?')) return
+    if (!(await confirm('Usunąć to zdjęcie?'))) return
     try {
       await editorApi.deletePhoto(photo.id)
       setPhotos(prev => prev.filter(p => p.id !== photo.id))

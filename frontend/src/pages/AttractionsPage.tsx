@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import { placesApi } from '../api/index'
 import { editorApi } from '../api/editor'
+import { confirm } from '../components/ui/confirm'
 import { queryKeys } from '../config/queryKeys'
 import { formatDate, formatPriceWithPln } from '../utils/formatters'
 import { ATTRACTION_SUBCATEGORY_LABELS } from '../config/constants'
@@ -302,7 +303,7 @@ export default function AttractionsPage() {
 
   const handleDelete = async (place: any) => {
     if (!place.id || !place.travelId) return
-    if (!window.confirm(`Usunąć "${place.name}"?`)) return
+    if (!(await confirm(`Usunąć "${place.name}"?`))) return
     try {
       await editorApi.deleteTimelineEvent(place.travelId, place.id)
       setSelected(null)
