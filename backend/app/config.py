@@ -28,6 +28,13 @@ class Settings(BaseSettings):
     app_base_url: str = "http://localhost:8080"
     sentry_dsn: str = ""
 
+    # Route finder (car / train / metro). Defaults to the public BRouter instance
+    # so it works out of the box; point BROUTER_URL at a self-hosted BRouter
+    # (e.g. http://brouter:17777/brouter) for unlimited and long-distance routes.
+    brouter_url: str = "https://brouter.de/brouter"
+    # Seconds to wait for a routing response before giving up.
+    brouter_timeout: int = 30
+
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
 
     def validate_secrets(self) -> None:
