@@ -6,7 +6,6 @@ import { editorApi } from '../../api/editor'
 import { queryKeys } from '../../config/queryKeys'
 import type { Flight, CarTrip, OtherTransport } from '../../types'
 import LocationPicker from '../../components/ui/LocationPicker'
-import RouteFinder from '../../components/ui/RouteFinder'
 import { useUIStore } from '../../stores/uiStore'
 import { MAP_PROVIDERS, DEFAULT_MAP_PROVIDER } from '../../config/mapProviders'
 import { withBase } from '../../config/env'
@@ -140,9 +139,6 @@ function GpxSection({
   startCoord,
   endCoord,
   onChanged,
-  fromCoords,
-  toCoords,
-  routeMode,
 }: {
   transportType: 'flight' | 'car_trip' | 'other_transport'
   itemId: string | null
@@ -151,9 +147,6 @@ function GpxSection({
   startCoord?: string
   endCoord?: string
   onChanged: (url: string | null, stats: GpxStats | null, startCoord?: string, endCoord?: string) => void
-  fromCoords?: string
-  toCoords?: string
-  routeMode?: string
 }) {
   const [uploading, setUploading] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -260,18 +253,6 @@ function GpxSection({
 
       {/* Map preview */}
       {showMap && currentUrl && <GpxMapPreview gpxUrl={currentUrl} />}
-
-      {/* Route finder — car/train/metro/bike routing → GPX (not for flights) */}
-      {routeMode && transportType !== 'flight' && (
-        <RouteFinder
-          transportType={transportType}
-          itemId={itemId}
-          fromCoords={fromCoords}
-          toCoords={toCoords}
-          defaultMode={routeMode}
-          onSaved={(url, stats) => { onChanged(url, (stats as unknown as GpxStats) ?? null); setShowMap(true) }}
-        />
-      )}
 
       {error && <div style={{ fontSize: '0.78rem', color: '#ef4444' }}>{error}</div>}
 
@@ -1037,9 +1018,6 @@ function CarTripsTab({ travelId }: { travelId: string }) {
           <GpxSection
             transportType="car_trip"
             itemId={editId}
-            fromCoords={form.fromCoordinates}
-            toCoords={form.toCoordinates}
-            routeMode="car"
             currentUrl={form.gpxUrl}
             currentStats={form.gpxStats}
             startCoord={form.fromCoordinates}
@@ -1369,9 +1347,6 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
           <GpxSection
             transportType="other_transport"
             itemId={editId}
-            fromCoords={form.fromCoordinates}
-            toCoords={form.toCoordinates}
-            routeMode={form.type === 'pociąg' ? 'train' : form.type === 'metro' ? 'metro' : form.type === 'tramwaj' ? 'train' : 'car'}
             currentUrl={form.gpxUrl}
             currentStats={form.gpxStats}
             startCoord={form.fromCoordinates}
