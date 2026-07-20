@@ -110,12 +110,29 @@ export default function LocationPicker({
   const [searchResults, setSearchResults] = useState<GeoResult[]>([])
   const [geoLoading, setGeoLoading] = useState(false)
   const [geoError, setGeoError] = useState<string | null>(null)
+  // Results for the *main* field (geocoding a typed place name directly).
+  const [mainResults, setMainResults] = useState<GeoResult[]>([])
+  const [mainSearching, setMainSearching] = useState(false)
   const [mapCenter, setMapCenter] = useState<[number, number]>(
     parseCoords(coordinates) ?? [52.0, 19.0]
   )
   const [mapZoom, setMapZoom] = useState(parseCoords(coordinates) ? 13 : 5)
   const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const mainDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const searchWrapRef = useRef<HTMLDivElement>(null)
+  const mainWrapRef = useRef<HTMLDivElement>(null)
+
+  // Close the main-field dropdown when clicking outside it.
+  useEffect(() => {
+    if (!mainResults.length) return
+    const onDocClick = (e: MouseEvent) => {
+      if (mainWrapRef.current && !mainWrapRef.current.contains(e.target as Node)) {
+        setMainResults([])
+      }
+    }
+    document.addEventListener('mousedown', onDocClick)
+    return () => document.removeEventListener('mousedown', onDocClick)
+  }, [mainResults.length])
 
   // Keep inputValue in sync when coordinates prop changes externally
   useEffect(() => {
@@ -155,11 +172,37 @@ export default function LocationPicker({
       setInputValue(coordStr)
       setMapCenter(coords)
       setMapZoom(13)
+      setMainResults([])
       onChange(coordStr)
       return
     }
     setInputValue(val)
-    if (val === '') onChange('')
+    if (val === '') { onChange(''); setMainResults([]); setMainSearching(false); return }
+
+    // Typed a place name (contains letters) → geocode it directly in the field.
+    if (mainDebounceRef.current) clearTimeout(mainDebounceRef.current)
+    if (/[a-zA-ZÀ-ɏ]/.test(val) && val.trim().length >= 3) {
+      setMainSearching(true)
+      mainDebounceRef.current = setTimeout(async () => {
+        const results = await forwardGeocode(val.trim())
+        setMainResults(results)
+        setMainSearching(false)
+      }, 600)
+    } else {
+      setMainResults([])
+      setMainSearching(false)
+    }
+  }
+
+  // Apply a geocoding result chosen from the main-field dropdown.
+  const handleMainResult = (result: GeoResult) => {
+    const coordStr = `${result.lat.toFixed(6)},${result.lon.toFixed(6)}`
+    setInputValue(coordStr)
+    setMapCenter([result.lat, result.lon])
+    setMapZoom(14)
+    setMainResults([])
+    setMainSearching(false)
+    onChange(coordStr, result.display_name)
   }
 
   const handleMapClick = useCallback((lat: number, lon: number) => {
@@ -212,31 +255,51 @@ export default function LocationPicker({
         {label}
       </label>
 
-      <div className="location-picker-row">
-        <input
-          type="text"
-          value={inputValue}
-          onChange={e => handleInputChange(e.target.value)}
-          placeholder={placeholder}
-        />
-        <button
-          type="button"
-          className={`location-picker-btn${open ? ' active' : ''}`}
-          onClick={() => setOpen(o => !o)}
-          title="Pokaż mapę"
-        >
-          🗺️
-        </button>
-        <button
-          type="button"
-          className="location-picker-btn"
-          onClick={handleGeolocate}
-          disabled={geoLoading}
-          title="Użyj mojej lokalizacji"
-          style={{ opacity: geoLoading ? 0.6 : 1 }}
-        >
-          {geoLoading ? '⏳' : '🎯'}
-        </button>
+      <div className="location-picker-input-wrap" ref={mainWrapRef}>
+        <div className="location-picker-row">
+          <input
+            type="text"
+            value={inputValue}
+            onChange={e => handleInputChange(e.target.value)}
+            placeholder={placeholder}
+            autoComplete="off"
+          />
+          <button
+            type="button"
+            className={`location-picker-btn${open ? ' active' : ''}`}
+            onClick={() => setOpen(o => !o)}
+            title="Pokaż mapę"
+          >
+            🗺️
+          </button>
+          <button
+            type="button"
+            className="location-picker-btn"
+            onClick={handleGeolocate}
+            disabled={geoLoading}
+            title="Użyj mojej lokalizacji"
+            style={{ opacity: geoLoading ? 0.6 : 1 }}
+          >
+            {geoLoading ? '⏳' : '🎯'}
+          </button>
+        </div>
+
+        {(mainSearching || mainResults.length > 0) && (
+          <div className="location-picker-results main">
+            {mainSearching && mainResults.length === 0 && (
+              <div className="location-picker-result muted">Szukam adresu…</div>
+            )}
+            {mainResults.map((r, i) => (
+              <div
+                key={`${r.lat},${r.lon},${i}`}
+                className="location-picker-result"
+                onClick={() => handleMainResult(r)}
+              >
+                {r.display_name}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {address && (

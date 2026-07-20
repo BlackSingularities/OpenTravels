@@ -136,12 +136,16 @@ function GpxSection({
   itemId,
   currentUrl,
   currentStats,
+  startCoord,
+  endCoord,
   onChanged,
 }: {
   transportType: 'flight' | 'car_trip' | 'other_transport'
   itemId: string | null
   currentUrl?: string
   currentStats?: GpxStats
+  startCoord?: string
+  endCoord?: string
   onChanged: (url: string | null, stats: GpxStats | null, startCoord?: string, endCoord?: string) => void
 }) {
   const [uploading, setUploading] = useState(false)
@@ -257,8 +261,10 @@ function GpxSection({
           transportType={transportType}
           itemId={itemId}
           initialGpxUrl={currentUrl}
+          initialStartCoord={startCoord}
+          initialEndCoord={endCoord}
           onClose={() => setShowEditor(false)}
-          onSaved={(url, stats, startCoord, endCoord) => { onChanged(url, stats, startCoord, endCoord) }}
+          onSaved={(url, stats, sc, ec) => { onChanged(url, stats, sc, ec) }}
         />
       )}
     </div>
@@ -674,6 +680,8 @@ function FlightsTab({ travelId }: { travelId: string }) {
             itemId={editId}
             currentUrl={form.gpxUrl}
             currentStats={form.gpxStats}
+            startCoord={form.fromCoordinates}
+            endCoord={form.toCoordinates}
             onChanged={(url, stats, startCoord, endCoord) => {
               setF('gpxUrl', url ?? undefined); setF('gpxStats', stats ?? undefined)
               // GPX ABSOLUTE RULE: track always wins over manual start/end/distance.
@@ -1012,6 +1020,8 @@ function CarTripsTab({ travelId }: { travelId: string }) {
             itemId={editId}
             currentUrl={form.gpxUrl}
             currentStats={form.gpxStats}
+            startCoord={form.fromCoordinates}
+            endCoord={form.toCoordinates}
             onChanged={(url, stats, startCoord, endCoord) => {
               setF('gpxUrl', url ?? undefined)
               setF('gpxStats', stats ?? undefined)
@@ -1339,6 +1349,8 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
             itemId={editId}
             currentUrl={form.gpxUrl}
             currentStats={form.gpxStats}
+            startCoord={form.fromCoordinates}
+            endCoord={form.toCoordinates}
             onChanged={(url, stats, startCoord, endCoord) => {
               setF('gpxUrl', url ?? undefined)
               setF('gpxStats', stats ?? undefined)

@@ -72,6 +72,32 @@ ${pts}
 </gpx>`
 }
 
+interface GeoResult {
+  lat: number
+  lon: number
+  display_name: string
+}
+
+// Forward geocoding through the backend proxy (shared UA, rate limit, cache).
+async function forwardGeocode(query: string): Promise<GeoResult[]> {
+  try {
+    const { data } = await client.get('/geocode/search', { params: { q: query, limit: 6 } })
+    return Array.isArray(data) ? data : []
+  } catch {
+    return []
+  }
+}
+
+// Parse a "lat,lng" string into a LatLng pair.
+function parseCoordStr(s?: string): LatLng | null {
+  if (!s) return null
+  const parts = s.split(',').map(p => parseFloat(p.trim()))
+  if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+    return [parts[0], parts[1]]
+  }
+  return null
+}
+
 async function parseGpxUrl(url: string): Promise<LatLng[]> {
   try {
     const text = await fetch(withBase(url)).then(r => r.text())
@@ -117,11 +143,23 @@ interface RouteEditorProps {
   transportType: 'flight' | 'car_trip' | 'other_transport'
   itemId: string
   initialGpxUrl?: string
+  /** "lat,lng" of the transport's start/end — used to auto-connect start→stop. */
+  initialStartCoord?: string
+  initialEndCoord?: string
   onClose: () => void
   onSaved: (url: string, stats: GpxStats, startCoord?: string, endCoord?: string) => void
 }
 
-export default function RouteEditor({ transportType, itemId, initialGpxUrl, onClose, onSaved }: RouteEditorProps) {
+// Imperatively pan/zoom the map to a target (search result, auto-connect).
+function PanTo({ target }: { target: { c: LatLng; z: number } | null }) {
+  const map = useMap()
+  useEffect(() => {
+    if (target) map.setView(target.c, target.z)
+  }, [map, target])
+  return null
+}
+
+export default function RouteEditor({ transportType, itemId, initialGpxUrl, initialStartCoord, initialEndCoord, onClose, onSaved }: RouteEditorProps) {
   const { mapProvider } = useUIStore()
   const provider = MAP_PROVIDERS[mapProvider] ?? MAP_PROVIDERS[DEFAULT_MAP_PROVIDER]
 
@@ -134,6 +172,17 @@ export default function RouteEditor({ transportType, itemId, initialGpxUrl, onCl
   const [saving, setSaving] = useState(false)
   const [loadedTrack, setLoadedTrack] = useState<LatLng[]>([])
   const [info, setInfo] = useState<string | null>(null)
+  // Address search
+  const [search, setSearch] = useState('')
+  const [results, setResults] = useState<GeoResult[]>([])
+  const [searching, setSearching] = useState(false)
+  const [panTarget, setPanTarget] = useState<{ c: LatLng; z: number } | null>(null)
+  const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const seededRef = useRef(false)
+
+  const startCoord = parseCoordStr(initialStartCoord)
+  const endCoord = parseCoordStr(initialEndCoord)
+  const canConnect = !!(startCoord && endCoord)
 
   // Load an existing GPX into the editor (simplified into editable waypoints).
   useEffect(() => {
@@ -148,6 +197,20 @@ export default function RouteEditor({ transportType, itemId, initialGpxUrl, onCl
       setProfile('straight')
     })
   }, [initialGpxUrl])
+
+  // Auto-connect start→stop: when there is no existing GPX but the transport
+  // already has both coordinates, seed the two waypoints and let the routing
+  // effect draw the line between them. Runs once.
+  useEffect(() => {
+    if (seededRef.current || initialGpxUrl) return
+    const s = parseCoordStr(initialStartCoord)
+    const e = parseCoordStr(initialEndCoord)
+    if (!s || !e) return
+    seededRef.current = true
+    setWaypoints([s, e])
+    setProfile(transportType === 'car_trip' ? 'driving' : 'straight')
+    setInfo('Połączono punkty start → meta. Dostosuj profil lub dodaj punkty pośrednie.')
+  }, [initialStartCoord, initialEndCoord, initialGpxUrl, transportType])
 
   const pushHistory = useCallback((wp: LatLng[]) => {
     setHistory(h => [...h.slice(-40), wp])
@@ -177,6 +240,42 @@ export default function RouteEditor({ transportType, itemId, initialGpxUrl, onCl
   }, [waypoints, profile])
 
   const addWaypoint = (p: LatLng) => { pushHistory(waypoints); setWaypoints(w => [...w, p]) }
+
+  // ── address search ────────────────────────────────────────────────────────
+  const handleSearchChange = (q: string) => {
+    setSearch(q)
+    if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current)
+    if (q.trim().length < 3) { setResults([]); setSearching(false); return }
+    setSearching(true)
+    searchDebounceRef.current = setTimeout(async () => {
+      const r = await forwardGeocode(q.trim())
+      setResults(r)
+      setSearching(false)
+    }, 600)
+  }
+
+  // Pick a search result → append it as a waypoint and fly there.
+  const handlePickResult = (r: GeoResult) => {
+    const p: LatLng = [r.lat, r.lon]
+    addWaypoint(p)
+    setPanTarget({ c: p, z: waypoints.length ? 13 : 11 })
+    setSearch('')
+    setResults([])
+    setSearching(false)
+  }
+
+  // Connect the transport's start & end coordinates into a fresh 2-point route.
+  const connectStartEnd = () => {
+    const s = parseCoordStr(initialStartCoord)
+    const e = parseCoordStr(initialEndCoord)
+    if (!s || !e) return
+    pushHistory(waypoints)
+    setWaypoints([s, e])
+    if (transportType === 'car_trip' && profile === 'straight') setProfile('driving')
+    setLoadedTrack([])
+    setPanTarget(null)
+    setInfo('Połączono punkty start → meta.')
+  }
   const moveWaypoint = (i: number, p: LatLng) => {
     pushHistory(waypoints)
     setWaypoints(w => w.map((x, j) => (j === i ? p : x)))
@@ -257,6 +356,11 @@ export default function RouteEditor({ transportType, itemId, initialGpxUrl, onCl
         <select value={profile} onChange={e => setProfile(e.target.value as Profile)} style={btn}>
           {(Object.keys(PROFILE_LABELS) as Profile[]).map(p => <option key={p} value={p}>{PROFILE_LABELS[p]}</option>)}
         </select>
+        {canConnect && (
+          <button type="button" style={btn} onClick={connectStartEnd} title="Połącz współrzędne start i meta z formularza">
+            🔗 Start→Meta
+          </button>
+        )}
         <button type="button" style={btn} onClick={undo} disabled={!history.length}>↶ Cofnij</button>
         <button type="button" style={btn} onClick={redo} disabled={!future.length}>↷ Ponów</button>
         <button type="button" style={btn} onClick={reverse} disabled={waypoints.length < 2}>⇄ Odwróć</button>
@@ -275,11 +379,57 @@ export default function RouteEditor({ transportType, itemId, initialGpxUrl, onCl
       <div style={{ padding: '4px 14px', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
         Klik na mapie = dodaj punkt · przeciągnij punkt = przesuń · klik na punkt = usuń.
       </div>
+
+      {/* Address search — add a waypoint by place name */}
+      <div style={{ position: 'relative', padding: '0 14px 8px', maxWidth: 460 }}>
+        <input
+          type="text"
+          value={search}
+          onChange={e => handleSearchChange(e.target.value)}
+          placeholder="🔍 Szukaj miejsca / adresu (dodaje punkt)…"
+          autoComplete="off"
+          style={{
+            width: '100%', padding: '6px 10px', fontSize: '0.85rem', borderRadius: 6,
+            border: '1px solid var(--border-color)', background: 'var(--bg-secondary)',
+            color: 'var(--text-primary)',
+          }}
+        />
+        {(searching || results.length > 0) && (
+          <div style={{
+            position: 'absolute', top: '100%', left: 14, right: 14, zIndex: 1200,
+            marginTop: -4, background: 'var(--bg-primary)', border: '1px solid var(--border-color)',
+            borderRadius: 8, maxHeight: 220, overflowY: 'auto', boxShadow: '0 6px 20px rgba(0,0,0,0.18)',
+          }}>
+            {searching && results.length === 0 && (
+              <div style={{ padding: '8px 12px', fontSize: '0.8rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
+                Szukam…
+              </div>
+            )}
+            {results.map((r, i) => (
+              <div
+                key={`${r.lat},${r.lon},${i}`}
+                onClick={() => handlePickResult(r)}
+                style={{
+                  padding: '8px 12px', fontSize: '0.82rem', cursor: 'pointer',
+                  borderBottom: i < results.length - 1 ? '1px solid var(--border-color)' : 'none',
+                  color: 'var(--text-primary)',
+                }}
+                onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-secondary)')}
+                onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
+              >
+                {r.display_name}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       <div style={{ flex: 1, minHeight: 0 }}>
         <MapContainer center={center} zoom={waypoints.length ? 11 : 5} style={{ height: '100%', width: '100%' }} scrollWheelZoom>
           <TileLayer url={provider.url} attribution={provider.attribution} />
           <ClickCatcher onClick={addWaypoint} />
           <FitOnce points={loadedTrack.length ? loadedTrack : waypoints} />
+          <PanTo target={panTarget} />
           {geometry.length >= 2 && <Polyline positions={geometry} color="#6366f1" weight={4} opacity={0.85} />}
           {waypoints.map((wp, i) => (
             <Marker

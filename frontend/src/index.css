@@ -5970,6 +5970,16 @@ body {
 }
 .location-picker-result:hover { background: var(--bg-secondary); }
 .location-picker-result:last-child { border-bottom: none; }
+.location-picker-result.muted { color: var(--text-muted); cursor: default; font-style: italic; }
+.location-picker-result.muted:hover { background: transparent; }
+/* Dropdown anchored to the MAIN field (place-name geocoding) */
+.location-picker-input-wrap { position: relative; }
+.location-picker-results.main {
+  position: absolute; top: calc(100% + 2px); left: 0; right: 0; z-index: 1200;
+  background: var(--bg-primary); border: 1px solid var(--border-color);
+  border-radius: 8px; max-height: 200px; overflow-y: auto;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.18);
+}
 .leaflet-container { height: 240px; width: 100%; }
 
 /* AI travel editor */
