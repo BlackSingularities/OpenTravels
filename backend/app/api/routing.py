@@ -1,23 +1,31 @@
-"""Routing proxy for the in-tool GPX editor (GPX Studio).
+"""Routing endpoints (all under /api/routing), backed by BRouter.
 
-Snaps a sequence of waypoints to real roads/paths via BRouter (the same engine
-the app already uses for stored routes). Proxied server-side so the browser never
-depends on brouter.de CORS, and so we can rate-limit and cache. On any failure the
-frontend falls back to straight segments.
+Two related features share this router:
+
+1. **GPX Studio proxy** (`POST /route`) — snaps a sequence of waypoints to real
+   roads/paths for the in-tool GPX editor. Proxied server-side so the browser never
+   depends on brouter.de CORS, rate-limited and cached. On any failure the frontend
+   falls back to straight segments.
+
+2. **Route finder** (`/modes`, `/preview`, `/gpx/{transport_type}/{item_id}`) —
+   computes a route between a transport record's endpoints (car / train / metro /
+   bike) and can save it as the record's GPX track. See services/routing_service.py.
 """
 import json
 import time
 import urllib.parse
 import urllib.request
 from threading import Lock
+from typing import Any, Dict
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
-from ..dependencies import get_current_user
-from ..services.user_service import User
+from ..dependencies import get_current_user, get_writable_user
+from ..services import editor_service, routing_service
+from ..services.user_service import User, get_effective_user_id
 
 router = APIRouter(prefix="/api/routing", tags=["routing"])
 # Proxies BRouter — cap per-IP so a client can't get the app's IP throttled/banned.
@@ -100,3 +108,66 @@ async def route(request: Request, req: RouteRequest, current_user: User = Depend
     if result["snapped"]:
         _cache[cache_key] = result
     return result
+
+
+# ---------------------------------------------------------------------------
+# Route finder (car / train / metro / bike → GPX on a transport record)
+# ---------------------------------------------------------------------------
+_VALID_TRANSPORT = {"flight", "car_trip", "other_transport"}
+
+
+def _extract(body: Dict[str, Any]):
+    mode = str(body.get("mode") or "").strip()
+    points = body.get("points") or []
+    if not isinstance(points, list):
+        raise HTTPException(400, "Pole 'points' musi być listą punktów [lat, lon].")
+    return mode, points
+
+
+def _run_route(mode: str, points: list) -> dict:
+    try:
+        return routing_service.find_route(mode, points)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    except RuntimeError as exc:
+        raise HTTPException(502, str(exc))
+
+
+@router.get("/modes")
+async def routing_modes(_: User = Depends(get_current_user)):
+    return {"modes": sorted(routing_service.MODE_PROFILES.keys())}
+
+
+@router.post("/preview")
+async def routing_preview(
+    body: Dict[str, Any] = Body(default={}),
+    _: User = Depends(get_current_user),
+):
+    """Compute a route geometry for a set of waypoints, without saving anything."""
+    mode, points = _extract(body)
+    return _run_route(mode, points)
+
+
+@router.post("/gpx/{transport_type}/{item_id}")
+async def routing_save_gpx(
+    transport_type: str,
+    item_id: str,
+    body: Dict[str, Any] = Body(default={}),
+    current_user: User = Depends(get_writable_user),
+):
+    """Compute a route and attach it to a transport record as a GPX track."""
+    if transport_type not in _VALID_TRANSPORT:
+        raise HTTPException(400, "Nieprawidłowy typ transportu.")
+    mode, points = _extract(body)
+    route = _run_route(mode, points)
+    gpx_bytes = routing_service.build_gpx(route["geometry"], f"Trasa ({mode})")
+    result = editor_service.upload_gpx(
+        get_effective_user_id(current_user.id),
+        transport_type,
+        item_id,
+        gpx_bytes,
+        f"route_{mode}.gpx",
+    )
+    if result is None:
+        raise HTTPException(404, "Nie znaleziono rekordu transportu.")
+    return {"url": result["url"], "stats": result["stats"], "distanceKm": route["distanceKm"], "ok": True}

@@ -90,6 +90,17 @@ export const editorApi = {
   deleteFr24: (flightId: string) =>
     client.delete(`/transport/flights/${flightId}/fr24`).then(r => r.data),
 
+  // Route finder (BRouter): compute a route geometry from waypoints [[lat,lon],...]
+  routePreview: (mode: string, points: [number, number][]) =>
+    client.post('/routing/preview', { mode, points }).then(r => r.data as {
+      geometry: [number, number][]; distanceKm: number | null; durationMin: number | null
+    }),
+  // Compute a route and save it as the transport record's GPX track
+  routeSaveGpx: (transportType: 'flight' | 'car_trip' | 'other_transport', itemId: string, mode: string, points: [number, number][]) =>
+    client.post(`/routing/gpx/${transportType}/${itemId}`, { mode, points }).then(r => r.data as {
+      url: string; stats?: Record<string, unknown>; distanceKm: number | null
+    }),
+
   // GPX files (per transport record)
   uploadGpx: (transportType: 'flight' | 'car_trip' | 'other_transport', itemId: string, file: File) => {
     const form = new FormData()
