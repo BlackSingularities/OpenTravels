@@ -970,7 +970,7 @@ function CarTripsTab({ travelId }: { travelId: string }) {
             <div className="field"><label>Godz. przyjazdu</label><input type="time" value={form.arrivalTime} onChange={e => setF('arrivalTime', e.target.value)} /></div>
           </div>
           <div className="form-row">
-            <div className="field"><label>Dystans (km)</label><input type="number" min="0" value={form.distance} onChange={e => setF('distance', e.target.value)} placeholder="0" /></div>
+            <div className="field"><label>Dystans (km)</label><input type="number" min="0" step="any" value={form.distance} onChange={e => setF('distance', e.target.value)} placeholder="0" /></div>
           </div>
           <div className="form-row">
             <div className="field"><label>Koszt przejazdu (opcjonalny)</label><input type="number" min="0" step="0.01" value={form.tripCost} onChange={e => setF('tripCost', e.target.value)} placeholder="0.00" /></div>
@@ -1303,7 +1303,7 @@ function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFil
             <div className="field"><label>Godz. przyjazdu</label><input type="time" value={form.arrivalTime} onChange={e => setF('arrivalTime', e.target.value)} /></div>
           </div>
           <div className="form-row">
-            <div className="field"><label>Dystans (km)</label><input type="number" min="0" value={form.distance} onChange={e => setF('distance', e.target.value)} placeholder="auto z GPX (bez GPX — wpisz ręcznie)" /></div>
+            <div className="field"><label>Dystans (km)</label><input type="number" min="0" step="any" value={form.distance} onChange={e => setF('distance', e.target.value)} placeholder="auto z GPX (bez GPX — wpisz ręcznie)" /></div>
             <div className="field"><label>Cena</label><input type="number" min="0" step="0.01" value={form.price} onChange={e => setF('price', e.target.value)} placeholder="0.00" /></div>
           </div>
           <div className="form-row">
