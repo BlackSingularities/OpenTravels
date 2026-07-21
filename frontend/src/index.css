@@ -1845,7 +1845,7 @@ body {
 .map-pop__divider { height: 1px; background: var(--border-light); margin: 8px 0; border: 0; }
 
 @media (max-width: 640px) {
-  .map-settings { width: calc(100vw - 24px); }
+  .map-settings { width: calc(100vw - 72px); }
   .map-legend { padding: 7px 8px; }
 }
 

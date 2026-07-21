@@ -512,7 +512,7 @@ export default function WorldMap2D({
 
       {/* ── Settings panel ─────────────────────────────────── */}
       {settingsOpen && (
-        <div className="map-panel map-settings" style={{ position: 'absolute', top: 60, right: 12, zIndex: 1001 }}>
+        <div className="map-panel map-settings" style={{ position: 'absolute', top: 12, right: 60, zIndex: 1001 }}>
           <div className="map-settings__group">
             <p className="map-settings__title">Podkład mapy</p>
             <select className="map-select" style={{ width: '100%' }} value={provider} onChange={e => setProvider(e.target.value as MapProviderKey)}>
