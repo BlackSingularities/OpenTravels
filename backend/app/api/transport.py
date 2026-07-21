@@ -201,7 +201,8 @@ def _resolve_data_path(raw: str):
 
 
 def _load_flight_gps(flight: dict) -> list:
-    gpx_url = flight.get("gpxUrl") or ""
+    # Strip signed-media query (?expires=&sig=) before resolving to a file path.
+    gpx_url = (flight.get("gpxUrl") or "").split("?", 1)[0]
     csv_file = flight.get("csvFile") or ""
 
     if gpx_url:
@@ -232,7 +233,8 @@ def _load_flight_gps(flight: dict) -> list:
 
 
 def _load_transport_gps(transport: dict) -> list:
-    gpx_url = transport.get("gpxUrl") or ""
+    # Strip signed-media query (?expires=&sig=) before resolving to a file path.
+    gpx_url = (transport.get("gpxUrl") or "").split("?", 1)[0]
     if not gpx_url:
         return []
     if gpx_url.startswith("/api/brouter/"):
