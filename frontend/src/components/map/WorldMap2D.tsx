@@ -235,17 +235,19 @@ interface RouteLineProps {
   children: ReactNode
 }
 function RouteLine({ positions, color, dashed, gps, children }: RouteLineProps) {
-  const weight = gps ? 3.5 : 2.5
+  // Solid GPS/CSV tracks get a bold line + white casing for contrast.
+  // Approximated routes (no track) are a thinner dashed line, no casing,
+  // so the dashes stay clearly readable.
+  const weight = gps ? 3.5 : 2
   return (
     <>
-      {/* soft casing for contrast on any basemap */}
-      <Polyline positions={positions} color="#ffffff" weight={weight + 3} opacity={0.35} />
+      {!dashed && <Polyline positions={positions} color="#ffffff" weight={weight + 3} opacity={0.35} />}
       <Polyline
         positions={positions}
         color={color}
         weight={weight}
-        opacity={0.9}
-        dashArray={dashed ? '5,9' : undefined}
+        opacity={dashed ? 0.8 : 0.9}
+        dashArray={dashed ? '4,10' : undefined}
         lineCap="round"
         lineJoin="round"
       >
@@ -258,8 +260,10 @@ function RouteLine({ positions, color, dashed, gps, children }: RouteLineProps) 
 function FlightRoute({ f, showMarkers }: { f: Flight; showMarkers: boolean }) {
   const from = pc(f.from.coordinates); const to = pc(f.to.coordinates)
   if (!from || !to) return null
-  const pts: [number, number][] = f.hasGPS && f.gpsCoordinates?.length > 1 ? f.gpsCoordinates : [from, to]
-  const dashed = pts.length <= 2
+  // Solid line = has a real GPS/CSV track; dashed = approximated (from→to only).
+  const hasTrack = !!f.hasGPS && (f.gpsCoordinates?.length ?? 0) > 1
+  const pts: [number, number][] = hasTrack ? f.gpsCoordinates : [from, to]
+  const dashed = !hasTrack
   return (
     <>
       <RouteLine positions={pts} color={TC.flight} dashed={dashed} gps={!dashed}>
@@ -297,8 +301,9 @@ function CarRoute({ c, showMarkers }: { c: CarTrip; showMarkers: boolean }) {
   if (!from || !to) return null
   const car = c as CarTrip & { hasGPS?: boolean; gpsCoordinates?: [number, number][] }
   const gps = car.gpsCoordinates ?? []
-  const pts: [number, number][] = car.hasGPS && gps.length > 1 ? gps : [from, to]
-  const dashed = pts.length <= 2
+  const hasTrack = !!car.hasGPS && gps.length > 1
+  const pts: [number, number][] = hasTrack ? gps : [from, to]
+  const dashed = !hasTrack
   return (
     <>
       <RouteLine positions={pts} color={TC.car} dashed={dashed} gps={!dashed}>
@@ -330,8 +335,9 @@ function CarRoute({ c, showMarkers }: { c: CarTrip; showMarkers: boolean }) {
 function TransportRoute({ t, showMarkers }: { t: Transport; showMarkers: boolean }) {
   const from = pc(t.fromCoordinates); const to = pc(t.toCoordinates)
   if (!from || !to) return null
-  const pts: [number, number][] = t.hasGPS && t.gpsCoordinates?.length > 1 ? t.gpsCoordinates : [from, to]
-  const dashed = pts.length <= 2
+  const hasTrack = !!t.hasGPS && (t.gpsCoordinates?.length ?? 0) > 1
+  const pts: [number, number][] = hasTrack ? t.gpsCoordinates : [from, to]
+  const dashed = !hasTrack
   const color = TC[t.type] ?? '#64748b'
   const em = TE[t.type] ?? '🚌'
   const endpoint = ENDPOINT_ICONS[t.type] ?? ENDPOINT_ICONS.other
