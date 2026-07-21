@@ -1,9 +1,9 @@
-import { useState, useEffect, useRef, type CSSProperties } from 'react'
+import { useState, useEffect, useRef, useMemo, type ReactNode } from 'react'
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useUIStore } from '../../stores/uiStore'
-import { getMapProvider } from '../../config/mapProviders'
+import { getMapProvider, MAP_PROVIDERS, type MapProviderKey } from '../../config/mapProviders'
 import { imgUrl } from '../../utils/imageUrl'
 
 delete (L.Icon.Default.prototype as any)._getIconUrl
@@ -28,12 +28,12 @@ interface Transport {
   fromCoordinates: [number, number]; toCoordinates: [number, number]
   distance?: number; duration?: string | number; departureTime?: string
   hasGPS: boolean; gpsCoordinates: [number, number][]
-  price?: number; currency?: string
+  price?: number; currency?: string; notes?: string
 }
 interface CarTrip {
   id: string; from: string; to: string
   fromCoordinates: [number, number]; toCoordinates: [number, number]
-  distance?: number; duration?: number; date?: string; vehicle?: string
+  distance?: number; duration?: number; date?: string; vehicle?: string; notes?: string
 }
 interface AccPin {
   name: string; city: string; coordinates: [number, number] | string
@@ -72,12 +72,16 @@ export interface MapData {
 
 const TC: Record<string, string> = {
   flight: '#3b82f6', car: '#10b981', train: '#f59e0b', bus: '#8b5cf6',
-  ferry: '#06b6d4', taxi: '#f97316', 'tuk-tuk': '#ec4899',
-  scooter: '#84cc16', bicycle: '#14b8a6', walk: '#6b7280',
+  ferry: '#06b6d4', taxi: '#f97316', metro: '#2563eb', tram: '#0ea5e9',
+  walk: '#6b7280', other: '#64748b',
 }
 const TE: Record<string, string> = {
   train: '🚂', bus: '🚌', ferry: '⛴️', taxi: '🚕',
-  'tuk-tuk': '🛺', scooter: '🛵', bicycle: '🚲', walk: '🚶',
+  metro: '🚇', tram: '🚊', walk: '🚶', other: '🧭',
+}
+const TYPE_LABEL: Record<string, string> = {
+  flight: 'Lot', car: 'Auto', train: 'Pociąg', bus: 'Autobus', ferry: 'Prom',
+  taxi: 'Taxi', metro: 'Metro', tram: 'Tramwaj', walk: 'Spacer', other: 'Inne',
 }
 
 function mkIcon(em: string, bg: string, sz = 28) {
@@ -88,6 +92,18 @@ function mkIcon(em: string, bg: string, sz = 28) {
     iconAnchor: [sz / 2, sz / 2],
   })
 }
+// Small hollow dot for route endpoints — unobtrusive when many routes are shown.
+function endpointIcon(color: string) {
+  return L.divIcon({
+    html: `<div style="width:11px;height:11px;border-radius:50%;background:${color};border:2px solid white;box-shadow:0 1px 3px rgba(0,0,0,0.4);"></div>`,
+    className: '',
+    iconSize: [11, 11],
+    iconAnchor: [5.5, 5.5],
+  })
+}
+const ENDPOINT_ICONS: Record<string, L.DivIcon> = Object.fromEntries(
+  Object.entries(TC).map(([k, c]) => [k, endpointIcon(c)])
+)
 
 const IC = {
   flightDep: mkIcon('✈️', '#3b82f6'),
@@ -98,19 +114,6 @@ const IC = {
   restaurant:mkIcon('🍽️', '#78350f', 24),
   attraction:mkIcon('🎟️', '#6d28d9', 24),
   souvenir:  mkIcon('🎁', '#db2777', 24),
-  car:       mkIcon('🚗', '#10b981'),
-  train:     mkIcon('🚂', '#f59e0b'),
-  bus:       mkIcon('🚌', '#8b5cf6'),
-  ferry:     mkIcon('⛴️', '#06b6d4'),
-  taxi:      mkIcon('🚕', '#f97316'),
-  metro:     mkIcon('🚇', '#2563eb'),
-  tram:      mkIcon('🚊', '#0ea5e9'),
-  walk:      mkIcon('🚶', '#6b7280'),
-  other:     mkIcon('🧭', '#64748b'),
-}
-const TYPE_ICON: Record<string, L.DivIcon> = {
-  train: IC.train, bus: IC.bus, ferry: IC.ferry, taxi: IC.taxi,
-  metro: IC.metro, tram: IC.tram, walk: IC.walk, other: IC.other,
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -130,6 +133,10 @@ function fmin(m?: number) {
   if (!m) return ''
   const h = Math.floor(m / 60); const mn = m % 60
   return h > 0 ? `${h}h ${mn}m` : `${mn}m`
+}
+function fkm(km: number) {
+  if (km >= 1000) return `${(km / 1000).toFixed(1)} tys. km`
+  return `${Math.round(km).toLocaleString('pl-PL')} km`
 }
 
 // ─── Layer config ─────────────────────────────────────────────────────────────
@@ -156,9 +163,15 @@ type LayerKey = typeof LAYERS[number]['key']
 type Visible = Record<LayerKey, boolean>
 const DEFAULT_VISIBLE: Visible = Object.fromEntries(LAYERS.map(l => [l.key, true])) as Visible
 
+// Layer key → transport `type` (drives both rendering and stats)
+const TRANSPORT_LAYERS: [LayerKey, string][] = [
+  ['trains', 'train'], ['buses', 'bus'], ['ferries', 'ferry'], ['taxis', 'taxi'],
+  ['metros', 'metro'], ['trams', 'tram'], ['walks', 'walk'], ['others', 'other'],
+]
+
 function cnt(key: LayerKey, d: MapData, byType: (t: string) => Transport[]): number {
   switch (key) {
-    case 'flights':        return d.flights?.length ?? 0
+    case 'flights':        return d.flights?.length ?? d.flightArcs?.length ?? 0
     case 'carTrips':       return d.carTrips?.length ?? 0
     case 'trains':         return byType('train').length
     case 'buses':          return byType('bus').length
@@ -179,64 +192,107 @@ function cnt(key: LayerKey, d: MapData, byType: (t: string) => Transport[]): num
 }
 
 const GROUPS = [
-  { label: 'Transport',     keys: ['flights','carTrips','trains','buses','ferries','metros','trams','taxis','walks','others'] as LayerKey[] },
-  { label: 'Miejsca',       keys: ['accommodations','activities','restaurants','attractions'] as LayerKey[] },
-  { label: 'Wspomnienia',   keys: ['photos','souvenirs'] as LayerKey[] },
+  { label: 'Transport',   keys: ['flights','carTrips','trains','buses','ferries','metros','trams','taxis','walks','others'] as LayerKey[] },
+  { label: 'Miejsca',     keys: ['accommodations','activities','restaurants','attractions'] as LayerKey[] },
+  { label: 'Wspomnienia', keys: ['photos','souvenirs'] as LayerKey[] },
 ]
 
-// ─── Inner components ─────────────────────────────────────────────────────────
+// ─── Map instance bridge (for recenter) ─────────────────────────────────────────
 
-function BoundsFitter({ data }: { data: MapData }) {
+function computeBounds(data: MapData): L.LatLngBounds | null {
+  const pts: [number, number][] = []
+  const add = (c: any) => { const p = pc(c); if (p) pts.push(p) }
+  data.flights?.forEach(f => { add(f.from.coordinates); add(f.to.coordinates) })
+  data.flightArcs?.forEach(f => { add(f.from.coordinates); add(f.to.coordinates) })
+  data.carTrips?.forEach(c => { add(c.fromCoordinates); add(c.toCoordinates) })
+  data.otherTransports?.forEach(t => { add(t.fromCoordinates); add(t.toCoordinates) })
+  data.accommodationPins?.forEach(a => add(a.coordinates))
+  data.activities?.forEach(a => add(a.coordinates))
+  data.attractions?.forEach(a => add(a.coordinates))
+  return pts.length ? L.latLngBounds(pts) : null
+}
+
+function MapBridge({ data, onMap }: { data: MapData; onMap: (m: L.Map) => void }) {
   const map = useMap()
+  useEffect(() => { onMap(map) }, [map, onMap])
   useEffect(() => {
-    const pts: [number, number][] = []
-    const add = (c: any) => { const p = pc(c); if (p) pts.push(p) }
-    data.flights?.forEach(f => { add(f.from.coordinates); add(f.to.coordinates) })
-    data.carTrips?.forEach(c => { add(c.fromCoordinates); add(c.toCoordinates) })
-    data.otherTransports?.forEach(t => { add(t.fromCoordinates); add(t.toCoordinates) })
-    data.accommodationPins?.forEach(a => add(a.coordinates))
-    if (pts.length > 0) {
-      setTimeout(() => {
-        try { map.fitBounds(L.latLngBounds(pts), { padding: [60, 60], maxZoom: 15 }) } catch {}
-      }, 400)
+    const b = computeBounds(data)
+    if (b) {
+      const t = setTimeout(() => { try { map.fitBounds(b, { padding: [60, 60], maxZoom: 15 }) } catch {} }, 400)
+      return () => clearTimeout(t)
     }
   }, [map, data])
   return null
 }
 
-function FlightRoute({ f }: { f: Flight }) {
+// ─── Route rendering ────────────────────────────────────────────────────────────
+
+interface RouteLineProps {
+  positions: [number, number][]
+  color: string
+  dashed: boolean
+  gps: boolean
+  children: ReactNode
+}
+function RouteLine({ positions, color, dashed, gps, children }: RouteLineProps) {
+  const weight = gps ? 3.5 : 2.5
+  return (
+    <>
+      {/* soft casing for contrast on any basemap */}
+      <Polyline positions={positions} color="#ffffff" weight={weight + 3} opacity={0.35} />
+      <Polyline
+        positions={positions}
+        color={color}
+        weight={weight}
+        opacity={0.9}
+        dashArray={dashed ? '5,9' : undefined}
+        lineCap="round"
+        lineJoin="round"
+      >
+        <Popup>{children}</Popup>
+      </Polyline>
+    </>
+  )
+}
+
+function FlightRoute({ f, showMarkers }: { f: Flight; showMarkers: boolean }) {
   const from = pc(f.from.coordinates); const to = pc(f.to.coordinates)
   if (!from || !to) return null
   const pts: [number, number][] = f.hasGPS && f.gpsCoordinates?.length > 1 ? f.gpsCoordinates : [from, to]
   const dashed = pts.length <= 2
   return (
     <>
-      <Polyline positions={pts} color={TC.flight} weight={dashed ? 2 : 2.5} opacity={0.75} dashArray={dashed ? '6,12' : undefined}>
-        <Popup>
-          <div style={{ minWidth: 200 }}>
-            <p style={{ fontWeight: 700, margin: '0 0 4px' }}>✈️ {f.airline} {f.flightNumber}</p>
-            <p style={{ margin: '0 0 2px', fontSize: 12 }}>{f.from.city} → {f.to.city}</p>
-            {f.departureTime && <p style={{ margin: '0 0 4px', fontSize: 12 }}>📅 {fd(f.departureTime)}</p>}
-            <div style={{ display: 'flex', gap: 12, fontSize: 12 }}>
-              {f.distance && <span>📏 {f.distance} km</span>}
-              {f.duration && <span>⏱️ {fmin(f.duration)}</span>}
-            </div>
-            {f.aircraft && <p style={{ margin: '4px 0 0', fontSize: 11, color: '#6b7280' }}>🛩️ {f.aircraft}</p>}
-            {dashed && <p style={{ margin: '4px 0 0', fontSize: 11, color: '#9ca3af', fontStyle: 'italic' }}>* brak GPS</p>}
+      <RouteLine positions={pts} color={TC.flight} dashed={dashed} gps={!dashed}>
+        <div className="map-pop">
+          <p className="map-pop__title">
+            ✈️ {f.airline} {f.flightNumber}
+            <span className="map-pop__tag" style={{ background: TC.flight }}>Lot</span>
+          </p>
+          <p className="map-pop__route">{f.from.city} <span className="arr">→</span> {f.to.city}</p>
+          {f.departureTime && <p className="map-pop__sub">📅 {fd(f.departureTime)}</p>}
+          <div className="map-pop__meta">
+            {f.distance ? <span>📏 {f.distance} km</span> : null}
+            {f.duration ? <span>⏱️ {fmin(f.duration)}</span> : null}
+            {f.aircraft ? <span>🛩️ {f.aircraft}</span> : null}
           </div>
-        </Popup>
-      </Polyline>
-      <Marker position={from} icon={IC.flightDep}>
-        <Popup><p style={{ margin: 0, fontWeight: 600 }}>{f.from.city} ({f.from.airport}){f.departureTime && <><br /><small>{fd(f.departureTime)}</small></>}</p></Popup>
-      </Marker>
-      <Marker position={to} icon={IC.flightArr}>
-        <Popup><p style={{ margin: 0, fontWeight: 600 }}>{f.to.city} ({f.to.airport})</p></Popup>
-      </Marker>
+          {dashed && <p className="map-pop__note">* trasa przybliżona (brak GPS)</p>}
+        </div>
+      </RouteLine>
+      {showMarkers && (
+        <>
+          <Marker position={from} icon={IC.flightDep}>
+            <Popup><div className="map-pop"><p className="map-pop__title">✈️ {f.from.city}</p><p className="map-pop__sub">{f.from.airport}{f.departureTime ? ` · ${fd(f.departureTime)}` : ''}</p></div></Popup>
+          </Marker>
+          <Marker position={to} icon={IC.flightArr}>
+            <Popup><div className="map-pop"><p className="map-pop__title">🛬 {f.to.city}</p><p className="map-pop__sub">{f.to.airport}</p></div></Popup>
+          </Marker>
+        </>
+      )}
     </>
   )
 }
 
-function CarRoute({ c }: { c: CarTrip }) {
+function CarRoute({ c, showMarkers }: { c: CarTrip; showMarkers: boolean }) {
   const from = pc(c.fromCoordinates); const to = pc(c.toCoordinates)
   if (!from || !to) return null
   const car = c as CarTrip & { hasGPS?: boolean; gpsCoordinates?: [number, number][] }
@@ -245,84 +301,97 @@ function CarRoute({ c }: { c: CarTrip }) {
   const dashed = pts.length <= 2
   return (
     <>
-      <Polyline positions={pts} color={TC.car} weight={dashed ? 2 : 2.5} opacity={0.7} dashArray={dashed ? '6,12' : undefined}>
-        <Popup>
-          <p style={{ fontWeight: 700, margin: '0 0 4px' }}>🚗 {c.from} → {c.to}</p>
-          {c.vehicle && <p style={{ margin: '0 0 2px', fontSize: 12 }}>{c.vehicle}</p>}
-          {c.date && <p style={{ margin: '0 0 2px', fontSize: 12 }}>📅 {fd(c.date)}</p>}
-          {c.distance && <p style={{ margin: 0, fontSize: 12 }}>📏 {c.distance} km</p>}
-        </Popup>
-      </Polyline>
-      <Marker position={from} icon={IC.car}><Popup><p>{c.from}</p></Popup></Marker>
-      <Marker position={to} icon={IC.car}><Popup><p>{c.to}</p></Popup></Marker>
+      <RouteLine positions={pts} color={TC.car} dashed={dashed} gps={!dashed}>
+        <div className="map-pop">
+          <p className="map-pop__title">
+            🚗 Przejazd
+            <span className="map-pop__tag" style={{ background: TC.car }}>Auto</span>
+          </p>
+          <p className="map-pop__route">{c.from} <span className="arr">→</span> {c.to}</p>
+          {c.vehicle && <p className="map-pop__sub">🚙 {c.vehicle}</p>}
+          <div className="map-pop__meta">
+            {c.date ? <span>📅 {fd(c.date)}</span> : null}
+            {c.distance ? <span>📏 {c.distance} km</span> : null}
+            {c.duration ? <span>⏱️ {fmin(c.duration)}</span> : null}
+          </div>
+          {dashed && <p className="map-pop__note">* trasa przybliżona (brak GPS)</p>}
+        </div>
+      </RouteLine>
+      {showMarkers && (
+        <>
+          <Marker position={from} icon={ENDPOINT_ICONS.car}><Popup><div className="map-pop"><p className="map-pop__title">📍 {c.from}</p></div></Popup></Marker>
+          <Marker position={to} icon={ENDPOINT_ICONS.car}><Popup><div className="map-pop"><p className="map-pop__title">🏁 {c.to}</p></div></Popup></Marker>
+        </>
+      )}
     </>
   )
 }
 
-function TransportRoute({ t }: { t: Transport }) {
+function TransportRoute({ t, showMarkers }: { t: Transport; showMarkers: boolean }) {
   const from = pc(t.fromCoordinates); const to = pc(t.toCoordinates)
   if (!from || !to) return null
   const pts: [number, number][] = t.hasGPS && t.gpsCoordinates?.length > 1 ? t.gpsCoordinates : [from, to]
   const dashed = pts.length <= 2
-  const color = TC[t.type] ?? '#718096'
+  const color = TC[t.type] ?? '#64748b'
   const em = TE[t.type] ?? '🚌'
-  const icon = TYPE_ICON[t.type] ?? IC.bus
+  const endpoint = ENDPOINT_ICONS[t.type] ?? ENDPOINT_ICONS.other
   return (
     <>
-      <Polyline positions={pts} color={color} weight={dashed ? 2 : 2.5} opacity={0.75} dashArray={dashed ? '4,8' : undefined}>
-        <Popup>
-          <p style={{ fontWeight: 700, margin: '0 0 4px' }}>{em} {t.from} → {t.to}</p>
-          {t.departureTime && <p style={{ margin: '0 0 2px', fontSize: 12 }}>📅 {fd(t.departureTime)}</p>}
-          {t.distance && <p style={{ margin: '0 0 2px', fontSize: 12 }}>📏 {t.distance} km</p>}
-          {t.price && <p style={{ margin: 0, fontSize: 12 }}>💰 {t.price} {t.currency ?? 'PLN'}</p>}
-        </Popup>
-      </Polyline>
-      <Marker position={from} icon={icon}><Popup><p>{t.from}</p></Popup></Marker>
-      <Marker position={to} icon={icon}><Popup><p>{t.to}</p></Popup></Marker>
+      <RouteLine positions={pts} color={color} dashed={dashed} gps={!dashed}>
+        <div className="map-pop">
+          <p className="map-pop__title">
+            {em} {TYPE_LABEL[t.type] ?? 'Transport'}
+            <span className="map-pop__tag" style={{ background: color }}>{TYPE_LABEL[t.type] ?? t.type}</span>
+          </p>
+          <p className="map-pop__route">{t.from} <span className="arr">→</span> {t.to}</p>
+          <div className="map-pop__meta">
+            {t.departureTime ? <span>📅 {fd(t.departureTime)}</span> : null}
+            {t.distance ? <span>📏 {t.distance} km</span> : null}
+            {t.price ? <span className="map-pop__price">💰 {t.price} {t.currency ?? 'PLN'}</span> : null}
+          </div>
+          {t.notes && <p className="map-pop__note">{t.notes.length > 90 ? t.notes.slice(0, 90) + '…' : t.notes}</p>}
+          {dashed && <p className="map-pop__note">* trasa przybliżona (brak GPS)</p>}
+        </div>
+      </RouteLine>
+      {showMarkers && (
+        <>
+          <Marker position={from} icon={endpoint}><Popup><div className="map-pop"><p className="map-pop__title">📍 {t.from}</p></div></Popup></Marker>
+          <Marker position={to} icon={endpoint}><Popup><div className="map-pop"><p className="map-pop__title">🏁 {t.to}</p></div></Popup></Marker>
+        </>
+      )}
     </>
   )
 }
 
 function AccPopup({ a }: { a: AccPin }) {
   return (
-    <div style={{ minWidth: 200, maxWidth: 280 }}>
-      {a.photos?.[0] && <img src={imgUrl(a.photos[0])} alt={a.name} style={{ width: '100%', borderRadius: 6, marginBottom: 6 }} />}
-      <p style={{ fontWeight: 700, margin: '0 0 4px' }}>🏨 {a.name}</p>
-      {a.travelName && <p style={{ margin: '0 0 2px', color: '#6b7280', fontSize: 11 }}>{a.travelName}</p>}
-      <p style={{ margin: '0 0 2px', color: '#6b7280', fontSize: 12 }}>{a.city}</p>
-      {(a.provider ?? a.usługodawca) && <p style={{ margin: '0 0 2px', fontSize: 12 }}>🏢 {a.provider ?? a.usługodawca}</p>}
-      {a.checkIn && <p style={{ margin: '0 0 2px', fontSize: 12 }}>📅 {fd(a.checkIn)} – {fd(a.checkOut)}</p>}
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', fontSize: 11, marginTop: 4 }}>
-        {a.beds && <span>🛏️ {a.beds}</span>}
-        {a.wifi && <span>📶</span>}
-        {a.airConditioning && <span>❄️</span>}
-        {a.price && <span>💰 {a.price} {a.currency ?? 'PLN'}</span>}
+    <div className="map-pop">
+      {a.photos?.[0] && <img className="map-pop__img" src={imgUrl(a.photos[0])} alt={a.name} />}
+      <p className="map-pop__title">🏨 {a.name}</p>
+      {a.travelName && <p className="map-pop__sub">{a.travelName}</p>}
+      <p className="map-pop__sub">{a.city}</p>
+      {(a.provider ?? a.usługodawca) && <p className="map-pop__sub">🏢 {a.provider ?? a.usługodawca}</p>}
+      {a.checkIn && <p className="map-pop__sub">📅 {fd(a.checkIn)} – {fd(a.checkOut)}</p>}
+      <div className="map-pop__meta">
+        {a.beds ? <span>🛏️ {a.beds}</span> : null}
+        {a.wifi ? <span>📶 Wi-Fi</span> : null}
+        {a.airConditioning ? <span>❄️ Klima</span> : null}
+        {a.price ? <span className="map-pop__price">💰 {a.price} {a.currency ?? 'PLN'}</span> : null}
       </div>
     </div>
   )
 }
 
-// ─── Overlay style ────────────────────────────────────────────────────────────
+// ─── Small UI atoms ─────────────────────────────────────────────────────────────
 
-const card: CSSProperties = {
-  background: 'rgba(255,255,255,0.94)',
-  backdropFilter: 'blur(12px)',
-  borderRadius: 14,
-  boxShadow: '0 4px 20px rgba(0,0,0,0.13)',
-  border: '1px solid rgba(255,255,255,0.6)',
-}
-
-const selectStyle: CSSProperties = {
-  padding: '3px 8px',
-  borderRadius: 9,
-  border: '1.5px solid #e5e7eb',
-  fontSize: 12,
-  fontWeight: 500,
-  background: 'white',
-  color: '#374151',
-  cursor: 'pointer',
-  outline: 'none',
-  minWidth: 90,
+function Switch({ on, label, hint, onToggle }: { on: boolean; label: string; hint?: string; onToggle: () => void }) {
+  return (
+    <div className="map-switch" onClick={onToggle} role="button" tabIndex={0}
+      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggle() } }}>
+      <span>{label}{hint && <span style={{ display: 'block', fontSize: 10.5, color: 'var(--text-light)' }}>{hint}</span>}</span>
+      <span className={`map-switch__track${on ? ' on' : ''}`}><span className="map-switch__thumb" /></span>
+    </div>
+  )
 }
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -351,12 +420,15 @@ export default function WorldMap2D({
   onTravelFilter,
 }: Props) {
   const provider = useUIStore(s => s.mapProvider)
+  const setProvider = useUIStore(s => s.setMapProvider)
   const tileProvider = getMapProvider(provider)
   const [visible, setVisible] = useState<Visible>(DEFAULT_VISIBLE)
+  const [showMarkers, setShowMarkers] = useState(true)
   const [isFullscreen, setIsFullscreen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
+  const mapRef = useRef<L.Map | null>(null)
 
-  // Track browser fullscreen state (ESC key etc.)
   useEffect(() => {
     const handler = () => setIsFullscreen(!!document.fullscreenElement)
     document.addEventListener('fullscreenchange', handler)
@@ -364,194 +436,230 @@ export default function WorldMap2D({
   }, [])
 
   const toggleFullscreen = () => {
-    if (document.fullscreenElement) {
-      document.exitFullscreen()
-    } else {
-      containerRef.current?.requestFullscreen()
-    }
+    if (document.fullscreenElement) document.exitFullscreen()
+    else containerRef.current?.requestFullscreen()
+  }
+
+  const recenter = () => {
+    const b = computeBounds(data)
+    if (b && mapRef.current) { try { mapRef.current.fitBounds(b, { padding: [60, 60], maxZoom: 15 }) } catch {} }
   }
 
   const toggle = (k: LayerKey) => setVisible(v => ({ ...v, [k]: !v[k] }))
+  const setAll = (val: boolean) => setVisible(Object.fromEntries(LAYERS.map(l => [l.key, val])) as Visible)
 
   const mapFlights = data.flights ?? data.flightArcs ?? []
-  const mapOther = data.otherTransports ?? []
-  const byType = (t: string) => mapOther.filter(x => x.type === t)
+  const mapOther = useMemo(() => data.otherTransports ?? [], [data.otherTransports])
+  const byType = useMemo(() => {
+    const m = new Map<string, Transport[]>()
+    mapOther.forEach(t => { const arr = m.get(t.type) ?? []; arr.push(t); m.set(t.type, arr) })
+    return (t: string) => m.get(t) ?? []
+  }, [mapOther])
 
   // Sample photos max 2000
   const allPhotos = data.photoPins ?? []
   const step = allPhotos.length > 2000 ? Math.ceil(allPhotos.length / 2000) : 1
   const photos = allPhotos.filter((_, i) => i % step === 0)
 
+  // Live stats over visible layers
+  const stats = useMemo(() => {
+    let routes = 0, km = 0, places = 0
+    const addRoute = (dist?: number) => { routes++; km += dist ?? 0 }
+    if (visible.flights) mapFlights.forEach(f => addRoute(f.distance))
+    if (visible.carTrips) (data.carTrips ?? []).forEach(c => addRoute(c.distance))
+    TRANSPORT_LAYERS.forEach(([key, type]) => { if (visible[key]) byType(type).forEach(t => addRoute(t.distance)) })
+    if (visible.accommodations) places += data.accommodationPins?.length ?? 0
+    if (visible.activities) places += data.activities?.length ?? 0
+    if (visible.restaurants) places += data.restaurants?.length ?? 0
+    if (visible.attractions) places += data.attractions?.length ?? 0
+    return { routes, km, places, countries: data.visitedCountries?.length ?? 0 }
+  }, [visible, mapFlights, data, byType])
+
   const mapH = height ?? '100%'
+  const hasFilters = availableYears.length > 0 || availableTravels.length > 0
 
   return (
-    <div
-      ref={containerRef}
-      style={{ position: 'relative', height: mapH, width: '100%', background: '#e5e7eb' }}
-    >
-      {/* ── Filters ────────────────────────────────────────── */}
-      {(availableYears.length > 0 || availableTravels.length > 0) && (
-        <div className="map-filter-bar" style={{ ...card, position: 'absolute', top: 10, left: 60, zIndex: 1000, display: 'flex', alignItems: 'center', gap: 6, padding: '5px 10px' }}>
+    <div ref={containerRef} style={{ position: 'relative', height: mapH, width: '100%', background: 'var(--bg-tertiary)' }}>
+
+      {/* ── Filters (top-left) ─────────────────────────────── */}
+      {hasFilters && (
+        <div className="map-panel map-filter-bar" style={{ position: 'absolute', top: 12, left: 12, zIndex: 1000, display: 'flex', alignItems: 'center', gap: 7, padding: '7px 10px' }}>
           {availableYears.length > 0 && (
-            <select
-              style={selectStyle}
-              value={yearFilter ?? ''}
-              onChange={e => onYearFilter?.(e.target.value ? parseInt(e.target.value) : undefined)}
-            >
+            <select className="map-select" value={yearFilter ?? ''} onChange={e => onYearFilter?.(e.target.value ? parseInt(e.target.value) : undefined)}>
               <option value="">Wszystkie lata</option>
               {availableYears.map(y => <option key={y} value={y}>{y}</option>)}
             </select>
           )}
           {availableTravels.length > 0 && (
-            <select
-              style={{ ...selectStyle, minWidth: 140 }}
-              value={travelIdFilter ?? ''}
-              onChange={e => onTravelFilter?.(e.target.value || undefined)}
-            >
+            <select className="map-select" style={{ maxWidth: 170 }} value={travelIdFilter ?? ''} onChange={e => onTravelFilter?.(e.target.value || undefined)}>
               <option value="">Wszystkie podróże</option>
               {availableTravels.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
           )}
           {(yearFilter || travelIdFilter) && (
-            <button
-              onClick={() => { onYearFilter?.(undefined); onTravelFilter?.(undefined) }}
-              style={{ padding: '3px 8px', borderRadius: 8, border: '1px solid #e5e7eb', background: '#fee2e2', color: '#dc2626', fontSize: 11, cursor: 'pointer', fontWeight: 600 }}
-              title="Wyczyść filtry"
-            >✕</button>
+            <button className="map-clear-btn" title="Wyczyść filtry" onClick={() => { onYearFilter?.(undefined); onTravelFilter?.(undefined) }}>✕</button>
           )}
         </div>
       )}
 
-      {/* ── Fullscreen button ──────────────────────────────── */}
-      <button onClick={toggleFullscreen} className="map-fullscreen-btn"
-        style={{ ...card, position: 'absolute', top: 10, right: 10, zIndex: 1000, padding: '6px 10px', border: 'none', cursor: 'pointer', fontSize: 16, borderRadius: 10 }}>
-        {isFullscreen ? '✕' : '⛶'}
-      </button>
+      {/* ── Toolbar (top-right) ────────────────────────────── */}
+      <div className="map-toolbar" style={{ position: 'absolute', top: 12, right: 12, zIndex: 1001 }}>
+        <button className={`map-icon-btn${settingsOpen ? ' active' : ''}`} title="Warstwy i podkład" onClick={() => setSettingsOpen(o => !o)}>🎛️</button>
+        <button className={`map-icon-btn${!showMarkers ? ' active' : ''}`} title={showMarkers ? 'Tylko trasy (ukryj znaczniki)' : 'Pokaż znaczniki'} onClick={() => setShowMarkers(m => !m)}>{showMarkers ? '📍' : '🛤️'}</button>
+        <button className="map-icon-btn" title="Wyśrodkuj" onClick={recenter}>🎯</button>
+        <button className="map-icon-btn" title={isFullscreen ? 'Zamknij pełny ekran' : 'Pełny ekran'} onClick={toggleFullscreen}>{isFullscreen ? '✕' : '⛶'}</button>
+      </div>
+
+      {/* ── Settings panel ─────────────────────────────────── */}
+      {settingsOpen && (
+        <div className="map-panel map-settings" style={{ position: 'absolute', top: 60, right: 12, zIndex: 1001 }}>
+          <div className="map-settings__group">
+            <p className="map-settings__title">Podkład mapy</p>
+            <select className="map-select" style={{ width: '100%' }} value={provider} onChange={e => setProvider(e.target.value as MapProviderKey)}>
+              {(Object.keys(MAP_PROVIDERS) as MapProviderKey[]).map(k => (
+                <option key={k} value={k}>{MAP_PROVIDERS[k].name}</option>
+              ))}
+            </select>
+          </div>
+          <div className="map-settings__group">
+            <p className="map-settings__title">Widok</p>
+            <Switch on={!showMarkers} label="Tylko trasy" hint="Ukryj wszystkie znaczniki" onToggle={() => setShowMarkers(m => !m)} />
+          </div>
+          <div className="map-settings__group">
+            <p className="map-settings__title">Warstwy</p>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button className="map-legend__link" onClick={() => setAll(true)}>Zaznacz wszystko</button>
+              <button className="map-legend__link" onClick={() => setAll(false)}>Odznacz wszystko</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Map ───────────────────────────────────────────── */}
-      <MapContainer center={[30, 15]} zoom={2} style={{ height: '100%', width: '100%' }} attributionControl={false}>
+      <MapContainer center={[30, 15]} zoom={2} style={{ height: '100%', width: '100%' }} attributionControl={false} worldCopyJump>
         <TileLayer key={provider} attribution={tileProvider.attribution} url={tileProvider.url} />
-        <BoundsFitter data={data} />
+        <MapBridge data={data} onMap={m => { mapRef.current = m }} />
 
-        {visible.flights && mapFlights.map(f => <FlightRoute key={f.id} f={f} />)}
-        {visible.carTrips && data.carTrips?.map(c => <CarRoute key={c.id} c={c} />)}
-        {visible.trains   && byType('train').map(t => <TransportRoute key={t.id} t={t} />)}
-        {visible.buses    && byType('bus').map(t => <TransportRoute key={t.id} t={t} />)}
-        {visible.ferries  && byType('ferry').map(t => <TransportRoute key={t.id} t={t} />)}
-        {visible.taxis    && byType('taxi').map(t => <TransportRoute key={t.id} t={t} />)}
-        {visible.metros   && byType('metro').map(t => <TransportRoute key={t.id} t={t} />)}
-        {visible.trams    && byType('tram').map(t => <TransportRoute key={t.id} t={t} />)}
-        {visible.walks    && byType('walk').map(t => <TransportRoute key={t.id} t={t} />)}
-        {visible.others   && byType('other').map(t => <TransportRoute key={t.id} t={t} />)}
+        {visible.flights && mapFlights.map(f => <FlightRoute key={f.id} f={f} showMarkers={showMarkers} />)}
+        {visible.carTrips && data.carTrips?.map(c => <CarRoute key={c.id} c={c} showMarkers={showMarkers} />)}
+        {TRANSPORT_LAYERS.map(([key, type]) =>
+          visible[key] && byType(type).map(t => <TransportRoute key={t.id} t={t} showMarkers={showMarkers} />)
+        )}
 
-        {visible.accommodations && data.accommodationPins?.map((a, i) => {
+        {showMarkers && visible.accommodations && data.accommodationPins?.map((a, i) => {
           const pos = pc(a.coordinates); if (!pos) return null
           return <Marker key={i} position={pos} icon={IC.hotel}><Popup><AccPopup a={a} /></Popup></Marker>
         })}
 
-        {visible.activities && data.activities?.map((a, i) => {
+        {showMarkers && visible.activities && data.activities?.map((a, i) => {
           const pos = pc(a.coordinates); if (!pos) return null
           return (
             <Marker key={i} position={pos} icon={IC.activity}>
-              <Popup>
-                <p style={{ fontWeight: 700, margin: '0 0 4px' }}>⭐ {a.name}</p>
-                {a.location && <p style={{ margin: '0 0 2px', fontSize: 12, color: '#6b7280' }}>{a.location}</p>}
-                {a.date && <p style={{ margin: '0 0 2px', fontSize: 12 }}>📅 {fd(a.date)}</p>}
-                {a.price && <p style={{ margin: 0, fontSize: 12, color: '#059669' }}>💰 {a.price} {a.currency ?? 'PLN'}</p>}
-              </Popup>
+              <Popup><div className="map-pop">
+                <p className="map-pop__title">⭐ {a.name}</p>
+                {a.location && <p className="map-pop__sub">{a.location}</p>}
+                <div className="map-pop__meta">
+                  {a.date ? <span>📅 {fd(a.date)}</span> : null}
+                  {a.price ? <span className="map-pop__price">💰 {a.price} {a.currency ?? 'PLN'}</span> : null}
+                </div>
+              </div></Popup>
             </Marker>
           )
         })}
 
-        {visible.restaurants && data.restaurants?.map((r, i) => {
+        {showMarkers && visible.restaurants && data.restaurants?.map((r, i) => {
           const pos = pc(r.coordinates); if (!pos) return null
           return (
             <Marker key={i} position={pos} icon={IC.restaurant}>
-              <Popup>
-                <p style={{ fontWeight: 700, margin: '0 0 4px' }}>🍽️ {r.name}</p>
-                {r.location && <p style={{ margin: '0 0 2px', fontSize: 12, color: '#6b7280' }}>{r.location}</p>}
-                {r.date && <p style={{ margin: 0, fontSize: 12 }}>📅 {fd(r.date)}</p>}
-              </Popup>
+              <Popup><div className="map-pop">
+                <p className="map-pop__title">🍽️ {r.name}</p>
+                {r.location && <p className="map-pop__sub">{r.location}</p>}
+                {r.date && <p className="map-pop__sub">📅 {fd(r.date)}</p>}
+              </div></Popup>
             </Marker>
           )
         })}
 
-        {visible.attractions && data.attractions?.map((a, i) => {
+        {showMarkers && visible.attractions && data.attractions?.map((a, i) => {
           const pos = pc(a.coordinates); if (!pos) return null
           return (
             <Marker key={i} position={pos} icon={IC.attraction}>
-              <Popup>
-                <p style={{ fontWeight: 700, margin: '0 0 4px' }}>🎟️ {a.name}</p>
-                {a.location && <p style={{ margin: '0 0 2px', fontSize: 12, color: '#6b7280' }}>{a.location}</p>}
-                {a.date && <p style={{ margin: '0 0 2px', fontSize: 12 }}>📅 {fd(a.date)}</p>}
-                {a.price && <p style={{ margin: 0, fontSize: 12, color: '#059669' }}>💰 {a.price} {a.currency ?? 'PLN'}</p>}
-              </Popup>
+              <Popup><div className="map-pop">
+                <p className="map-pop__title">🎟️ {a.name}</p>
+                {a.location && <p className="map-pop__sub">{a.location}</p>}
+                <div className="map-pop__meta">
+                  {a.date ? <span>📅 {fd(a.date)}</span> : null}
+                  {a.price ? <span className="map-pop__price">💰 {a.price} {a.currency ?? 'PLN'}</span> : null}
+                </div>
+              </div></Popup>
             </Marker>
           )
         })}
 
-        {visible.photos && photos.map((p, i) => {
+        {showMarkers && visible.photos && photos.map((p, i) => {
           const pos = pc(p.coordinates); if (!pos) return null
           return (
             <Marker key={p.id ?? i} position={pos} icon={IC.camera}>
-              <Popup>
-                <div style={{ minWidth: 160, maxWidth: 220 }}>
-                  {p.thumbnailPath && <img src={imgUrl(p.thumbnailPath)} alt="" style={{ width: '100%', borderRadius: 6, marginBottom: 4 }} />}
-                  <p style={{ fontWeight: 600, margin: '0 0 2px', fontSize: 12 }}>📷 {p.title || p.location || 'Zdjęcie'}</p>
-                  {p.date && <p style={{ margin: 0, fontSize: 11, color: '#6b7280' }}>📅 {fd(p.date)}</p>}
-                </div>
-              </Popup>
+              <Popup><div className="map-pop">
+                {p.thumbnailPath && <img className="map-pop__img" src={imgUrl(p.thumbnailPath)} alt="" />}
+                <p className="map-pop__title">📷 {p.title || p.location || 'Zdjęcie'}</p>
+                {p.date && <p className="map-pop__sub">📅 {fd(p.date)}</p>}
+              </div></Popup>
             </Marker>
           )
         })}
 
-        {visible.souvenirs && data.souvenirs?.map((s, i) => {
+        {showMarkers && visible.souvenirs && data.souvenirs?.map((s, i) => {
           const pos = pc(s.coordinates); if (!pos) return null
           return (
             <Marker key={s.id ?? i} position={pos} icon={IC.souvenir}>
-              <Popup>
-                <div style={{ minWidth: 160 }}>
-                  {s.thumbnailPath && <img src={imgUrl(s.thumbnailPath)} alt={s.name} style={{ width: '100%', borderRadius: 6, marginBottom: 4 }} />}
-                  <p style={{ fontWeight: 700, margin: '0 0 4px' }}>🎁 {s.name}</p>
-                  {s.location && <p style={{ margin: '0 0 2px', fontSize: 12, color: '#6b7280' }}>{s.location}</p>}
-                  {s.shop && <p style={{ margin: '0 0 2px', fontSize: 12 }}>🏪 {s.shop}</p>}
-                  {s.date && <p style={{ margin: '0 0 2px', fontSize: 12 }}>📅 {fd(s.date)}</p>}
-                  {s.price && <p style={{ margin: 0, fontSize: 12, color: '#059669' }}>💰 {s.price} {s.currency ?? 'PLN'}</p>}
+              <Popup><div className="map-pop">
+                {s.thumbnailPath && <img className="map-pop__img" src={imgUrl(s.thumbnailPath)} alt={s.name} />}
+                <p className="map-pop__title">🎁 {s.name}</p>
+                {s.location && <p className="map-pop__sub">{s.location}</p>}
+                {s.shop && <p className="map-pop__sub">🏪 {s.shop}</p>}
+                <div className="map-pop__meta">
+                  {s.date ? <span>📅 {fd(s.date)}</span> : null}
+                  {s.price ? <span className="map-pop__price">💰 {s.price} {s.currency ?? 'PLN'}</span> : null}
                 </div>
-              </Popup>
+              </div></Popup>
             </Marker>
           )
         })}
       </MapContainer>
 
-      {/* ── Layer toggles ────────────────────────────────── */}
-      <div style={{ ...card, position: 'absolute', bottom: 24, left: '50%', transform: 'translateX(-50%)', zIndex: 1000, padding: '7px 12px', maxWidth: 'min(95vw, 1000px)' }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, justifyContent: 'center', alignItems: 'center' }}>
+      {/* ── Stats pill (top-center) ────────────────────────── */}
+      {(stats.routes > 0 || stats.places > 0) && (
+        <div className="map-panel map-stats" style={{ position: 'absolute', top: 12, left: '50%', transform: 'translateX(-50%)', zIndex: 999 }}>
+          {stats.routes > 0 && <span className="map-stats__item">🧭 <span className="map-stats__num">{stats.routes}</span> tras</span>}
+          {stats.km > 0 && <span className="map-stats__item">📏 <span className="map-stats__num">{fkm(stats.km)}</span></span>}
+          {stats.places > 0 && <span className="map-stats__item">📍 <span className="map-stats__num">{stats.places}</span> miejsc</span>}
+          {stats.countries > 0 && <span className="map-stats__item">🌍 <span className="map-stats__num">{stats.countries}</span></span>}
+        </div>
+      )}
+
+      {/* ── Layer legend (bottom-center) ───────────────────── */}
+      <div className="map-panel map-legend" style={{ position: 'absolute', bottom: 22, left: '50%', transform: 'translateX(-50%)', zIndex: 1000 }}>
+        <div className="map-legend__head">
           {GROUPS.map((g, gi) => {
-            // collect only layers with count > 0 or that are on
             const layersToShow = g.keys
-              .map(k => ({ k, layer: LAYERS.find(l => l.key === k)!, n: cnt(k, data, t => byType(t)) }))
+              .map(k => ({ k, layer: LAYERS.find(l => l.key === k)!, n: cnt(k, data, byType) }))
               .filter(({ n }) => n > 0)
-
             if (layersToShow.length === 0) return null
-
             return (
-              <div key={g.label} style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-                <span style={{ fontSize: 10, color: '#9ca3af', marginRight: 2, userSelect: 'none', whiteSpace: 'nowrap' }}>{g.label}:</span>
+              <div key={g.label} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                <span className="map-legend__group-label">{g.label}</span>
                 {layersToShow.map(({ k, layer, n }) => {
                   const on = visible[k]
                   return (
-                    <button key={k} onClick={() => toggle(k)}
-                      style={{ display: 'flex', alignItems: 'center', gap: 3, padding: '2px 7px', borderRadius: 9, border: `1.5px solid ${on ? '#3b82f6' : '#e5e7eb'}`, cursor: 'pointer', fontSize: 11, background: on ? '#eff6ff' : 'transparent', color: on ? '#1d4ed8' : '#9ca3af', transition: 'all 0.15s', whiteSpace: 'nowrap' }}>
+                    <button key={k} className={`map-chip${on ? ' on' : ''}`} onClick={() => toggle(k)}>
                       <span>{layer.em}</span>
-                      <span style={{ fontWeight: on ? 600 : 400 }}>{layer.label}</span>
-                      <span style={{ background: on ? '#3b82f6' : '#e5e7eb', color: on ? 'white' : '#6b7280', borderRadius: 7, padding: '0 4px', fontSize: 10 }}>{n}</span>
+                      <span className="map-chip__label">{layer.label}</span>
+                      <span className="map-chip__count">{n}</span>
                     </button>
                   )
                 })}
-                {gi < GROUPS.length - 1 && (
-                  <span style={{ width: 1, height: 18, background: '#e5e7eb', margin: '0 4px', display: 'inline-block' }} />
-                )}
+                {gi < GROUPS.length - 1 && <span className="map-legend__sep" />}
               </div>
             )
           })}
