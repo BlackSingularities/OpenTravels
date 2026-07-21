@@ -485,7 +485,7 @@ export default function WorldMap2D({
   const hasFilters = availableYears.length > 0 || availableTravels.length > 0
 
   return (
-    <div ref={containerRef} style={{ position: 'relative', height: mapH, width: '100%', background: 'var(--bg-tertiary)' }}>
+    <div ref={containerRef} className={hasFilters ? 'map2d-root map2d-with-filters' : 'map2d-root'} style={{ position: 'relative', height: mapH, width: '100%', background: 'var(--bg-tertiary)' }}>
 
       {/* ── Filters (top-left) ─────────────────────────────── */}
       {hasFilters && (
@@ -511,7 +511,6 @@ export default function WorldMap2D({
       {/* ── Toolbar (top-right) ────────────────────────────── */}
       <div className="map-toolbar" style={{ position: 'absolute', top: 12, right: 12, zIndex: 1001 }}>
         <button className={`map-icon-btn${settingsOpen ? ' active' : ''}`} title="Warstwy i podkład" onClick={() => setSettingsOpen(o => !o)}>🎛️</button>
-        <button className={`map-icon-btn${!showMarkers ? ' active' : ''}`} title={showMarkers ? 'Tylko trasy (ukryj znaczniki)' : 'Pokaż znaczniki'} onClick={() => setShowMarkers(m => !m)}>{showMarkers ? '📍' : '🛤️'}</button>
         <button className="map-icon-btn" title="Wyśrodkuj" onClick={recenter}>🎯</button>
         <button className="map-icon-btn" title={isFullscreen ? 'Zamknij pełny ekran' : 'Pełny ekran'} onClick={toggleFullscreen}>{isFullscreen ? '✕' : '⛶'}</button>
       </div>

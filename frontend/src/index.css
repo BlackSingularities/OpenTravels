@@ -1710,6 +1710,31 @@ body {
 
 .map-toolbar { display: flex; flex-direction: column; gap: 7px; }
 
+/* Leaflet zoom control — match the app's glass panels */
+.map2d-root .leaflet-control-zoom {
+  border: none !important;
+  border-radius: var(--radius-lg) !important;
+  box-shadow: var(--shadow-lg) !important;
+  overflow: hidden;
+}
+.map2d-root .leaflet-control-zoom a {
+  width: 34px !important; height: 34px !important; line-height: 32px !important;
+  font-size: 18px !important; font-weight: 600;
+  background: var(--glass-bg-heavy) !important;
+  backdrop-filter: blur(var(--blur-md));
+  -webkit-backdrop-filter: blur(var(--blur-md));
+  color: var(--text-secondary) !important;
+  border: 1px solid var(--glass-border-strong) !important;
+  transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+.map2d-root .leaflet-control-zoom a.leaflet-control-zoom-in { border-radius: var(--radius-lg) var(--radius-lg) 0 0 !important; }
+.map2d-root .leaflet-control-zoom a.leaflet-control-zoom-out { border-radius: 0 0 var(--radius-lg) var(--radius-lg) !important; border-top: none !important; }
+.map2d-root .leaflet-control-zoom a:hover { color: var(--accent-primary) !important; border-color: var(--accent-primary) !important; }
+/* Keep zoom buttons clear of the filter bar (desktop only; on mobile the bar reflows) */
+@media (min-width: 601px) {
+  .map2d-with-filters .leaflet-top.leaflet-left { margin-top: 50px; }
+}
+
 .map-icon-btn {
   width: 40px; height: 40px;
   display: flex; align-items: center; justify-content: center;
