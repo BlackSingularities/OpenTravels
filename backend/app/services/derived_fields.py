@@ -101,6 +101,15 @@ def _duration_minutes(dep, arr, dep_tz, arr_tz) -> Optional[int]:
     return mins if mins is not None and mins >= 0 else None
 
 
+def _to_float_or_zero(value) -> float:
+    try:
+        if value is None or value == "":
+            return 0.0
+        return float(value)
+    except (TypeError, ValueError):
+        return 0.0
+
+
 def _price_pln(price, currency, date) -> Optional[float]:
     try:
         amount = float(price)
@@ -241,6 +250,21 @@ def compute_car_trip(data: dict) -> dict:
         dist = _haversine_km(fc, tc)
         if dist is not None:
             data["distance"] = dist
+
+    # Car trips split cost into trip + fuel, each with its own currency —
+    # unlike other transport kinds this was never computed here at all, so a
+    # bad/AI-guessed pricePln could never self-correct on a later edit.
+    trip_cost = _to_float_or_zero(data.get("tripCost") or data.get("rentalCost"))
+    fuel_cost = _to_float_or_zero(data.get("fuelCost"))
+    if trip_cost or fuel_cost:
+        date = (data.get("date") or data.get("departureTime") or "")[:10] or None
+        trip_currency = data.get("tripCurrency") or data.get("currency") or "PLN"
+        fuel_currency = data.get("fuelCurrency") or "PLN"
+        data["pricePln"] = round(
+            currency_service.convert_to_pln(trip_cost, trip_currency, date)
+            + currency_service.convert_to_pln(fuel_cost, fuel_currency, date),
+            2,
+        )
     return data
 
 
@@ -286,6 +310,9 @@ def compute_accommodation(data: dict) -> dict:
         tz = _tz_for(c)
         if tz:
             data["timezone"] = tz
+    pln = _price_pln(data.get("price"), data.get("currency"), data.get("checkIn"))
+    if pln is not None:
+        data["pricePln"] = pln
     return data
 
 
