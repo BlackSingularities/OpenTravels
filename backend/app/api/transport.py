@@ -1,7 +1,6 @@
 import csv
 import json
 import re
-import xml.etree.ElementTree as ET
 import math
 from fastapi import APIRouter, Depends, Query, HTTPException, UploadFile, File
 from typing import Optional
@@ -10,6 +9,7 @@ from ..dependencies import get_current_user
 from ..services.user_service import User
 from ..services.data_service import get_data_service
 from ..services.currency_service import currency_service
+from ..services.gpx_cache import parse_gpx_trackpoints, parse_fr24_csv_trackpoints
 from ..database import db
 from ..config import settings
 
@@ -176,24 +176,6 @@ def _sample_gps(points: list, max_pts: int = 500) -> list:
     return points[::math.ceil(len(points) / max_pts)]
 
 
-def _parse_fr24_csv(csv_path) -> list:
-    coords = []
-    try:
-        with open(csv_path, encoding="utf-8") as f:
-            for row in csv.DictReader(f):
-                pos = row.get("Position", "").strip('"')
-                if pos:
-                    parts = pos.split(",")
-                    if len(parts) == 2:
-                        try:
-                            coords.append([float(parts[0]), float(parts[1])])
-                        except ValueError:
-                            pass
-    except Exception:
-        pass
-    return coords
-
-
 def _resolve_data_path(raw: str):
     """Resolve a stored file path (may use Windows or Unix separators) relative to data_path."""
     normalized = raw.replace("\\", "/").lstrip("./")
@@ -209,17 +191,7 @@ def _load_flight_gps(flight: dict) -> list:
         if gpx_url.startswith("/api/gpx/uploads/"):
             gpx_path = settings.data_path / "assets" / "gpx" / "uploads" / gpx_url.removeprefix("/api/gpx/uploads/")
             if gpx_path.exists():
-                coords = []
-                try:
-                    tree = ET.parse(gpx_path)
-                    root = tree.getroot()
-                    ns = root.tag.split("}")[0] + "}" if root.tag.startswith("{") else ""
-                    for trkpt in root.findall(f".//{ns}trkpt"):
-                        lat, lon = trkpt.get("lat"), trkpt.get("lon")
-                        if lat and lon:
-                            coords.append([float(lat), float(lon)])
-                except Exception:
-                    pass
+                coords = parse_gpx_trackpoints(gpx_path)
                 if coords:
                     return _sample_gps(coords)
 
@@ -227,7 +199,7 @@ def _load_flight_gps(flight: dict) -> list:
         csv_path = _resolve_data_path(csv_file)
         if not csv_path.exists():
             return []
-        return _sample_gps(_parse_fr24_csv(csv_path))
+        return _sample_gps(parse_fr24_csv_trackpoints(csv_path))
 
     return []
 
@@ -245,18 +217,7 @@ def _load_transport_gps(transport: dict) -> list:
         gpx_path = _resolve_data_path(gpx_url)
     if not gpx_path.exists():
         return []
-    coords = []
-    try:
-        tree = ET.parse(gpx_path)
-        root = tree.getroot()
-        ns = root.tag.split("}")[0] + "}" if root.tag.startswith("{") else ""
-        for trkpt in root.findall(f".//{ns}trkpt"):
-            lat, lon = trkpt.get("lat"), trkpt.get("lon")
-            if lat and lon:
-                coords.append([float(lat), float(lon)])
-    except Exception:
-        pass
-    return _sample_gps(coords)
+    return _sample_gps(parse_gpx_trackpoints(gpx_path))
 
 
 @router.get("/fr24/{filename}", response_class=None)

@@ -102,6 +102,18 @@ CREATE TABLE IF NOT EXISTS share_tokens (
     expires_at TEXT,
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
 );
+
+-- DataService filters every flat table by user_id (and often travel_id) on
+-- every request; the composite PK (id, user_id) has user_id as a trailing
+-- column so it can't serve those lookups. Without these, every query is a
+-- full table scan.
+CREATE INDEX IF NOT EXISTS idx_travels_user ON travels(user_id);
+CREATE INDEX IF NOT EXISTS idx_flights_user_travel ON flights(user_id, travel_id);
+CREATE INDEX IF NOT EXISTS idx_car_trips_user_travel ON car_trips(user_id, travel_id);
+CREATE INDEX IF NOT EXISTS idx_other_transports_user_travel ON other_transports(user_id, travel_id);
+CREATE INDEX IF NOT EXISTS idx_photos_user_travel ON photos(user_id, travel_id);
+CREATE INDEX IF NOT EXISTS idx_souvenirs_user_travel ON souvenirs(user_id, travel_id);
+CREATE INDEX IF NOT EXISTS idx_share_tokens_travel ON share_tokens(travel_id);
 """
 
 
