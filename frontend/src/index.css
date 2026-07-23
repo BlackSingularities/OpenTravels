@@ -2544,12 +2544,23 @@ body {
   margin-top: var(--spacing-sm);
 }
 
-/* ── Timeline items ── */
+/* ── Timeline items ──
+   Capped to ~5 rows so a busy day doesn't stretch its card far taller than
+   its neighbours — the list scrolls internally past that instead. */
 .trip-calendar-day-timeline {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-xs);
+  max-height: 172px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent-primary) var(--bg-secondary);
 }
+.trip-calendar-day-timeline::-webkit-scrollbar { width: 5px; }
+.trip-calendar-day-timeline::-webkit-scrollbar-track { background: transparent; }
+.trip-calendar-day-timeline::-webkit-scrollbar-thumb { background: var(--accent-primary); border-radius: 10px; }
 
 .transport-badge,
 .activity-item {
