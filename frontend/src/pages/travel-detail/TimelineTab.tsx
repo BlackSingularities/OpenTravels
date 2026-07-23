@@ -278,11 +278,15 @@ export default function TimelineTab({ travelId, startDate, endDate }: Props) {
         <div className="timeline-axis-wrapper">
           {sortedDates.map((date, dayIndex) => {
             const events = grouped[date] ?? []
-            const dateObj = new Date(date)
-            const isValidDate = !isNaN(dateObj.getTime())
-            const dayOfMonth = isValidDate ? dateObj.getDate() : '?'
-            const dayOfWeek = isValidDate
-              ? dateObj.toLocaleDateString('pl-PL', { weekday: 'short' })
+            // Parse the YYYY-MM-DD string directly rather than `new Date(date)`,
+            // which parses as UTC midnight — reading it back with local getters
+            // (.getDate()/.toLocaleDateString() without a timeZone) then shows the
+            // wrong day for anyone viewing from a timezone behind UTC.
+            const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date)
+            const dayOfMonth = dateMatch ? Number(dateMatch[3]) : '?'
+            const dayOfWeek = dateMatch
+              ? new Date(Number(dateMatch[1]), Number(dateMatch[2]) - 1, Number(dateMatch[3]))
+                  .toLocaleDateString('pl-PL', { weekday: 'short' })
               : ''
 
             return (

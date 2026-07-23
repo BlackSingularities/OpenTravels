@@ -108,15 +108,13 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
 
   if (!travel.startDate || !travel.endDate) return null
 
-  const startDate = new Date(travel.startDate)
-  const endDate = new Date(travel.endDate)
-  const durationDays = Math.ceil((endDate.getTime() - startDate.getTime()) / 86400000) + 1
-
-  const days: Date[] = []
-  for (let i = 0; i < durationDays; i++) {
-    const d = new Date(startDate)
-    d.setDate(startDate.getDate() + i)
-    days.push(d)
+  // Day list as YYYY-MM-DD strings via addOneDay (string arithmetic, no
+  // `new Date(dateOnlyString)`) — see the timezone-drift note above. Building
+  // this with Date objects (as before) showed the wrong day number for anyone
+  // viewing from a timezone behind UTC (e.g. the US while traveling there).
+  const days: string[] = []
+  for (let cur = travel.startDate, guard = 0; cur <= travel.endDate && guard < 400; cur = addOneDay(cur), guard++) {
+    days.push(cur)
   }
 
   // ── weather by date ──
@@ -273,11 +271,13 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
     <div className="info-section overview-full-width trip-calendar-outer">
       <div className="trip-calendar-scroll-container">
         <div className="trip-calendar-grid-enhanced">
-          {days.map((day) => {
-            const dateKey = day.toISOString().split('T')[0]
-            const dayName = dayNames[day.getDay()]
-            const dayNum = day.getDate()
-            const monthName = monthNames[day.getMonth()]
+          {days.map((dateKey) => {
+            const [dy, dm, dd] = dateKey.split('-').map(Number)
+            // Safe local-time constructor (numeric y/m/d args, no string parsing
+            // → no UTC round-trip) — only needed for day-of-week.
+            const dayName = dayNames[new Date(dy, dm - 1, dd).getDay()]
+            const dayNum = dd
+            const monthName = monthNames[dm - 1]
 
             const accs = accByDate[dateKey] ?? []
             const displayCities = [...new Set(accs.map(a => a.city).filter(Boolean))]
