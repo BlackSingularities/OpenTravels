@@ -8,7 +8,7 @@ from typing import Optional
 
 from ..config import settings
 from ..database import db
-from .derived_fields import compute_accommodation, compute_derived
+from .derived_fields import compute_accommodation, compute_derived, compute_timeline_event
 
 
 def generate_id() -> str:
@@ -549,6 +549,7 @@ def _delete_gpx_file(url: str) -> None:
 def create_souvenir(user_id: int, travel_id: str, data: dict) -> str:
     new_id = generate_id()
     data["id"] = new_id
+    compute_derived("souvenirs", data)
     with db() as conn:
         conn.execute(
             "INSERT INTO souvenirs (id, user_id, travel_id, data) VALUES (?, ?, ?, ?)",
@@ -688,6 +689,7 @@ def delete_accommodation(user_id: int, travel_id: str, acc_id: str) -> bool:
 def add_timeline_event(user_id: int, travel_id: str, data: dict) -> str:
     new_id = generate_id()
     data["id"] = new_id
+    compute_timeline_event(data)
     with db() as conn:
         travel = _get_travel_data(conn, user_id, travel_id)
         if travel is None:
@@ -710,6 +712,7 @@ def update_timeline_event(user_id: int, travel_id: str, event_id: str, data: dic
             if item.get("id") == event_id:
                 merged = _merge_preserve(item, data)
                 merged["id"] = event_id
+                compute_timeline_event(merged)
                 timeline[i] = merged
                 updated = True
                 break

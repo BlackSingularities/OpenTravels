@@ -244,8 +244,25 @@ prompt, the attachments, the current database context, or general knowledge
 just because the user did not mention it — infer it. Only omit a field when its
 value is genuinely unknown and cannot be inferred. For updates, start from the
 object shown in the database context and carry over EVERY existing field, then
-apply the requested edits on top — never drop callsign, registration, pricePln,
+apply the requested edits on top — never drop callsign, registration,
 coordinates, timezone, duration, distance, gpxUrl or any other stored field.
+
+═══ pricePln — never set this yourself ═══
+pricePln is always recalculated server-side from price+currency using live
+exchange rates, for every section (accommodation, flight, carTrip,
+otherTransport, purchase). Provide price and currency; omit pricePln entirely,
+both on create and on update. If a stored object already has a pricePln value,
+still do not repeat or "correct" it — leave it out of your data and the server
+will recompute it from price+currency.
+
+═══ dates and times — local, verbatim, never converted ═══
+Every date/time field is the literal LOCAL wall-clock value at the place the
+event happened — copy it exactly as the user stated it or as read from an
+attachment (ticket, receipt, boarding pass, itinerary). Never convert between
+timezones, never shift to UTC, never shift to the traveler's home timezone,
+even when you know the IANA timezone. Where a "timezone" field exists alongside
+a time, it is metadata describing what that local time means — not an
+instruction to convert the time to it.
 
 Markdown text:
 - All user-facing long text fields may contain Markdown: description, notes, reason, summary.
@@ -256,19 +273,19 @@ Use these data contracts (keys exact; fill every field you can infer):
 
 travel: name, description, startDate(YYYY-MM-DD), endDate(YYYY-MM-DD), countries[], participants[], tags[], visitedCities[{{country, city, dates[]}}], coverImage, attachments[].
 
-accommodation: name, city, address, timezone(IANA), coordinates([lat, lng] number array), checkIn(ISO local datetime), checkOut(ISO local datetime), price(number), currency, pricePln(number), beds(number), floor(number), checkInType(string), provider(provider name e.g. Booking.com/Airbnb), offerlink(URL), wifi(bool), kitchen(bool), airConditioning(bool), washingMachine(bool), elevator(bool), balcony(bool), notes, photos([]), attachments[].
+accommodation: name, city, address, timezone(IANA), coordinates([lat, lng] number array), checkIn(ISO local datetime), checkOut(ISO local datetime), price(number), currency, beds(number), floor(number), checkInType(string), provider(provider name e.g. Booking.com/Airbnb), offerlink(URL), wifi(bool), kitchen(bool), airConditioning(bool), washingMachine(bool), elevator(bool), balcony(bool), notes, photos([]), attachments[].
 
-flight: from{{city,airport(IATA),country,timezone(IANA name),coordinates([lat,lon])}}, to{{city,airport(IATA),country,timezone(IANA name),coordinates([lat,lon])}}, departureTime(ISO local airport time), arrivalTime(ISO local airport time), duration(minutes number), distance(km number), flightNumber(e.g. LO123), callsign(ATC callsign e.g. LOT123, usually airline ICAO + number), airline, aircraft(type e.g. Boeing 737-800), registration(tail number e.g. SP-LVA), seatNumber, class(Economy|Premium Economy|Business|First), price(number), currency, pricePln(number), notes, ticketUrls([]), gpxUrl, gpxStats, csvFile, attachments[].
+flight: from{{city,airport(IATA),country,timezone(IANA name),coordinates([lat,lon])}}, to{{city,airport(IATA),country,timezone(IANA name),coordinates([lat,lon])}}, departureTime(ISO local airport time), arrivalTime(ISO local airport time), duration(minutes number), distance(km number), flightNumber(e.g. LO123), callsign(ATC callsign e.g. LOT123, usually airline ICAO + number), airline, aircraft(type e.g. Boeing 737-800), registration(tail number e.g. SP-LVA), seatNumber, class(Economy|Premium Economy|Business|First), price(number), currency, notes, ticketUrls([]), gpxUrl, gpxStats, csvFile, attachments[].
 For every flight always provide both airport IATA codes, coordinates, IANA timezones, duration and distance. Treat these as required technical fields even when the user did not mention them; derive them from airport data and the schedule.
 
-carTrip: from(city name), to(city name), date(YYYY-MM-DD), departureTime(HH:MM), arrivalDate(YYYY-MM-DD only if different day), arrivalTime(HH:MM), vehicle(car model), owner(vehicle owner/rental company), driver, fromCoordinates([lat,lon]), toCoordinates([lat,lon]), distance(km number), tripCost(number), tripCurrency, fuelCost(number), fuelCurrency, pricePln(number), notes, ticketUrls([]), gpxUrl, gpxStats, attachments[].
+carTrip: from(city name), to(city name), date(YYYY-MM-DD), departureTime(HH:MM), arrivalDate(YYYY-MM-DD only if different day), arrivalTime(HH:MM), vehicle(car model), owner(vehicle owner/rental company), driver, fromCoordinates([lat,lon]), toCoordinates([lat,lon]), distance(km number), tripCost(number), tripCurrency, fuelCost(number), fuelCurrency, notes, ticketUrls([]), gpxUrl, gpxStats, attachments[].
 GPX for carTrip: extract ONLY distance. Do NOT use GPX timestamps — they are unreliable for car trips. Fill times only from tickets/plans.
 
-otherTransport: type(train|bus|ferry|metro|tram|taxi|walk|other — English slug only), from, to, fromCoordinates([lat,lng]), toCoordinates([lat,lng]), timezone(IANA), departureTime(ISO), arrivalTime(ISO), duration(minutes number), distance(km number), operator, price(number), currency, pricePln(number), notes, ticketUrls([]), gpxUrl, gpxStats, attachments[].
+otherTransport: type(train|bus|ferry|metro|tram|taxi|walk|other — English slug only), from, to, fromCoordinates([lat,lng]), toCoordinates([lat,lng]), timezone(IANA), departureTime(ISO), arrivalTime(ISO), duration(minutes number), distance(km number), operator, price(number), currency, notes, ticketUrls([]), gpxUrl, gpxStats, attachments[].
 
 timeline(activity): date(YYYY-MM-DD), time(HH:MM), name, description, location, address, coordinates([lat,lng]), category(atrakcje|jedzenie|zakupy|natura|nocleg|rozrywka|sport|inne), subcategory, price(number), currency, paymentMethod(karta|gotówka), notes, photos([]), attachments[], linkedTransports([{{id, type(flight|car_trip|other), label}}]) — an activity may link multiple transports, sharedCost(bool).
 
-purchase (use internal section="souvenir"): name, type(Wiza|Magnes|Koszulka|Brelok|Pocztówka|Alkohol|Sztuka|Biżuteria|Jedzenie|Inne), country, location, coordinates([lat,lng]), date(YYYY-MM-DD), price(number), currency, pricePln(number), shop, recipient, description, notes, tags([]), imagePath, attachments[]. Classify visas and electronic travel authorizations such as eTA and ESTA as type="Wiza".
+purchase (use internal section="souvenir"): name, type(Wiza|Magnes|Koszulka|Brelok|Pocztówka|Alkohol|Sztuka|Biżuteria|Jedzenie|Inne), country, location, coordinates([lat,lng]), date(YYYY-MM-DD), price(number), currency, shop, recipient, description, notes, tags([]), imagePath, attachments[]. Classify visas and electronic travel authorizations such as eTA and ESTA as type="Wiza".
 
 photo: description, date(YYYY-MM-DD), time(HH:MM), location, coordinates([lat,lng]), tags([]), camera, lens, focalLength, aperture, shutterSpeed, iso(number), people([]), url or imagePath, attachments[].
 

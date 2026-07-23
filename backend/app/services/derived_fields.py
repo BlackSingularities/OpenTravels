@@ -1,13 +1,15 @@
-"""Server-computed fields — the user never fills these by hand.
+"""Server-computed fields — the user (and the AI editor) never fill these by hand.
 
-Applied on every transport create/update so the stored record is always internally
-consistent regardless of what the client sent:
+Applied on every transport/souvenir/timeline create/update so the stored record
+is always internally consistent regardless of what the client sent:
 
 - GPX ABSOLUTE RULE: when a record has ``gpxStats``, ``distance`` and the start/end
   coordinates are taken from the track, unconditionally overwriting manual values.
 - ``timezone``: derived from coordinates (offline, via optional ``timezonefinder``).
 - ``duration``: minutes between departure and arrival, timezone-aware when known.
-- ``pricePln``: price converted to PLN by the transaction date.
+- ``pricePln``: price converted to PLN by the transaction date, via the live
+  exchange-rate service — never trusted from client input (the AI editor used
+  to guess this number itself; it now always omits it).
 - ``distance`` (no GPX): great-circle from coordinates, only when missing.
 """
 from __future__ import annotations
@@ -287,10 +289,27 @@ def compute_accommodation(data: dict) -> dict:
     return data
 
 
+def compute_souvenir(data: dict) -> dict:
+    pln = _price_pln(data.get("price"), data.get("currency"), data.get("date"))
+    if pln is not None:
+        data["pricePln"] = pln
+    return data
+
+
+def compute_timeline_event(data: dict) -> dict:
+    """Timeline (activity) entries aren't a flat table — called directly, like
+    compute_accommodation."""
+    pln = _price_pln(data.get("price"), data.get("currency"), data.get("date"))
+    if pln is not None:
+        data["pricePln"] = pln
+    return data
+
+
 _KIND_DISPATCH = {
     "flights": compute_flight,
     "car_trips": compute_car_trip,
     "other_transports": compute_other_transport,
+    "souvenirs": compute_souvenir,
 }
 
 
