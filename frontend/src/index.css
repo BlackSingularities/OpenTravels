@@ -2750,8 +2750,15 @@ body {
   .trip-calendar-day-meta-row { margin: 0; width: auto; flex: 0 0 auto; }
   .trip-calendar-day-location { flex-basis: 100%; justify-content: flex-start; }
 
-  /* Event rows: comfortable, full-width, wrapping (no ellipsis truncation) */
-  .trip-calendar-day-timeline { gap: 6px; }
+  /* Event rows: comfortable, full-width, wrapping (no ellipsis truncation).
+     The desktop internal-scroll cap is dropped here — on mobile the whole
+     page scrolls, so a second nested scroll area inside the card just traps
+     the finger mid-swipe. */
+  .trip-calendar-day-timeline {
+    gap: 6px;
+    max-height: none;
+    overflow-y: visible;
+  }
   .transport-badge,
   .activity-item {
     font-size: 0.85rem;
