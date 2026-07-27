@@ -3,15 +3,16 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { adminApi } from '../api/auth'
 import { useAuthStore } from '../stores/authStore'
 import { useNavigate } from 'react-router-dom'
+import MediaManager from './admin/MediaManager'
 import {
   Users, CheckCircle, XCircle, Ban, Unlock,
   Copy, Mail, AlertCircle, Send, Trash2, Bot, RefreshCw,
   Link2, Unlink, BarChart3, Globe, Camera, Plane, Car, Package,
   Database, Shield, TrendingUp, UserCheck, UserX, Clock,
-  Wifi, HardDrive, Share2, Activity, ArrowRight,
+  Wifi, HardDrive, Share2, Activity, ArrowRight, Images,
 } from 'lucide-react'
 
-type Tab = 'analytics' | 'pending' | 'users' | 'smtp' | 'ai'
+type Tab = 'analytics' | 'pending' | 'users' | 'media' | 'smtp' | 'ai'
 
 interface UserInfo {
   id: number
@@ -154,6 +155,7 @@ export default function AdminPage() {
     { id: 'analytics', label: 'Analityka', icon: BarChart3 },
     { id: 'pending',   label: 'Oczekujące', icon: AlertCircle },
     { id: 'users',     label: 'Użytkownicy', icon: Users },
+    { id: 'media',     label: 'Media', icon: Images },
     { id: 'smtp',      label: 'SMTP', icon: Mail },
     { id: 'ai',        label: 'AI', icon: Bot },
   ]
@@ -438,6 +440,7 @@ export default function AdminPage() {
         </div>
       )}
 
+      {tab === 'media' && <MediaManager />}
       {tab === 'smtp' && <SmtpSettings />}
       {tab === 'ai' && <AiSettings />}
     </div>
