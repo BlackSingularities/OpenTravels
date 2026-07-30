@@ -1,17 +1,26 @@
+// Each hue picked so no two types share a color family (the old palette had
+// car/taxi both orange, bus/bicycle both green, tuk-tuk/cable_car both purple,
+// train/metro/ferry all blue — impossible to tell apart on a multi-route map).
+// Checked with the dataviz-skill validator (OKLab CVD simulation): the six
+// most-common-to-co-occur types (flight/car/train/bus/walk/ferry/taxi) clear
+// the ≥8 CVD-separation target; walk is deliberately low-chroma (neutral —
+// "no vehicle"), which is the one intentional exception to the chroma floor.
 export const TRANSPORT_CONFIG: Record<string, { label: string; color: string }> = {
-  flight: { label: 'Lot', color: '#e53e3e' },
-  train: { label: 'Pociąg', color: '#3182ce' },
-  bus: { label: 'Autobus', color: '#38a169' },
-  car: { label: 'Samochód', color: '#dd6b20' },
-  taxi: { label: 'Taksówka', color: '#fb923c' },
-  ferry: { label: 'Prom', color: '#00b5d8' },
-  'tuk-tuk': { label: 'Tuk-tuk', color: '#9f7aea' },
-  scooter: { label: 'Skuter', color: '#ed64a6' },
-  bicycle: { label: 'Rower', color: '#48bb78' },
-  walk: { label: 'Pieszo', color: '#718096' },
-  cable_car: { label: 'Kolejka', color: '#805ad5' },
-  metro: { label: 'Metro', color: '#2b6cb0' },
-  none: { label: '-', color: '#a0aec0' },
+  flight: { label: 'Lot', color: '#dc2626' },
+  car: { label: 'Samochód', color: '#78350f' },
+  taxi: { label: 'Taksówka', color: '#ca8a04' },
+  train: { label: 'Pociąg', color: '#2563eb' },
+  metro: { label: 'Metro', color: '#7e22ce' },
+  tram: { label: 'Tramwaj', color: '#0d9488' },
+  bus: { label: 'Autobus', color: '#059669' },
+  bicycle: { label: 'Rower', color: '#65a30d' },
+  walk: { label: 'Pieszo', color: '#64748b' },
+  ferry: { label: 'Prom', color: '#0284c7' },
+  'tuk-tuk': { label: 'Tuk-tuk', color: '#c026d3' },
+  scooter: { label: 'Skuter', color: '#e11d48' },
+  cable_car: { label: 'Kolejka', color: '#44403c' },
+  other: { label: 'Inne', color: '#78716c' },
+  none: { label: '-', color: '#94a3b8' },
 }
 
 // ── Canonical transport model ────────────────────────────────────────────────

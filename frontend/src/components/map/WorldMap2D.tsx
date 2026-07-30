@@ -5,6 +5,7 @@ import 'leaflet/dist/leaflet.css'
 import { useUIStore } from '../../stores/uiStore'
 import { getMapProvider, MAP_PROVIDERS, type MapProviderKey } from '../../config/mapProviders'
 import { imgUrl } from '../../utils/imageUrl'
+import { TRANSPORT_CONFIG } from '../../config/constants'
 
 delete (L.Icon.Default.prototype as any)._getIconUrl
 L.Icon.Default.mergeOptions({
@@ -70,11 +71,11 @@ export interface MapData {
 
 // ─── Colors & icons ───────────────────────────────────────────────────────────
 
-const TC: Record<string, string> = {
-  flight: '#3b82f6', car: '#10b981', train: '#f59e0b', bus: '#8b5cf6',
-  ferry: '#06b6d4', taxi: '#f97316', metro: '#2563eb', tram: '#0ea5e9',
-  walk: '#6b7280', other: '#64748b',
-}
+// Sourced from the shared TRANSPORT_CONFIG so every view (this map, transport
+// detail popups, the travel overview mini-map) agrees on one color per type.
+const TC: Record<string, string> = Object.fromEntries(
+  Object.entries(TRANSPORT_CONFIG).map(([type, cfg]) => [type, cfg.color])
+)
 const TE: Record<string, string> = {
   train: '🚂', bus: '🚌', ferry: '⛴️', taxi: '🚕',
   metro: '🚇', tram: '🚊', walk: '🚶', other: '🧭',
