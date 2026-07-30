@@ -306,7 +306,7 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
                   {item.photos?.[0] ? <img src={imgUrl(item.photos[0])} alt="" /> : '🏨'}
                 </div>
                 <div className="item-row-body">
-                  <div className="item-row-title">{item.name}</div>
+                  <div className="item-row-title"><span className="item-row-title-text">{item.name}</span></div>
                   <div className="item-row-sub">
                     {item.city}
                     {item.checkIn && item.checkOut

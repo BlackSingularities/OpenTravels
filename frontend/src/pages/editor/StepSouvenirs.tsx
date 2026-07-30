@@ -317,7 +317,7 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
                   {item.thumbnailPath ? <img src={imgUrl(item.thumbnailPath)} alt="" /> : (TYPE_ICONS[item.type] ?? '🎁')}
                 </div>
                 <div className="item-row-body">
-                  <div className="item-row-title">{item.name}</div>
+                  <div className="item-row-title"><span className="item-row-title-text">{item.name}</span></div>
                   <div className="item-row-sub">
                     {item.type}{item.country ? ` · ${item.country}` : ''}
                     {item.date ? ` · ${item.date}` : ''}

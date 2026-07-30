@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Pencil, Copy, Trash2 } from 'lucide-react'
+import { Pencil, Copy, Trash2, Route } from 'lucide-react'
 import { travelsApi } from '../../../api/travels'
 import { editorApi } from '../../../api/editor'
 import { queryKeys } from '../../../config/queryKeys'
@@ -239,8 +239,12 @@ export default function OtherTransportTab({ travelId, typeFilter }: { travelId: 
                   <div className="item-row-icon">{typeIcon(item.type)}</div>
                   <div className="item-row-body">
                     <div className="item-row-title">
-                      {item.from} → {item.to}
-                      {(item as OtherTransport & { gpxUrl?: string }).gpxUrl && <span title="Trasa GPX" style={{ color: '#22c55e', fontSize: '0.75rem' }}>🗺️</span>}
+                      <span className="item-row-title-text">{item.from} → {item.to}</span>
+                      {(item as OtherTransport & { gpxUrl?: string }).gpxUrl && (
+                        <span className="item-row-badges">
+                          <span className="item-row-badge gpx" title="Trasa GPX"><Route size={12} /></span>
+                        </span>
+                      )}
                     </div>
                     <div className="item-row-sub">
                       {transportTypeLabel(item.type)}{item.operator ? ` · ${item.operator}` : ''}

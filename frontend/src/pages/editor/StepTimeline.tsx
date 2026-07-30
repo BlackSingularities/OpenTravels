@@ -361,9 +361,9 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
                   <div className="item-row-icon">{categoryIcon(item.category ?? '')}</div>
                   <div className="item-row-body">
                     <div className="item-row-title">
-                      {item.name}
+                      <span className="item-row-title-text">{item.name}</span>
                       {linked.length > 0 && (
-                        <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: 3, fontWeight: 400 }}>
+                        <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: 3, fontWeight: 400, flexShrink: 0 }}>
                           <Link2 size={10} />
                           {linked.length === 1 ? (linked[0].label || 'Transport powiązany') : `${linked.length} transporty`}
                           {item.sharedCost && ' · wspólny koszt'}

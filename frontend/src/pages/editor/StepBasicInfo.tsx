@@ -301,7 +301,7 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
                 >
                   <div className="item-row-icon">🏙️</div>
                   <div className="item-row-body">
-                    <div className="item-row-title">{m.miasto}, {m.kraj}</div>
+                    <div className="item-row-title"><span className="item-row-title-text">{m.miasto}, {m.kraj}</span></div>
                     {m.daty.length > 0 && (
                       <div className="item-row-sub">{m.daty.join(', ')}</div>
                     )}

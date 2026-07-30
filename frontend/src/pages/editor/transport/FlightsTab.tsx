@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Pencil, Copy, Trash2, Plane } from 'lucide-react'
+import { Pencil, Copy, Trash2, Plane, Route, Satellite } from 'lucide-react'
 import { travelsApi } from '../../../api/travels'
 import { editorApi } from '../../../api/editor'
 import { queryKeys } from '../../../config/queryKeys'
@@ -272,9 +272,13 @@ export default function FlightsTab({ travelId }: { travelId: string }) {
               <div className="item-row-icon">✈️</div>
               <div className="item-row-body">
                 <div className="item-row-title">
-                  {item.from?.city} → {item.to?.city}
-                  {item.gpxUrl && <span title="Trasa GPX" style={{ color: '#22c55e', fontSize: '0.75rem' }}>🗺️</span>}
-                  {item.csvFile && <span title="Trasa FR24" style={{ color: '#60a5fa', fontSize: '0.75rem' }}>📡</span>}
+                  <span className="item-row-title-text">{item.from?.city} → {item.to?.city}</span>
+                  {(item.gpxUrl || item.csvFile) && (
+                    <span className="item-row-badges">
+                      {item.gpxUrl && <span className="item-row-badge gpx" title="Trasa GPX"><Route size={12} /></span>}
+                      {item.csvFile && <span className="item-row-badge csv" title="Trasa FlightRadar24"><Satellite size={12} /></span>}
+                    </span>
+                  )}
                 </div>
                 <div className="item-row-sub">
                   {item.airline ?? ''}{item.flightNumber ? ` ${item.flightNumber}` : ''}
