@@ -5558,7 +5558,6 @@ body {
   max-width: 900px;
   width: 100%;
   margin: 0 auto;
-  padding-bottom: 5rem;
   /* Allow shrinking below content min-content, otherwise a single
      non-wrapping child forces the editor wider than the mobile viewport. */
   min-width: 0;
@@ -6189,7 +6188,7 @@ body {
 @media (max-width: 768px) {
   .editor-topbar { padding: 0.85rem 1rem 0; }
   .editor-topnav { padding: 0.65rem 1rem 0; top: 56px; }
-  .editor-main { padding: 1rem; padding-bottom: 5rem; }
+  .editor-main { padding: 1rem; }
   .form-row, .form-row.three { grid-template-columns: 1fr; }
   .amenities-grid { grid-template-columns: repeat(2, 1fr); }
   .summary-grid { grid-template-columns: 1fr 1fr; }

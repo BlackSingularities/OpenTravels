@@ -65,6 +65,12 @@ export default function TravelEditorPage() {
   const goToStep = (i: number) => {
     // Can always go to step 0. Steps 1+ require travelId.
     if (i === 0 || travelId) {
+      // Leaving a step via the tab bar marks it done (✓) — this used to be
+      // the bottom Wstecz/Dalej bar's job, but every step is now reachable
+      // directly from the tabs, so that bar was pure duplicate navigation.
+      if (i !== currentStep) {
+        setCompletedSteps(prev => new Set([...prev, currentStep]))
+      }
       setCurrentStep(i)
     }
   }
@@ -152,43 +158,6 @@ export default function TravelEditorPage() {
 
       <main className="editor-main">
         {renderStep()}
-
-        {/* Navigation buttons at the bottom (skip for step 0 which has its own save button) */}
-        {typeof currentStep === 'number' && currentStep > 0 && currentStep < 6 && travelId && (
-          <div className="editor-save-bar">
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => setCurrentStep(Math.max(0, currentStep - 1))}
-            >
-              ← Wstecz
-            </button>
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={() => {
-                handleDataChange(currentStep)
-                setCurrentStep(Math.min(STEPS.length - 1, currentStep + 1))
-              }}
-            >
-              {currentStep === 5 ? 'Przejdź do podsumowania' : 'Dalej →'}
-            </button>
-          </div>
-        )}
-        {currentStep === 6 && travelId && (
-          <div className="editor-save-bar">
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => setCurrentStep(5)}
-            >
-              ← Wstecz
-            </button>
-            <Link to={`/travel/${travelId}`} className="btn-primary" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>
-              Otwórz podróż →
-            </Link>
-          </div>
-        )}
       </main>
     </div>
   )
