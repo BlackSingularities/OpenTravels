@@ -11,6 +11,7 @@ import LocationPicker from '../../components/ui/LocationPicker'
 import AttachmentsField from '../../components/ui/AttachmentsField'
 import EditorModal from '../../components/ui/EditorModal'
 import { imgUrl } from '../../utils/imageUrl'
+import { mediaUrl } from '../../config/env'
 
 interface StepSouvenirsProps {
   travelId: string
@@ -476,7 +477,7 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
 
               {form.model3dPath && (
                 <>
-                  <a href={form.model3dPath} download
+                  <a href={mediaUrl(form.model3dPath) ?? form.model3dPath} download
                     style={{ fontSize: '0.78rem', color: 'var(--accent-primary)', textDecoration: 'none', padding: '2px 8px', border: '1px solid var(--accent-primary)', borderRadius: 5 }}>
                     ⬇ {form.model3dPath.split('/').pop()}
                   </a>

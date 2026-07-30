@@ -9,6 +9,7 @@ from typing import Optional
 from ..config import settings
 from ..database import db
 from .derived_fields import compute_accommodation, compute_derived, compute_timeline_event
+from .media_security import sign_media_url
 
 
 def generate_id() -> str:
@@ -222,7 +223,10 @@ def upload_model3d(user_id: int, souvenir_id: str, file_bytes: bytes, filename: 
         data["model3dPath"] = url
         conn.execute("UPDATE souvenirs SET data=? WHERE id=? AND user_id=?", (json.dumps(data), souvenir_id, user_id))
 
-    return url
+    # Stored value stays the canonical path; only the URL handed back to the
+    # caller (for an immediate in-editor preview) is signed — media routes
+    # reject unsigned requests, and the GET-read path signs fresh on every read.
+    return sign_media_url(url)
 
 
 def delete_model3d(user_id: int, souvenir_id: str) -> bool:
@@ -513,7 +517,9 @@ def upload_gpx(user_id: int, transport_type: str, item_id: str, file_bytes: byte
         compute_derived(table, data)  # GPX absolute rule: distance + endpoints from track
         conn.execute(f"UPDATE {table} SET data=? WHERE id=? AND user_id=?", (json.dumps(data), item_id, user_id))
 
-    return {"url": url, "stats": stats}
+    # Stored gpxUrl stays canonical; the response is signed so the map preview
+    # inside the still-open edit modal can load it before the entity is saved.
+    return {"url": sign_media_url(url), "stats": stats}
 
 
 def delete_gpx(user_id: int, transport_type: str, item_id: str) -> bool:
@@ -806,7 +812,9 @@ def upload_image(
         except Exception:
             pass
 
-    return f"/api/images/uploads/{user_id}/{subfolder}/{unique_name}"
+    # Signed so the freshly-uploaded photo previews immediately in the still-open
+    # edit modal — an unsigned media URL gets rejected by the security middleware.
+    return sign_media_url(f"/api/images/uploads/{user_id}/{subfolder}/{unique_name}")
 
 
 def upload_document(
@@ -829,7 +837,9 @@ def upload_document(
     dest_dir.mkdir(parents=True, exist_ok=True)
     (dest_dir / unique_name).write_bytes(file_bytes)
 
-    return f"/api/images/uploads/{user_id}/{subfolder}/{unique_name}"
+    # Signed so a ticket/attachment link works immediately in the still-open
+    # edit modal, before the entity (and its re-signed GET response) is saved.
+    return sign_media_url(f"/api/images/uploads/{user_id}/{subfolder}/{unique_name}")
 
 
 def delete_image(image_url: str) -> bool:
