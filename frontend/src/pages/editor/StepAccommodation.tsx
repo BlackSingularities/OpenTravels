@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { Pencil, Copy, Trash2, Building2 } from 'lucide-react'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
 import { parseCoordInput } from '../../config/constants'
@@ -7,6 +8,7 @@ import { confirm } from '../../components/ui/confirm'
 import { queryKeys } from '../../config/queryKeys'
 import type { Accommodation } from '../../types'
 import LocationPicker from '../../components/ui/LocationPicker'
+import EditorModal from '../../components/ui/EditorModal'
 import { imgUrl } from '../../utils/imageUrl'
 
 interface StepAccommodationProps {
@@ -82,11 +84,15 @@ function toDatetimeLocal(value?: string): string {
   return `${value}T14:00`  // date-only → default 14:00 for check-in
 }
 
+function fmtDateTime(v?: string) {
+  return v ? v.slice(0, 16).replace('T', ' ') : ''
+}
+
 export default function StepAccommodation({ travelId, onDataChange }: StepAccommodationProps) {
   const queryClient = useQueryClient()
   const [items, setItems] = useState<(Accommodation & { _id?: string })[]>([])
   const [loading, setLoading] = useState(true)
-  const [showForm, setShowForm] = useState(false)
+  const [showModal, setShowModal] = useState(false)
   const [editId, setEditId] = useState<string | null>(null)
   const [editName, setEditName] = useState<string>('')
   const [form, setForm] = useState<AccForm>(emptyForm())
@@ -109,11 +115,13 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
 
   useEffect(() => { loadItems() }, [loadItems])
 
+  const flashSaved = () => { setSaved(true); setTimeout(() => setSaved(false), 2000) }
+
   const openAdd = () => {
     setEditId(null)
     setEditName('')
     setForm(emptyForm())
-    setShowForm(true)
+    setShowModal(true)
     setError(null)
   }
 
@@ -143,12 +151,12 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
       balcony: item.balcony ?? false,
       photos: item.photos ?? [],
     })
-    setShowForm(true)
+    setShowModal(true)
     setError(null)
   }
 
   const handleCancel = () => {
-    setShowForm(false)
+    setShowModal(false)
     setEditId(null)
     setEditName('')
     setForm(emptyForm())
@@ -219,11 +227,10 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
       void queryClient.invalidateQueries({ queryKey: queryKeys.travels.accommodations(travelId) })
       void queryClient.invalidateQueries({ queryKey: queryKeys.travels.timeline(travelId) })
       void queryClient.invalidateQueries({ queryKey: ['accommodations'] })
-      setShowForm(false)
+      setShowModal(false)
       setEditId(null)
       setEditName('')
-      setSaved(true)
-      setTimeout(() => setSaved(false), 2000)
+      flashSaved()
       onDataChange?.()
     } catch {
       setError('Błąd podczas zapisu noclegu.')
@@ -232,20 +239,23 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
     }
   }
 
-  const handleDuplicate = async (item: Accommodation & { _id?: string }) => {
+  const handleDuplicate = async (e: React.MouseEvent, item: Accommodation & { _id?: string }) => {
+    e.stopPropagation()
     try {
       const { _id, id, ...rest } = item as any
       await editorApi.createAccommodation(travelId, { ...rest, name: `${rest.name} (kopia)`, checkIn: '', checkOut: '' })
       await loadItems()
       void queryClient.invalidateQueries({ queryKey: queryKeys.travels.accommodations(travelId) })
       void queryClient.invalidateQueries({ queryKey: queryKeys.travels.timeline(travelId) })
+      flashSaved()
       onDataChange?.()
     } catch {
       setError('Błąd podczas duplikowania noclegu.')
     }
   }
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (e: React.MouseEvent, id: string) => {
+    e.stopPropagation()
     if (!(await confirm('Usunąć ten nocleg?'))) return
     try {
       await editorApi.deleteAccommodation(travelId, id)
@@ -266,189 +276,191 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
         <p>Hotele, apartamenty i inne miejsca noclegowe</p>
       </div>
 
-      {saved && (
-        <div style={{ color: 'var(--color-success, #22c55e)', fontSize: '0.875rem', padding: '0.5rem 0' }}>
-          Zapisano pomyślnie!
-        </div>
-      )}
-
       <div className="items-section">
         <div className="items-header">
           <h3>Noclegi ({items.length})</h3>
-          {!showForm && (
-            <button className="btn-primary" type="button" onClick={openAdd}>
-              + Dodaj nocleg
-            </button>
-          )}
+          <button className="btn-primary" type="button" onClick={openAdd}>
+            + Dodaj nocleg
+          </button>
         </div>
+
+        {saved && <div className="item-row-saved-toast">Zapisano pomyślnie!</div>}
+        {error && !showModal && <div className="editor-modal-error">{error}</div>}
 
         {loading ? (
           <div className="empty-state">Ładowanie...</div>
-        ) : items.length === 0 && !showForm ? (
+        ) : items.length === 0 ? (
           <div className="empty-state">Brak noclegów. Dodaj pierwszy nocleg klikając przycisk powyżej.</div>
         ) : (
-          <div className="items-list">
+          <div className="items-list compact">
             {items.map((item, idx) => (
-              <div key={item._id ?? idx} className="item-card">
-                <div className="item-card-icon">🏨</div>
-                <div className="item-card-body">
-                  <div className="item-card-title">{item.name}</div>
-                  <div className="item-card-sub">
+              <div
+                key={item._id ?? idx}
+                className="item-row"
+                role="button"
+                tabIndex={0}
+                onClick={() => openEdit(item)}
+                onKeyDown={e => { if (e.key === 'Enter') openEdit(item) }}
+              >
+                <div className="item-row-icon">
+                  {item.photos?.[0] ? <img src={imgUrl(item.photos[0])} alt="" /> : '🏨'}
+                </div>
+                <div className="item-row-body">
+                  <div className="item-row-title">{item.name}</div>
+                  <div className="item-row-sub">
                     {item.city}
                     {item.checkIn && item.checkOut
-                      ? ` · ${item.checkIn.slice(0, 16).replace('T', ' ')} – ${item.checkOut.slice(0, 16).replace('T', ' ')}`
+                      ? ` · ${fmtDateTime(item.checkIn)} – ${fmtDateTime(item.checkOut)}`
                       : ''}
                     {item.price ? ` · ${item.price} ${item.currency}` : ''}
                   </div>
                 </div>
-                <div className="item-card-actions">
-                  <button className="btn-icon" type="button" onClick={() => openEdit(item)}>Edytuj</button>
-                  <button className="btn-icon" type="button" title="Duplikuj nocleg" onClick={() => handleDuplicate(item)}>Duplikuj</button>
+                <div className="item-row-actions">
+                  <button className="item-row-action" type="button" title="Edytuj" onClick={() => openEdit(item)}>
+                    <Pencil size={14} />
+                  </button>
+                  <button className="item-row-action" type="button" title="Duplikuj" onClick={e => handleDuplicate(e, item)}>
+                    <Copy size={14} />
+                  </button>
                   {item._id && (
-                    <button className="btn-danger" type="button" onClick={() => handleDelete(item._id!)}>Usuń</button>
+                    <button className="item-row-action danger" type="button" title="Usuń" onClick={e => handleDelete(e, item._id!)}>
+                      <Trash2 size={14} />
+                    </button>
                   )}
                 </div>
               </div>
             ))}
           </div>
         )}
-
-        {showForm && (
-          <form className="inline-form" onSubmit={handleSubmit}>
-            <div className="inline-form-header">
-              {editId ? `Edytujesz: ${editName}` : 'Nowy nocleg'}
-            </div>
-
-            <div className="form-row">
-              <div className="field">
-                <label>Nazwa obiektu *</label>
-                <input type="text" value={form.name} onChange={e => setField('name', e.target.value)} placeholder="np. Hotel Ibis" required />
-              </div>
-              <div className="field">
-                <label>Miasto *</label>
-                <input type="text" value={form.city} onChange={e => setField('city', e.target.value)} placeholder="np. Oslo" required />
-              </div>
-            </div>
-
-            <LocationPicker
-              label="Lokalizacja noclegu"
-              coordinates={form.coordinates}
-              address={form.address}
-              onChange={(coords, addr) => {
-                setField('coordinates', coords)
-                if (addr) setField('address', addr)
-              }}
-            />
-
-
-            <div className="form-row">
-              <div className="field">
-                <label>Data i godz. zameldowania</label>
-                <input type="datetime-local" value={form.checkIn} onChange={e => setField('checkIn', e.target.value)} />
-              </div>
-              <div className="field">
-                <label>Data i godz. wymeldowania</label>
-                <input type="datetime-local" value={form.checkOut} onChange={e => setField('checkOut', e.target.value)} />
-              </div>
-            </div>
-
-            <div className="form-row three">
-              <div className="field">
-                <label>Cena</label>
-                <input type="number" min="0" step="0.01" value={form.price} onChange={e => setField('price', e.target.value)} placeholder="0.00" />
-              </div>
-              <div className="field">
-                <label>Waluta</label>
-                <select value={form.currency} onChange={e => setField('currency', e.target.value)}>
-                  {CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
-              </div>
-              <div className="field">
-                <label>Typ meldunku</label>
-                <select value={form.checkInType} onChange={e => setField('checkInType', e.target.value)}>
-                  {CHECK_IN_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-                </select>
-              </div>
-            </div>
-
-            <div className="form-row">
-              <div className="field">
-                <label>Liczba łóżek</label>
-                <input type="number" min="0" value={form.beds} onChange={e => setField('beds', e.target.value)} placeholder="np. 2" />
-              </div>
-              <div className="field">
-                <label>Piętro</label>
-                <input type="number" value={form.floor} onChange={e => setField('floor', e.target.value)} placeholder="np. 3" />
-              </div>
-            </div>
-
-            <div className="form-row">
-              <div className="field">
-                <label>Usługodawca</label>
-                <input type="text" value={form.provider} onChange={e => setField('provider', e.target.value)} placeholder="np. Booking.com, Airbnb" />
-              </div>
-              <div className="field">
-                <label>Link do oferty</label>
-                <input type="url" value={form.offerlink} onChange={e => setField('offerlink', e.target.value)} placeholder="https://..." />
-              </div>
-            </div>
-
-            <div className="field">
-              <label>Udogodnienia</label>
-              <div className="amenities-grid">
-                {AMENITIES.map(a => (
-                  <label key={a.key} className="amenity-check">
-                    <input
-                      type="checkbox"
-                      checked={form[a.key as keyof AccForm] as boolean}
-                      onChange={e => setField(a.key as keyof AccForm, e.target.checked as AccForm[keyof AccForm])}
-                    />
-                    {a.label}
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            <div className="field">
-              <label>Zdjęcia noclegu</label>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>
-                {form.photos.map(url => (
-                  <div key={url} style={{ position: 'relative', display: 'inline-block' }}>
-                    <img src={imgUrl(url)} alt="nocleg" style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 6 }} />
-                    <button
-                      type="button"
-                      onClick={() => removePhoto(url)}
-                      style={{ position: 'absolute', top: 2, right: 2, width: 18, height: 18, borderRadius: '50%', background: 'var(--color-danger)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}
-                    >×</button>
-                  </div>
-                ))}
-              </div>
-              <label className="btn-upload">
-                {photoUploading ? 'Wgrywanie...' : '+ Dodaj zdjęcie'}
-                <input
-                  ref={photoInputRef}
-                  type="file"
-                  accept="image/*"
-                  hidden
-                  onChange={handlePhotoUpload}
-                  disabled={photoUploading}
-                />
-              </label>
-            </div>
-
-            {error && (
-              <div style={{ color: 'var(--color-danger)', fontSize: '0.875rem' }}>{error}</div>
-            )}
-
-            <div className="editor-actions">
-              <button type="submit" className="btn-primary" disabled={saving}>
-                {saving ? 'Zapisywanie...' : 'Zapisz'}
-              </button>
-              <button type="button" className="btn-secondary" onClick={handleCancel}>Anuluj</button>
-            </div>
-          </form>
-        )}
       </div>
+
+      {showModal && (
+        <EditorModal
+          title={editId ? `Edytuj: ${editName}` : 'Nowy nocleg'}
+          subtitle={form.city || undefined}
+          icon={<Building2 size={22} />}
+          onClose={handleCancel}
+          onSubmit={handleSubmit}
+          saving={saving}
+          error={error}
+        >
+          <div className="form-row">
+            <div className="field">
+              <label>Nazwa obiektu *</label>
+              <input type="text" value={form.name} onChange={e => setField('name', e.target.value)} placeholder="np. Hotel Ibis" required />
+            </div>
+            <div className="field">
+              <label>Miasto *</label>
+              <input type="text" value={form.city} onChange={e => setField('city', e.target.value)} placeholder="np. Oslo" required />
+            </div>
+          </div>
+
+          <LocationPicker
+            label="Lokalizacja noclegu"
+            coordinates={form.coordinates}
+            address={form.address}
+            onChange={(coords, addr) => {
+              setField('coordinates', coords)
+              if (addr) setField('address', addr)
+            }}
+          />
+
+          <div className="form-row">
+            <div className="field">
+              <label>Data i godz. zameldowania</label>
+              <input type="datetime-local" value={form.checkIn} onChange={e => setField('checkIn', e.target.value)} />
+            </div>
+            <div className="field">
+              <label>Data i godz. wymeldowania</label>
+              <input type="datetime-local" value={form.checkOut} onChange={e => setField('checkOut', e.target.value)} />
+            </div>
+          </div>
+
+          <div className="form-row three">
+            <div className="field">
+              <label>Cena</label>
+              <input type="number" min="0" step="0.01" value={form.price} onChange={e => setField('price', e.target.value)} placeholder="0.00" />
+            </div>
+            <div className="field">
+              <label>Waluta</label>
+              <select value={form.currency} onChange={e => setField('currency', e.target.value)}>
+                {CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
+            <div className="field">
+              <label>Typ meldunku</label>
+              <select value={form.checkInType} onChange={e => setField('checkInType', e.target.value)}>
+                {CHECK_IN_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+              </select>
+            </div>
+          </div>
+
+          <div className="form-row">
+            <div className="field">
+              <label>Liczba łóżek</label>
+              <input type="number" min="0" value={form.beds} onChange={e => setField('beds', e.target.value)} placeholder="np. 2" />
+            </div>
+            <div className="field">
+              <label>Piętro</label>
+              <input type="number" value={form.floor} onChange={e => setField('floor', e.target.value)} placeholder="np. 3" />
+            </div>
+          </div>
+
+          <div className="form-row">
+            <div className="field">
+              <label>Usługodawca</label>
+              <input type="text" value={form.provider} onChange={e => setField('provider', e.target.value)} placeholder="np. Booking.com, Airbnb" />
+            </div>
+            <div className="field">
+              <label>Link do oferty</label>
+              <input type="url" value={form.offerlink} onChange={e => setField('offerlink', e.target.value)} placeholder="https://..." />
+            </div>
+          </div>
+
+          <div className="field">
+            <label>Udogodnienia</label>
+            <div className="amenities-grid">
+              {AMENITIES.map(a => (
+                <label key={a.key} className="amenity-check">
+                  <input
+                    type="checkbox"
+                    checked={form[a.key as keyof AccForm] as boolean}
+                    onChange={e => setField(a.key as keyof AccForm, e.target.checked as AccForm[keyof AccForm])}
+                  />
+                  {a.label}
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div className="field">
+            <label>Zdjęcia noclegu</label>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>
+              {form.photos.map(url => (
+                <div key={url} style={{ position: 'relative', display: 'inline-block' }}>
+                  <img src={imgUrl(url)} alt="nocleg" style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 6 }} />
+                  <button
+                    type="button"
+                    onClick={() => removePhoto(url)}
+                    style={{ position: 'absolute', top: 2, right: 2, width: 18, height: 18, borderRadius: '50%', background: 'var(--color-danger)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}
+                  >×</button>
+                </div>
+              ))}
+            </div>
+            <label className="btn-upload">
+              {photoUploading ? 'Wgrywanie...' : '+ Dodaj zdjęcie'}
+              <input
+                ref={photoInputRef}
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={handlePhotoUpload}
+                disabled={photoUploading}
+              />
+            </label>
+          </div>
+        </EditorModal>
+      )}
     </div>
   )
 }

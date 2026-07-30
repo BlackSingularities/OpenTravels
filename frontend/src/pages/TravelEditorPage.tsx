@@ -115,43 +115,40 @@ export default function TravelEditorPage() {
 
   return (
     <div className="editor-layout">
-      <aside className="editor-sidebar">
-        <div className="editor-sidebar-title">
+      <div className="editor-topbar">
+        <div className="editor-topbar-title">
           {isEditing ? 'Edycja podróży' : 'Nowa podróż'}
         </div>
-
-        <nav className="editor-steps">
-          <div className="editor-nav-label">Kreator</div>
-          {STEPS.map((step, i) => (
-            <button
-              key={i}
-              className={[
-                'editor-step',
-                currentStep === i ? 'active' : '',
-                completedSteps.has(i) ? 'done' : '',
-                !canNavigateTo(i) ? 'disabled' : '',
-              ].filter(Boolean).join(' ')}
-              type="button"
-              onClick={() => goToStep(i)}
-              disabled={!canNavigateTo(i)}
-              title={!canNavigateTo(i) ? 'Najpierw utwórz podróż (krok 1)' : undefined}
-            >
-              <span className="step-icon">{step.icon}</span>
-              <span>{step.label}</span>
-              {completedSteps.has(i) && currentStep !== i && (
-                <span className="step-check">✓</span>
-              )}
-            </button>
-          ))}
-
-        </nav>
-
         {travelId && (
           <Link to={`/travel/${travelId}`} className="editor-preview-link">
             Podgląd podróży →
           </Link>
         )}
-      </aside>
+      </div>
+
+      <nav className="editor-topnav">
+        {STEPS.map((step, i) => (
+          <button
+            key={i}
+            className={[
+              'editor-topnav-btn',
+              currentStep === i ? 'active' : '',
+              completedSteps.has(i) ? 'done' : '',
+              !canNavigateTo(i) ? 'disabled' : '',
+            ].filter(Boolean).join(' ')}
+            type="button"
+            onClick={() => goToStep(i)}
+            disabled={!canNavigateTo(i)}
+            title={!canNavigateTo(i) ? 'Najpierw utwórz podróż (krok 1)' : undefined}
+          >
+            <span>{step.icon}</span>
+            <span>{step.label}</span>
+            {completedSteps.has(i) && currentStep !== i && (
+              <span className="editor-topnav-check">✓</span>
+            )}
+          </button>
+        ))}
+      </nav>
 
       <main className="editor-main">
         {renderStep()}

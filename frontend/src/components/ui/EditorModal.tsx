@@ -1,0 +1,101 @@
+import { useEffect, type FormEvent, type ReactNode } from 'react'
+import { X } from 'lucide-react'
+
+interface EditorModalProps {
+  title: string
+  subtitle?: string
+  icon?: ReactNode
+  iconBg?: string
+  iconColor?: string
+  onClose: () => void
+  onSubmit: (e: FormEvent) => void
+  saving?: boolean
+  saveLabel?: string
+  error?: string | null
+  children: ReactNode
+  maxWidth?: number | string
+  closeOnEscape?: boolean
+}
+
+/**
+ * Add/edit form shell for the travel editor. Reuses the same `expense-modal*`
+ * CSS as AppModal/TransportModal (already themed), but adds a sticky footer
+ * with Save/Cancel so long forms (GPX, tickets, amenities...) don't hide the
+ * save button below the fold — only the body scrolls.
+ */
+export default function EditorModal({
+  title,
+  subtitle,
+  icon,
+  iconBg,
+  iconColor,
+  onClose,
+  onSubmit,
+  saving = false,
+  saveLabel = 'Zapisz',
+  error,
+  children,
+  maxWidth = 640,
+  closeOnEscape = true,
+}: EditorModalProps) {
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow
+    const handler = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && closeOnEscape) onClose()
+    }
+    document.addEventListener('keydown', handler)
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', handler)
+      document.body.style.overflow = previousOverflow
+    }
+  }, [closeOnEscape, onClose])
+
+  return (
+    <div
+      className="expense-modal active editor-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}
+    >
+      <form
+        className="expense-modal-content editor-modal-content"
+        style={{ maxWidth }}
+        onSubmit={onSubmit}
+      >
+        <div className="expense-modal-header editor-modal-header">
+          <button type="button" className="expense-modal-close" onClick={onClose} title="Zamknij" aria-label="Zamknij">
+            <X size={16} />
+          </button>
+          {icon && (
+            <div
+              className="expense-modal-icon editor-modal-icon"
+              style={iconBg ? { background: iconBg, color: iconColor ?? '#fff' } : undefined}
+            >
+              {icon}
+            </div>
+          )}
+          <div className="expense-modal-title-section">
+            <h3 className="expense-modal-title editor-modal-title">{title}</h3>
+            {subtitle && <p className="editor-modal-subtitle">{subtitle}</p>}
+          </div>
+        </div>
+
+        <div className="editor-modal-body">
+          {children}
+        </div>
+
+        <div className="editor-modal-footer">
+          {error && <div className="editor-modal-error">{error}</div>}
+          <div className="editor-modal-footer-actions">
+            <button type="button" className="btn-secondary" onClick={onClose}>Anuluj</button>
+            <button type="submit" className="btn-primary" disabled={saving}>
+              {saving ? 'Zapisywanie...' : saveLabel}
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  )
+}

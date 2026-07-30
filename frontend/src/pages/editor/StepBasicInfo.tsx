@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { Pencil, Trash2 } from 'lucide-react'
 import { editorApi } from '../../api/editor'
 import type { OdwiedzoneMiasto, VisitedCity } from '../../types'
 import { imgUrl } from '../../utils/imageUrl'
+import EditorModal from '../../components/ui/EditorModal'
 
 interface StepBasicInfoProps {
   travelId: string | null
@@ -281,73 +283,39 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
         <div className="items-section" style={{ marginTop: '1.5rem' }}>
           <div className="items-header">
             <h3>Odwiedzone miasta ({odwiedzoneMiasta.length})</h3>
-            {!showCityForm && (
-              <button type="button" className="btn-primary" onClick={openAddCity}>
-                + Dodaj miasto
-              </button>
-            )}
+            <button type="button" className="btn-primary" onClick={openAddCity}>
+              + Dodaj miasto
+            </button>
           </div>
 
           {odwiedzoneMiasta.length > 0 && (
-            <div className="items-list">
+            <div className="items-list compact">
               {odwiedzoneMiasta.map((m, idx) => (
-                <div key={idx} className="item-card">
-                  <div className="item-card-icon">🏙️</div>
-                  <div className="item-card-body">
-                    <div className="item-card-title">{m.miasto}, {m.kraj}</div>
+                <div
+                  key={idx}
+                  className="item-row"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => openEditCity(idx)}
+                  onKeyDown={e => { if (e.key === 'Enter') openEditCity(idx) }}
+                >
+                  <div className="item-row-icon">🏙️</div>
+                  <div className="item-row-body">
+                    <div className="item-row-title">{m.miasto}, {m.kraj}</div>
                     {m.daty.length > 0 && (
-                      <div className="item-card-sub">{m.daty.join(', ')}</div>
+                      <div className="item-row-sub">{m.daty.join(', ')}</div>
                     )}
                   </div>
-                  <div className="item-card-actions">
-                    <button type="button" className="btn-icon" onClick={() => openEditCity(idx)}>Edytuj</button>
-                    <button type="button" className="btn-danger" onClick={() => removeCity(idx)}>Usuń</button>
+                  <div className="item-row-actions">
+                    <button type="button" className="item-row-action" title="Edytuj" onClick={e => { e.stopPropagation(); openEditCity(idx) }}>
+                      <Pencil size={14} />
+                    </button>
+                    <button type="button" className="item-row-action danger" title="Usuń" onClick={e => { e.stopPropagation(); removeCity(idx) }}>
+                      <Trash2 size={14} />
+                    </button>
                   </div>
                 </div>
               ))}
-            </div>
-          )}
-
-          {showCityForm && (
-            <div className="inline-form">
-              <div className="inline-form-header">
-                {editCityIdx !== null
-                  ? `Edytujesz: ${odwiedzoneMiasta[editCityIdx].miasto}`
-                  : 'Nowe miasto'}
-              </div>
-
-              <div className="form-row">
-                <div className="field">
-                  <label>Kraj *</label>
-                  <input
-                    type="text"
-                    value={cityForm.kraj}
-                    onChange={e => setCityForm(p => ({ ...p, kraj: e.target.value }))}
-                    placeholder="np. Norwegia"
-                  />
-                </div>
-                <div className="field">
-                  <label>Miasto *</label>
-                  <input
-                    type="text"
-                    value={cityForm.miasto}
-                    onChange={e => setCityForm(p => ({ ...p, miasto: e.target.value }))}
-                    placeholder="np. Oslo"
-                  />
-                </div>
-              </div>
-
-              <TagInput
-                label="Daty (YYYY-MM-DD)"
-                values={cityForm.daty}
-                onChange={daty => setCityForm(p => ({ ...p, daty }))}
-                placeholder="np. 2024-07-15"
-              />
-
-              <div className="editor-actions">
-                <button type="button" className="btn-primary" onClick={handleCitySave}>Zapisz</button>
-                <button type="button" className="btn-secondary" onClick={handleCityCancel}>Anuluj</button>
-              </div>
             </div>
           )}
         </div>
@@ -405,6 +373,44 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
           </button>
         </div>
       </form>
+
+      {showCityForm && (
+        <EditorModal
+          title={editCityIdx !== null ? `Edytuj: ${odwiedzoneMiasta[editCityIdx].miasto}` : 'Nowe miasto'}
+          icon={<span style={{ fontSize: 22 }}>🏙️</span>}
+          onClose={handleCityCancel}
+          onSubmit={e => { e.preventDefault(); handleCitySave() }}
+          saveLabel="Zapisz"
+        >
+          <div className="form-row">
+            <div className="field">
+              <label>Kraj *</label>
+              <input
+                type="text"
+                value={cityForm.kraj}
+                onChange={e => setCityForm(p => ({ ...p, kraj: e.target.value }))}
+                placeholder="np. Norwegia"
+              />
+            </div>
+            <div className="field">
+              <label>Miasto *</label>
+              <input
+                type="text"
+                value={cityForm.miasto}
+                onChange={e => setCityForm(p => ({ ...p, miasto: e.target.value }))}
+                placeholder="np. Oslo"
+              />
+            </div>
+          </div>
+
+          <TagInput
+            label="Daty (YYYY-MM-DD)"
+            values={cityForm.daty}
+            onChange={daty => setCityForm(p => ({ ...p, daty }))}
+            placeholder="np. 2024-07-15"
+          />
+        </EditorModal>
+      )}
     </div>
   )
 }
