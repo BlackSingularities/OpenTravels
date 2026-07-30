@@ -197,9 +197,9 @@ class DataService:
     @property
     def photos(self) -> List[dict]:
         rows = self._c().execute(
-            "SELECT data FROM photos WHERE user_id=?", (self._uid,)
+            "SELECT travel_id, data FROM photos WHERE user_id=?", (self._uid,)
         ).fetchall()
-        return [_rewrite_photo(_j(r["data"])) for r in rows]
+        return [_rewrite_photo(_j_with_travel_id(r)) for r in rows]
 
     def get_photos_by_travel_id(self, travel_id: str) -> List[dict]:
         travel = self.get_travel_by_id(travel_id)
@@ -241,16 +241,16 @@ class DataService:
     @property
     def souvenirs(self) -> List[dict]:
         rows = self._c().execute(
-            "SELECT data FROM souvenirs WHERE user_id=?", (self._uid,)
+            "SELECT travel_id, data FROM souvenirs WHERE user_id=?", (self._uid,)
         ).fetchall()
-        return [_rewrite_souvenir(_j(r["data"])) for r in rows]
+        return [_rewrite_souvenir(_j_with_travel_id(r)) for r in rows]
 
     def get_souvenirs_by_travel_id(self, travel_id: str) -> List[dict]:
         rows = self._c().execute(
-            "SELECT data FROM souvenirs WHERE user_id=? AND travel_id=?",
+            "SELECT travel_id, data FROM souvenirs WHERE user_id=? AND travel_id=?",
             (self._uid, travel_id)
         ).fetchall()
-        return [_rewrite_souvenir(_j(r["data"])) for r in rows]
+        return [_rewrite_souvenir(_j_with_travel_id(r)) for r in rows]
 
     # ── derived ───────────────────────────────────────────────────────────────
 
