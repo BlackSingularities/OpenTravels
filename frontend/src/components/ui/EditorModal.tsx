@@ -22,6 +22,10 @@ interface EditorModalProps {
  * CSS as AppModal/TransportModal (already themed), but adds a sticky footer
  * with Save/Cancel so long forms (GPX, tickets, amenities...) don't hide the
  * save button below the fold — only the body scrolls.
+ *
+ * Deliberately does NOT close on backdrop click, and closeOnEscape defaults
+ * to off: a stray click outside or Escape press must never silently discard
+ * an in-progress edit. Only the explicit × / Anuluj / Zapisz buttons close it.
  */
 export default function EditorModal({
   title,
@@ -36,7 +40,7 @@ export default function EditorModal({
   error,
   children,
   maxWidth = 640,
-  closeOnEscape = true,
+  closeOnEscape = false,
 }: EditorModalProps) {
   useEffect(() => {
     const previousOverflow = document.body.style.overflow
@@ -57,7 +61,6 @@ export default function EditorModal({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}
     >
       <form
         className="expense-modal-content editor-modal-content"

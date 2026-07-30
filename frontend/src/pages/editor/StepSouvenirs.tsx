@@ -350,6 +350,7 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
           saving={saving}
           error={error}
         >
+          <div className="editor-modal-section-label">Podstawowe dane</div>
           <div className="form-row">
             <div className="field">
               <label>Nazwa *</label>
@@ -363,6 +364,7 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
             </div>
           </div>
 
+          <div className="editor-modal-section-label">Miejsce i data</div>
           <div className="form-row three">
             <div className="field">
               <label>Kraj</label>
@@ -388,6 +390,7 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
             }}
           />
 
+          <div className="editor-modal-section-label">Cena i sklep</div>
           <div className="form-row three">
             <div className="field">
               <label>Cena</label>
@@ -412,6 +415,7 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
             </div>
           </div>
 
+          <div className="editor-modal-section-label">Opis i tagi</div>
           <div className="field">
             <label>Opis</label>
             <textarea value={form.description} onChange={e => setF('description', e.target.value)} placeholder="Opcjonalny opis..." rows={2} />
@@ -429,6 +433,7 @@ export default function StepSouvenirs({ travelId }: StepSouvenirsProps) {
             placeholder="np. zakup, prezent, dokument..."
           />
 
+          <div className="editor-modal-section-label">Zdjęcie i załączniki</div>
           <div className="field">
             <label>Zdjęcie</label>
             <div className="cover-upload">

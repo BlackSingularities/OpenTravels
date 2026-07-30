@@ -312,6 +312,7 @@ export default function FlightsTab({ travelId }: { travelId: string }) {
           saving={saving}
           error={error}
         >
+          <div className="editor-modal-section-label">Trasa</div>
           <div className="form-row three">
             <div className="field"><label>Skąd — miasto *</label><input type="text" value={form.fromCity} onChange={e => setF('fromCity', e.target.value)} placeholder="np. Warszawa" required /></div>
             <div className="field"><label>Kod lotniska</label><input type="text" value={form.fromAirport} onChange={e => setF('fromAirport', e.target.value)} placeholder="WAW" maxLength={4} /></div>
@@ -338,6 +339,7 @@ export default function FlightsTab({ travelId }: { travelId: string }) {
             placeholder="np. 60.1939,11.1004"
           />
 
+          <div className="editor-modal-section-label">Szczegóły lotu</div>
           <div className="form-row">
             <div className="field"><label>Data i godz. odlotu</label><input type="datetime-local" value={form.departureTime} onChange={e => setF('departureTime', e.target.value)} /></div>
             <div className="field"><label>Data i godz. przylotu</label><input type="datetime-local" value={form.arrivalTime} onChange={e => setF('arrivalTime', e.target.value)} /></div>
@@ -368,6 +370,7 @@ export default function FlightsTab({ travelId }: { travelId: string }) {
             Cena w PLN, dystans i czas trwania wyliczają się automatycznie (kurs waluty, trasa GPX/FR24, strefy czasowe).
           </p>
 
+          <div className="editor-modal-section-label">Bilet i trasa GPX</div>
           <div className="field">
             <label>Bilet (PDF lub obraz)</label>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>

@@ -199,6 +199,7 @@ function PhotoMetaModal({
 
         {/* Left column */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+          <div className="editor-modal-section-label">Opis i lokalizacja</div>
           <div className="field">
             <label>Opis</label>
             <textarea
@@ -236,13 +237,7 @@ function PhotoMetaModal({
 
         {/* Right column — EXIF */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-          <div style={{
-            fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)',
-            textTransform: 'uppercase', letterSpacing: '0.07em',
-            borderBottom: '1px solid var(--border-color)', paddingBottom: '0.4rem',
-          }}>
-            Dane techniczne (EXIF)
-          </div>
+          <div className="editor-modal-section-label">Dane techniczne (EXIF)</div>
 
           <div className="field">
             <label>Aparat</label>

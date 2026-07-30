@@ -108,8 +108,6 @@ export default function LocationPicker({
   const [inputValue, setInputValue] = useState(coordinates)
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState<GeoResult[]>([])
-  const [geoLoading, setGeoLoading] = useState(false)
-  const [geoError, setGeoError] = useState<string | null>(null)
   // Results for the *main* field (geocoding a typed place name directly).
   const [mainResults, setMainResults] = useState<GeoResult[]>([])
   const [mainSearching, setMainSearching] = useState(false)
@@ -214,26 +212,6 @@ export default function LocationPicker({
     applyCoords(lat, lng)
   }, [applyCoords])
 
-  const handleGeolocate = () => {
-    if (!navigator.geolocation) {
-      setGeoError('Geolokalizacja nie jest dostępna w tej przeglądarce.')
-      return
-    }
-    setGeoLoading(true)
-    setGeoError(null)
-    navigator.geolocation.getCurrentPosition(
-      pos => {
-        applyCoords(pos.coords.latitude, pos.coords.longitude)
-        setGeoLoading(false)
-      },
-      () => {
-        setGeoError('Nie można pobrać lokalizacji.')
-        setGeoLoading(false)
-      },
-      { timeout: 10000 }
-    )
-  }
-
   const handleSearchResult = (result: GeoResult) => {
     const lat = result.lat
     const lon = result.lon
@@ -251,9 +229,7 @@ export default function LocationPicker({
 
   return (
     <div className="location-picker">
-      <label style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.25rem', display: 'block' }}>
-        {label}
-      </label>
+      <label className="location-picker-label">{label}</label>
 
       <div className="location-picker-input-wrap" ref={mainWrapRef}>
         <div className="location-picker-row">
@@ -271,16 +247,6 @@ export default function LocationPicker({
             title="Pokaż mapę"
           >
             🗺️
-          </button>
-          <button
-            type="button"
-            className="location-picker-btn"
-            onClick={handleGeolocate}
-            disabled={geoLoading}
-            title="Użyj mojej lokalizacji"
-            style={{ opacity: geoLoading ? 0.6 : 1 }}
-          >
-            {geoLoading ? '⏳' : '🎯'}
           </button>
         </div>
 
@@ -306,10 +272,6 @@ export default function LocationPicker({
         <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '-0.25rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {address}
         </div>
-      )}
-
-      {geoError && (
-        <div style={{ fontSize: '0.78rem', color: 'var(--color-danger)' }}>{geoError}</div>
       )}
 
       {open && (

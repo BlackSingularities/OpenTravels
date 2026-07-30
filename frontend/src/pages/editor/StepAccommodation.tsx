@@ -344,6 +344,7 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
           saving={saving}
           error={error}
         >
+          <div className="editor-modal-section-label">Podstawowe dane</div>
           <div className="form-row">
             <div className="field">
               <label>Nazwa obiektu *</label>
@@ -365,6 +366,7 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
             }}
           />
 
+          <div className="editor-modal-section-label">Pobyt</div>
           <div className="form-row">
             <div className="field">
               <label>Data i godz. zameldowania</label>
@@ -406,6 +408,7 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
             </div>
           </div>
 
+          <div className="editor-modal-section-label">Rezerwacja</div>
           <div className="form-row">
             <div className="field">
               <label>Usługodawca</label>

@@ -23,6 +23,8 @@
 
   --border-color: rgba(203,213,225,0.6);
   --border-light: rgba(226,232,240,0.5);
+  --input-bg: #ffffff;
+  --input-border: var(--text-muted);
 
   --glass-bg-light: rgba(255,255,255,0.75);
   --glass-bg-medium: rgba(255,255,255,0.55);
@@ -88,6 +90,8 @@
 
   --border-color: rgba(71,85,105,0.5);
   --border-light: rgba(51,65,85,0.4);
+  --input-bg: var(--bg-primary);
+  --input-border: var(--text-muted);
 
   --glass-bg-light: rgba(30,41,59,0.65);
   --glass-bg-medium: rgba(30,41,59,0.45);
@@ -5790,8 +5794,39 @@ body {
   padding: 1.1rem 1.25rem;
   display: flex;
   flex-direction: column;
-  gap: 1.1rem;
+  gap: 0.85rem;
 }
+/* The shared .field styling (used site-wide) has a near-invisible border
+   against this modal's own background — give inputs here a clearly visible,
+   uniform surface instead of blending into the page. */
+.editor-modal-body .field input,
+.editor-modal-body .field select,
+.editor-modal-body .field textarea,
+.editor-modal-body .tag-input-container {
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+}
+.editor-modal-body .field input:focus,
+.editor-modal-body .field select:focus,
+.editor-modal-body .field textarea:focus,
+.editor-modal-body .tag-input-container:focus-within {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-primary) 20%, transparent);
+}
+.editor-modal-body .form-row { gap: 0.75rem; }
+.editor-modal-body .field { gap: 0.3rem; }
+/* Small uppercase divider that groups related fields into a section. */
+.editor-modal-section-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 0.35rem;
+  margin-top: 0.15rem;
+}
+.editor-modal-body > .editor-modal-section-label:first-child { margin-top: 0; }
 .editor-modal-footer {
   flex-shrink: 0;
   border-top: 1px solid var(--border-color);
@@ -6172,11 +6207,36 @@ body {
    LOCATION PICKER
    ================================================ */
 .location-picker { display: flex; flex-direction: column; gap: 0.5rem; }
+.location-picker-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  display: block;
+}
 .location-picker-row { display: flex; gap: 0.5rem; align-items: center; }
-.location-picker-row input { flex: 1; }
+.location-picker-row input,
+.location-picker-search input {
+  flex: 1;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 8px;
+  color: var(--text-primary);
+  padding: 0.6rem 0.8rem;
+  font-size: 0.9rem;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  font-family: inherit;
+}
+.location-picker-row input:focus,
+.location-picker-search input:focus {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-primary) 20%, transparent);
+}
 .location-picker-btn {
   padding: 0.5rem 0.6rem; border-radius: 8px;
-  background: var(--bg-secondary); border: 1px solid var(--border-color);
+  background: var(--input-bg); border: 1px solid var(--input-border);
   cursor: pointer; font-size: 1rem; color: var(--text-primary);
   transition: all 0.15s; flex-shrink: 0; line-height: 1;
 }
@@ -6192,7 +6252,6 @@ body {
   background: var(--bg-secondary); border-bottom: 1px solid var(--border-color);
   position: relative;
 }
-.location-picker-search input { flex: 1; }
 .location-picker-results {
   position: absolute; top: 44px; left: 0; right: 0; z-index: 1000;
   background: var(--bg-primary); border: 1px solid var(--border-color);

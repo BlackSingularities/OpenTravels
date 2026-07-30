@@ -403,6 +403,7 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
           saving={saving}
           error={error}
         >
+          <div className="editor-modal-section-label">Podstawowe dane</div>
           <div className="form-row">
             <div className="field">
               <label>Data *</label>
@@ -424,6 +425,7 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
             <textarea value={form.description} onChange={e => setF('description', e.target.value)} placeholder="Opcjonalny opis..." rows={2} />
           </div>
 
+          <div className="editor-modal-section-label">Lokalizacja</div>
           <LocationPicker
             label="Miejsce"
             coordinates={form.coordinates}
@@ -439,6 +441,7 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
             <input type="text" value={form.address} onChange={e => setF('address', e.target.value)} placeholder="Ulica i numer" />
           </div>
 
+          <div className="editor-modal-section-label">Kategoria i cena</div>
           <div className="form-row">
             <div className="field">
               <label>Kategoria</label>
@@ -471,6 +474,7 @@ export default function StepTimeline({ travelId }: StepTimelineProps) {
             </div>
           </div>
 
+          <div className="editor-modal-section-label">Notatki i załączniki</div>
           <div className="field">
             <label>Notatki</label>
             <textarea value={form.notes} onChange={e => setF('notes', e.target.value)} placeholder="Dodatkowe uwagi..." rows={2} />

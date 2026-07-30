@@ -241,6 +241,7 @@ export default function CarTripsTab({ travelId }: { travelId: string }) {
           saving={saving}
           error={error}
         >
+          <div className="editor-modal-section-label">Trasa</div>
           <div className="form-row">
             <div className="field"><label>Skąd *</label><input type="text" value={form.from} onChange={e => setF('from', e.target.value)} placeholder="np. Oslo" required /></div>
             <div className="field"><label>Dokąd *</label><input type="text" value={form.to} onChange={e => setF('to', e.target.value)} placeholder="np. Bergen" required /></div>
@@ -257,11 +258,13 @@ export default function CarTripsTab({ travelId }: { travelId: string }) {
             onChange={(coords) => setF('toCoordinates', coords)}
             placeholder="np. 60.3913,5.3221"
           />
+          <div className="editor-modal-section-label">Pojazd i kierowca</div>
           <div className="form-row">
             <div className="field"><label>Model samochodu</label><input type="text" value={form.vehicle} onChange={e => setF('vehicle', e.target.value)} placeholder="np. VW Golf" /></div>
             <div className="field"><label>Czyj samochód</label><input type="text" value={form.owner} onChange={e => setF('owner', e.target.value)} placeholder="np. Adam, Avis" /></div>
             <div className="field"><label>Kierowca</label><input type="text" value={form.driver} onChange={e => setF('driver', e.target.value)} placeholder="np. Adam" /></div>
           </div>
+          <div className="editor-modal-section-label">Terminy</div>
           <div className="form-row">
             <div className="field"><label>Data wyjazdu</label><input type="date" value={form.date} onChange={e => setF('date', e.target.value)} /></div>
             <div className="field"><label>Godz. wyjazdu</label><input type="time" value={form.departureTime} onChange={e => setF('departureTime', e.target.value)} /></div>
@@ -270,6 +273,7 @@ export default function CarTripsTab({ travelId }: { travelId: string }) {
             <div className="field"><label>Data przyjazdu</label><input type="date" value={form.arrivalDate} onChange={e => setF('arrivalDate', e.target.value)} placeholder="jeśli inny dzień" /></div>
             <div className="field"><label>Godz. przyjazdu</label><input type="time" value={form.arrivalTime} onChange={e => setF('arrivalTime', e.target.value)} /></div>
           </div>
+          <div className="editor-modal-section-label">Dystans i koszty</div>
           <div className="form-row">
             <div className="field"><label>Dystans (km)</label><input type="number" min="0" step="any" value={form.distance} onChange={e => setF('distance', e.target.value)} placeholder="0" /></div>
           </div>
@@ -281,6 +285,7 @@ export default function CarTripsTab({ travelId }: { travelId: string }) {
             <div className="field"><label>Koszt paliwa (opcjonalny)</label><input type="number" min="0" step="0.01" value={form.fuelCost} onChange={e => setF('fuelCost', e.target.value)} placeholder="0.00" /></div>
             <div className="field"><label>Waluta paliwa</label><select value={form.fuelCurrency} onChange={e => setF('fuelCurrency', e.target.value)}>{CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
           </div>
+          <div className="editor-modal-section-label">Notatki i dokumenty</div>
           <div className="field"><label>Notatki</label><textarea value={form.notes} onChange={e => setF('notes', e.target.value)} rows={2} /></div>
           <div className="field">
             <label>Bilet (PDF lub obraz)</label>
