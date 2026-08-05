@@ -15,6 +15,10 @@ interface StepPhotosProps {
   travelId: string
 }
 
+/** Prefer the re-signed paths — the stored `url` may carry an expired signature. */
+const photoSrc = (photo: Photo & { url?: string }) =>
+  imgUrl(photo.thumbnailPath || photo.imagePath || photo.url)
+
 interface UploadingPhoto {
   id: string
   name: string
@@ -150,14 +154,15 @@ function PhotoMetaModal({
   const set = <K extends keyof PhotoMetaForm>(k: K, v: PhotoMetaForm[K]) =>
     setForm(p => ({ ...p, [k]: v }))
 
-  const imgSrc = imgUrl((photo as Photo & { url?: string }).url || photo.thumbnailPath || photo.imagePath)
+  const imgSrc = photoSrc(photo)
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     setSaving(true)
     setError(null)
-    const updated: Photo = {
-      ...photo,
+    // Only the edited metadata — spreading the whole GET-returned photo would
+    // push freshly signed imagePath/thumbnailPath values back into the blob.
+    const patch = {
       description: form.description || undefined,
       date: form.date || undefined,
       time: form.time || undefined,
@@ -173,8 +178,8 @@ function PhotoMetaModal({
       people: form.people.length ? form.people : undefined,
     }
     try {
-      await editorApi.updatePhoto(photo.id, updated as unknown as Record<string, unknown>)
-      onSaved(updated as Photo)
+      await editorApi.updatePhoto(photo.id, patch as Record<string, unknown>)
+      onSaved({ ...photo, ...patch } as Photo)
       onClose()
     } catch {
       setError('Błąd zapisu.')
@@ -413,7 +418,7 @@ export default function StepPhotos({ travelId }: StepPhotosProps) {
 
           {/* Saved photos */}
           {photos.map(photo => {
-            const imgSrc = imgUrl((photo as Photo & { url?: string }).url || photo.thumbnailPath || photo.imagePath)
+            const imgSrc = photoSrc(photo)
             return (
               <div
                 key={photo.id}

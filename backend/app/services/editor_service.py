@@ -9,11 +9,23 @@ from typing import Optional
 from ..config import settings
 from ..database import db
 from .derived_fields import compute_accommodation, compute_derived
-from .media_security import sign_media_url
+from .media_security import sign_media_url, strip_media_signature, strip_media_signatures_deep
 
 
 def generate_id() -> str:
     return uuid.uuid4().hex[:12]
+
+
+def _sanitize(data: dict) -> dict:
+    """Strip short-lived media signatures before anything is persisted.
+
+    Read endpoints hand out ``/api/images/...?expires=…&sig=…`` and several edit
+    forms spread the whole GET response back into their save payload. Storing
+    those signatures makes the media middleware answer 403 an hour later, so the
+    canonical (unsigned) path is what goes into the JSON blob — every read signs
+    it again on the way out.
+    """
+    return strip_media_signatures_deep(data)
 
 
 # ---------------------------------------------------------------------------
@@ -22,6 +34,7 @@ def generate_id() -> str:
 
 def create_travel(user_id: int, data: dict) -> str:
     new_id = generate_id()
+    data = _sanitize(data)
     data["id"] = new_id
     with db() as conn:
         conn.execute(
@@ -32,6 +45,7 @@ def create_travel(user_id: int, data: dict) -> str:
 
 
 def update_travel(user_id: int, item_id: str, data: dict) -> bool:
+    data = _sanitize(data)
     data["id"] = item_id
     with db() as conn:
         # Preserve embedded arrays managed by dedicated endpoints —
@@ -42,7 +56,7 @@ def update_travel(user_id: int, item_id: str, data: dict) -> bool:
         ).fetchone()
         if existing_row:
             existing = json.loads(existing_row[0])
-            for key in ("accommodation", "timeline", "visitedCities", "odwiedzone_miasta", "coverImage", "coverThumbnail"):
+            for key in ("accommodation", "timeline", "visitedCities", "odwiedzone_miasta", "coverImage", "coverThumbnail", "summary"):
                 if key in existing and key not in data:
                     data[key] = existing[key]
         cur = conn.execute(
@@ -73,6 +87,7 @@ def delete_travel(user_id: int, item_id: str) -> bool:
 
 def create_flight(user_id: int, travel_id: str, data: dict) -> str:
     new_id = generate_id()
+    data = _sanitize(data)
     data["id"] = new_id
     compute_derived("flights", data)
     with db() as conn:
@@ -102,6 +117,7 @@ def delete_flight(user_id: int, item_id: str) -> bool:
 
 def create_car_trip(user_id: int, travel_id: str, data: dict) -> str:
     new_id = generate_id()
+    data = _sanitize(data)
     data["id"] = new_id
     compute_derived("car_trips", data)
     with db() as conn:
@@ -131,6 +147,7 @@ def delete_car_trip(user_id: int, item_id: str) -> bool:
 
 def create_other_transport(user_id: int, travel_id: str, data: dict) -> str:
     new_id = generate_id()
+    data = _sanitize(data)
     data["id"] = new_id
     compute_derived("other_transports", data)
     with db() as conn:
@@ -167,7 +184,7 @@ def _update_flat_record(table: str, user_id: int, item_id: str, data: dict) -> b
         row = conn.execute(f"SELECT data FROM {table} WHERE id=? AND user_id=?", (item_id, user_id)).fetchone()
         if not row:
             return False
-        merged = _merge_preserve(json.loads(row[0]), data)
+        merged = _merge_preserve(json.loads(row[0]), _sanitize(data))
         merged["id"] = item_id
         compute_derived(table, merged)
         cur = conn.execute(
@@ -244,7 +261,7 @@ def delete_model3d(user_id: int, expense_id: str) -> bool:
 
 def _delete_model3d_file(url: str) -> None:
     try:
-        rel = url.removeprefix("/api/models3d/")
+        rel = (strip_media_signature(url) or "").removeprefix("/api/models3d/")
         path = settings.data_path / "assets" / "models3d" / rel
         base = settings.data_path / "assets" / "models3d"
         if path.exists() and path.is_relative_to(base):
@@ -496,7 +513,7 @@ def delete_gpx(user_id: int, transport_type: str, item_id: str) -> bool:
 
 def _delete_gpx_file(url: str) -> None:
     try:
-        rel = url.removeprefix("/api/gpx/")
+        rel = (strip_media_signature(url) or "").removeprefix("/api/gpx/")
         path = settings.data_path / "assets" / "gpx" / rel
         if path.exists() and path.is_relative_to(settings.data_path / "assets" / "gpx"):
             path.unlink()
@@ -510,6 +527,7 @@ def _delete_gpx_file(url: str) -> None:
 
 def create_expense_item(user_id: int, travel_id: str, data: dict) -> str:
     new_id = generate_id()
+    data = _sanitize(data)
     data["id"] = new_id
     compute_derived("expenses", data)
     with db() as conn:
@@ -539,6 +557,7 @@ def delete_expense_item(user_id: int, item_id: str) -> bool:
 
 def create_photo(user_id: int, travel_id: str, data: dict) -> str:
     new_id = generate_id()
+    data = _sanitize(data)
     data["id"] = new_id
     with db() as conn:
         conn.execute(
@@ -595,6 +614,7 @@ def _save_travel_data(conn, user_id: int, travel_id: str, data: dict) -> None:
 
 def add_accommodation(user_id: int, travel_id: str, data: dict) -> str:
     new_id = generate_id()
+    data = _sanitize(data)
     data["id"] = new_id
     compute_accommodation(data)
     with db() as conn:
@@ -617,7 +637,7 @@ def update_accommodation(user_id: int, travel_id: str, acc_id: str, data: dict) 
         updated = False
         for i, item in enumerate(accommodations):
             if item.get("id") == acc_id:
-                merged = _merge_preserve(item, data)
+                merged = _merge_preserve(item, _sanitize(data))
                 merged["id"] = acc_id
                 compute_accommodation(merged)
                 accommodations[i] = merged
@@ -718,6 +738,7 @@ def upload_document(
 
 def delete_image(image_url: str) -> bool:
     prefix = "/api/images/"
+    image_url = strip_media_signature(image_url) or ""
     if not image_url.startswith(prefix):
         return False
     rel = image_url[len(prefix):]

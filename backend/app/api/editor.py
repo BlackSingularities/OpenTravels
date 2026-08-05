@@ -6,6 +6,7 @@ from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, UploadF
 from ..dependencies import get_writable_user
 from ..services.user_service import User, get_effective_user_id
 from ..services import editor_service as svc
+from ..services.media_security import strip_media_signature
 
 router = APIRouter(prefix="/api/editor", tags=["editor"])
 
@@ -361,7 +362,9 @@ async def upload_photo(
 
     photo_data: dict = {
         "travelId": travel_id,
-        "url": url,
+        # Canonical path in the blob — create_photo strips signatures anyway, but
+        # being explicit here documents that "url" is storage, not a live link.
+        "url": strip_media_signature(url),
         "camera": meta.get("camera"),
         "date": meta.get("date"),
         "location": meta.get("location"),

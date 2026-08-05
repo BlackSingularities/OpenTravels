@@ -431,7 +431,9 @@ export default function StepExpenses({ travelId }: StepExpensesProps) {
                   onKeyDown={e => { if (e.key === 'Enter') openEdit(item) }}
                 >
                   <div className="item-row-icon">
-                    {item.thumbnailPath ? <img src={imgUrl(item.thumbnailPath)} alt="" /> : itemIcon(item.kind, item.category)}
+                    {item.thumbnailPath || item.imagePath
+                      ? <img src={imgUrl(item.thumbnailPath || item.imagePath)} alt="" loading="lazy" />
+                      : itemIcon(item.kind, item.category)}
                   </div>
                   <div className="item-row-body">
                     <div className="item-row-title">

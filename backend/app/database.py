@@ -155,3 +155,36 @@ def init_db() -> None:
                     "UPDATE souvenirs SET data=? WHERE id=? AND user_id=?",
                     (json.dumps(item, ensure_ascii=False), row["id"], row["user_id"]),
                 )
+        _strip_stored_media_signatures(conn)
+
+
+def _strip_stored_media_signatures(conn) -> None:
+    """Remove short-lived ``?expires=…&sig=…`` pairs from stored JSON blobs.
+
+    Media signatures expire after an hour and are re-minted on every read, so a
+    persisted one only ever turns into a 403. Uploads used to store the signed
+    URL and edit forms round-tripped signed paths back into their payloads; this
+    cleans up what is already in the database. Idempotent — rows without a
+    signature are skipped without a write.
+    """
+    from .services.media_security import strip_media_signatures_deep
+
+    for table in ("travels", "photos", "expenses", "flights", "car_trips", "other_transports", "souvenirs"):
+        try:
+            rows = conn.execute(f"SELECT id, user_id, data FROM {table}").fetchall()
+        except Exception:
+            continue
+        for row in rows:
+            raw = row["data"]
+            if not raw or ("sig=" not in raw and "expires=" not in raw):
+                continue
+            try:
+                item = json.loads(raw)
+            except (TypeError, json.JSONDecodeError):
+                continue
+            cleaned = json.dumps(strip_media_signatures_deep(item), ensure_ascii=False)
+            if cleaned != raw:
+                conn.execute(
+                    f"UPDATE {table} SET data=? WHERE id=? AND user_id=?",
+                    (cleaned, row["id"], row["user_id"]),
+                )

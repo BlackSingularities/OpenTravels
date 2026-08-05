@@ -35,6 +35,10 @@ def _j_with_travel_id(row) -> dict:
 def _rewrite_travel(travel: dict) -> dict:
     travel["coverImage"] = rewrite_path(travel.get("coverImage"))
     travel["cover-thumbnail"] = rewrite_path(travel.get("cover-thumbnail"))
+    # Both spellings occur in the wild; api/travels.py falls back to the camelCase
+    # one, so it has to be signed too or the editor list thumbnails get a 403.
+    if travel.get("coverThumbnail"):
+        travel["coverThumbnail"] = rewrite_path(travel["coverThumbnail"])
     for acc in travel.get("accommodation", []):
         acc["photos"] = rewrite_paths(acc.get("photos", []))
         if acc.get("attachments"):
@@ -51,6 +55,10 @@ def _rewrite_photo(photo: dict) -> dict:
     raw_thumb = photo.get("thumbnailPath") or photo.get("url")
     photo["imagePath"] = rewrite_path(raw_image)
     photo["thumbnailPath"] = ensure_thumbnail(raw_image, raw_thumb)
+    # Legacy rows stored a signed "url" at upload time; hand out a fresh one so
+    # any consumer still reading that field doesn't hit an expired signature.
+    if photo.get("url"):
+        photo["url"] = photo["imagePath"]
     if not photo.get("filename") and raw_image:
         photo["filename"] = raw_image.split("/")[-1]
     return photo
@@ -58,8 +66,11 @@ def _rewrite_photo(photo: dict) -> dict:
 
 def _rewrite_expense_item(item: dict) -> dict:
     """Activities + purchases (unified "expenses" table, data.kind)."""
-    item["imagePath"] = rewrite_path(item.get("imagePath"))
-    item["thumbnailPath"] = rewrite_path(item.get("thumbnailPath"))
+    raw_image = item.get("imagePath")
+    item["imagePath"] = rewrite_path(raw_image)
+    # Editor-uploaded purchases only ever set imagePath — derive the thumbnail so
+    # list rows have something small to render instead of falling back to an emoji.
+    item["thumbnailPath"] = ensure_thumbnail(raw_image, item.get("thumbnailPath")) if raw_image else rewrite_path(item.get("thumbnailPath"))
     item["model3dPath"] = rewrite_model3d_path(item.get("model3dPath"))
     if item.get("photos"):
         item["photos"] = rewrite_paths(item["photos"])

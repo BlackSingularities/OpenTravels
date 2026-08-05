@@ -1,6 +1,11 @@
 from urllib.parse import parse_qs, urlsplit
 
-from app.services.media_security import sign_media_url, verify_media_signature
+from app.services.media_security import (
+    sign_media_url,
+    strip_media_signature,
+    strip_media_signatures_deep,
+    verify_media_signature,
+)
 
 
 def test_signed_media_url_is_accepted():
@@ -25,3 +30,37 @@ def test_tampered_media_path_is_rejected():
 
 def test_non_media_url_is_not_modified():
     assert sign_media_url("https://example.com/page") == "https://example.com/page"
+
+
+PATH = "/api/images/uploads/7/photos/example.jpg"
+
+
+def test_strip_returns_canonical_path():
+    assert strip_media_signature(sign_media_url(PATH)) == PATH
+
+
+def test_strip_keeps_unrelated_query_params():
+    assert strip_media_signature(f"{PATH}?v=2&expires=1&sig=abc") == f"{PATH}?v=2"
+
+
+def test_strip_is_a_noop_for_unsigned_and_foreign_urls():
+    assert strip_media_signature(PATH) == PATH
+    assert strip_media_signature("https://example.com/x?sig=abc") == "https://example.com/x?sig=abc"
+    assert strip_media_signature(None) is None
+
+
+def test_deep_strip_walks_nested_structures():
+    signed = sign_media_url(PATH)
+    blob = {
+        "imagePath": signed,
+        "accommodation": [{"photos": [signed], "attachments": [signed], "name": "Hotel"}],
+        "count": 3,
+    }
+
+    cleaned = strip_media_signatures_deep(blob)
+
+    assert cleaned["imagePath"] == PATH
+    assert cleaned["accommodation"][0]["photos"] == [PATH]
+    assert cleaned["accommodation"][0]["attachments"] == [PATH]
+    assert cleaned["accommodation"][0]["name"] == "Hotel"
+    assert cleaned["count"] == 3
