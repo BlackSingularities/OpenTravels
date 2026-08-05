@@ -30,4 +30,16 @@ export const adminApi = {
   saveAi: (data: Record<string, unknown>) => client.put('/settings/ai', data).then(r => r.data),
   aiModels: () => client.get('/settings/ai/openrouter/models').then(r => r.data),
   analytics: () => client.get('/admin/analytics').then(r => r.data),
+  media: () => client.get('/admin/media').then(r => r.data),
+  deleteMedia: (paths: string[]) => client.post('/admin/media/delete', { paths }).then(r => r.data),
+  deleteAllUnusedMedia: () => client.post('/admin/media/delete-unused').then(r => r.data),
+  deleteOrphanThumbnails: (paths: string[]) => client.post('/admin/media/orphan-thumbnails/delete', { paths }).then(r => r.data),
+  cropMedia: (path: string, x: number, y: number, width: number, height: number) =>
+    client.post('/admin/media/crop', { path, x, y, width, height }).then(r => r.data),
+  replaceMedia: (path: string, file: File) => {
+    const form = new FormData()
+    form.append('path', path)
+    form.append('file', file)
+    return client.post('/admin/media/replace', form, { headers: { 'Content-Type': 'multipart/form-data' } }).then(r => r.data)
+  },
 }

@@ -14,6 +14,7 @@ import TripCalendar from '../../components/travel/TripCalendar'
 import TravelMiniMap, { type Route as MapRoute } from '../../components/travel/TravelMiniMap'
 import { useUIStore } from '../../stores/uiStore'
 import { imgUrl } from '../../utils/imageUrl'
+import { TRANSPORT_CONFIG } from '../../config/constants'
 import { formatDate, formatCurrency, formatPriceWithPln, formatDuration, formatDistance, pluralize } from '../../utils/formatters'
 import type { Photo } from '../../types'
 
@@ -114,7 +115,7 @@ function AccommodationCard({ acc }: { acc: any }) {
     : null
   const perNight = (nights && acc.price && nights > 0) ? acc.price / nights : null
 
-  const providerKey = (acc.usługodawca ?? '').toLowerCase()
+  const providerKey = (acc.provider ?? acc.usługodawca ?? '').toLowerCase()
   const providerLogo = Object.entries(PROVIDER_LOGO).find(([k]) => providerKey.includes(k))?.[1]
 
   const amenities = [
@@ -170,7 +171,7 @@ function AccommodationCard({ acc }: { acc: any }) {
             )}
             {providerLogo && (
               <div className="accommodation-provider-logo">
-                <img src={providerLogo} alt={acc.usługodawca} />
+                <img src={providerLogo} alt={acc.provider ?? acc.usługodawca} />
               </div>
             )}
             {photos.length > 1 && (
@@ -356,11 +357,12 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
     .sort((a, b) => b[1].length - a[1].length)
     .slice(0, 2)
 
-  // Mini map routes — wszystkie transporty, GPS gdzie dostępne
-  const TYPE_COLORS: Record<string, string> = {
-    flight: '#e53e3e', car: '#3182ce', train: '#38a169', bus: '#dd6b20',
-    ferry: '#805ad5', taxi: '#f59e0b', 'tuk-tuk': '#f97316', scooter: '#8b5cf6',
-  }
+  // Mini map routes — wszystkie transporty, GPS gdzie dostępne.
+  // Sourced from the shared TRANSPORT_CONFIG so this mini-map, the full world
+  // map, and transport detail popups all agree on one color per type.
+  const TYPE_COLORS: Record<string, string> = Object.fromEntries(
+    Object.entries(TRANSPORT_CONFIG).map(([type, cfg]) => [type, cfg.color])
+  )
   const miniMapRoutes: MapRoute[] = [
     ...(mapData?.flights ?? [])
       .filter((f: any) => f.from?.coordinates && f.to?.coordinates)

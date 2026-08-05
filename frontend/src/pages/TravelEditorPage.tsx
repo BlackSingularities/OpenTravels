@@ -65,6 +65,12 @@ export default function TravelEditorPage() {
   const goToStep = (i: number) => {
     // Can always go to step 0. Steps 1+ require travelId.
     if (i === 0 || travelId) {
+      // Leaving a step via the tab bar marks it done (✓) — this used to be
+      // the bottom Wstecz/Dalej bar's job, but every step is now reachable
+      // directly from the tabs, so that bar was pure duplicate navigation.
+      if (i !== currentStep) {
+        setCompletedSteps(prev => new Set([...prev, currentStep]))
+      }
       setCurrentStep(i)
     }
   }
@@ -115,83 +121,43 @@ export default function TravelEditorPage() {
 
   return (
     <div className="editor-layout">
-      <aside className="editor-sidebar">
-        <div className="editor-sidebar-title">
+      <div className="editor-topbar">
+        <div className="editor-topbar-title">
           {isEditing ? 'Edycja podróży' : 'Nowa podróż'}
         </div>
-
-        <nav className="editor-steps">
-          <div className="editor-nav-label">Kreator</div>
-          {STEPS.map((step, i) => (
-            <button
-              key={i}
-              className={[
-                'editor-step',
-                currentStep === i ? 'active' : '',
-                completedSteps.has(i) ? 'done' : '',
-                !canNavigateTo(i) ? 'disabled' : '',
-              ].filter(Boolean).join(' ')}
-              type="button"
-              onClick={() => goToStep(i)}
-              disabled={!canNavigateTo(i)}
-              title={!canNavigateTo(i) ? 'Najpierw utwórz podróż (krok 1)' : undefined}
-            >
-              <span className="step-icon">{step.icon}</span>
-              <span>{step.label}</span>
-              {completedSteps.has(i) && currentStep !== i && (
-                <span className="step-check">✓</span>
-              )}
-            </button>
-          ))}
-
-        </nav>
-
         {travelId && (
           <Link to={`/travel/${travelId}`} className="editor-preview-link">
             Podgląd podróży →
           </Link>
         )}
-      </aside>
+      </div>
+
+      <nav className="editor-topnav">
+        {STEPS.map((step, i) => (
+          <button
+            key={i}
+            className={[
+              'editor-topnav-btn',
+              currentStep === i ? 'active' : '',
+              completedSteps.has(i) ? 'done' : '',
+              !canNavigateTo(i) ? 'disabled' : '',
+            ].filter(Boolean).join(' ')}
+            type="button"
+            onClick={() => goToStep(i)}
+            disabled={!canNavigateTo(i)}
+            title={!canNavigateTo(i) ? 'Najpierw utwórz podróż (krok 1)' : undefined}
+          >
+            <span>{step.icon}</span>
+            <span>{step.label}</span>
+            {completedSteps.has(i) && currentStep !== i && (
+              <span className="editor-topnav-check">✓</span>
+            )}
+          </button>
+        ))}
+      </nav>
 
       <main className="editor-main">
         {renderStep()}
-
-        {/* Navigation buttons at the bottom (skip for step 0 which has its own save button) */}
-        {typeof currentStep === 'number' && currentStep > 0 && currentStep < 6 && travelId && (
-          <div className="editor-save-bar">
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => setCurrentStep(Math.max(0, currentStep - 1))}
-            >
-              ← Wstecz
-            </button>
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={() => {
-                handleDataChange(currentStep)
-                setCurrentStep(Math.min(STEPS.length - 1, currentStep + 1))
-              }}
-            >
-              {currentStep === 5 ? 'Przejdź do podsumowania' : 'Dalej →'}
-            </button>
-          </div>
-        )}
-        {currentStep === 6 && travelId && (
-          <div className="editor-save-bar">
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => setCurrentStep(5)}
-            >
-              ← Wstecz
-            </button>
-            <Link to={`/travel/${travelId}`} className="btn-primary" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>
-              Otwórz podróż →
-            </Link>
-          </div>
-        )}
       </main>
     </div>
   )

@@ -12,6 +12,10 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-["https://redzikowski.com"]}
       APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
       SENTRY_DSN: ${SENTRY_DSN:-}
+      # Route finder engine. Defaults to the public BRouter; set BROUTER_URL to a
+      # self-hosted BRouter (http://brouter:17777/brouter) for unlimited/long routes
+      # — see docker-compose.brouter.yml and docs/routing.md.
+      BROUTER_URL: ${BROUTER_URL:-https://brouter.de/brouter}
     volumes:
       - ./persist/data:/app/backend/data
       - ./persist/images:/app/assets/images

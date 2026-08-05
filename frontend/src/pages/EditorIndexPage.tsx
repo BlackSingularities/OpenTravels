@@ -76,6 +76,14 @@ export default function EditorIndexPage() {
     setConfirmDelete(false)
   }
 
+  const handleBack = () => {
+    setSelectedId(null)
+    setCurrentStep(0)
+    setCompletedSteps(new Set())
+    setTravelData(null)
+    setConfirmDelete(false)
+  }
+
   const handleBasicInfoSaved = (savedId: string, data: Record<string, unknown>) => {
     setSelectedId(savedId)
     setTravelData(data)
@@ -130,16 +138,10 @@ export default function EditorIndexPage() {
   }
 
   return (
-    <div style={{ display: 'flex', flex: 1, minHeight: 0, overflow: 'hidden' }}>
+    <div className={`editor-index-shell${selected ? ' has-selection' : ''}`}>
 
       {/* Col 1: travel list */}
-      <div style={{
-        width: 220, flexShrink: 0,
-        borderRight: '1px solid var(--border-color)',
-        display: 'flex', flexDirection: 'column',
-        overflow: 'hidden',
-        background: 'var(--bg-primary)',
-      }}>
+      <div className="editor-index-list">
         <div style={{ padding: '0.75rem 0.75rem 0.5rem' }}>
           <Link
             to="/travel/new"
@@ -209,19 +211,16 @@ export default function EditorIndexPage() {
 
       {/* Col 2: step nav (only when travel selected) */}
       {selected && (
-        <div style={{
-          width: 150, flexShrink: 0,
-          borderRight: '1px solid var(--border-color)',
-          display: 'flex', flexDirection: 'column',
-          overflow: 'hidden',
-          background: 'var(--bg-primary)',
-        }}>
+        <div className="editor-index-steps">
           <div style={{ padding: '0.75rem 0.6rem 0.5rem', borderBottom: '1px solid var(--border-color)' }}>
+            <button type="button" className="editor-index-back-btn" onClick={handleBack}>
+              ← Wszystkie podróże
+            </button>
             <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
               Sekcje
             </div>
           </div>
-          <div style={{ flex: 1, overflowY: 'auto', padding: '0.5rem 0.5rem' }}>
+          <div className="editor-index-steps-list">
             {STEPS.map((step, i) => {
               const active = currentStep === i
               const done = completedSteps.has(i) && !active
@@ -229,11 +228,12 @@ export default function EditorIndexPage() {
               return (
                 <button
                   key={i}
+                  className="editor-index-step-btn"
                   onClick={() => !disabled && setCurrentStep(i)}
                   disabled={disabled}
                   style={{
                     display: 'flex', alignItems: 'center', gap: '0.5rem',
-                    width: '100%', padding: '0.55rem 0.6rem', borderRadius: '7px',
+                    padding: '0.55rem 0.6rem', borderRadius: '7px',
                     marginBottom: '0.2rem',
                     background: active ? 'color-mix(in srgb, var(--accent-primary) 15%, transparent)' : 'transparent',
                     border: `1px solid ${active ? 'var(--accent-primary)' : 'transparent'}`,
@@ -291,7 +291,7 @@ export default function EditorIndexPage() {
       )}
 
       {/* Col 3: step content */}
-      <div style={{ flex: 1, minWidth: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
+      <div className="editor-index-content">
         {!selected ? (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, flexDirection: 'column', color: 'var(--text-muted)', padding: '2rem' }}>
             <div style={{ fontSize: '3rem', marginBottom: '0.75rem' }}>🧳</div>

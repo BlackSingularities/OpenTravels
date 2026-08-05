@@ -12,6 +12,10 @@ backend/data/
 backend/assets/
 assets/images/
 
+# Backupy i wolumeny na serwerze produkcyjnym — nigdy nie ruszane przez git clean przy deployu
+persist/
+backups/
+
 # Worktrees agentów Claude Code
 .claude/worktrees/
 

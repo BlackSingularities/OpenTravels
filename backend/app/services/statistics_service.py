@@ -4,6 +4,7 @@ from datetime import date, timedelta
 
 from .currency_service import currency_service
 from .expense_aggregator import build_all_expenses
+from .canonical import visited_cities
 
 
 MONTH_TO_SEASON = {
@@ -70,8 +71,8 @@ def calculate_statistics(
     for t in travels:
         for c in t.get("countries", []):
             all_countries.add(c)
-        for miasto in t.get("odwiedzone_miasta", []):
-            all_cities.add(f"{miasto.get('miasto', '')}, {miasto.get('kraj', '')}")
+        for miasto in visited_cities(t):
+            all_cities.add(f"{miasto['city']}, {miasto['country']}")
         total_days += _days(t)
 
     # ── Transport ────────────────────────────────────────────────────────────
@@ -446,9 +447,9 @@ def calculate_statistics(
 
     cities_by_country: dict = defaultdict(list)
     for t in travels:
-        for miasto in t.get("odwiedzone_miasta", []):
-            kraj = miasto.get("kraj", "")
-            mname = miasto.get("miasto", "")
+        for miasto in visited_cities(t):
+            kraj = miasto["country"]
+            mname = miasto["city"]
             if kraj and mname and mname not in cities_by_country[kraj]:
                 cities_by_country[kraj].append(mname)
 

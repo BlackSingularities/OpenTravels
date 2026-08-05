@@ -710,13 +710,14 @@ export default function BulkEditorPage() {
         display: 'flex', gap: '0.4rem', padding: '0.75rem 1rem 0',
         borderBottom: '1px solid var(--border-color)',
         background: 'var(--bg-primary)', flexShrink: 0,
+        overflowX: 'auto', WebkitOverflowScrolling: 'touch',
       }}>
         {TABS.map(tab => (
           <button
             key={tab.id}
             onClick={() => switchTab(tab.id)}
             style={{
-              display: 'flex', alignItems: 'center', gap: 6,
+              display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, whiteSpace: 'nowrap',
               padding: '0.5rem 1rem', borderRadius: '8px 8px 0 0',
               background: activeTab === tab.id ? 'var(--bg-secondary)' : 'transparent',
               border: `1px solid ${activeTab === tab.id ? 'var(--border-color)' : 'transparent'}`,

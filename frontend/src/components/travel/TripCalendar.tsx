@@ -3,7 +3,7 @@ import { travelsApi } from '../../api/travels'
 import { weatherApi } from '../../api/index'
 import { queryKeys } from '../../config/queryKeys'
 import { imgUrl } from '../../utils/imageUrl'
-import type { Travel, Photo, Flight, CarTrip, OtherTransport } from '../../types'
+import type { Travel, Photo, Flight, CarTrip, OtherTransport, Souvenir } from '../../types'
 import { getFlagEmoji } from '../../utils/countryFlags'
 import { getActivityIcon } from '../../utils/activityIcons'
 
@@ -21,10 +21,37 @@ const TRANSPORT_COLOR_CLASS: Record<string, string> = {
   cable_car: 'transport-cable', taxi: 'transport-taxi',
 }
 
+// Times/dates are stored as naive local wall-clock strings (local airport time,
+// activity time, purchase time, …). Read them by slicing the string — NEVER via
+// `new Date(...)` + UTC (toISOString / timeZone:'UTC'), which shifts the value by
+// the viewer's timezone offset and can even push an event onto the wrong day.
+function datePart(value?: string): string {
+  return String(value ?? '').split('T')[0]
+}
+function timePart(value?: string): string {
+  if (!value) return ''
+  const s = String(value)
+  if (/^\d{2}:\d{2}/.test(s)) return s.slice(0, 5)
+  if (s.includes('T')) return s.split('T')[1]?.slice(0, 5) ?? ''
+  return ''
+}
+// Minutes-since-midnight for intra-day ordering, independent of timezone.
+function sortMinutes(timeLabel: string): number {
+  if (!/^\d{2}:\d{2}/.test(timeLabel)) return -1
+  return parseInt(timeLabel.slice(0, 2), 10) * 60 + parseInt(timeLabel.slice(3, 5), 10)
+}
+// Next calendar day for a YYYY-MM-DD string, using a UTC anchor so date maths
+// never drifts by the viewer's timezone.
+function addOneDay(dateStr: string): string {
+  const d = new Date(`${dateStr}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + 1)
+  return d.toISOString().split('T')[0]
+}
+
 // ─── types ────────────────────────────────────────────────────────────────────
 
 interface DayItem {
-  type: 'transport' | 'activity'
+  type: 'transport' | 'activity' | 'purchase'
   icon: string
   colorClass?: string
   from?: string
@@ -32,6 +59,7 @@ interface DayItem {
   name?: string
   photos?: Photo[]
   time: number
+  timeLabel: string
   transportType?: string
   category?: string
 }
@@ -69,17 +97,24 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
     retry: 2,
   })
 
+  const { data: souvenirsData } = useQuery<Souvenir[] | { items: Souvenir[] }>({
+    queryKey: queryKeys.travels.souvenirs(travelId),
+    queryFn: () => travelsApi.souvenirs(travelId),
+    enabled: !!travelId,
+  })
+  const souvenirs: Souvenir[] = Array.isArray(souvenirsData)
+    ? souvenirsData
+    : (souvenirsData?.items ?? [])
+
   if (!travel.startDate || !travel.endDate) return null
 
-  const startDate = new Date(travel.startDate)
-  const endDate = new Date(travel.endDate)
-  const durationDays = Math.ceil((endDate.getTime() - startDate.getTime()) / 86400000) + 1
-
-  const days: Date[] = []
-  for (let i = 0; i < durationDays; i++) {
-    const d = new Date(startDate)
-    d.setDate(startDate.getDate() + i)
-    days.push(d)
+  // Day list as YYYY-MM-DD strings via addOneDay (string arithmetic, no
+  // `new Date(dateOnlyString)`) — see the timezone-drift note above. Building
+  // this with Date objects (as before) showed the wrong day number for anyone
+  // viewing from a timezone behind UTC (e.g. the US while traveling there).
+  const days: string[] = []
+  for (let cur = travel.startDate, guard = 0; cur <= travel.endDate && guard < 400; cur = addOneDay(cur), guard++) {
+    days.push(cur)
   }
 
   // ── weather by date ──
@@ -92,26 +127,40 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
   const activitiesByDate: Record<string, DayItem[]> = {}
   for (const item of (travel.timeline ?? [])) {
     if (item.type !== 'activity') continue
-    const dateKey = (item.date ?? '').split('T')[0]
+    const dateKey = datePart(item.date)
     if (!dateKey) continue
     if (!activitiesByDate[dateKey]) activitiesByDate[dateKey] = []
 
-    let timeMs = 0
-    if (item.date?.includes('T')) {
-      const d = new Date(item.date)
-      if (!isNaN(d.getTime())) timeMs = d.getTime()
-    } else if (item.time && item.date) {
-      const d = new Date(`${item.date.split('T')[0]}T${item.time}`)
-      if (!isNaN(d.getTime())) timeMs = d.getTime()
-    }
-
+    const timeLabel = timePart(item.time) || timePart(item.date)
     activitiesByDate[dateKey].push({
       type: 'activity',
       icon: '📍',
       name: item.name ?? item.description ?? item.location ?? '',
       photos: [],
-      time: timeMs,
+      time: sortMinutes(timeLabel),
+      timeLabel,
       category: item.category,
+    })
+  }
+
+  // ── purchases (Zakupy) by date — shown on the dashboard like restaurants ──
+  const purchasesByDate: Record<string, DayItem[]> = {}
+  for (const s of souvenirs) {
+    const dateKey = datePart(s.date)
+    if (!dateKey) continue
+    if (!purchasesByDate[dateKey]) purchasesByDate[dateKey] = []
+
+    const timeLabel = timePart(s.time) || timePart(s.date)
+    const sType = String(s.type ?? '').toLowerCase()
+    const isFood = sType === 'jedzenie' || sType === 'food' || sType === 'alkohol' || sType === 'alcohol'
+    purchasesByDate[dateKey].push({
+      type: 'purchase',
+      icon: isFood ? '🍽️' : '🛍️',
+      name: s.name ?? '',
+      photos: [],
+      time: sortMinutes(timeLabel),
+      timeLabel,
+      category: isFood ? 'jedzenie' : 'zakupy',
     })
   }
 
@@ -146,31 +195,26 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
 
   if (transport?.flights) {
     for (const f of transport.flights as Flight[]) {
-      if (!f.departureTime) continue
-      const d = new Date(f.departureTime)
-      if (isNaN(d.getTime())) continue
-      const dateKey = d.toISOString().split('T')[0]
+      const dateKey = datePart(f.departureTime)
+      if (!dateKey) continue
+      const timeLabel = timePart(f.departureTime)
       addTransport(dateKey, {
         type: 'transport', icon: TRANSPORT_ICON.flight,
         colorClass: TRANSPORT_COLOR_CLASS.flight,
         from: f.from?.city ?? String(f.from), to: f.to?.city ?? String(f.to),
-        time: d.getTime(), transportType: 'flight',
+        time: sortMinutes(timeLabel), timeLabel, transportType: 'flight',
       })
     }
   }
 
   if (transport?.carTrips) {
     for (const c of transport.carTrips as CarTrip[]) {
-      if (!c.date) continue
-      const dateTimeStr = c.departureTime
-        ? `${c.date}T${c.departureTime}`
-        : c.date
-      const d = new Date(dateTimeStr)
-      if (isNaN(d.getTime())) continue
-      const dateKey = c.date.split('T')[0]
+      const dateKey = datePart(c.date)
+      if (!dateKey) continue
+      const timeLabel = timePart(c.departureTime)
       addTransport(dateKey, {
         type: 'transport', icon: TRANSPORT_ICON.car, colorClass: TRANSPORT_COLOR_CLASS.car,
-        from: c.from, to: c.to, time: c.departureTime ? d.getTime() : 0, transportType: 'car',
+        from: c.from, to: c.to, time: sortMinutes(timeLabel), timeLabel, transportType: 'car',
       })
     }
   }
@@ -178,15 +222,14 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
   if (transport?.other) {
     for (const t of transport.other as OtherTransport[]) {
       const dateField = t.departureTime ?? (t as any).date
-      if (!dateField) continue
-      const d = new Date(dateField)
-      if (isNaN(d.getTime())) continue
-      const dateKey = d.toISOString().split('T')[0]
+      const dateKey = datePart(dateField)
+      if (!dateKey) continue
+      const timeLabel = timePart(dateField)
       addTransport(dateKey, {
         type: 'transport',
         icon: TRANSPORT_ICON[t.type] ?? TRANSPORT_ICON.other,
         colorClass: TRANSPORT_COLOR_CLASS[t.type] ?? 'transport-other',
-        from: t.from, to: t.to, time: d.getTime(), transportType: t.type,
+        from: t.from, to: t.to, time: sortMinutes(timeLabel), timeLabel, transportType: t.type,
       })
     }
   }
@@ -194,28 +237,28 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
   // ── accommodation by date ──
   const accByDate: Record<string, { city: string; country?: string }[]> = {}
   for (const acc of (travel.accommodation ?? [])) {
-    if (!acc.checkIn || !acc.checkOut) continue
-    const checkIn = new Date(acc.checkIn)
-    const checkOut = new Date(acc.checkOut)
-    if (isNaN(checkIn.getTime()) || isNaN(checkOut.getTime())) continue
-    const checkOutDateOnly = checkOut.toISOString().split('T')[0]
-    for (const d = new Date(checkIn); d.toISOString().split('T')[0] <= checkOutDateOnly; d.setDate(d.getDate() + 1)) {
-      const dateKey = d.toISOString().split('T')[0]
-      if (!accByDate[dateKey]) accByDate[dateKey] = []
-      accByDate[dateKey].push({ city: acc.city ?? '', country: acc.country })
+    const ciDate = datePart(acc.checkIn)
+    const coDate = datePart(acc.checkOut)
+    if (!ciDate || !coDate || coDate < ciDate) continue
+    // iterate calendar days by date string — no timezone drift
+    for (let cur = ciDate, guard = 0; cur <= coDate && guard < 400; cur = addOneDay(cur), guard++) {
+      if (!accByDate[cur]) accByDate[cur] = []
+      accByDate[cur].push({ city: acc.city ?? '', country: acc.country })
     }
   }
 
-  // ── visited cities + countries by date (from odwiedzone_miasta) ──
+  // ── visited cities + countries by date (canonical visitedCities, legacy fallback) ──
   const visitedByDate: Record<string, string[]> = {}
   const countryByDate: Record<string, string[]> = {}
-  for (const vm of (travel.odwiedzone_miasta ?? [])) {
-    for (const date of (vm.daty ?? [])) {
+  const cityList = travel.visitedCities
+    ?? (travel.odwiedzone_miasta ?? []).map(m => ({ country: m.kraj, city: m.miasto, dates: m.daty }))
+  for (const vm of cityList) {
+    for (const date of (vm.dates ?? [])) {
       if (!visitedByDate[date]) visitedByDate[date] = []
-      visitedByDate[date].push(vm.miasto)
-      if (vm.kraj) {
+      visitedByDate[date].push(vm.city)
+      if (vm.country) {
         if (!countryByDate[date]) countryByDate[date] = []
-        if (!countryByDate[date].includes(vm.kraj)) countryByDate[date].push(vm.kraj)
+        if (!countryByDate[date].includes(vm.country)) countryByDate[date].push(vm.country)
       }
     }
   }
@@ -228,11 +271,13 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
     <div className="info-section overview-full-width trip-calendar-outer">
       <div className="trip-calendar-scroll-container">
         <div className="trip-calendar-grid-enhanced">
-          {days.map((day) => {
-            const dateKey = day.toISOString().split('T')[0]
-            const dayName = dayNames[day.getDay()]
-            const dayNum = day.getDate()
-            const monthName = monthNames[day.getMonth()]
+          {days.map((dateKey) => {
+            const [dy, dm, dd] = dateKey.split('-').map(Number)
+            // Safe local-time constructor (numeric y/m/d args, no string parsing
+            // → no UTC round-trip) — only needed for day-of-week.
+            const dayName = dayNames[new Date(dy, dm - 1, dd).getDay()]
+            const dayNum = dd
+            const monthName = monthNames[dm - 1]
 
             const accs = accByDate[dateKey] ?? []
             const displayCities = [...new Set(accs.map(a => a.city).filter(Boolean))]
@@ -244,17 +289,21 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
             const dayPhotos = photosByDate[dateKey] ?? []
             const activities = activitiesByDate[dateKey] ?? []
             const transportsToday = transportByDate[dateKey] ?? []
+            const purchasesToday = purchasesByDate[dateKey] ?? []
             const weather = weatherByDate[dateKey]
 
             const timelineItems: DayItem[] = [
               ...activities,
+              ...purchasesToday,
               ...transportsToday,
             ].sort((a, b) => {
-              if (a.time === 0 && b.time !== 0) return 1
-              if (a.time !== 0 && b.time === 0) return -1
+              // time is minutes-since-midnight; -1 means "no time given" → sort last
+              const na = a.time < 0, nb = b.time < 0
+              if (na && !nb) return 1
+              if (!na && nb) return -1
               if (a.time === b.time) {
-                if (a.type === 'transport' && b.type === 'activity') return -1
-                if (a.type === 'activity' && b.type === 'transport') return 1
+                if (a.type === 'transport' && b.type !== 'transport') return -1
+                if (a.type !== 'transport' && b.type === 'transport') return 1
               }
               return a.time - b.time
             })
@@ -274,7 +323,7 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
                 key={dateKey}
                 className={[
                   'trip-calendar-day-enhanced',
-                  activities.length > 0 ? 'has-activity' : '',
+                  (activities.length > 0 || purchasesToday.length > 0) ? 'has-activity' : '',
                   accs.length > 0 ? 'has-accommodation' : '',
                   transportsToday.length > 0 ? 'has-transport' : '',
                 ].filter(Boolean).join(' ')}
@@ -329,9 +378,7 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
                   {timelineItems.length > 0 && (
                     <div className="trip-calendar-day-timeline">
                       {timelineItems.map((item, i) => {
-                        const timeStr = item.time > 0
-                          ? new Date(item.time).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
-                          : ''
+                        const timeStr = item.timeLabel
 
                         if (item.type === 'transport') {
                           return (

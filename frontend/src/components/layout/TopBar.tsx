@@ -240,7 +240,7 @@ export default function TopBar() {
           {isTravelDetail && travelDetail && (
             <div className="top-bar-travel-stats" aria-label="Parametry podróży">
               {travelDetail.countries?.length > 0 && <span title={travelDetail.countries.join(', ')}><Globe size={12} /> {travelDetail.countries.length}</span>}
-              {travelDetail.odwiedzone_miasta?.length > 0 && <span title="Odwiedzone miasta"><Building2 size={12} /> {travelDetail.odwiedzone_miasta.length}</span>}
+              {(travelDetail.visitedCities?.length ?? travelDetail.odwiedzone_miasta?.length ?? 0) > 0 && <span title="Odwiedzone miasta"><Building2 size={12} /> {travelDetail.visitedCities?.length ?? travelDetail.odwiedzone_miasta?.length}</span>}
               {flightsCount > 0 && <span title={`${flightsCount} lotów`}><Plane size={12} /> {flightsCount}</span>}
               {carTripsCount > 0 && <span title={`${carTripsCount} przejazdów samochodem`}><span>🚗</span> {carTripsCount}</span>}
               {Object.entries(otherTransportCounts).map(([type, count]) => (

@@ -162,7 +162,7 @@ def _travel_summary(t: dict, flights: list, photo_count: int, other_transports: 
         "coverThumbnail": t.get("coverThumbnail") or t.get("cover-thumbnail"),
         "countries": t.get("countries", []), "participants": t.get("participants", []),
         "durationDays": days, "accommodationCount": len(t.get("accommodation", [])),
-        "timelineCount": len(t.get("timeline", [])), "citiesCount": len(t.get("odwiedzone_miasta", [])),
+        "timelineCount": len(t.get("timeline", [])), "citiesCount": len(t.get("visitedCities") or t.get("odwiedzone_miasta") or []),
         "tags": t.get("tags", []), "flightCount": len(flights), "photoCount": photo_count,
         "mapArcs": map_arcs, "mainTransportMode": main_mode,
     }
@@ -233,7 +233,8 @@ async def get_travel_timeline(travel_id: str, current_user: User = Depends(get_c
         raise HTTPException(404, "Travel not found")
     return build_timeline(travel, ds.get_flights_by_travel_id(travel_id),
                           ds.get_car_trips_by_travel_id(travel_id),
-                          ds.get_other_transports_by_travel_id(travel_id))
+                          ds.get_other_transports_by_travel_id(travel_id),
+                          ds.get_souvenirs_by_travel_id(travel_id))
 
 
 @router.get("/{travel_id}/photos")

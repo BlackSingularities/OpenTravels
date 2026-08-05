@@ -2,6 +2,7 @@ import logging
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from slowapi import Limiter, _rate_limit_exceeded_handler
@@ -31,9 +32,11 @@ from .api.admin import router as admin_router
 from .api.app_settings import router as settings_router
 from .api.editor import router as editor_router
 from .api.ai import router as ai_router
+from .api.routing import router as routing_router
 from .api.sharing import router as sharing_router
 from .api.public import router as public_router
 from .api.bulk import router as bulk_router
+from .api.geocode import router as geocode_router
 
 # ---------------------------------------------------------------------------
 # Logging
@@ -64,6 +67,11 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Compresses JSON responses (map/world, travels list, statistics can run into
+# the hundreds of KB with GPS coordinate arrays) — nothing upstream of this
+# container currently gzips API responses.
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 
 # ---------------------------------------------------------------------------
@@ -151,9 +159,11 @@ app.include_router(admin_router)
 app.include_router(settings_router)
 app.include_router(editor_router)
 app.include_router(ai_router)
+app.include_router(routing_router)
 app.include_router(sharing_router)
 app.include_router(public_router)
 app.include_router(bulk_router)
+app.include_router(geocode_router)
 
 
 # ---------------------------------------------------------------------------
@@ -173,6 +183,18 @@ async def startup():
         seed_demo()
     except Exception as e:
         logger.warning("Demo seed warning: %s", e)
+    # Canonicalize the data model (idempotent — English keys/slugs, [lat,lng]
+    # coordinates, GPX-derived distance/endpoints). Safe to run on every startup;
+    # a fresh deploy migrates prod once, later restarts are no-ops.
+    try:
+        import importlib.util
+        _mig_path = settings.data_path / "migrations" / "canonical_model.py"
+        _spec = importlib.util.spec_from_file_location("canonical_model", _mig_path)
+        _mod = importlib.util.module_from_spec(_spec)
+        _spec.loader.exec_module(_mod)
+        _mod.run(str(settings.db_path), apply=True)
+    except Exception as e:
+        logger.warning("Canonical migration warning: %s", e)
     rates_path = settings.data_path / "data" / "exchange-rates.json"
     if rates_path.exists():
         try:

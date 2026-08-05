@@ -1,13 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  CheckCircle, Clipboard, FileText, FileUp, Loader2, RefreshCw,
-  Sparkles, Trash2, Wand2, ListChecks, Paperclip, Route, Hotel, CalendarPlus
+  CheckCircle, Clipboard, Camera, FileText, FileUp, Loader2, RefreshCw,
+  Sparkles, Trash2, Wand2, Paperclip
 } from 'lucide-react'
 import { aiApi, type AiApplyPolicy, type AiChange, type AiDraft, type AiMode } from '../../api/ai'
 import { travelsApi } from '../../api/travels'
 import type { TravelSummary } from '../../types'
 import OperationAlert from '../../components/ui/OperationAlert'
+import { pluralize } from '../../utils/formatters'
+
+const PHOTO_ACCEPT = 'image/*'
+const DOC_ACCEPT = '.pdf,.txt,.csv,.json,.gpx,.doc,.docx,.xls,.xlsx,.kml,.kmz'
 
 interface AiTravelEditorProps {
   travelId: string | null
@@ -63,16 +67,9 @@ const GPX_TRANSPORT_TYPES = [
   { value: 'other', label: '🧭 Inne' },
 ]
 
-const QUICK_PROMPTS = [
-  { icon: CalendarPlus, label: 'Uzupełnij plan', text: 'Przeanalizuj plan i uzupełnij wszystkie brakujące noclegi, transporty, aktywności, daty, ceny oraz lokalizacje. Nie usuwaj istniejących danych.' },
-  { icon: Route, label: 'Transport i trasy', text: 'Przeanalizuj bilety i trasy. Uzupełnij lotniska, strefy czasowe, współrzędne, czasy trwania, dystanse i przypisz GPX lub CSV do właściwych transportów.' },
-  { icon: Hotel, label: 'Noclegi', text: 'Uzupełnij noclegi na podstawie instrukcji i załączników: adresy, daty i godziny, strefy czasowe, ceny, udogodnienia, usługodawców oraz zdjęcia.' },
-  { icon: ListChecks, label: 'Audyt kompletności', text: 'Sprawdź całą podróż i zaproponuj wyłącznie brakujące lub niespójne dane. Wskaż luki w datach, trasach, strefach czasowych, cenach, lokalizacjach i załącznikach.' },
-]
-
 const FIELD_LABELS: Record<string, string> = {
   name: 'Nazwa', description: 'Opis', notes: 'Notatki', startDate: 'Początek podróży', endDate: 'Koniec podróży',
-  countries: 'Kraje', participants: 'Uczestnicy', odwiedzone_miasta: 'Odwiedzone miasta', from: 'Skąd', to: 'Dokąd',
+  countries: 'Kraje', participants: 'Uczestnicy', visitedCities: 'Odwiedzone miasta', odwiedzone_miasta: 'Odwiedzone miasta', from: 'Skąd', to: 'Dokąd',
   city: 'Miasto', airport: 'Lotnisko', country: 'Kraj', timezone: 'Strefa czasowa', coordinates: 'Współrzędne',
   departureTime: 'Odjazd / odlot', arrivalTime: 'Przyjazd / przylot', duration: 'Czas trwania (min)', distance: 'Dystans (km)',
   flightNumber: 'Numer lotu', callsign: 'Callsign', airline: 'Linia lotnicza', aircraft: 'Samolot', registration: 'Rejestracja',
@@ -168,7 +165,8 @@ function pastedImageName(type: string, index: number) {
 
 export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTravelEditorProps) {
   const qc = useQueryClient()
-  const fileRef = useRef<HTMLInputElement>(null)
+  const photoInputRef = useRef<HTMLInputElement>(null)
+  const docInputRef = useRef<HTMLInputElement>(null)
   const [mode, setMode] = useState<AiMode>(isEditing ? 'edit' : 'create')
   const [selectedTravelId, setSelectedTravelId] = useState<string>(travelId ?? '')
   const [applyPolicy, setApplyPolicy] = useState<AiApplyPolicy>(isEditing ? 'replace' : 'empty_only')
@@ -221,14 +219,19 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
   const claimedAttachmentIds = new Set(selectedChanges.flatMap(change => change.attachmentIds ?? []))
   const unclaimedAttachmentCount = (draft?.attachments ?? []).filter(item => item.purpose !== 'context' && !claimedAttachmentIds.has(item.id)).length
 
-  const addFiles = (next: FileList | File[] | null) => {
-    if (!next) return
-    setFiles(prev => [...prev, ...Array.from(next).map(file => ({
+  const addFiles = (next: FileList | File[] | null, inputToReset?: HTMLInputElement | null) => {
+    // Copy out of the live FileList before clearing the input — resetting
+    // input.value empties the same FileList object `next` may be pointing at.
+    const list = next ? Array.from(next) : []
+    if (inputToReset) inputToReset.value = ''
+    if (list.length === 0) return
+    setFiles(prev => [...prev, ...list.map(file => ({
       file,
       purpose: file.name.toLowerCase().endsWith('.gpx') ? 'gpx' : 'auto',
       gpxTransportType: file.name.toLowerCase().endsWith('.gpx') ? 'walk' : undefined,
     }))])
-    if (fileRef.current) fileRef.current.value = ''
+    setMessage(`Dodano ${pluralize(list.length, 'plik', 'pliki', 'plików')}.`)
+    setError(null)
   }
 
   const setFileGpxType = (index: number, gpxTransportType: string) => {
@@ -251,7 +254,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
 
     if (pasted.length > 0) {
       setFiles(prev => [...prev, ...pasted.map(file => ({ file, purpose: 'photo' }))])
-      setMessage(`Dodano ze schowka: ${pasted.length} obraz${pasted.length === 1 ? '' : 'ów'}.`)
+      setMessage(`Dodano ze schowka: ${pluralize(pasted.length, 'obraz', 'obrazy', 'obrazów')}.`)
       setError(null)
     }
     return pasted.length
@@ -445,17 +448,6 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
             onChange={e => setPrompt(e.target.value)}
             placeholder="Wklej plan podróży, opisz co zmienić albo dodaj pliki i napisz co z nimi zrobić..."
           />
-          <div className="ai-quick-prompts" aria-label="Szybkie instrukcje">
-            {QUICK_PROMPTS.map(item => {
-              const Icon = item.icon
-              return (
-                <button key={item.label} type="button" onClick={() => setPrompt(prev => prev.trim() ? `${prev.trim()}\n\n${item.text}` : item.text)}>
-                  <Icon size={14} />
-                  {item.label}
-                </button>
-              )
-            })}
-          </div>
           <div className="ai-command-footer">
             <label>
               Zapis
@@ -488,10 +480,8 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
             <Clipboard size={15} />
             <span>Możesz też wkleić obraz ze schowka skrótem Ctrl+V.</span>
           </div>
-          <button
-            type="button"
+          <div
             className={`ai-dropzone${dragOver ? ' drag-over' : ''}`}
-            onClick={() => fileRef.current?.click()}
             onDragOver={e => { e.preventDefault(); setDragOver(true) }}
             onDragLeave={() => setDragOver(false)}
             onDrop={e => {
@@ -501,18 +491,43 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
             }}
           >
             <FileUp size={22} />
-            <strong>Dodaj bilety, PDF-y, zdjęcia lub pliki GPX</strong>
-            <span>{files.length ? `${files.length} plików gotowych` : 'Przeciągnij, kliknij albo wklej'}
+            <strong>{files.length ? `${files.length} plików gotowych` : 'Przeciągnij pliki tutaj'}</strong>
+            <span>albo wybierz z telefonu / komputera
               {bigImageCount > 0 && <span style={{ color: 'var(--accent-secondary)', marginLeft: 6 }}>· {bigImageCount} duże zdjęcia zostaną zmniejszone dla AI</span>}
             </span>
-          </button>
+            <div className="ai-dropzone-buttons">
+              <label htmlFor="ai-photo-input" className="ai-dropzone-btn">
+                <Camera size={16} />
+                Zdjęcia
+              </label>
+              <label htmlFor="ai-doc-input" className="ai-dropzone-btn">
+                <FileText size={16} />
+                Bilety, PDF-y, GPX
+              </label>
+            </div>
+          </div>
+          {/* Two separate, type-scoped inputs — mixing image/* with document
+              extensions in one <input accept> breaks the native multi-select
+              picker UI on several mobile browsers (falls back to single-file
+              or no multi-select at all). Scoping accept per-input keeps each
+              picker in its reliable multi-select mode. */}
           <input
-            ref={fileRef}
+            id="ai-photo-input"
+            ref={photoInputRef}
             type="file"
             multiple
-            hidden
-            accept="image/*,.pdf,.txt,.csv,.json,.gpx,.doc,.docx,.xls,.xlsx,.kml,.kmz"
-            onChange={e => addFiles(e.target.files)}
+            className="visually-hidden-file-input"
+            accept={PHOTO_ACCEPT}
+            onChange={e => addFiles(e.target.files, photoInputRef.current)}
+          />
+          <input
+            id="ai-doc-input"
+            ref={docInputRef}
+            type="file"
+            multiple
+            className="visually-hidden-file-input"
+            accept={DOC_ACCEPT}
+            onChange={e => addFiles(e.target.files, docInputRef.current)}
           />
 
           {files.length > 0 && (
@@ -580,7 +595,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
       </div>
 
       {error && <OperationAlert tone="danger" title="Nie udało się wykonać operacji" message={error} onClose={() => setError('')} />}
-      {message && <OperationAlert tone="success" title="Zmiany zapisane" message={message} onClose={() => setMessage('')} />}
+      {message && <OperationAlert tone="success" title="Gotowe" message={message} onClose={() => setMessage('')} />}
 
       {draft && (
         <section className="ai-preview">

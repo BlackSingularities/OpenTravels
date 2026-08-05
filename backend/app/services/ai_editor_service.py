@@ -1,6 +1,7 @@
 import json
 import math
 import mimetypes
+import re
 import shutil
 import uuid
 from datetime import datetime
@@ -12,6 +13,7 @@ from zoneinfo import ZoneInfo
 from ..config import settings
 from ..database import db
 from . import editor_service
+from .canonical import visited_cities
 from .data_service import get_airports, get_data_service
 from .user_service import get_ai_settings
 
@@ -51,6 +53,33 @@ def _json_request(url: str, api_key: Optional[str] = None, payload: Optional[dic
     except error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")
         raise RuntimeError(f"OpenRouter error {exc.code}: {detail}") from exc
+
+
+_AFFORDABLE_TOKENS_RE = re.compile(r"can only afford (\d+)")
+MIN_USABLE_MAX_TOKENS = 2000
+
+
+def _chat_completion(payload: dict, api_key: str) -> dict:
+    """Call OpenRouter chat completions, auto-shrinking max_tokens once if the
+    account's credit balance can't cover the requested amount — this is a
+    balance issue, not a "too much data" issue, so retrying smaller usually
+    still produces a usable (if shorter) draft instead of hard failing."""
+    url = f"{OPENROUTER_API}/chat/completions"
+    try:
+        return _json_request(url, api_key, payload, "POST")
+    except RuntimeError as exc:
+        detail = str(exc)
+        if "OpenRouter error 402" not in detail:
+            raise
+        match = _AFFORDABLE_TOKENS_RE.search(detail)
+        affordable = int(match.group(1)) if match else None
+        if not affordable or affordable < MIN_USABLE_MAX_TOKENS or affordable >= payload["max_tokens"]:
+            raise RuntimeError(
+                "Za mało środków na koncie OpenRouter, aby wygenerować podgląd — to nie kwestia ilości "
+                "danych, tylko limitu kredytów. Doładuj konto na https://openrouter.ai/settings/credits."
+            ) from exc
+        retry_payload = {**payload, "max_tokens": affordable - 200}
+        return _json_request(url, api_key, retry_payload, "POST")
 
 
 def _is_gpx(filename: str) -> bool:
@@ -160,7 +189,7 @@ def _read_context(user_id: int, travel_id: Optional[str], mode: str) -> dict:
                 "startDate": t.get("startDate"),
                 "endDate": t.get("endDate"),
                 "countries": t.get("countries", []),
-                "cities": t.get("odwiedzone_miasta", []),
+                "cities": visited_cities(t),
             }
             for t in travels
         ],
@@ -169,27 +198,38 @@ def _read_context(user_id: int, travel_id: Optional[str], mode: str) -> dict:
 
 def _schema_instruction(mode: str, apply_policy: str) -> str:
     return f"""
-You are an AI travel editor for Travels 2.0. Return only valid JSON.
-The user can create a new trip, edit an existing trip, or use auto mode to classify selected files.
-Use Polish labels in titles and summaries, but keep object keys exactly as requested.
+You are the AI travel editor for Travels 2.0. You turn a user's prompt plus any
+attached files into a structured draft of database changes. Use Polish for
+human-facing text (title, summary, reason, warnings) but keep every JSON key and
+enum value EXACTLY as written below.
 
 Mode: {mode}
-Default edit policy: {apply_policy}. If it is empty_only, propose filling missing fields first and avoid destructive replacements.
+Default edit policy: {apply_policy}. If it is empty_only, only fill missing fields and never overwrite an existing non-empty value. If it is replace, you may change existing values the user asked you to change.
+
+═══ OUTPUT — STRICT JSON ═══
+Return exactly ONE JSON object and NOTHING else. No prose before or after, no
+markdown code fences, no comments. It must be complete and syntactically valid:
+- double-quote every key and string, escape inner quotes and newlines,
+- no trailing commas, no single quotes, no NaN/Infinity, no numbers with units,
+- every brace and bracket balanced. Re-read your output and close every bracket before finishing.
+When the user asks for several things at once, emit one change object per item in
+the "changes" array — keep each item's data complete but concise so the whole
+object stays within the token budget. Never truncate mid-object.
 
 Return this exact JSON shape:
 {{
-  "travelId": "existing travel id if known or null",
-  "summary": "short human summary",
+  "travelId": "existing travel id if known, else null",
+  "summary": "krótkie podsumowanie po polsku",
   "confidence": 0.0,
   "changes": [
     {{
-      "id": "stable short id",
+      "id": "stable short id (change_1, change_2, ...)",
       "enabled": true,
       "section": "travel|accommodation|flight|carTrip|otherTransport|timeline|souvenir|photo",
       "action": "create|update|delete",
       "targetId": "existing object id for update/delete, otherwise null",
-      "title": "preview title",
-      "reason": "why this change is proposed",
+      "title": "krótki tytuł podglądu",
+      "reason": "dlaczego proponujesz tę zmianę",
       "attachmentIds": ["ids of uploaded attachments used by this change"],
       "data": {{}}
     }}
@@ -197,36 +237,63 @@ Return this exact JSON shape:
   "warnings": []
 }}
 
-Use these data contracts (include only relevant fields, omit nulls):
+═══ COMPLETENESS — fill every field you can ═══
+For each change populate EVERY field for which you can derive a value from the
+prompt, the attachments, the current database context, or general knowledge
+(airports, airlines, aircraft, geography, timezones). Do not leave a field out
+just because the user did not mention it — infer it. Only omit a field when its
+value is genuinely unknown and cannot be inferred. For updates, start from the
+object shown in the database context and carry over EVERY existing field, then
+apply the requested edits on top — never drop callsign, registration,
+coordinates, timezone, duration, distance, gpxUrl or any other stored field.
+
+═══ pricePln — never set this yourself ═══
+pricePln is always recalculated server-side from price+currency using live
+exchange rates, for every section (accommodation, flight, carTrip,
+otherTransport, purchase). Provide price and currency; omit pricePln entirely,
+both on create and on update. If a stored object already has a pricePln value,
+still do not repeat or "correct" it — leave it out of your data and the server
+will recompute it from price+currency.
+
+═══ dates and times — local, verbatim, never converted ═══
+Every date/time field is the literal LOCAL wall-clock value at the place the
+event happened — copy it exactly as the user stated it or as read from an
+attachment (ticket, receipt, boarding pass, itinerary). Never convert between
+timezones, never shift to UTC, never shift to the traveler's home timezone,
+even when you know the IANA timezone. Where a "timezone" field exists alongside
+a time, it is metadata describing what that local time means — not an
+instruction to convert the time to it.
 
 Markdown text:
 - All user-facing long text fields may contain Markdown: description, notes, reason, summary.
 - Preserve intentional line breaks. Use paragraphs, bullet lists, numbered lists, headings, bold text and links when they improve readability.
 - When asked to regenerate Markdown, rewrite only the relevant long text fields and keep facts, dates, prices, coordinates and IDs unchanged.
 
-travel: name, description, startDate(YYYY-MM-DD), endDate(YYYY-MM-DD), countries[], participants[], tags[], odwiedzone_miasta[{{kraj, miasto, daty[]}}], coverImage, attachments[].
+Use these data contracts (keys exact; fill every field you can infer):
 
-accommodation: name, city, address, timezone, coordinates(string "lat,lon"), checkIn(ISO local datetime), checkOut(ISO local datetime), price(number), currency, beds(number), floor(number), checkInType(string), usługodawca(provider name), offerlink(URL), wifi(bool), kitchen(bool), airConditioning(bool), washingMachine(bool), elevator(bool), balcony(bool), photos([]), attachments[].
+travel: name, description, startDate(YYYY-MM-DD), endDate(YYYY-MM-DD), countries[], participants[], tags[], visitedCities[{{country, city, dates[]}}], coverImage, attachments[].
 
-flight: from{{city,airport,country,timezone(IANA name),coordinates([lat,lon])}}, to{{city,airport,country,timezone(IANA name),coordinates([lat,lon])}}, departureTime(ISO local airport time), arrivalTime(ISO local airport time), duration(minutes number), distance(km number), flightNumber, callsign, airline, aircraft, registration, seatNumber, class, price(number), currency, pricePln(number), notes, ticketUrls([]), gpxUrl, gpxStats, csvFile, attachments[].
-For every flight always provide both airport IATA codes, coordinates, IANA timezones, duration and distance. Treat these as required technical fields even when the user did not mention them.
+accommodation: name, city, address, timezone(IANA), coordinates([lat, lng] number array), checkIn(ISO local datetime), checkOut(ISO local datetime), price(number), currency, beds(number), floor(number), checkInType(string), provider(provider name e.g. Booking.com/Airbnb), offerlink(URL), wifi(bool), kitchen(bool), airConditioning(bool), washingMachine(bool), elevator(bool), balcony(bool), notes, photos([]), attachments[].
+
+flight: from{{city,airport(IATA),country,timezone(IANA name),coordinates([lat,lon])}}, to{{city,airport(IATA),country,timezone(IANA name),coordinates([lat,lon])}}, departureTime(ISO local airport time), arrivalTime(ISO local airport time), duration(minutes number), distance(km number), flightNumber(e.g. LO123), callsign(ATC callsign e.g. LOT123, usually airline ICAO + number), airline, aircraft(type e.g. Boeing 737-800), registration(tail number e.g. SP-LVA), seatNumber, class(Economy|Premium Economy|Business|First), price(number), currency, notes, ticketUrls([]), gpxUrl, gpxStats, csvFile, attachments[].
+For every flight always provide both airport IATA codes, coordinates, IANA timezones, duration and distance. Treat these as required technical fields even when the user did not mention them; derive them from airport data and the schedule.
 
 carTrip: from(city name), to(city name), date(YYYY-MM-DD), departureTime(HH:MM), arrivalDate(YYYY-MM-DD only if different day), arrivalTime(HH:MM), vehicle(car model), owner(vehicle owner/rental company), driver, fromCoordinates([lat,lon]), toCoordinates([lat,lon]), distance(km number), tripCost(number), tripCurrency, fuelCost(number), fuelCurrency, notes, ticketUrls([]), gpxUrl, gpxStats, attachments[].
 GPX for carTrip: extract ONLY distance. Do NOT use GPX timestamps — they are unreliable for car trips. Fill times only from tickets/plans.
 
-otherTransport: type(train|bus|ferry|metro|tramwaj|taxi|tuk-tuk|scooter|bicycle|walk|inne), from, to, fromCoordinates([lat,lon]), toCoordinates([lat,lon]), timezone, departureTime(ISO), arrivalTime(ISO), duration(minutes number), distance(km number), operator, price(number), currency, notes, ticketUrls([]), gpxUrl, gpxStats, attachments[].
+otherTransport: type(train|bus|ferry|metro|tram|taxi|walk|other — English slug only), from, to, fromCoordinates([lat,lng]), toCoordinates([lat,lng]), timezone(IANA), departureTime(ISO), arrivalTime(ISO), duration(minutes number), distance(km number), operator, price(number), currency, notes, ticketUrls([]), gpxUrl, gpxStats, attachments[].
 
-timeline(activity): date(YYYY-MM-DD), time(HH:MM), name, description, location, address, coordinates("lat,lon"), category(atrakcje|jedzenie|zakupy|natura|nocleg|rozrywka|sport|inne), subcategory, price(number), currency, paymentMethod(karta|gotówka), notes, photos([]), linkedTransports([{{id, type(flight|car_trip|other), label}}]) — an activity may link multiple transports, sharedCost(bool).
+timeline(activity): date(YYYY-MM-DD), time(HH:MM), name, description, location, address, coordinates([lat,lng]), category(atrakcje|jedzenie|zakupy|natura|nocleg|rozrywka|sport|inne), subcategory, price(number), currency, paymentMethod(karta|gotówka), notes, photos([]), attachments[], linkedTransports([{{id, type(flight|car_trip|other), label}}]) — an activity may link multiple transports, sharedCost(bool).
 
-purchase (use internal section="souvenir"): name, type(Wiza|Magnes|Koszulka|Brelok|Pocztówka|Alkohol|Sztuka|Biżuteria|Jedzenie|Inne), country, location, coordinates("lat,lon"), date(YYYY-MM-DD), price(number), currency, shop, recipient, description, notes, tags([]), imagePath. Classify visas and electronic travel authorizations such as eTA and ESTA as type="Wiza".
+purchase (use internal section="souvenir"): name, type(Wiza|Magnes|Koszulka|Brelok|Pocztówka|Alkohol|Sztuka|Biżuteria|Jedzenie|Inne), country, location, coordinates([lat,lng]), date(YYYY-MM-DD), price(number), currency, shop, recipient, description, notes, tags([]), imagePath, attachments[]. Classify visas and electronic travel authorizations such as eTA and ESTA as type="Wiza".
 
-photo: description, date(YYYY-MM-DD), time(HH:MM), location, coordinates("lat,lon"), tags([]), camera, lens, focalLength, aperture, shutterSpeed, iso(number), people([]), url or imagePath, attachments[].
+photo: description, date(YYYY-MM-DD), time(HH:MM), location, coordinates([lat,lng]), tags([]), camera, lens, focalLength, aperture, shutterSpeed, iso(number), people([]), url or imagePath, attachments[].
 
 Attachment handling — for each attachment set attachmentIds on the correct change:
 - flight / carTrip / otherTransport: tickets, boarding passes, PDFs → saved to ticketUrls[]; set attachmentIds on the transport change.
-- accommodation: photos → saved to photos[]; set attachmentIds on the accommodation change.
-- timeline (activity): photos → saved to photos[]; set attachmentIds on the timeline change.
-- purchase (internal section="souvenir"): first image → saved as imagePath; set attachmentIds on the purchase change.
+- accommodation: images → photos[]; PDFs/documents → attachments[]; set attachmentIds on the accommodation change.
+- timeline (activity): images → photos[]; PDFs/receipts → attachments[]; set attachmentIds on the timeline change.
+- purchase (internal section="souvenir"): first image → saved as imagePath; other files → attachments[]; set attachmentIds on the purchase change.
 - photo: each image → creates a separate photo record automatically; set attachmentIds on a photo change (one per image or one for all if metadata is shared).
 A single attachment can appear in attachmentIds of multiple changes if it serves multiple purposes (e.g. a boarding pass creates a flight AND appears as a timeline event photo).
 User purpose hints tell you the intended section — use them to guide assignment even if file content is ambiguous.
@@ -235,24 +302,113 @@ For edit mode:
 - Use update when changing an existing object; include targetId from the database context.
 - Use delete when removing an existing object; include targetId from the database context.
 - Do not recreate an existing object when a matching id exists — use update instead.
-- For update data, include only changed fields.
+- For update data, include the changed fields plus any field you are enriching; omitted fields keep their current stored value.
 
 If auto mode is used, choose the most likely travelId from knownTravels based on dates, countries, or names mentioned.
 Dates must be ISO YYYY-MM-DD. Date-times as ISO strings (YYYY-MM-DDTHH:MM or YYYY-MM-DD HH:MM).
 """
 
 
-def _extract_json(text: str) -> dict:
-    raw = (text or "").strip()
+def _strip_code_fences(raw: str) -> str:
+    raw = (raw or "").strip()
     if raw.startswith("```"):
-        raw = raw.strip("`")
-        if raw.lower().startswith("json"):
-            raw = raw[4:].strip()
+        raw = re.sub(r"^```[a-zA-Z0-9_-]*\s*", "", raw)
+        if raw.endswith("```"):
+            raw = raw[:-3]
+    return raw.strip()
+
+
+def _outermost_json_object(raw: str) -> Optional[str]:
+    """Span from the first '{' to its matching '}', honouring string literals.
+
+    When the object is truncated (model hit the token limit) no matching brace is
+    found, so we return everything from the first '{' onward for repair."""
     start = raw.find("{")
-    end = raw.rfind("}")
-    if start >= 0 and end > start:
-        raw = raw[start:end + 1]
-    return json.loads(raw)
+    if start < 0:
+        return None
+    depth = 0
+    in_str = False
+    escape = False
+    for i in range(start, len(raw)):
+        ch = raw[i]
+        if in_str:
+            if escape:
+                escape = False
+            elif ch == "\\":
+                escape = True
+            elif ch == '"':
+                in_str = False
+            continue
+        if ch == '"':
+            in_str = True
+        elif ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return raw[start:i + 1]
+    return raw[start:]
+
+
+def _remove_trailing_commas(raw: str) -> str:
+    return re.sub(r",(\s*[}\]])", r"\1", raw)
+
+
+def _repair_truncated_json(raw: str) -> str:
+    """Best-effort close of a JSON object cut off mid-output: close a dangling
+    string, drop a trailing partial token, then close every open bracket/brace."""
+    in_str = False
+    escape = False
+    stack: list[str] = []
+    for ch in raw:
+        if in_str:
+            if escape:
+                escape = False
+            elif ch == "\\":
+                escape = True
+            elif ch == '"':
+                in_str = False
+            continue
+        if ch == '"':
+            in_str = True
+        elif ch in "{[":
+            stack.append(ch)
+        elif ch in "}]" and stack:
+            stack.pop()
+    result = raw
+    if in_str:
+        result += '"'
+    # Drop a trailing dangling key/comma such as  ... , "callsign":  or  ... ,
+    result = re.sub(r",\s*\"[^\"]*\"\s*:?\s*$", "", result)
+    result = re.sub(r",\s*$", "", result)
+    for opener in reversed(stack):
+        result += "}" if opener == "{" else "]"
+    return result
+
+
+def _extract_json(text: str) -> dict:
+    """Parse the model's JSON draft, tolerating code fences, prose wrappers,
+    trailing commas and truncation. A refusal to hard-crash on messy multi-change
+    output is the whole point — the previous version raised on the first hiccup."""
+    raw = _strip_code_fences(text)
+    candidate = _outermost_json_object(raw) or raw
+    attempts = (
+        candidate,
+        _remove_trailing_commas(candidate),
+        _remove_trailing_commas(_repair_truncated_json(candidate)),
+    )
+    last_error: Optional[Exception] = None
+    for attempt in attempts:
+        try:
+            parsed = json.loads(attempt)
+            if isinstance(parsed, dict):
+                return parsed
+        except json.JSONDecodeError as exc:
+            last_error = exc
+    raise ValueError(
+        "Model AI zwrócił niepoprawny JSON, którego nie udało się naprawić. "
+        "Spróbuj ponownie lub podziel polecenie na mniejsze części."
+    ) from last_error
 
 
 def _timezone_for_coordinates(coordinates: list) -> Optional[str]:
@@ -458,24 +614,37 @@ async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], pro
     payload = {
         "model": model,
         "temperature": _setting_float(cfg.get("ai_openrouter_temperature"), 0.2),
-        # Without an explicit cap OpenRouter reserves the model's full output
-        # allowance (64k for some models) when checking available credits.
-        "max_tokens": 16000,
+        # Explicit cap so OpenRouter doesn't reserve the model's full output
+        # allowance (64k on some models) when checking available credits. Larger
+        # than before so multi-item requests don't get truncated into broken JSON.
+        "max_tokens": 32000,
         "response_format": {"type": "json_object"},
         "messages": [
-            {"role": "system", "content": "You produce strict JSON travel-editor drafts."},
+            {"role": "system", "content": "You produce strict, complete, valid JSON travel-editor drafts."},
             {"role": "user", "content": content_parts},
         ],
         "plugins": [{"id": "file-parser", "pdf": {"engine": "mistral-ocr"}}],
     }
-    response = _json_request(f"{OPENROUTER_API}/chat/completions", api_key, payload, "POST")
-    message = response.get("choices", [{}])[0].get("message", {}).get("content", "{}")
+    response = _chat_completion(payload, api_key)
+    choice = (response.get("choices") or [{}])[0]
+    message = choice.get("message", {}).get("content") or "{}"
     draft = _extract_json(message)
+    truncated = choice.get("finish_reason") == "length"
     draft.setdefault("travelId", travel_id)
     draft.setdefault("summary", "")
     draft.setdefault("confidence", 0)
     draft.setdefault("changes", [])
     draft.setdefault("warnings", [])
+    if not isinstance(draft.get("changes"), list):
+        draft["changes"] = []
+    draft["changes"] = [c for c in draft["changes"] if isinstance(c, dict)]
+    if not isinstance(draft.get("warnings"), list):
+        draft["warnings"] = []
+    if truncated:
+        draft["warnings"].append(
+            "Odpowiedź AI była długa i mogła zostać skrócona — sprawdź, czy wszystkie pozycje są kompletne, "
+            "a w razie potrzeby podziel polecenie na mniejsze części."
+        )
     for change in draft["changes"]:
         before = _before_for_change(user_id, draft.get("travelId"), change)
         if before:

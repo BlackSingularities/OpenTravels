@@ -41,7 +41,8 @@ export interface Accommodation {
   checkOut: string
   price: number
   currency: string
-  coordinates?: string
+  coordinates?: Coordinates
+  /** @deprecated legacy Polish key; migrated to provider */
   usługodawca?: string
   provider?: string
   country?: string
@@ -63,14 +64,14 @@ export interface Accommodation {
 
 export interface TimelineEvent {
   id?: string
-  type: 'activity' | 'flight' | 'transport' | 'accommodation-checkin' | 'accommodation-checkout'
+  type: 'activity' | 'flight' | 'transport' | 'accommodation-checkin' | 'accommodation-checkout' | 'purchase'
   date: string
   time?: string
   name?: string
   description?: string
   address?: string
   location?: string
-  coordinates?: string
+  coordinates?: Coordinates
   photos?: string[]
   price?: number
   currency?: string
@@ -78,6 +79,7 @@ export interface TimelineEvent {
   subcategory?: string
   paymentMethod?: string
   notes?: string
+  attachments?: string[]
   // transport linking
   linkedTransports?: { id: string; type: string; label: string }[]
   // legacy single-transport fields (kept for reading old records)
@@ -101,6 +103,18 @@ export interface TimelineEvent {
   _sortKey?: string
 }
 
+// Coordinates are canonically stored as [lat, lng]; the string form is legacy
+// and still accepted on read until every record is migrated.
+export type Coordinates = string | [number, number]
+
+// Canonical visited-city shape (English keys).
+export interface VisitedCity {
+  country: string
+  city: string
+  dates: string[]
+}
+
+// Legacy Polish-keyed shape — kept only for reading un-migrated records.
 export interface OdwiedzoneMiasto {
   kraj: string
   miasto: string
@@ -120,7 +134,9 @@ export interface Travel {
   accommodation: Accommodation[]
   timeline: TimelineEvent[]
   tags: string[]
-  odwiedzone_miasta: OdwiedzoneMiasto[]
+  visitedCities?: VisitedCity[]
+  /** @deprecated legacy Polish-keyed cities; migrated to visitedCities */
+  odwiedzone_miasta?: OdwiedzoneMiasto[]
 }
 
 export interface FlightEndpoint {
@@ -136,6 +152,7 @@ export interface Flight {
   id: string
   travelId: string
   flightNumber?: string
+  callsign?: string
   airline?: string
   from: FlightEndpoint
   to: FlightEndpoint
@@ -144,6 +161,7 @@ export interface Flight {
   duration?: number
   distance?: number
   aircraft?: string
+  registration?: string
   seatNumber?: string
   price: number
   currency: string
@@ -153,6 +171,7 @@ export interface Flight {
   gpxStats?: GpxStats
   csvFile?: string
   ticketFile?: string[]
+  ticketUrls?: string[]
   pricePln?: number
   // informational only — price of a linked activity (sharedCost), never counted in totals
   linkedAttractionPrice?: number
@@ -221,7 +240,7 @@ export interface Photo {
   imagePath: string
   thumbnailPath: string
   location?: string
-  coordinates?: string
+  coordinates?: Coordinates
   date?: string
   time?: string
   timezone?: string
@@ -243,8 +262,9 @@ export interface Souvenir {
   type: string
   location?: string
   country?: string
-  coordinates?: string
+  coordinates?: Coordinates
   date: string
+  time?: string
   price: number
   currency: string
   shop?: string
@@ -255,6 +275,7 @@ export interface Souvenir {
   tags?: string[]
   recipient?: string
   notes?: string
+  attachments?: string[]
 }
 
 export interface Expense {

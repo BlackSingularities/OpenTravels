@@ -1,5 +1,6 @@
 import os
-from fastapi import APIRouter, HTTPException, Depends, BackgroundTasks
+from typing import List
+from fastapi import APIRouter, HTTPException, Depends, BackgroundTasks, UploadFile, File, Form
 from pydantic import BaseModel
 
 from ..dependencies import get_admin_user
@@ -9,6 +10,7 @@ from ..services.user_service import (
     set_user_data_owner, clear_user_data_owner,
 )
 from ..services.email_service import send_activation_email
+from ..services import media_service
 from ..config import settings
 from ..database import db
 
@@ -17,6 +19,18 @@ router = APIRouter(prefix="/api/admin", tags=["admin"])
 
 class LinkAccountBody(BaseModel):
     owner_user_id: int
+
+
+class MediaPathsBody(BaseModel):
+    paths: List[str]
+
+
+class MediaCropBody(BaseModel):
+    path: str
+    x: float
+    y: float
+    width: float
+    height: float
 
 
 def _user_dict(u: User) -> dict:
@@ -263,3 +277,62 @@ async def delete(user_id: int, admin: User = Depends(get_admin_user)):
         raise HTTPException(403, "Nie można usunąć konta administratora")
     delete_user(user_id)
     return {"status": "deleted"}
+
+
+# ---------------------------------------------------------------------------
+# Media management (unused files, crop, replace)
+# ---------------------------------------------------------------------------
+
+_MAX_REPLACE_SIZE = 30 * 1024 * 1024  # 30 MB, same cap as regular image uploads
+
+
+@router.get("/media")
+async def media_list(_: User = Depends(get_admin_user)):
+    return media_service.list_media()
+
+
+@router.post("/media/delete")
+async def media_delete(body: MediaPathsBody, _: User = Depends(get_admin_user)):
+    if not body.paths:
+        raise HTTPException(400, "Brak plików do usunięcia")
+    return media_service.delete_unused(body.paths)
+
+
+@router.post("/media/delete-unused")
+async def media_delete_all_unused(_: User = Depends(get_admin_user)):
+    listing = media_service.list_media()
+    unused_paths = [i["path"] for i in listing["items"] if not i["referenced"]]
+    return media_service.delete_unused(unused_paths)
+
+
+@router.post("/media/orphan-thumbnails/delete")
+async def media_delete_orphan_thumbnails(body: MediaPathsBody, _: User = Depends(get_admin_user)):
+    if not body.paths:
+        raise HTTPException(400, "Brak plików do usunięcia")
+    return media_service.delete_orphan_thumbnails(body.paths)
+
+
+@router.post("/media/crop")
+async def media_crop(body: MediaCropBody, _: User = Depends(get_admin_user)):
+    try:
+        return media_service.crop_image(body.path, body.x, body.y, body.width, body.height)
+    except media_service.MediaError as exc:
+        raise HTTPException(400, str(exc))
+
+
+@router.post("/media/replace")
+async def media_replace(
+    path: str = Form(...),
+    file: UploadFile = File(...),
+    _: User = Depends(get_admin_user),
+):
+    file_bytes = await file.read()
+    if len(file_bytes) > _MAX_REPLACE_SIZE:
+        raise HTTPException(413, f"Plik za duży (max {_MAX_REPLACE_SIZE // 1024 // 1024} MB)")
+    content_type = (file.content_type or "").split(";")[0].strip().lower()
+    if content_type and not content_type.startswith("image/"):
+        raise HTTPException(415, f"Niedozwolony typ pliku: {content_type}")
+    try:
+        return media_service.replace_image(path, file_bytes)
+    except media_service.MediaError as exc:
+        raise HTTPException(400, str(exc))

@@ -4,9 +4,10 @@ Returns the same dict structures as before — API endpoints are unchanged
 except for swapping get_data_loader() → get_data_service(user_id).
 """
 import json
+import sqlite3
 from typing import Any, Dict, List, Optional
 
-from ..database import db
+from ..database import get_connection
 from ..config import settings
 from .image_service import ensure_thumbnail, rewrite_path, rewrite_paths, rewrite_model3d_path
 from .media_security import sign_media_url
@@ -36,8 +37,12 @@ def _rewrite_travel(travel: dict) -> dict:
     travel["cover-thumbnail"] = rewrite_path(travel.get("cover-thumbnail"))
     for acc in travel.get("accommodation", []):
         acc["photos"] = rewrite_paths(acc.get("photos", []))
+        if acc.get("attachments"):
+            acc["attachments"] = [sign_media_url(str(url)) for url in acc["attachments"]]
     for entry in travel.get("timeline", []):
         entry["photos"] = rewrite_paths(entry.get("photos", []))
+        if entry.get("attachments"):
+            entry["attachments"] = [sign_media_url(str(url)) for url in entry["attachments"]]
     return travel
 
 
@@ -56,12 +61,14 @@ def _rewrite_souvenir(souvenir: dict) -> dict:
     souvenir["imagePath"] = rewrite_path(souvenir.get("imagePath"))
     souvenir["thumbnailPath"] = rewrite_path(souvenir.get("thumbnailPath"))
     souvenir["model3dPath"] = rewrite_model3d_path(souvenir.get("model3dPath"))
+    if souvenir.get("attachments"):
+        souvenir["attachments"] = [sign_media_url(str(url)) for url in souvenir["attachments"]]
     return souvenir
 
 
 def _rewrite_transport_media(item: dict) -> dict:
     result = dict(item)
-    for key in ("ticketUrls", "ticketFile"):
+    for key in ("ticketUrls", "ticketFile", "attachments"):
         value = result.get(key)
         if isinstance(value, list):
             result[key] = [sign_media_url(str(url)) for url in value]
@@ -98,21 +105,33 @@ def get_airports() -> Dict[str, Any]:
 # ── DataService ──────────────────────────────────────────────────────────────
 
 class DataService:
-    """User-scoped data access via SQLite."""
+    """User-scoped, read-only data access via SQLite.
+
+    One instance is created per request (see get_data_service()). All methods
+    here only ever SELECT, so a single lazily-opened connection is reused for
+    every query on this instance instead of opening (and WAL-configuring) a
+    fresh one per property access — writes go exclusively through
+    editor_service.py on their own connections.
+    """
 
     def __init__(self, user_id: int):
         self._uid = get_effective_user_id(user_id)
         self._travels_cache: Optional[List[dict]] = None
+        self._conn: Optional[sqlite3.Connection] = None
+
+    def _c(self) -> sqlite3.Connection:
+        if self._conn is None:
+            self._conn = get_connection()
+        return self._conn
 
     # ── travels ──────────────────────────────────────────────────────────────
 
     @property
     def travels(self) -> List[dict]:
         if self._travels_cache is None:
-            with db() as conn:
-                rows = conn.execute(
-                    "SELECT data FROM travels WHERE user_id=?", (self._uid,)
-                ).fetchall()
+            rows = self._c().execute(
+                "SELECT data FROM travels WHERE user_id=?", (self._uid,)
+            ).fetchall()
             travels = []
             for r in rows:
                 d = _j(r["data"])
@@ -129,65 +148,58 @@ class DataService:
 
     @property
     def flights(self) -> List[dict]:
-        with db() as conn:
-            rows = conn.execute(
-                "SELECT travel_id, data FROM flights WHERE user_id=?", (self._uid,)
-            ).fetchall()
+        rows = self._c().execute(
+            "SELECT travel_id, data FROM flights WHERE user_id=?", (self._uid,)
+        ).fetchall()
         return [_rewrite_transport_media(_j_with_travel_id(r)) for r in rows]
 
     def get_flights_by_travel_id(self, travel_id: str) -> List[dict]:
-        with db() as conn:
-            rows = conn.execute(
-                "SELECT travel_id, data FROM flights WHERE user_id=? AND travel_id=?",
-                (self._uid, travel_id)
-            ).fetchall()
+        rows = self._c().execute(
+            "SELECT travel_id, data FROM flights WHERE user_id=? AND travel_id=?",
+            (self._uid, travel_id)
+        ).fetchall()
         return [_rewrite_transport_media(_j_with_travel_id(r)) for r in rows]
 
     # ── car trips ─────────────────────────────────────────────────────────────
 
     @property
     def car_trips(self) -> List[dict]:
-        with db() as conn:
-            rows = conn.execute(
-                "SELECT travel_id, data FROM car_trips WHERE user_id=?", (self._uid,)
-            ).fetchall()
+        rows = self._c().execute(
+            "SELECT travel_id, data FROM car_trips WHERE user_id=?", (self._uid,)
+        ).fetchall()
         return [_rewrite_transport_media(_j_with_travel_id(r)) for r in rows]
 
     def get_car_trips_by_travel_id(self, travel_id: str) -> List[dict]:
-        with db() as conn:
-            rows = conn.execute(
-                "SELECT travel_id, data FROM car_trips WHERE user_id=? AND travel_id=?",
-                (self._uid, travel_id)
-            ).fetchall()
+        rows = self._c().execute(
+            "SELECT travel_id, data FROM car_trips WHERE user_id=? AND travel_id=?",
+            (self._uid, travel_id)
+        ).fetchall()
         return [_rewrite_transport_media(_j_with_travel_id(r)) for r in rows]
 
     # ── other transports ─────────────────────────────────────────────────────
 
     @property
     def other_transports(self) -> List[dict]:
-        with db() as conn:
-            rows = conn.execute(
-                "SELECT travel_id, data FROM other_transports WHERE user_id=?", (self._uid,)
-            ).fetchall()
+        rows = self._c().execute(
+            "SELECT travel_id, data FROM other_transports WHERE user_id=?", (self._uid,)
+        ).fetchall()
         return [_rewrite_transport_media(_j_with_travel_id(r)) for r in rows]
 
     def get_other_transports_by_travel_id(self, travel_id: str) -> List[dict]:
-        with db() as conn:
-            rows = conn.execute(
-                "SELECT travel_id, data FROM other_transports WHERE user_id=? AND travel_id=?",
-                (self._uid, travel_id)
-            ).fetchall()
+        rows = self._c().execute(
+            "SELECT travel_id, data FROM other_transports WHERE user_id=? AND travel_id=?",
+            (self._uid, travel_id)
+        ).fetchall()
         return [_rewrite_transport_media(_j_with_travel_id(r)) for r in rows]
 
     # ── photos ────────────────────────────────────────────────────────────────
 
     @property
     def photos(self) -> List[dict]:
-        with db() as conn:
-            rows = conn.execute(
-                "SELECT data FROM photos WHERE user_id=?", (self._uid,)
-            ).fetchall()
-        return [_rewrite_photo(_j(r["data"])) for r in rows]
+        rows = self._c().execute(
+            "SELECT travel_id, data FROM photos WHERE user_id=?", (self._uid,)
+        ).fetchall()
+        return [_rewrite_photo(_j_with_travel_id(r)) for r in rows]
 
     def get_photos_by_travel_id(self, travel_id: str) -> List[dict]:
         travel = self.get_travel_by_id(travel_id)
@@ -207,35 +219,38 @@ class DataService:
         if travel:
             collect_ids(travel)
 
-        with db() as conn:
-            rows = conn.execute(
-                "SELECT data FROM photos WHERE user_id=? AND travel_id=?",
-                (self._uid, travel_id)
-            ).fetchall()
-        direct = {_j(r["data"])["id"] for r in rows}
+        # Fetch every photo row once (cheap JSON parse) and rewrite
+        # (thumbnail generation + URL signing — the expensive part) only the
+        # ones that actually belong to this travel, instead of running that
+        # cost across the user's entire photo library on every travel view.
+        rows = self._c().execute(
+            "SELECT travel_id, data FROM photos WHERE user_id=?", (self._uid,)
+        ).fetchall()
+        matched = []
+        for r in rows:
+            p = _j(r["data"])
+            if not p.get("id"):
+                continue
+            if p["id"] in photo_ids or r["travel_id"] == travel_id or p.get("travelId") == travel_id:
+                matched.append(p)
 
-        return [
-            _rewrite_photo(p) for p in self.photos
-            if p.get("id") in photo_ids or p.get("id") in direct or p.get("travelId") == travel_id
-        ]
+        return [_rewrite_photo(p) for p in matched]
 
     # ── souvenirs ─────────────────────────────────────────────────────────────
 
     @property
     def souvenirs(self) -> List[dict]:
-        with db() as conn:
-            rows = conn.execute(
-                "SELECT data FROM souvenirs WHERE user_id=?", (self._uid,)
-            ).fetchall()
-        return [_rewrite_souvenir(_j(r["data"])) for r in rows]
+        rows = self._c().execute(
+            "SELECT travel_id, data FROM souvenirs WHERE user_id=?", (self._uid,)
+        ).fetchall()
+        return [_rewrite_souvenir(_j_with_travel_id(r)) for r in rows]
 
     def get_souvenirs_by_travel_id(self, travel_id: str) -> List[dict]:
-        with db() as conn:
-            rows = conn.execute(
-                "SELECT data FROM souvenirs WHERE user_id=? AND travel_id=?",
-                (self._uid, travel_id)
-            ).fetchall()
-        return [_rewrite_souvenir(_j(r["data"])) for r in rows]
+        rows = self._c().execute(
+            "SELECT travel_id, data FROM souvenirs WHERE user_id=? AND travel_id=?",
+            (self._uid, travel_id)
+        ).fetchall()
+        return [_rewrite_souvenir(_j_with_travel_id(r)) for r in rows]
 
     # ── derived ───────────────────────────────────────────────────────────────
 

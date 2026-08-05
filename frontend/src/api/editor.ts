@@ -107,6 +107,17 @@ export const editorApi = {
     form.append('subfolder', subfolder)
     return client.post('/editor/images/upload', form).then(r => r.data as { url: string })
   },
+
+  // Document/attachment upload (PDF, receipts, tickets — accepts images too)
+  uploadDocument: (travelId: string, file: File, subfolder = 'attachments') => {
+    const form = new FormData()
+    form.append('file', file)
+    form.append('travel_id', travelId)
+    form.append('subfolder', subfolder)
+    return client.post('/editor/documents/upload', form).then(r => r.data as {
+      url: string; filename: string; mimeType: string; size: number
+    })
+  },
   deleteImage: (url: string) =>
     client.delete('/editor/images', { data: { url } }).then(r => r.data),
 }

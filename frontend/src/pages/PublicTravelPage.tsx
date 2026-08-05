@@ -113,7 +113,9 @@ function PublicTravelContent({ token }: { token: string }) {
 
   const countries = asArray<string>(travel.countries)
   const participants = asArray<string>(travel.participants)
-  const odwiedzoneMiasta = asArray<string>(travel.odwiedzone_miasta)
+  const odwiedzoneMiasta = asArray<any>(travel.visitedCities ?? travel.odwiedzone_miasta)
+    .map((c) => (typeof c === 'string' ? c : (c?.city ?? c?.miasto)))
+    .filter(Boolean) as string[]
 
   const durationDays = (travel.endDate && travel.startDate)
     ? Math.max(0, Math.floor((new Date(travel.endDate).getTime() - new Date(travel.startDate).getTime()) / 86400000) + 1)

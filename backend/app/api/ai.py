@@ -1,14 +1,18 @@
 import json
 from typing import Any, Optional
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
+from slowapi import Limiter
+from slowapi.util import get_remote_address
 
 from ..dependencies import get_current_user, get_writable_user
 from ..services.user_service import User, get_effective_user_id
 from ..services import ai_editor_service as svc
 
 router = APIRouter(prefix="/api/ai", tags=["ai"])
+# AI calls hit the paid OpenRouter API — cap per-IP to bound cost/abuse.
+limiter = Limiter(key_func=get_remote_address)
 
 
 class ApplyBody(BaseModel):
@@ -28,7 +32,8 @@ async def get_ai_config(current_user: User = Depends(get_current_user)):
 
 
 @router.get("/openrouter/models")
-async def get_openrouter_models(current_user: User = Depends(get_current_user)):
+@limiter.limit("30/minute")
+async def get_openrouter_models(request: Request, current_user: User = Depends(get_current_user)):
     try:
         return svc.list_openrouter_models()
     except Exception as exc:
@@ -36,7 +41,9 @@ async def get_openrouter_models(current_user: User = Depends(get_current_user)):
 
 
 @router.post("/editor/draft")
+@limiter.limit("15/minute")
 async def draft_ai_editor(
+    request: Request,
     mode: str = Form(...),
     travel_id: Optional[str] = Form(default=None),
     prompt: str = Form(default=""),

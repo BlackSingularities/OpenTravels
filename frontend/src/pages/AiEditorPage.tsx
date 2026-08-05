@@ -14,7 +14,7 @@ export default function AiEditorPage() {
   }
 
   return (
-    <div style={{ padding: '1.5rem', overflowY: 'auto', flex: 1 }}>
+    <div style={{ padding: '1.5rem', overflowY: 'auto', flex: 1, minHeight: 0 }}>
       <AiTravelEditor
         key={refreshKey}
         travelId={travelId}

@@ -8,6 +8,8 @@ from typing import Optional
 
 from ..config import settings
 from ..database import db
+from .derived_fields import compute_accommodation, compute_derived, compute_timeline_event
+from .media_security import sign_media_url
 
 
 def generate_id() -> str:
@@ -40,7 +42,7 @@ def update_travel(user_id: int, item_id: str, data: dict) -> bool:
         ).fetchone()
         if existing_row:
             existing = json.loads(existing_row[0])
-            for key in ("accommodation", "timeline", "odwiedzone_miasta", "coverImage", "coverThumbnail"):
+            for key in ("accommodation", "timeline", "visitedCities", "odwiedzone_miasta", "coverImage", "coverThumbnail"):
                 if key in existing and key not in data:
                     data[key] = existing[key]
         cur = conn.execute(
@@ -72,6 +74,7 @@ def delete_travel(user_id: int, item_id: str) -> bool:
 def create_flight(user_id: int, travel_id: str, data: dict) -> str:
     new_id = generate_id()
     data["id"] = new_id
+    compute_derived("flights", data)
     with db() as conn:
         conn.execute(
             "INSERT INTO flights (id, user_id, travel_id, data) VALUES (?, ?, ?, ?)",
@@ -81,14 +84,7 @@ def create_flight(user_id: int, travel_id: str, data: dict) -> str:
 
 
 def update_flight(user_id: int, item_id: str, data: dict) -> bool:
-    data["id"] = item_id
-    data = _preserve_server_fields(data, "flights", item_id, user_id)
-    with db() as conn:
-        cur = conn.execute(
-            "UPDATE flights SET data = ? WHERE id = ? AND user_id = ?",
-            (json.dumps(data), item_id, user_id),
-        )
-    return cur.rowcount > 0
+    return _update_flat_record("flights", user_id, item_id, data)
 
 
 def delete_flight(user_id: int, item_id: str) -> bool:
@@ -107,6 +103,7 @@ def delete_flight(user_id: int, item_id: str) -> bool:
 def create_car_trip(user_id: int, travel_id: str, data: dict) -> str:
     new_id = generate_id()
     data["id"] = new_id
+    compute_derived("car_trips", data)
     with db() as conn:
         conn.execute(
             "INSERT INTO car_trips (id, user_id, travel_id, data) VALUES (?, ?, ?, ?)",
@@ -116,14 +113,7 @@ def create_car_trip(user_id: int, travel_id: str, data: dict) -> str:
 
 
 def update_car_trip(user_id: int, item_id: str, data: dict) -> bool:
-    data["id"] = item_id
-    data = _preserve_server_fields(data, "car_trips", item_id, user_id)
-    with db() as conn:
-        cur = conn.execute(
-            "UPDATE car_trips SET data = ? WHERE id = ? AND user_id = ?",
-            (json.dumps(data), item_id, user_id),
-        )
-    return cur.rowcount > 0
+    return _update_flat_record("car_trips", user_id, item_id, data)
 
 
 def delete_car_trip(user_id: int, item_id: str) -> bool:
@@ -142,6 +132,7 @@ def delete_car_trip(user_id: int, item_id: str) -> bool:
 def create_other_transport(user_id: int, travel_id: str, data: dict) -> str:
     new_id = generate_id()
     data["id"] = new_id
+    compute_derived("other_transports", data)
     with db() as conn:
         conn.execute(
             "INSERT INTO other_transports (id, user_id, travel_id, data) VALUES (?, ?, ?, ?)",
@@ -150,32 +141,44 @@ def create_other_transport(user_id: int, travel_id: str, data: dict) -> str:
     return new_id
 
 
-# Fields managed by dedicated endpoints — must never be wiped by a form update
-_PRESERVED_FIELDS = ("gpxUrl", "gpxStats", "csvFile", "travelId")
+def _merge_preserve(existing: dict, incoming: dict) -> dict:
+    """Merge form/API data over an existing record without losing untouched fields.
+
+    Keys absent from ``incoming`` keep their existing values — this is what stops
+    edit forms that don't round-trip every field (flight callsign/registration,
+    souvenir image/3D model, accommodation attachments, technical fields like
+    gpxUrl/csvFile/timezone/duration/distance) from silently wiping stored data on
+    the next save. Keys present in ``incoming`` win, even when empty, so a user can
+    still deliberately clear a field. Nested objects (e.g. flight from/to) merge
+    recursively so a partial endpoint update never drops sibling keys.
+    """
+    result = dict(existing)
+    for key, value in incoming.items():
+        if isinstance(result.get(key), dict) and isinstance(value, dict):
+            result[key] = _merge_preserve(result[key], value)
+        else:
+            result[key] = value
+    return result
 
 
-def _preserve_server_fields(data: dict, table: str, item_id: str, user_id: int) -> dict:
-    """Re-inject fields managed by dedicated endpoints that the edit form doesn't send."""
+def _update_flat_record(table: str, user_id: int, item_id: str, data: dict) -> bool:
+    """Merge-preserve update for a flat-table entity (flights/car_trips/etc.)."""
     with db() as conn:
         row = conn.execute(f"SELECT data FROM {table} WHERE id=? AND user_id=?", (item_id, user_id)).fetchone()
-    if not row:
-        return data
-    existing = json.loads(row[0])
-    for field in _PRESERVED_FIELDS:
-        if field in existing and field not in data:
-            data = {**data, field: existing[field]}
-    return data
+        if not row:
+            return False
+        merged = _merge_preserve(json.loads(row[0]), data)
+        merged["id"] = item_id
+        compute_derived(table, merged)
+        cur = conn.execute(
+            f"UPDATE {table} SET data = ? WHERE id = ? AND user_id = ?",
+            (json.dumps(merged), item_id, user_id),
+        )
+    return cur.rowcount > 0
 
 
 def update_other_transport(user_id: int, item_id: str, data: dict) -> bool:
-    data["id"] = item_id
-    data = _preserve_server_fields(data, "other_transports", item_id, user_id)
-    with db() as conn:
-        cur = conn.execute(
-            "UPDATE other_transports SET data = ? WHERE id = ? AND user_id = ?",
-            (json.dumps(data), item_id, user_id),
-        )
-    return cur.rowcount > 0
+    return _update_flat_record("other_transports", user_id, item_id, data)
 
 
 def delete_other_transport(user_id: int, item_id: str) -> bool:
@@ -220,7 +223,10 @@ def upload_model3d(user_id: int, souvenir_id: str, file_bytes: bytes, filename: 
         data["model3dPath"] = url
         conn.execute("UPDATE souvenirs SET data=? WHERE id=? AND user_id=?", (json.dumps(data), souvenir_id, user_id))
 
-    return url
+    # Stored value stays the canonical path; only the URL handed back to the
+    # caller (for an immediate in-editor preview) is signed — media routes
+    # reject unsigned requests, and the GET-read path signs fresh on every read.
+    return sign_media_url(url)
 
 
 def delete_model3d(user_id: int, souvenir_id: str) -> bool:
@@ -508,9 +514,12 @@ def upload_gpx(user_id: int, transport_type: str, item_id: str, file_bytes: byte
         data["gpxUrl"] = url
         if stats:
             data["gpxStats"] = stats
+        compute_derived(table, data)  # GPX absolute rule: distance + endpoints from track
         conn.execute(f"UPDATE {table} SET data=? WHERE id=? AND user_id=?", (json.dumps(data), item_id, user_id))
 
-    return {"url": url, "stats": stats}
+    # Stored gpxUrl stays canonical; the response is signed so the map preview
+    # inside the still-open edit modal can load it before the entity is saved.
+    return {"url": sign_media_url(url), "stats": stats}
 
 
 def delete_gpx(user_id: int, transport_type: str, item_id: str) -> bool:
@@ -546,6 +555,7 @@ def _delete_gpx_file(url: str) -> None:
 def create_souvenir(user_id: int, travel_id: str, data: dict) -> str:
     new_id = generate_id()
     data["id"] = new_id
+    compute_derived("souvenirs", data)
     with db() as conn:
         conn.execute(
             "INSERT INTO souvenirs (id, user_id, travel_id, data) VALUES (?, ?, ?, ?)",
@@ -555,13 +565,7 @@ def create_souvenir(user_id: int, travel_id: str, data: dict) -> str:
 
 
 def update_souvenir(user_id: int, item_id: str, data: dict) -> bool:
-    data["id"] = item_id
-    with db() as conn:
-        cur = conn.execute(
-            "UPDATE souvenirs SET data = ? WHERE id = ? AND user_id = ?",
-            (json.dumps(data), item_id, user_id),
-        )
-    return cur.rowcount > 0
+    return _update_flat_record("souvenirs", user_id, item_id, data)
 
 
 def delete_souvenir(user_id: int, item_id: str) -> bool:
@@ -589,13 +593,7 @@ def create_photo(user_id: int, travel_id: str, data: dict) -> str:
 
 
 def update_photo(user_id: int, item_id: str, data: dict) -> bool:
-    data["id"] = item_id
-    with db() as conn:
-        cur = conn.execute(
-            "UPDATE photos SET data = ? WHERE id = ? AND user_id = ?",
-            (json.dumps(data), item_id, user_id),
-        )
-    return cur.rowcount > 0
+    return _update_flat_record("photos", user_id, item_id, data)
 
 
 def delete_photo(user_id: int, item_id: str) -> bool:
@@ -642,6 +640,7 @@ def _save_travel_data(conn, user_id: int, travel_id: str, data: dict) -> None:
 def add_accommodation(user_id: int, travel_id: str, data: dict) -> str:
     new_id = generate_id()
     data["id"] = new_id
+    compute_accommodation(data)
     with db() as conn:
         travel = _get_travel_data(conn, user_id, travel_id)
         if travel is None:
@@ -654,7 +653,6 @@ def add_accommodation(user_id: int, travel_id: str, data: dict) -> str:
 
 
 def update_accommodation(user_id: int, travel_id: str, acc_id: str, data: dict) -> bool:
-    data["id"] = acc_id
     with db() as conn:
         travel = _get_travel_data(conn, user_id, travel_id)
         if travel is None:
@@ -663,7 +661,10 @@ def update_accommodation(user_id: int, travel_id: str, acc_id: str, data: dict) 
         updated = False
         for i, item in enumerate(accommodations):
             if item.get("id") == acc_id:
-                accommodations[i] = data
+                merged = _merge_preserve(item, data)
+                merged["id"] = acc_id
+                compute_accommodation(merged)
+                accommodations[i] = merged
                 updated = True
                 break
         if not updated:
@@ -694,6 +695,7 @@ def delete_accommodation(user_id: int, travel_id: str, acc_id: str) -> bool:
 def add_timeline_event(user_id: int, travel_id: str, data: dict) -> str:
     new_id = generate_id()
     data["id"] = new_id
+    compute_timeline_event(data)
     with db() as conn:
         travel = _get_travel_data(conn, user_id, travel_id)
         if travel is None:
@@ -706,7 +708,6 @@ def add_timeline_event(user_id: int, travel_id: str, data: dict) -> str:
 
 
 def update_timeline_event(user_id: int, travel_id: str, event_id: str, data: dict) -> bool:
-    data["id"] = event_id
     with db() as conn:
         travel = _get_travel_data(conn, user_id, travel_id)
         if travel is None:
@@ -715,7 +716,10 @@ def update_timeline_event(user_id: int, travel_id: str, event_id: str, data: dic
         updated = False
         for i, item in enumerate(timeline):
             if item.get("id") == event_id:
-                timeline[i] = data
+                merged = _merge_preserve(item, data)
+                merged["id"] = event_id
+                compute_timeline_event(merged)
+                timeline[i] = merged
                 updated = True
                 break
         if not updated:
@@ -808,7 +812,34 @@ def upload_image(
         except Exception:
             pass
 
-    return f"/api/images/uploads/{user_id}/{subfolder}/{unique_name}"
+    # Signed so the freshly-uploaded photo previews immediately in the still-open
+    # edit modal — an unsigned media URL gets rejected by the security middleware.
+    return sign_media_url(f"/api/images/uploads/{user_id}/{subfolder}/{unique_name}")
+
+
+def upload_document(
+    user_id: int,
+    travel_id: str,
+    file_bytes: bytes,
+    filename: str,
+    subfolder: str = "attachments",
+) -> str:
+    """Store an arbitrary attachment (PDF, image, ticket, etc.).
+
+    Unlike ``upload_image`` this does not attempt thumbnail generation, so PDFs and
+    other non-image documents are stored intact. Files live under the same images
+    uploads tree so the existing static route and signed-URL rewriting apply.
+    """
+    safe_name = Path(filename).name or "attachment.bin"
+    unique_name = f"{uuid.uuid4().hex[:12]}_{safe_name}"
+
+    dest_dir = settings.images_path / "uploads" / str(user_id) / subfolder
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    (dest_dir / unique_name).write_bytes(file_bytes)
+
+    # Signed so a ticket/attachment link works immediately in the still-open
+    # edit modal, before the entity (and its re-signed GET response) is saved.
+    return sign_media_url(f"/api/images/uploads/{user_id}/{subfolder}/{unique_name}")
 
 
 def delete_image(image_url: str) -> bool:

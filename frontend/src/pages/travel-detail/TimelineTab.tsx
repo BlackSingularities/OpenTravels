@@ -5,7 +5,7 @@ import { weatherApi } from '../../api/index'
 import { queryKeys } from '../../config/queryKeys'
 import {
   Plane, Building, LogOut, Car, MapPin, Utensils, Train,
-  Clock, Calendar, Minimize2, Maximize2, Bus, Ship, Bike
+  Clock, Calendar, Minimize2, Maximize2, Bus, Ship, Bike, ShoppingBag
 } from 'lucide-react'
 import { formatPriceWithPln, formatDuration } from '../../utils/formatters'
 import { TRANSPORT_CONFIG } from '../../config/constants'
@@ -25,6 +25,7 @@ const EVENT_COLORS: Record<string, string> = {
   transport: '#805ad5',
   activity: '#38a169',
   food: '#d69e2e',
+  purchase: '#d53f8c',
 }
 
 const EVENT_TYPE_LABELS: Record<string, string> = {
@@ -33,10 +34,11 @@ const EVENT_TYPE_LABELS: Record<string, string> = {
   'accommodation-checkout': 'Check-out',
   transport: 'Transport',
   activity: 'Aktywność',
+  purchase: 'Zakup',
 }
 
 function getEventColor(type: string, category?: string): string {
-  if (type === 'activity' && (category === 'jedzenie' || category === 'food')) return EVENT_COLORS.food
+  if ((type === 'activity' || type === 'purchase') && (category === 'jedzenie' || category === 'food')) return EVENT_COLORS.food
   return EVENT_COLORS[type] ?? '#718096'
 }
 
@@ -54,6 +56,7 @@ function getEventTitle(event: any): string {
   if (event.type === 'transport') {
     return TRANSPORT_CONFIG[event.transportType]?.label ?? 'Transport'
   }
+  if (event.type === 'purchase') return event.name ?? 'Zakup'
   return event.name ?? event.description ?? ''
 }
 
@@ -68,6 +71,7 @@ function getEventSubtitle(event: any): string {
     const to = event.to ?? ''
     return from && to ? `${from} → ${to}` : ''
   }
+  if (event.type === 'purchase') return event.shop ?? event.location ?? ''
   return event.location ?? ''
 }
 
@@ -84,6 +88,10 @@ function EventIcon({ type, transportType }: { type: string; transportType?: stri
     return <Car size={18} />
   }
   if (type === 'activity') return <span className="timeline-activity-emoji">{getActivityIcon(transportType)}</span>
+  if (type === 'purchase') {
+    if (transportType === 'jedzenie' || transportType === 'food') return <Utensils size={18} />
+    return <ShoppingBag size={18} />
+  }
   if (transportType === 'jedzenie' || transportType === 'food') return <Utensils size={18} />
   return <MapPin size={18} />
 }
@@ -270,11 +278,15 @@ export default function TimelineTab({ travelId, startDate, endDate }: Props) {
         <div className="timeline-axis-wrapper">
           {sortedDates.map((date, dayIndex) => {
             const events = grouped[date] ?? []
-            const dateObj = new Date(date)
-            const isValidDate = !isNaN(dateObj.getTime())
-            const dayOfMonth = isValidDate ? dateObj.getDate() : '?'
-            const dayOfWeek = isValidDate
-              ? dateObj.toLocaleDateString('pl-PL', { weekday: 'short' })
+            // Parse the YYYY-MM-DD string directly rather than `new Date(date)`,
+            // which parses as UTC midnight — reading it back with local getters
+            // (.getDate()/.toLocaleDateString() without a timeZone) then shows the
+            // wrong day for anyone viewing from a timezone behind UTC.
+            const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date)
+            const dayOfMonth = dateMatch ? Number(dateMatch[3]) : '?'
+            const dayOfWeek = dateMatch
+              ? new Date(Number(dateMatch[1]), Number(dateMatch[2]) - 1, Number(dateMatch[3]))
+                  .toLocaleDateString('pl-PL', { weekday: 'short' })
               : ''
 
             return (
