@@ -6,6 +6,7 @@ import { editorApi } from '../api/editor'
 import type { TravelSummary } from '../types'
 import { queryKeys } from '../config/queryKeys'
 import { imgUrl } from '../utils/imageUrl'
+import { getFlagEmoji } from '../utils/countryFlags'
 import StepBasicInfo from './editor/StepBasicInfo'
 import StepAccommodation from './editor/StepAccommodation'
 import StepTransport from './editor/StepTransport'
@@ -196,9 +197,23 @@ export default function EditorIndexPage() {
                 <div style={{ fontWeight: 600, fontSize: '0.8rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: selectedId === travel.id ? 'var(--accent-primary)' : 'var(--text-primary)' }}>
                   {travel.name}
                 </div>
-                <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: 1 }}>
-                  {formatDateShort(travel.startDate)}
-                  {travel.countries.length > 0 && ` · ${travel.countries[0]}`}
+                <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: 1, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                  <span>{formatDateShort(travel.startDate)}</span>
+                  {travel.countries.length > 0 && (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
+                      {travel.countries.slice(0, 3).map(c => {
+                        const flagClass = getFlagEmoji(c)
+                        return flagClass
+                          ? <span key={c} className={flagClass} title={c} style={{ fontSize: '0.7rem', borderRadius: 2 }} />
+                          : <span key={c} title={c} style={{ fontSize: '0.6rem', fontWeight: 700, opacity: 0.7 }}>{c.slice(0, 2).toUpperCase()}</span>
+                      })}
+                      {travel.countries.length > 3 && (
+                        <span title={travel.countries.slice(3).join(', ')} style={{ fontSize: '0.65rem', opacity: 0.7 }}>
+                          +{travel.countries.length - 3}
+                        </span>
+                      )}
+                    </span>
+                  )}
                 </div>
               </div>
             </button>
