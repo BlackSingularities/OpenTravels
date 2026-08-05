@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  CheckCircle, Clipboard, Camera, FileText, FileUp, Loader2, RefreshCw,
+  CheckCircle, Clipboard, Camera, ChevronDown, ChevronUp, FileText, FileUp, Loader2, Pencil, RefreshCw,
   Sparkles, Trash2, Wand2, Paperclip
 } from 'lucide-react'
 import { aiApi, type AiApplyPolicy, type AiChange, type AiDraft, type AiMode } from '../../api/ai'
 import { travelsApi } from '../../api/travels'
 import type { TravelSummary } from '../../types'
 import OperationAlert from '../../components/ui/OperationAlert'
+import EntityFieldsForm from '../../components/forms/EntityFieldsForm'
+import { fieldLabel, visibleFieldsFor } from '../../config/entityFields'
 import { pluralize } from '../../utils/formatters'
 
 const PHOTO_ACCEPT = 'image/*'
@@ -67,22 +69,6 @@ const GPX_TRANSPORT_TYPES = [
   { value: 'other', label: '🧭 Inne' },
 ]
 
-const FIELD_LABELS: Record<string, string> = {
-  name: 'Nazwa', description: 'Opis', notes: 'Notatki', startDate: 'Początek podróży', endDate: 'Koniec podróży',
-  countries: 'Kraje', participants: 'Uczestnicy', visitedCities: 'Odwiedzone miasta', odwiedzone_miasta: 'Odwiedzone miasta', from: 'Skąd', to: 'Dokąd',
-  city: 'Miasto', airport: 'Lotnisko', country: 'Kraj', timezone: 'Strefa czasowa', coordinates: 'Współrzędne',
-  departureTime: 'Odjazd / odlot', arrivalTime: 'Przyjazd / przylot', duration: 'Czas trwania (min)', distance: 'Dystans (km)',
-  flightNumber: 'Numer lotu', callsign: 'Callsign', airline: 'Linia lotnicza', aircraft: 'Samolot', registration: 'Rejestracja',
-  seatNumber: 'Miejsce', class: 'Klasa', price: 'Cena', pricePln: 'Cena w PLN', currency: 'Waluta', ticketUrls: 'Bilety',
-  date: 'Data', time: 'Godzina', location: 'Lokalizacja', address: 'Adres', category: 'Kategoria', subcategory: 'Podkategoria',
-  type: 'Typ', operator: 'Operator', photos: 'Zdjęcia', imagePath: 'Obraz', attachments: 'Załączniki', tags: 'Tagi', recipient: 'Odbiorca', shop: 'Sklep',
-}
-
-function fieldLabel(path: string) {
-  const parts = path.split('.')
-  return parts.map(part => FIELD_LABELS[part] ?? part).join(' · ')
-}
-
 const MARKDOWN_REGEN_PROMPT = `Regeneruj markdown w opisach tej podróży i powiązanych obiektów.
 
 Zakres:
@@ -140,7 +126,7 @@ function AiChangeDiff({ change }: { change: AiChange }) {
         const changed = change.action === 'update' && displayValue(before) !== displayValue(row.value)
         return (
           <div className="ai-diff-row" key={row.key}>
-            <span className="ai-diff-key" title={row.key}>{fieldLabel(row.key)}</span>
+            <span className="ai-diff-key" title={row.key}>{fieldLabel(row.key, change.section)}</span>
             {changed && <span className="ai-diff-before">{displayValue(before)}</span>}
             {changed && <span className="ai-diff-arrow">→</span>}
             <span className="ai-diff-after">{displayValue(row.value)}</span>
@@ -149,6 +135,11 @@ function AiChangeDiff({ change }: { change: AiChange }) {
       })}
     </div>
   )
+}
+
+/** Sections the field schema covers — everything else keeps only the JSON escape hatch. */
+function hasEditableFields(change: AiChange) {
+  return visibleFieldsFor(change.section, change.data ?? {}).length > 0
 }
 
 function fileSize(size: number) {
@@ -180,6 +171,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [editingChangeId, setEditingChangeId] = useState<string | null>(null)
+  const [jsonChangeId, setJsonChangeId] = useState<string | null>(null)
   const [editingJson, setEditingJson] = useState('')
   const [editingJsonError, setEditingJsonError] = useState<string | null>(null)
   const [validating, setValidating] = useState(false)
@@ -318,26 +310,38 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
     }
   }
 
-  const startEditChange = (change: AiChange) => {
-    setEditingChangeId(change.id)
+  /**
+   * Edits land on the local draft only; the whole draft is POSTed back on
+   * validate/apply, so a hand-corrected field travels with it. Any previous
+   * validation result is dropped — it described the pre-edit draft.
+   */
+  const updateChangeData = (changeId: string, next: Record<string, unknown>) => {
+    setDraft(prev => prev ? {
+      ...prev,
+      validation: undefined,
+      changes: prev.changes.map(c => c.id === changeId ? { ...c, data: next } : c),
+    } : prev)
+  }
+
+  const toggleEditChange = (change: AiChange) => {
+    setEditingChangeId(prev => (prev === change.id ? null : change.id))
+    setJsonChangeId(null)
+  }
+
+  const toggleJsonChange = (change: AiChange) => {
+    if (jsonChangeId === change.id) {
+      setJsonChangeId(null)
+      return
+    }
+    setJsonChangeId(change.id)
     setEditingJson(JSON.stringify(change.data, null, 2))
     setEditingJsonError(null)
   }
 
-  const cancelEditChange = () => {
-    setEditingChangeId(null)
-    setEditingJson('')
-    setEditingJsonError(null)
-  }
-
-  const saveEditChange = (changeId: string) => {
+  const saveEditJson = (changeId: string) => {
     try {
-      const parsed = JSON.parse(editingJson)
-      setDraft(prev => prev ? {
-        ...prev,
-        changes: prev.changes.map(c => c.id === changeId ? { ...c, data: parsed } : c),
-      } : prev)
-      setEditingChangeId(null)
+      updateChangeData(changeId, JSON.parse(editingJson))
+      setJsonChangeId(null)
       setEditingJsonError(null)
     } catch {
       setEditingJsonError('Nieprawidłowy JSON — sprawdź składnię.')
@@ -630,7 +634,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
                 {changes.map(change => (
                   <div
                     key={change.id}
-                    className={`ai-change-item ai-change-${(change.action || 'create').toLowerCase()}`}
+                    className={`ai-change-item ai-change-${(change.action || 'create').toLowerCase()}${editingChangeId === change.id ? ' ai-change-editing' : ''}`}
                   >
                     <label style={{ display: 'contents' }}>
                       <input
@@ -673,7 +677,42 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
                         )}
                       </span>
                     </label>
-                    {editingChangeId === change.id ? (
+                    <div className="ai-change-tools">
+                      {change.action !== 'delete' && hasEditableFields(change) && (
+                        <button
+                          type="button"
+                          className="ai-change-edit-btn"
+                          title="Edytuj pola tej propozycji"
+                          onClick={() => toggleEditChange(change)}
+                        >
+                          <Pencil size={13} />
+                          {editingChangeId === change.id ? 'Zwiń' : 'Edytuj pola'}
+                          {editingChangeId === change.id ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="ai-change-json-btn"
+                        title="Podgląd i edycja surowego JSON-a (pola spoza formularza)"
+                        onClick={() => toggleJsonChange(change)}
+                      >
+                        JSON
+                      </button>
+                    </div>
+
+                    {editingChangeId === change.id && (
+                      <div className="ai-change-form">
+                        <EntityFieldsForm
+                          section={change.section}
+                          value={change.data ?? {}}
+                          before={change.action === 'update' ? change.before : null}
+                          onChange={next => updateChangeData(change.id, next)}
+                          travelId={draft.travelId ?? selectedTravelId ?? undefined}
+                        />
+                      </div>
+                    )}
+
+                    {jsonChangeId === change.id && (
                       <div className="ai-change-json-editor">
                         <textarea
                           value={editingJson}
@@ -686,23 +725,14 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
                           <div style={{ color: '#ef4444', fontSize: '0.75rem' }}>{editingJsonError}</div>
                         )}
                         <div style={{ display: 'flex', gap: '0.4rem', marginTop: '0.4rem' }}>
-                          <button type="button" className="btn-primary" style={{ fontSize: '0.8rem', padding: '4px 12px' }} onClick={() => saveEditChange(change.id)}>
-                            Zapisz zmiany
+                          <button type="button" className="btn-primary" style={{ fontSize: '0.8rem', padding: '4px 12px' }} onClick={() => saveEditJson(change.id)}>
+                            Zapisz JSON
                           </button>
-                          <button type="button" className="btn-secondary" style={{ fontSize: '0.8rem', padding: '4px 12px' }} onClick={cancelEditChange}>
+                          <button type="button" className="btn-secondary" style={{ fontSize: '0.8rem', padding: '4px 12px' }} onClick={() => setJsonChangeId(null)}>
                             Anuluj
                           </button>
                         </div>
                       </div>
-                    ) : (
-                      <button
-                        type="button"
-                        className="ai-change-edit-btn"
-                        title="Edytuj dane tej propozycji"
-                        onClick={() => startEditChange(change)}
-                      >
-                        ✏️
-                      </button>
                     )}
                   </div>
                 ))}

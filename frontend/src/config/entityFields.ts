@@ -1,0 +1,363 @@
+import {
+  CURRENCIES,
+  ACTIVITY_CATEGORIES,
+  PURCHASE_CATEGORIES,
+  PAYMENT_METHODS,
+  CANONICAL_TRANSPORT_TYPES,
+  TRANSPORT_TYPE_LABELS,
+  ATTRACTION_SUBCATEGORY_LABELS,
+} from './constants'
+
+/**
+ * Declarative description of every editable entity field.
+ *
+ * Single source of truth for *which* fields exist, what they are called in
+ * Polish and whether a human may edit them. The wizard steps and the AI-draft
+ * form both render from here, so a field hidden in the normal editor (because
+ * the server derives it) is hidden in the AI editor too.
+ */
+
+export type FieldKind =
+  | 'text'
+  | 'textarea'
+  | 'markdown'
+  | 'number'
+  | 'date'
+  | 'time'
+  | 'datetime'
+  | 'select'
+  | 'currency'
+  | 'tags'
+  | 'checkbox'
+  | 'coordinates'
+  | 'photos'
+  | 'attachments'
+  | 'objectList'
+
+export interface FieldDef {
+  /** Dot path into the entity, e.g. `from.airport`. */
+  key: string
+  label: string
+  kind: FieldKind
+  /** Section heading the field is grouped under. */
+  group?: string
+  options?: string[]
+  /**
+   * Computed by the backend (`derived_fields.py`) or by an upload endpoint.
+   * Never rendered — showing it would invite edits the next save silently
+   * discards. Listed here so the schema still documents the full shape.
+   */
+  derived?: boolean
+  placeholder?: string
+  rows?: number
+  /** Only render when this predicate holds for the whole entity. */
+  when?: (data: Record<string, unknown>) => boolean
+  /** `objectList` only — the shape of one array item. */
+  itemFields?: FieldDef[]
+  /** `objectList` only — which item key to show in the row header. */
+  itemTitleKey?: string
+  /** `objectList` only — label for the "add" button. */
+  addLabel?: string
+}
+
+export type EntitySection =
+  | 'travel'
+  | 'accommodation'
+  | 'flight'
+  | 'carTrip'
+  | 'otherTransport'
+  | 'timeline'
+  | 'souvenir'
+  | 'photo'
+  | 'summary'
+
+export const SECTION_LABELS: Record<EntitySection, string> = {
+  travel: 'Podróż',
+  accommodation: 'Nocleg',
+  flight: 'Lot',
+  carTrip: 'Przejazd samochodem',
+  otherTransport: 'Transport',
+  timeline: 'Aktywność',
+  souvenir: 'Zakup',
+  photo: 'Zdjęcie',
+  summary: 'Podsumowanie',
+}
+
+const CHECK_IN_TYPES = ['Recepcja', 'Samodzielne', 'Skrytka na klucz', 'Keypad', 'Inne']
+const FLIGHT_CLASSES = ['Economy', 'Premium Economy', 'Business', 'First']
+const TRANSPORT_TYPES = [...CANONICAL_TRANSPORT_TYPES]
+
+const isActivity = (d: Record<string, unknown>) => d.kind !== 'purchase'
+const isPurchase = (d: Record<string, unknown>) => d.kind === 'purchase'
+
+const travelFields: FieldDef[] = [
+  { key: 'name', label: 'Nazwa podróży', kind: 'text', group: 'Podstawowe' },
+  { key: 'description', label: 'Opis', kind: 'markdown', group: 'Podstawowe', rows: 5 },
+  { key: 'startDate', label: 'Data rozpoczęcia', kind: 'date', group: 'Podstawowe' },
+  { key: 'endDate', label: 'Data zakończenia', kind: 'date', group: 'Podstawowe' },
+  { key: 'countries', label: 'Kraje', kind: 'tags', group: 'Zakres' },
+  { key: 'participants', label: 'Uczestnicy', kind: 'tags', group: 'Zakres' },
+  {
+    key: 'visitedCities',
+    label: 'Odwiedzone miasta',
+    kind: 'objectList',
+    group: 'Zakres',
+    itemTitleKey: 'city',
+    addLabel: '+ Dodaj miasto',
+    itemFields: [
+      { key: 'country', label: 'Kraj', kind: 'text' },
+      { key: 'city', label: 'Miasto', kind: 'text' },
+      { key: 'dates', label: 'Daty', kind: 'tags', placeholder: 'RRRR-MM-DD' },
+    ],
+  },
+  { key: 'coverImage', label: 'Zdjęcie okładkowe', kind: 'photos', group: 'Media' },
+  { key: 'coverThumbnail', label: 'Miniaturka okładki', kind: 'text', derived: true },
+  { key: 'tags', label: 'Tagi', kind: 'tags', derived: true },
+]
+
+const accommodationFields: FieldDef[] = [
+  { key: 'name', label: 'Nazwa obiektu', kind: 'text', group: 'Podstawowe' },
+  { key: 'city', label: 'Miasto', kind: 'text', group: 'Podstawowe' },
+  { key: 'address', label: 'Adres', kind: 'text', group: 'Lokalizacja' },
+  { key: 'coordinates', label: 'Współrzędne', kind: 'coordinates', group: 'Lokalizacja' },
+  { key: 'checkIn', label: 'Zameldowanie', kind: 'datetime', group: 'Pobyt' },
+  { key: 'checkOut', label: 'Wymeldowanie', kind: 'datetime', group: 'Pobyt' },
+  { key: 'checkInType', label: 'Sposób zameldowania', kind: 'select', options: CHECK_IN_TYPES, group: 'Pobyt' },
+  { key: 'beds', label: 'Liczba łóżek', kind: 'text', group: 'Pobyt' },
+  { key: 'floor', label: 'Piętro', kind: 'text', group: 'Pobyt' },
+  { key: 'price', label: 'Cena', kind: 'number', group: 'Koszt' },
+  { key: 'currency', label: 'Waluta', kind: 'select', options: CURRENCIES, group: 'Koszt' },
+  { key: 'provider', label: 'Usługodawca', kind: 'text', group: 'Rezerwacja' },
+  { key: 'offerlink', label: 'Link do oferty', kind: 'text', group: 'Rezerwacja' },
+  { key: 'wifi', label: 'WiFi', kind: 'checkbox', group: 'Udogodnienia' },
+  { key: 'kitchen', label: 'Kuchnia', kind: 'checkbox', group: 'Udogodnienia' },
+  { key: 'airConditioning', label: 'Klimatyzacja', kind: 'checkbox', group: 'Udogodnienia' },
+  { key: 'washingMachine', label: 'Pralka', kind: 'checkbox', group: 'Udogodnienia' },
+  { key: 'elevator', label: 'Winda', kind: 'checkbox', group: 'Udogodnienia' },
+  { key: 'balcony', label: 'Balkon', kind: 'checkbox', group: 'Udogodnienia' },
+  { key: 'photos', label: 'Zdjęcia', kind: 'photos', group: 'Media' },
+  { key: 'notes', label: 'Notatki', kind: 'textarea', group: 'Media', rows: 3 },
+  { key: 'timezone', label: 'Strefa czasowa', kind: 'text', derived: true },
+  { key: 'pricePln', label: 'Cena w PLN', kind: 'number', derived: true },
+  { key: 'country', label: 'Kraj', kind: 'text', derived: true },
+]
+
+const flightFields: FieldDef[] = [
+  { key: 'from.city', label: 'Miasto wylotu', kind: 'text', group: 'Wylot' },
+  { key: 'from.airport', label: 'Lotnisko wylotu (IATA)', kind: 'text', group: 'Wylot', placeholder: 'WAW' },
+  { key: 'from.country', label: 'Kraj wylotu', kind: 'text', group: 'Wylot' },
+  { key: 'from.coordinates', label: 'Współrzędne wylotu', kind: 'coordinates', group: 'Wylot' },
+  { key: 'departureTime', label: 'Czas wylotu', kind: 'datetime', group: 'Wylot' },
+  { key: 'to.city', label: 'Miasto przylotu', kind: 'text', group: 'Przylot' },
+  { key: 'to.airport', label: 'Lotnisko przylotu (IATA)', kind: 'text', group: 'Przylot', placeholder: 'CDG' },
+  { key: 'to.country', label: 'Kraj przylotu', kind: 'text', group: 'Przylot' },
+  { key: 'to.coordinates', label: 'Współrzędne przylotu', kind: 'coordinates', group: 'Przylot' },
+  { key: 'arrivalTime', label: 'Czas przylotu', kind: 'datetime', group: 'Przylot' },
+  { key: 'flightNumber', label: 'Numer lotu', kind: 'text', group: 'Lot' },
+  { key: 'callsign', label: 'Znak wywoławczy', kind: 'text', group: 'Lot' },
+  { key: 'airline', label: 'Linia lotnicza', kind: 'text', group: 'Lot' },
+  { key: 'aircraft', label: 'Typ samolotu', kind: 'text', group: 'Lot' },
+  { key: 'registration', label: 'Rejestracja', kind: 'text', group: 'Lot' },
+  { key: 'seatNumber', label: 'Miejsce', kind: 'text', group: 'Lot' },
+  { key: 'class', label: 'Klasa', kind: 'select', options: FLIGHT_CLASSES, group: 'Lot' },
+  { key: 'price', label: 'Cena', kind: 'number', group: 'Koszt' },
+  { key: 'currency', label: 'Waluta', kind: 'select', options: CURRENCIES, group: 'Koszt' },
+  { key: 'notes', label: 'Notatki', kind: 'textarea', group: 'Dodatkowe', rows: 3 },
+  { key: 'ticketUrls', label: 'Bilety', kind: 'attachments', group: 'Dodatkowe' },
+  { key: 'from.timezone', label: 'Strefa czasowa wylotu', kind: 'text', derived: true },
+  { key: 'to.timezone', label: 'Strefa czasowa przylotu', kind: 'text', derived: true },
+  { key: 'duration', label: 'Czas trwania (min)', kind: 'number', derived: true },
+  { key: 'distance', label: 'Dystans (km)', kind: 'number', derived: true },
+  { key: 'pricePln', label: 'Cena w PLN', kind: 'number', derived: true },
+  { key: 'gpxUrl', label: 'Ślad GPX', kind: 'text', derived: true },
+  { key: 'gpxStats', label: 'Statystyki GPX', kind: 'text', derived: true },
+  { key: 'csvFile', label: 'Plik FR24', kind: 'text', derived: true },
+]
+
+const carTripFields: FieldDef[] = [
+  { key: 'from', label: 'Skąd', kind: 'text', group: 'Trasa' },
+  { key: 'fromCoordinates', label: 'Współrzędne startu', kind: 'coordinates', group: 'Trasa' },
+  { key: 'to', label: 'Dokąd', kind: 'text', group: 'Trasa' },
+  { key: 'toCoordinates', label: 'Współrzędne celu', kind: 'coordinates', group: 'Trasa' },
+  { key: 'date', label: 'Data wyjazdu', kind: 'date', group: 'Czas' },
+  { key: 'departureTime', label: 'Godzina wyjazdu', kind: 'time', group: 'Czas' },
+  { key: 'arrivalDate', label: 'Data przyjazdu', kind: 'date', group: 'Czas' },
+  { key: 'arrivalTime', label: 'Godzina przyjazdu', kind: 'time', group: 'Czas' },
+  { key: 'vehicle', label: 'Pojazd', kind: 'text', group: 'Pojazd' },
+  { key: 'owner', label: 'Właściciel', kind: 'text', group: 'Pojazd' },
+  { key: 'driver', label: 'Kierowca', kind: 'text', group: 'Pojazd' },
+  { key: 'distance', label: 'Dystans (km)', kind: 'number', group: 'Koszt' },
+  { key: 'tripCost', label: 'Koszt przejazdu', kind: 'number', group: 'Koszt' },
+  { key: 'tripCurrency', label: 'Waluta przejazdu', kind: 'select', options: CURRENCIES, group: 'Koszt' },
+  { key: 'fuelCost', label: 'Koszt paliwa', kind: 'number', group: 'Koszt' },
+  { key: 'fuelCurrency', label: 'Waluta paliwa', kind: 'select', options: CURRENCIES, group: 'Koszt' },
+  { key: 'notes', label: 'Notatki', kind: 'textarea', group: 'Dodatkowe', rows: 3 },
+  { key: 'ticketUrls', label: 'Dokumenty', kind: 'attachments', group: 'Dodatkowe' },
+  { key: 'gpxUrl', label: 'Ślad GPX', kind: 'text', derived: true },
+  { key: 'gpxStats', label: 'Statystyki GPX', kind: 'text', derived: true },
+  { key: 'pricePln', label: 'Koszt w PLN', kind: 'number', derived: true },
+]
+
+const otherTransportFields: FieldDef[] = [
+  { key: 'type', label: 'Rodzaj', kind: 'select', options: TRANSPORT_TYPES, group: 'Trasa' },
+  { key: 'operator', label: 'Przewoźnik', kind: 'text', group: 'Trasa' },
+  { key: 'from', label: 'Skąd', kind: 'text', group: 'Trasa' },
+  { key: 'fromCoordinates', label: 'Współrzędne startu', kind: 'coordinates', group: 'Trasa' },
+  { key: 'to', label: 'Dokąd', kind: 'text', group: 'Trasa' },
+  { key: 'toCoordinates', label: 'Współrzędne celu', kind: 'coordinates', group: 'Trasa' },
+  { key: 'departureTime', label: 'Odjazd', kind: 'datetime', group: 'Czas' },
+  { key: 'arrivalTime', label: 'Przyjazd', kind: 'datetime', group: 'Czas' },
+  { key: 'distance', label: 'Dystans (km)', kind: 'number', group: 'Koszt' },
+  { key: 'price', label: 'Cena', kind: 'number', group: 'Koszt' },
+  { key: 'currency', label: 'Waluta', kind: 'select', options: CURRENCIES, group: 'Koszt' },
+  { key: 'notes', label: 'Notatki', kind: 'textarea', group: 'Dodatkowe', rows: 3 },
+  { key: 'ticketUrls', label: 'Bilety', kind: 'attachments', group: 'Dodatkowe' },
+  { key: 'timezone', label: 'Strefa czasowa', kind: 'text', derived: true },
+  { key: 'duration', label: 'Czas trwania (min)', kind: 'number', derived: true },
+  { key: 'pricePln', label: 'Cena w PLN', kind: 'number', derived: true },
+  { key: 'gpxUrl', label: 'Ślad GPX', kind: 'text', derived: true },
+  { key: 'gpxStats', label: 'Statystyki GPX', kind: 'text', derived: true },
+  { key: 'linkedAttractionPrice', label: 'Cena powiązanej aktywności', kind: 'number', derived: true },
+  { key: 'linkedAttractionCurrency', label: 'Waluta powiązanej aktywności', kind: 'text', derived: true },
+  { key: 'linkedAttractionName', label: 'Nazwa powiązanej aktywności', kind: 'text', derived: true },
+]
+
+/**
+ * Activities and purchases share one table (`expenses`, `data.kind`). The AI
+ * contract splits them into two sections, so both descriptor lists start from
+ * the shared fields and add their own — `when` keeps the other kind's fields
+ * out of the form.
+ */
+const expenseCommonFields = (kind: 'activity' | 'purchase'): FieldDef[] => [
+  { key: 'name', label: 'Nazwa', kind: 'text', group: 'Podstawowe' },
+  { key: 'date', label: 'Data', kind: 'date', group: 'Podstawowe' },
+  { key: 'time', label: 'Godzina', kind: 'time', group: 'Podstawowe' },
+  {
+    key: 'category',
+    label: 'Kategoria',
+    kind: 'select',
+    options: kind === 'activity' ? ACTIVITY_CATEGORIES : PURCHASE_CATEGORIES,
+    group: 'Podstawowe',
+  },
+  { key: 'location', label: 'Lokalizacja', kind: 'text', group: 'Lokalizacja' },
+  { key: 'coordinates', label: 'Współrzędne', kind: 'coordinates', group: 'Lokalizacja' },
+  { key: 'price', label: 'Cena', kind: 'number', group: 'Koszt' },
+  { key: 'currency', label: 'Waluta', kind: 'select', options: CURRENCIES, group: 'Koszt' },
+  { key: 'notes', label: 'Notatki', kind: 'textarea', group: 'Dodatkowe', rows: 3 },
+  { key: 'attachments', label: 'Załączniki', kind: 'attachments', group: 'Dodatkowe' },
+  { key: 'pricePln', label: 'Cena w PLN', kind: 'number', derived: true },
+  { key: 'thumbnailPath', label: 'Miniaturka', kind: 'text', derived: true },
+  { key: 'kind', label: 'Rodzaj wpisu', kind: 'text', derived: true },
+]
+
+const timelineFields: FieldDef[] = [
+  ...expenseCommonFields('activity'),
+  { key: 'description', label: 'Opis', kind: 'markdown', group: 'Podstawowe', rows: 4 },
+  {
+    key: 'subcategory',
+    label: 'Podkategoria',
+    kind: 'select',
+    options: Object.values(ATTRACTION_SUBCATEGORY_LABELS),
+    group: 'Podstawowe',
+    when: isActivity,
+  },
+  { key: 'address', label: 'Adres', kind: 'text', group: 'Lokalizacja', when: isActivity },
+  { key: 'paymentMethod', label: 'Metoda płatności', kind: 'select', options: PAYMENT_METHODS, group: 'Koszt', when: isActivity },
+  { key: 'sharedCost', label: 'Koszt wspólny z transportem', kind: 'checkbox', group: 'Koszt', when: isActivity },
+  { key: 'photos', label: 'Zdjęcia', kind: 'photos', group: 'Media', when: isActivity },
+  { key: 'linkedTransports', label: 'Powiązane transporty', kind: 'objectList', derived: true },
+]
+
+const souvenirFields: FieldDef[] = [
+  ...expenseCommonFields('purchase'),
+  { key: 'description', label: 'Opis', kind: 'markdown', group: 'Podstawowe', rows: 4 },
+  { key: 'country', label: 'Kraj', kind: 'text', group: 'Lokalizacja', when: isPurchase },
+  { key: 'shop', label: 'Sklep', kind: 'text', group: 'Zakup', when: isPurchase },
+  { key: 'recipient', label: 'Dla kogo', kind: 'text', group: 'Zakup', when: isPurchase },
+  { key: 'tags', label: 'Tagi', kind: 'tags', group: 'Zakup', when: isPurchase },
+  { key: 'imagePath', label: 'Zdjęcie', kind: 'photos', group: 'Media', when: isPurchase },
+  { key: 'model3dPath', label: 'Model 3D', kind: 'text', derived: true },
+]
+
+const photoFields: FieldDef[] = [
+  { key: 'description', label: 'Opis', kind: 'textarea', group: 'Podstawowe', rows: 3 },
+  { key: 'date', label: 'Data', kind: 'date', group: 'Podstawowe' },
+  { key: 'time', label: 'Godzina', kind: 'time', group: 'Podstawowe' },
+  { key: 'location', label: 'Lokalizacja', kind: 'text', group: 'Lokalizacja' },
+  { key: 'coordinates', label: 'Współrzędne', kind: 'coordinates', group: 'Lokalizacja' },
+  { key: 'tags', label: 'Tagi', kind: 'tags', group: 'Opis' },
+  { key: 'people', label: 'Osoby', kind: 'tags', group: 'Opis' },
+  { key: 'camera', label: 'Aparat', kind: 'text', group: 'EXIF' },
+  { key: 'lens', label: 'Obiektyw', kind: 'text', group: 'EXIF' },
+  { key: 'focalLength', label: 'Ogniskowa', kind: 'text', group: 'EXIF' },
+  { key: 'aperture', label: 'Przysłona', kind: 'text', group: 'EXIF' },
+  { key: 'shutterSpeed', label: 'Czas naświetlania', kind: 'text', group: 'EXIF' },
+  { key: 'iso', label: 'ISO', kind: 'number', group: 'EXIF' },
+  { key: 'filename', label: 'Nazwa pliku', kind: 'text', derived: true },
+  { key: 'imagePath', label: 'Ścieżka zdjęcia', kind: 'text', derived: true },
+  { key: 'thumbnailPath', label: 'Miniaturka', kind: 'text', derived: true },
+  { key: 'url', label: 'URL', kind: 'text', derived: true },
+  { key: 'timezone', label: 'Strefa czasowa', kind: 'text', derived: true },
+]
+
+export const SECTION_FIELDS: Record<EntitySection, FieldDef[]> = {
+  travel: travelFields,
+  accommodation: accommodationFields,
+  flight: flightFields,
+  carTrip: carTripFields,
+  otherTransport: otherTransportFields,
+  timeline: timelineFields,
+  souvenir: souvenirFields,
+  photo: photoFields,
+  // Filled in by the travel-summary feature.
+  summary: [],
+}
+
+export function isEntitySection(section: string): section is EntitySection {
+  return section in SECTION_FIELDS
+}
+
+export function fieldsFor(section: string): FieldDef[] {
+  return isEntitySection(section) ? SECTION_FIELDS[section] : []
+}
+
+/** Fields a human may edit, honouring `derived` and the entity-dependent `when`. */
+export function visibleFieldsFor(section: string, data: Record<string, unknown>): FieldDef[] {
+  return fieldsFor(section).filter(f => !f.derived && (!f.when || f.when(data)))
+}
+
+const buildLabelIndex = (defs: FieldDef[]): Record<string, string> => {
+  const out: Record<string, string> = {}
+  const walk = (list: FieldDef[], prefix = '') => {
+    for (const def of list) {
+      out[prefix + def.key] = def.label
+      // Last segment as a fallback so `places.city` still resolves to "Miasto".
+      out[def.key.split('.').pop() ?? def.key] ??= def.label
+      if (def.itemFields) walk(def.itemFields, `${prefix}${def.key}.`)
+    }
+  }
+  walk(defs)
+  return out
+}
+
+const labelIndexBySection: Record<string, Record<string, string>> = Object.fromEntries(
+  Object.entries(SECTION_FIELDS).map(([section, defs]) => [section, buildLabelIndex(defs)]),
+)
+
+const globalLabelIndex = buildLabelIndex(Object.values(SECTION_FIELDS).flat())
+
+/**
+ * Polish label for a dotted field path, used by the AI changelog which sees
+ * paths (`from.airport`) rather than descriptors. Pass the section so that
+ * per-entity wording wins — a flight's `departureTime` is "Czas wylotu", a
+ * train's is "Odjazd". Array indices are stripped so `places.3.city` resolves
+ * like `places.city`.
+ */
+export function fieldLabel(path: string, section?: string): string {
+  const normalized = path.replace(/\.\d+(?=\.|$)/g, '')
+  const last = normalized.split('.').pop() ?? ''
+  const scoped = section ? labelIndexBySection[section] : undefined
+  return scoped?.[normalized] ?? scoped?.[last] ?? globalLabelIndex[normalized] ?? globalLabelIndex[last] ?? path
+}
+
+export const transportTypeOptionLabel = (slug: string) => TRANSPORT_TYPE_LABELS[slug] ?? slug

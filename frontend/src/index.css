@@ -7187,6 +7187,158 @@ body {
 .ai-diff-after { color: #16a34a; font-weight: 600; overflow-wrap: anywhere; }
 .ai-diff-empty { color: var(--text-tertiary); font-size: 0.75rem; }
 
+/* ── AI change: inline field form ────────────────────────────────────────── */
+/* A change card being edited takes the full grid width — the two-column
+   auto-fit layout above is far too narrow for a real form. */
+.ai-change-group:has(.ai-change-editing) { grid-column: 1 / -1; }
+.ai-change-tools {
+  display: flex;
+  gap: 0.3rem;
+  align-items: center;
+}
+.ai-change-json-btn {
+  background: none;
+  border: 1px solid var(--border-color);
+  border-radius: 5px;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  padding: 3px 6px;
+}
+.ai-change-json-btn:hover { color: var(--text-primary); background: var(--bg-tertiary); }
+.ai-change-form {
+  grid-column: 1 / -1;
+  margin-top: 0.6rem;
+  padding-top: 0.6rem;
+  border-top: 1px dashed var(--border-color);
+}
+
+/* ── Shared entity field form (wizard steps + AI draft review) ───────────── */
+.entity-fields-form { display: grid; gap: 0.9rem; }
+.entity-field-group {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.entity-field-group legend {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+  padding: 0 0 0.35rem;
+}
+.entity-field-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.7rem;
+  align-items: start;
+}
+.entity-field { display: grid; gap: 0.25rem; min-width: 0; }
+.entity-field textarea,
+.entity-field .field textarea { resize: vertical; }
+/* Full-width kinds — a Markdown box or a nested list next to a date input
+   reads as a layout accident. */
+.entity-field:has(textarea),
+.entity-field:has(.entity-object-list),
+.entity-field:has(.entity-photo-chips),
+.entity-field:has(.attachment-chips) { grid-column: 1 / -1; }
+.entity-field-changed .field > label::after {
+  content: ' • AI';
+  color: var(--color-primary, #2563eb);
+  font-weight: 700;
+}
+.entity-field-before {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.72rem;
+  color: var(--text-tertiary);
+  overflow-wrap: anywhere;
+}
+.entity-field-before button {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 0.72rem;
+  padding: 0;
+  text-decoration: underline;
+}
+.entity-field-empty { color: var(--text-tertiary); font-size: 0.78rem; }
+.field-hint { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--text-tertiary); }
+.field-checkbox {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 0.45rem;
+}
+.field-checkbox span {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+.entity-photo-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.entity-photo-chip { position: relative; width: 64px; height: 64px; }
+.entity-photo-chip img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+}
+.entity-photo-chip button {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: none;
+  background: var(--bg-card);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  color: var(--text-secondary);
+  cursor: pointer;
+  line-height: 1;
+}
+.entity-object-list { gap: 0.5rem; }
+.entity-object-item {
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 0.6rem;
+  background: var(--bg-secondary);
+  display: grid;
+  gap: 0.5rem;
+}
+.entity-object-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.entity-object-item-head button {
+  background: none;
+  border: none;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  padding: 2px;
+}
+.entity-object-item-head button:hover { color: var(--color-danger, #ef4444); }
+.entity-object-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  justify-self: start;
+  font-size: 0.78rem;
+  padding: 5px 10px;
+}
+
 @media (max-width: 980px) {
   .ai-work-grid { grid-template-columns: 1fr; }
   .ai-context-panel { grid-template-columns: 1fr; }
