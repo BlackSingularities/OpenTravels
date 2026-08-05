@@ -7,6 +7,7 @@ from ..services.data_service import get_data_service
 from ..services.timeline_builder import build_timeline
 from ..services.expense_aggregator import build_all_expenses
 from ..services.currency_service import currency_service
+from ..services.media_security import sign_media_url
 from .transport import _add_car_pln, _load_flight_gps, _load_transport_gps
 from .accommodations import _normalize_accommodation
 
@@ -22,9 +23,9 @@ def _rewrite_ticket(path: str) -> str:
     p = path.replace("\\", "/")
     prefix = "./data/tickets/"
     if p.startswith(prefix):
-        return f"/api/tickets/{p[len(prefix):]}"
+        return sign_media_url(f"/api/tickets/{p[len(prefix):]}")
     if "/data/tickets/" in p:
-        return f"/api/tickets/{p.split('/data/tickets/')[-1]}"
+        return sign_media_url(f"/api/tickets/{p.split('/data/tickets/')[-1]}")
     return p
 
 

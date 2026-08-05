@@ -10,6 +10,7 @@ from ..dependencies import get_current_user
 from ..services.user_service import User
 from ..services.data_service import get_data_service
 from ..services.currency_service import currency_service
+from ..services.media_security import sign_media_url
 from ..database import db
 from ..config import settings
 
@@ -22,9 +23,9 @@ def _rewrite_ticket(path: str) -> str:
     p = path.replace("\\", "/")
     prefix = "./data/tickets/"
     if p.startswith(prefix):
-        return f"/api/tickets/{p[len(prefix):]}"
+        return sign_media_url(f"/api/tickets/{p[len(prefix):]}")
     if "/data/tickets/" in p:
-        return f"/api/tickets/{p.split('/data/tickets/')[-1]}"
+        return sign_media_url(f"/api/tickets/{p.split('/data/tickets/')[-1]}")
     return p
 
 

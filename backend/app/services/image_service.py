@@ -116,7 +116,7 @@ def ensure_thumbnail(image_path: Optional[str], thumbnail_path: Optional[str] = 
     if not _is_existing_image(image_rel):
         thumbnail_rel = _resolve_existing_image_rel(_asset_relative_path(thumbnail_path))
         if _is_existing_image(thumbnail_rel):
-            return f"/api/images/{thumbnail_rel}"
+            return sign_media_url(f"/api/images/{thumbnail_rel}")
         return rewrite_path(thumbnail_path) or rewrite_path(image_path)
 
     source = (settings.images_path / image_rel).resolve()
@@ -143,7 +143,7 @@ def ensure_thumbnail(image_path: Optional[str], thumbnail_path: Optional[str] = 
         except Exception:
             thumbnail_rel = _resolve_existing_image_rel(_asset_relative_path(thumbnail_path))
             if _is_existing_image(thumbnail_rel):
-                return f"/api/images/{thumbnail_rel}"
+                return sign_media_url(f"/api/images/{thumbnail_rel}")
             return rewrite_path(image_path)
 
-    return f"/api/images/{target_rel.as_posix()}"
+    return sign_media_url(f"/api/images/{target_rel.as_posix()}")
