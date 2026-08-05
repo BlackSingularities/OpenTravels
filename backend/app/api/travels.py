@@ -76,7 +76,7 @@ def _parse_coords(c) -> list | None:
     return None
 
 
-def _travel_summary(t: dict, flights: list, photo_count: int, other_transports: list | None = None) -> dict:
+def _travel_summary(t: dict, flights: list, photo_count: int, other_transports: list | None = None, activity_count: int = 0) -> dict:
     start = t.get("startDate", "")
     end = t.get("endDate", "")
     days = 0
@@ -162,7 +162,7 @@ def _travel_summary(t: dict, flights: list, photo_count: int, other_transports: 
         "coverThumbnail": t.get("coverThumbnail") or t.get("cover-thumbnail"),
         "countries": t.get("countries", []), "participants": t.get("participants", []),
         "durationDays": days, "accommodationCount": len(t.get("accommodation", [])),
-        "timelineCount": len(t.get("timeline", [])), "citiesCount": len(t.get("visitedCities") or t.get("odwiedzone_miasta") or []),
+        "timelineCount": activity_count, "citiesCount": len(t.get("visitedCities") or t.get("odwiedzone_miasta") or []),
         "tags": t.get("tags", []), "flightCount": len(flights), "photoCount": photo_count,
         "mapArcs": map_arcs, "mainTransportMode": main_mode,
     }
@@ -204,8 +204,15 @@ async def list_travels(
         if tid:
             other_by_travel.setdefault(tid, []).append(tr)
 
+    activities_by_travel: dict[str, int] = {}
+    for e in ds.expense_items:
+        if e.get("kind") == "activity":
+            tid = e.get("travelId")
+            if tid:
+                activities_by_travel[tid] = activities_by_travel.get(tid, 0) + 1
+
     return [_travel_summary(t, flights_by_travel.get(t["id"], []), photos_by_travel.get(t["id"], 0),
-                            other_by_travel.get(t["id"], []))
+                            other_by_travel.get(t["id"], []), activities_by_travel.get(t["id"], 0))
             for t in travels]
 
 
@@ -234,7 +241,7 @@ async def get_travel_timeline(travel_id: str, current_user: User = Depends(get_c
     return build_timeline(travel, ds.get_flights_by_travel_id(travel_id),
                           ds.get_car_trips_by_travel_id(travel_id),
                           ds.get_other_transports_by_travel_id(travel_id),
-                          ds.get_souvenirs_by_travel_id(travel_id))
+                          ds.get_expense_items_by_travel_id(travel_id))
 
 
 @router.get("/{travel_id}/photos")
@@ -251,7 +258,7 @@ async def get_travel_expenses(travel_id: str, current_user: User = Depends(get_c
     return build_all_expenses([travel], ds.get_flights_by_travel_id(travel_id),
                               ds.get_car_trips_by_travel_id(travel_id),
                               ds.get_other_transports_by_travel_id(travel_id),
-                              ds.get_souvenirs_by_travel_id(travel_id))
+                              ds.get_expense_items_by_travel_id(travel_id))
 
 
 @router.get("/{travel_id}/transport")
@@ -270,9 +277,9 @@ async def get_travel_transport(travel_id: str, current_user: User = Depends(get_
     }
 
 
-@router.get("/{travel_id}/souvenirs")
-async def get_travel_souvenirs(travel_id: str, current_user: User = Depends(get_current_user)):
-    return [_add_pln(s, date_key="date") for s in get_data_service(current_user.id).get_souvenirs_by_travel_id(travel_id)]
+@router.get("/{travel_id}/expense-items")
+async def get_travel_expense_items(travel_id: str, current_user: User = Depends(get_current_user)):
+    return [_add_pln(e, date_key="date") for e in get_data_service(current_user.id).get_expense_items_by_travel_id(travel_id)]
 
 
 @router.get("/{travel_id}/accommodations")

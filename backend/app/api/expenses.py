@@ -22,7 +22,7 @@ async def list_expenses(
     current_user: User = Depends(get_current_user),
 ):
     ds = get_data_service(current_user.id)
-    expenses = build_all_expenses(ds.travels, ds.flights, ds.car_trips, ds.other_transports, ds.souvenirs)
+    expenses = build_all_expenses(ds.travels, ds.flights, ds.car_trips, ds.other_transports, ds.expense_items)
 
     if travel_id:
         expenses = [e for e in expenses if e.get("travelId") == travel_id]
@@ -53,7 +53,7 @@ async def list_expenses(
 async def expenses_summary(current_user: User = Depends(get_current_user)):
     from datetime import date as date_type
     ds = get_data_service(current_user.id)
-    expenses = build_all_expenses(ds.travels, ds.flights, ds.car_trips, ds.other_transports, ds.souvenirs)
+    expenses = build_all_expenses(ds.travels, ds.flights, ds.car_trips, ds.other_transports, ds.expense_items)
     by_cat, by_travel, by_pay = defaultdict(float), defaultdict(float), defaultdict(float)
     total = 0.0
     dates = []

@@ -1,5 +1,5 @@
 import os
-from typing import List
+from typing import List, Optional
 from fastapi import APIRouter, HTTPException, Depends, BackgroundTasks, UploadFile, File, Form
 from pydantic import BaseModel
 
@@ -31,6 +31,18 @@ class MediaCropBody(BaseModel):
     y: float
     width: float
     height: float
+
+
+class DanglingRefItem(BaseModel):
+    entityType: str
+    entityId: Optional[str] = None
+    travelId: Optional[str] = None
+    field: str
+    value: str
+
+
+class DanglingRefsBody(BaseModel):
+    items: List[DanglingRefItem]
 
 
 def _user_dict(u: User) -> dict:
@@ -67,7 +79,7 @@ async def analytics(_: User = Depends(get_admin_user)):
         travels_total         = conn.execute("SELECT COUNT(*) FROM travels WHERE user_id != ? AND id != 'demo-seed-version'", (demo_id,)).fetchone()[0]
         photos_total          = conn.execute("SELECT COUNT(*) FROM photos WHERE user_id != ?", (demo_id,)).fetchone()[0]
         flights_total         = conn.execute("SELECT COUNT(*) FROM flights WHERE user_id != ?", (demo_id,)).fetchone()[0]
-        souvenirs_total       = conn.execute("SELECT COUNT(*) FROM souvenirs WHERE user_id != ?", (demo_id,)).fetchone()[0]
+        expenses_total        = conn.execute("SELECT COUNT(*) FROM expenses WHERE user_id != ?", (demo_id,)).fetchone()[0]
         car_trips_total       = conn.execute("SELECT COUNT(*) FROM car_trips WHERE user_id != ?", (demo_id,)).fetchone()[0]
         other_transports_total= conn.execute("SELECT COUNT(*) FROM other_transports WHERE user_id != ?", (demo_id,)).fetchone()[0]
 
@@ -153,7 +165,7 @@ async def analytics(_: User = Depends(get_admin_user)):
             "flights": flights_total,
             "car_trips": car_trips_total,
             "other_transports": other_transports_total,
-            "souvenirs": souvenirs_total,
+            "expenses": expenses_total,
         },
         "averages": {
             "travels_per_user": avg_travels,
@@ -310,6 +322,18 @@ async def media_delete_orphan_thumbnails(body: MediaPathsBody, _: User = Depends
     if not body.paths:
         raise HTTPException(400, "Brak plików do usunięcia")
     return media_service.delete_orphan_thumbnails(body.paths)
+
+
+@router.get("/media/dangling-refs")
+async def media_dangling_refs(_: User = Depends(get_admin_user)):
+    return {"items": media_service.find_dangling_references()}
+
+
+@router.delete("/media/dangling-refs")
+async def media_clear_dangling_refs(body: DanglingRefsBody, _: User = Depends(get_admin_user)):
+    if not body.items:
+        raise HTTPException(400, "Brak pozycji do wyczyszczenia")
+    return media_service.clear_dangling_references([item.model_dump() for item in body.items])
 
 
 @router.post("/media/crop")

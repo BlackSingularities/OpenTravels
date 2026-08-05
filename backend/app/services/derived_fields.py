@@ -316,16 +316,8 @@ def compute_accommodation(data: dict) -> dict:
     return data
 
 
-def compute_souvenir(data: dict) -> dict:
-    pln = _price_pln(data.get("price"), data.get("currency"), data.get("date"))
-    if pln is not None:
-        data["pricePln"] = pln
-    return data
-
-
-def compute_timeline_event(data: dict) -> dict:
-    """Timeline (activity) entries aren't a flat table — called directly, like
-    compute_accommodation."""
+def compute_expense_item(data: dict) -> dict:
+    """Activities and purchases (unified ``expenses`` table, ``kind`` field)."""
     pln = _price_pln(data.get("price"), data.get("currency"), data.get("date"))
     if pln is not None:
         data["pricePln"] = pln
@@ -336,7 +328,7 @@ _KIND_DISPATCH = {
     "flights": compute_flight,
     "car_trips": compute_car_trip,
     "other_transports": compute_other_transport,
-    "souvenirs": compute_souvenir,
+    "expenses": compute_expense_item,
 }
 
 

@@ -194,7 +194,7 @@ def _other_transport_expense(t: dict) -> Optional[dict]:
 _FOOD_SOUVENIR_TYPES = {"jedzenie", "food", "alkohol", "alcohol"}
 
 
-def _souvenir_expense(s: dict) -> Optional[dict]:
+def _purchase_expense(s: dict) -> Optional[dict]:
     # A purchase counts as an expense as soon as it has a name and a price. The
     # date is optional in the purchases editor, so requiring it here silently
     # dropped dateless entries (e.g. grocery/food purchases) from the expense
@@ -203,12 +203,12 @@ def _souvenir_expense(s: dict) -> Optional[dict]:
         return None
     if _to_float(s.get("price")) <= 0:
         return None
-    date = s.get("date") or ""
     # Food/drink purchases belong in the "jedzenie" bucket; everything else stays
-    # under general shopping ("zakupy").
-    is_food = str(s.get("type") or "").strip().lower() in _FOOD_SOUVENIR_TYPES
+    # under general shopping ("zakupy"). Item kind (Magnes/Koszulka/Jedzenie/...)
+    # lives in "category" on the unified expenses record.
+    is_food = str(s.get("category") or "").strip().lower() in _FOOD_SOUVENIR_TYPES
     return {
-        "id": f"souvenir_{s.get('id') or date or s['name']}",
+        "id": s["id"],
         "travelId": s.get("travelId", ""),
         "category": "jedzenie" if is_food else "zakupy",
         "subcategory": "spożywcze" if is_food else "prezenty",
@@ -216,23 +216,23 @@ def _souvenir_expense(s: dict) -> Optional[dict]:
         "amount": s.get("price", 0) or 0,
         "currency": s.get("currency", "PLN"),
         "manualAmountPln": _manual_pln(s.get("pricePln")),
-        "date": date,
+        "date": s.get("date") or "",
         "location": s.get("location", ""),
         "coordinates": s.get("coordinates"),
         "paymentMethod": "karta",
         "description": s.get("description", ""),
         "notes": s.get("notes", ""),
-        "_source": "souvenir",
+        "_source": "purchase",
     }
 
 
-def _timeline_expense(entry: dict, travel_id: str) -> Optional[dict]:
+def _activity_expense(entry: dict) -> Optional[dict]:
     if _to_float(entry.get("price")) <= 0:
         return None
     name = entry.get("name") or entry.get("description", "Aktywność")
     return {
-        "id": f"timeline_{travel_id}_{entry.get('date', '')}_{name.replace(' ', '_')[:30]}",
-        "travelId": travel_id,
+        "id": entry["id"],
+        "travelId": entry.get("travelId", ""),
         "category": entry.get("category", "atrakcje"),
         "subcategory": entry.get("subcategory", "bilety"),
         "name": name,
@@ -245,7 +245,7 @@ def _timeline_expense(entry: dict, travel_id: str) -> Optional[dict]:
         "paymentMethod": entry.get("paymentMethod", "karta"),
         "description": entry.get("description", ""),
         "notes": entry.get("notes", ""),
-        "_source": "timeline",
+        "_source": "activity",
     }
 
 
@@ -254,7 +254,7 @@ def build_all_expenses(
     flights: list,
     car_trips: list,
     other_transports: list,
-    souvenirs: list,
+    expense_items: list,
 ) -> List[dict]:
     expenses = []
 
@@ -263,11 +263,6 @@ def build_all_expenses(
             exp = _accommodation_expense(acc, travel["id"])
             if exp:
                 expenses.append(exp)
-        for entry in travel.get("timeline", []):
-            if entry.get("type") == "activity":
-                exp = _timeline_expense(entry, travel["id"])
-                if exp:
-                    expenses.append(exp)
 
     for flight in flights:
         exp = _flight_expense(flight)
@@ -284,8 +279,9 @@ def build_all_expenses(
         if exp:
             expenses.append(exp)
 
-    for s in souvenirs:
-        exp = _souvenir_expense(s)
+    for item in expense_items:
+        exp = _activity_expense(item) if item.get("kind") == "activity" else \
+            _purchase_expense(item) if item.get("kind") == "purchase" else None
         if exp:
             expenses.append(exp)
 

@@ -198,32 +198,31 @@ def _build_acc_pins(accs):
     return result
 
 
-def _build_activities(travels):
+def _build_activities(expense_items, travel_names):
     activities, restaurants, attractions = [], [], []
-    for travel in travels:
-        for entry in travel.get("timeline", []):
-            if entry.get("type") != "activity":
-                continue
-            coords = _parse_coords(entry.get("coordinates"))
-            if not coords:
-                continue
-            item = {
-                "name": entry.get("name") or entry.get("description"), "coordinates": coords,
-                "date": entry.get("date"), "category": entry.get("category"),
-                "subcategory": entry.get("subcategory"),
-                "price": entry.get("price") or entry.get("amount"),
-                "currency": entry.get("currency"),
-                "location": entry.get("location") or entry.get("address"),
-                "notes": entry.get("notes"),
-                "travelId": travel["id"], "travelName": travel["name"],
-            }
-            cat = (entry.get("category") or "").lower()
-            if cat == "jedzenie":
-                restaurants.append(item)
-            elif cat == "atrakcje":
-                attractions.append(item)
-            else:
-                activities.append(item)
+    for entry in expense_items:
+        if entry.get("kind") != "activity":
+            continue
+        coords = _parse_coords(entry.get("coordinates"))
+        if not coords:
+            continue
+        item = {
+            "name": entry.get("name") or entry.get("description"), "coordinates": coords,
+            "date": entry.get("date"), "category": entry.get("category"),
+            "subcategory": entry.get("subcategory"),
+            "price": entry.get("price") or entry.get("amount"),
+            "currency": entry.get("currency"),
+            "location": entry.get("location") or entry.get("address"),
+            "notes": entry.get("notes"),
+            "travelId": entry.get("travelId"), "travelName": travel_names.get(entry.get("travelId"), ""),
+        }
+        cat = (entry.get("category") or "").lower()
+        if cat == "jedzenie":
+            restaurants.append(item)
+        elif cat == "atrakcje":
+            attractions.append(item)
+        else:
+            activities.append(item)
     return {"activities": activities, "restaurants": restaurants, "attractions": attractions}
 
 
@@ -237,13 +236,15 @@ def _build_photo_pins(photos):
     return result
 
 
-def _build_souvenirs(souvenirs):
+def _build_souvenirs(expense_items):
     result = []
-    for s in souvenirs:
+    for s in expense_items:
+        if s.get("kind") != "purchase":
+            continue
         coords = _parse_coords(s.get("coordinates"))
         if coords:
             result.append({"id": s.get("id"), "name": s.get("name"), "coordinates": coords, "date": s.get("date"),
-                           "type": s.get("type"), "location": s.get("location"), "price": s.get("price"),
+                           "type": s.get("category"), "location": s.get("location"), "price": s.get("price"),
                            "currency": s.get("currency"), "travelId": s.get("travelId"), "thumbnailPath": s.get("thumbnailPath")})
     return result
 
@@ -267,8 +268,9 @@ async def get_world_map_data(
     others = _build_transports([t for t in ds.other_transports if t.get("travelId") in ids])
     photo_pins = _build_photo_pins([p for p in ds.photos if p.get("travelId") in ids])
     acc_pins = _build_acc_pins([a for a in ds.get_accommodations() if a.get("travelId") in ids])
-    act = _build_activities(travels)
-    souvenirs = _build_souvenirs([s for s in ds.souvenirs if s.get("travelId") in ids])
+    expense_items = [e for e in ds.expense_items if e.get("travelId") in ids]
+    act = _build_activities(expense_items, {t["id"]: t["name"] for t in travels})
+    souvenirs = _build_souvenirs(expense_items)
     cities = [{"miasto": m["city"], "kraj": m["country"], "daty": m["dates"],
                "travelId": t["id"], "travelName": t["name"]}
               for t in travels for m in visited_cities(t)]
@@ -292,8 +294,9 @@ async def get_travel_map_data(travel_id: str, current_user: User = Depends(get_c
     others = _build_transports(ds.get_other_transports_by_travel_id(travel_id))
     photo_pins = _build_photo_pins(ds.get_photos_by_travel_id(travel_id))
     acc_pins = _build_acc_pins([{**acc, "travelId": travel["id"], "travelName": travel["name"]} for acc in travel.get("accommodation", [])])
-    act = _build_activities([travel])
-    souvenirs = _build_souvenirs(ds.get_souvenirs_by_travel_id(travel_id))
+    expense_items = ds.get_expense_items_by_travel_id(travel_id)
+    act = _build_activities(expense_items, {travel_id: travel["name"]})
+    souvenirs = _build_souvenirs(expense_items)
     cities = [{"miasto": m["city"], "kraj": m["country"], "daty": m["dates"]} for m in visited_cities(travel)]
 
     return {"cities": cities, "flights": flights, "flightArcs": flights, "carTrips": car_trips,

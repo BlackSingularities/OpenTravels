@@ -44,18 +44,24 @@ def test_public_share_hides_pdf_attachments(client: TestClient, admin_token: str
                 "name": "Hotel",
                 "photos": ["/api/images/uploads/hotel.jpg", "/api/images/uploads/private.pdf"],
             }],
-            "timeline": [{
-                "id": "act-pdf-test",
-                "type": "activity",
-                "name": "Atrakcja",
-                "date": "2026-01-01",
-                "photos": ["/api/images/uploads/activity.jpg", "/api/images/uploads/activity.pdf"],
-            }],
         },
         headers=headers,
     )
     assert r.status_code == 200
     travel_id = r.json()["id"]
+
+    r = client.post(
+        f"/api/editor/travels/{travel_id}/expenses",
+        json={
+            "kind": "activity",
+            "name": "Atrakcja",
+            "date": "2026-01-01",
+            "photos": ["/api/images/uploads/activity.jpg", "/api/images/uploads/activity.pdf"],
+        },
+        headers=headers,
+    )
+    assert r.status_code == 200
+    activity_id = r.json()["id"]
 
     r = client.post(
         f"/api/editor/travels/{travel_id}/flights",
@@ -79,7 +85,7 @@ def test_public_share_hides_pdf_attachments(client: TestClient, admin_token: str
     assert "sig=" in accommodation_photos[0]
 
     public_timeline = client.get(f"/api/public/travel/{token}/timeline").json()
-    activity = next(item for item in public_timeline if item.get("id") == "act-pdf-test")
+    activity = next(item for item in public_timeline if item.get("id") == activity_id)
     assert len(activity["photos"]) == 1
     assert activity["photos"][0].split("?", 1)[0] == "/api/images/uploads/activity.jpg"
     assert "sig=" in activity["photos"][0]

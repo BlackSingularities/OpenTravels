@@ -39,10 +39,9 @@ def _rewrite_travel(travel: dict) -> dict:
         acc["photos"] = rewrite_paths(acc.get("photos", []))
         if acc.get("attachments"):
             acc["attachments"] = [sign_media_url(str(url)) for url in acc["attachments"]]
-    for entry in travel.get("timeline", []):
-        entry["photos"] = rewrite_paths(entry.get("photos", []))
-        if entry.get("attachments"):
-            entry["attachments"] = [sign_media_url(str(url)) for url in entry["attachments"]]
+    # travel["timeline"] is no longer live data — activities moved to the
+    # "expenses" table (see DataService.expense_items). The blob key stays as
+    # an unread migration-time backup, so it isn't rewritten here anymore.
     return travel
 
 
@@ -57,13 +56,16 @@ def _rewrite_photo(photo: dict) -> dict:
     return photo
 
 
-def _rewrite_souvenir(souvenir: dict) -> dict:
-    souvenir["imagePath"] = rewrite_path(souvenir.get("imagePath"))
-    souvenir["thumbnailPath"] = rewrite_path(souvenir.get("thumbnailPath"))
-    souvenir["model3dPath"] = rewrite_model3d_path(souvenir.get("model3dPath"))
-    if souvenir.get("attachments"):
-        souvenir["attachments"] = [sign_media_url(str(url)) for url in souvenir["attachments"]]
-    return souvenir
+def _rewrite_expense_item(item: dict) -> dict:
+    """Activities + purchases (unified "expenses" table, data.kind)."""
+    item["imagePath"] = rewrite_path(item.get("imagePath"))
+    item["thumbnailPath"] = rewrite_path(item.get("thumbnailPath"))
+    item["model3dPath"] = rewrite_model3d_path(item.get("model3dPath"))
+    if item.get("photos"):
+        item["photos"] = rewrite_paths(item["photos"])
+    if item.get("attachments"):
+        item["attachments"] = [sign_media_url(str(url)) for url in item["attachments"]]
+    return item
 
 
 def _rewrite_transport_media(item: dict) -> dict:
@@ -236,21 +238,21 @@ class DataService:
 
         return [_rewrite_photo(p) for p in matched]
 
-    # ── souvenirs ─────────────────────────────────────────────────────────────
+    # ── expenses (activities + purchases) ───────────────────────────────────────
 
     @property
-    def souvenirs(self) -> List[dict]:
+    def expense_items(self) -> List[dict]:
         rows = self._c().execute(
-            "SELECT travel_id, data FROM souvenirs WHERE user_id=?", (self._uid,)
+            "SELECT travel_id, data FROM expenses WHERE user_id=?", (self._uid,)
         ).fetchall()
-        return [_rewrite_souvenir(_j_with_travel_id(r)) for r in rows]
+        return [_rewrite_expense_item(_j_with_travel_id(r)) for r in rows]
 
-    def get_souvenirs_by_travel_id(self, travel_id: str) -> List[dict]:
+    def get_expense_items_by_travel_id(self, travel_id: str) -> List[dict]:
         rows = self._c().execute(
-            "SELECT travel_id, data FROM souvenirs WHERE user_id=? AND travel_id=?",
+            "SELECT travel_id, data FROM expenses WHERE user_id=? AND travel_id=?",
             (self._uid, travel_id)
         ).fetchall()
-        return [_rewrite_souvenir(_j_with_travel_id(r)) for r in rows]
+        return [_rewrite_expense_item(_j_with_travel_id(r)) for r in rows]
 
     # ── derived ───────────────────────────────────────────────────────────────
 
@@ -269,13 +271,14 @@ class DataService:
     def get_all_places(self) -> List[dict]:
         seen: set = set()
         places = []
-        for travel in self.travels:
-            for entry in travel.get("timeline", []):
-                if entry.get("type") == "activity":
-                    key = (entry.get("name", ""), entry.get("location", ""))
-                    if key not in seen:
-                        seen.add(key)
-                        places.append({**entry, "travelId": travel["id"], "travelName": travel["name"]})
+        travel_names = {t["id"]: t["name"] for t in self.travels}
+        for entry in self.expense_items:
+            if entry.get("kind") != "activity":
+                continue
+            key = (entry.get("name", ""), entry.get("location", ""))
+            if key not in seen:
+                seen.add(key)
+                places.append({**entry, "travelName": travel_names.get(entry.get("travelId"), "")})
         return places
 
     def get_linked_attraction_map(self) -> Dict[str, List[dict]]:

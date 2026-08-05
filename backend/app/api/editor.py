@@ -1,7 +1,7 @@
 import json
 from typing import Any, Dict, Optional
 
-from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, UploadFile
 
 from ..dependencies import get_writable_user
 from ..services.user_service import User, get_effective_user_id
@@ -189,12 +189,12 @@ async def delete_other_transport(
 
 
 # ---------------------------------------------------------------------------
-# 3D model upload for souvenirs
+# 3D model upload for purchases (expenses.kind == "purchase")
 # ---------------------------------------------------------------------------
 
-@router.post("/souvenirs/{souvenir_id}/model3d")
+@router.post("/expenses/{item_id}/model3d")
 async def upload_model3d(
-    souvenir_id: str,
+    item_id: str,
     file: UploadFile = File(...),
     current_user: User = Depends(get_writable_user),
 ):
@@ -203,18 +203,18 @@ async def upload_model3d(
     content = await file.read()
     if len(content) > _MAX_MODEL_SIZE:
         raise HTTPException(413, f"Plik za duży (max {_MAX_MODEL_SIZE // 1024 // 1024} MB)")
-    url = svc.upload_model3d(get_effective_user_id(current_user.id), souvenir_id, content, file.filename)
+    url = svc.upload_model3d(get_effective_user_id(current_user.id), item_id, content, file.filename)
     if url is None:
         raise HTTPException(404, "Nie znaleziono zakupu lub nieobsługiwany format (.glb, .gltf, .obj, .stl, .fbx)")
     return {"url": url, "ok": True}
 
 
-@router.delete("/souvenirs/{souvenir_id}/model3d")
+@router.delete("/expenses/{item_id}/model3d")
 async def delete_model3d(
-    souvenir_id: str,
+    item_id: str,
     current_user: User = Depends(get_writable_user),
 ):
-    svc.delete_model3d(get_effective_user_id(current_user.id), souvenir_id)
+    svc.delete_model3d(get_effective_user_id(current_user.id), item_id)
     return {"ok": True}
 
 
@@ -295,94 +295,39 @@ async def delete_accommodation(
 
 
 # ---------------------------------------------------------------------------
-# Timeline (embedded)
+# Expenses (activities + purchases — data.kind: "activity" | "purchase")
 # ---------------------------------------------------------------------------
 
-@router.post("/travels/{travel_id}/timeline")
-async def create_timeline_event(
+@router.post("/travels/{travel_id}/expenses")
+async def create_expense_item(
     travel_id: str,
     body: Dict[str, Any] = Body(default={}),
     current_user: User = Depends(get_writable_user),
 ):
-    try:
-        new_id = svc.add_timeline_event(get_effective_user_id(current_user.id), travel_id, body)
-    except ValueError:
-        raise HTTPException(404, "Travel not found")
+    new_id = svc.create_expense_item(get_effective_user_id(current_user.id), travel_id, body)
     return {"id": new_id, "ok": True}
 
 
-@router.put("/travels/{travel_id}/timeline/{event_id}")
-async def update_timeline_event(
-    travel_id: str,
-    event_id: str,
+@router.put("/expenses/{item_id}")
+async def update_expense_item(
+    item_id: str,
     body: Dict[str, Any] = Body(default={}),
     current_user: User = Depends(get_writable_user),
 ):
-    ok = svc.update_timeline_event(get_effective_user_id(current_user.id), travel_id, event_id, body)
+    ok = svc.update_expense_item(get_effective_user_id(current_user.id), item_id, body)
     if not ok:
-        raise HTTPException(404, "Timeline event not found")
+        raise HTTPException(404, "Expense item not found")
     return {"ok": True}
 
 
-@router.delete("/travels/{travel_id}/timeline/{event_id}")
-async def delete_timeline_event(
-    travel_id: str,
-    event_id: str,
+@router.delete("/expenses/{item_id}")
+async def delete_expense_item(
+    item_id: str,
     current_user: User = Depends(get_writable_user),
 ):
-    ok = svc.delete_timeline_event(get_effective_user_id(current_user.id), travel_id, event_id)
+    ok = svc.delete_expense_item(get_effective_user_id(current_user.id), item_id)
     if not ok:
-        raise HTTPException(404, "Timeline event not found")
-    return {"ok": True}
-
-
-@router.delete("/travels/{travel_id}/timeline-by-match")
-async def delete_timeline_event_by_match(
-    travel_id: str,
-    name: str = Query(...),
-    date: str = Query(...),
-    current_user: User = Depends(get_writable_user),
-):
-    ok = svc.delete_timeline_event_by_match(get_effective_user_id(current_user.id), travel_id, name, date)
-    if not ok:
-        raise HTTPException(404, "Timeline event not found")
-    return {"ok": True}
-
-
-# ---------------------------------------------------------------------------
-# Souvenirs
-# ---------------------------------------------------------------------------
-
-@router.post("/travels/{travel_id}/souvenirs")
-async def create_souvenir(
-    travel_id: str,
-    body: Dict[str, Any] = Body(default={}),
-    current_user: User = Depends(get_writable_user),
-):
-    new_id = svc.create_souvenir(get_effective_user_id(current_user.id), travel_id, body)
-    return {"id": new_id, "ok": True}
-
-
-@router.put("/souvenirs/{souvenir_id}")
-async def update_souvenir(
-    souvenir_id: str,
-    body: Dict[str, Any] = Body(default={}),
-    current_user: User = Depends(get_writable_user),
-):
-    ok = svc.update_souvenir(get_effective_user_id(current_user.id), souvenir_id, body)
-    if not ok:
-        raise HTTPException(404, "Souvenir not found")
-    return {"ok": True}
-
-
-@router.delete("/souvenirs/{souvenir_id}")
-async def delete_souvenir(
-    souvenir_id: str,
-    current_user: User = Depends(get_writable_user),
-):
-    ok = svc.delete_souvenir(get_effective_user_id(current_user.id), souvenir_id)
-    if not ok:
-        raise HTTPException(404, "Souvenir not found")
+        raise HTTPException(404, "Expense item not found")
     return {"ok": True}
 
 

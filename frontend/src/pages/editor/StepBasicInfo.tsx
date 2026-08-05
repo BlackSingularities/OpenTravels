@@ -1,77 +1,16 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Pencil, Trash2 } from 'lucide-react'
 import { editorApi } from '../../api/editor'
 import type { OdwiedzoneMiasto, VisitedCity } from '../../types'
 import { imgUrl } from '../../utils/imageUrl'
 import EditorModal from '../../components/ui/EditorModal'
+import TagInput from '../../components/ui/TagInput'
 
 interface StepBasicInfoProps {
   travelId: string | null
   initialData?: Record<string, unknown>
   onSaved: (travelId: string, data: Record<string, unknown>) => void
-}
-
-function TagInput({
-  label,
-  values,
-  onChange,
-  placeholder,
-}: {
-  label: string
-  values: string[]
-  onChange: (v: string[]) => void
-  placeholder?: string
-}) {
-  const [input, setInput] = useState('')
-  const inputRef = useRef<HTMLInputElement>(null)
-
-  const addTag = (value: string) => {
-    const trimmed = value.trim().replace(/,+$/, '').trim()
-    if (trimmed && !values.includes(trimmed)) {
-      onChange([...values, trimmed])
-    }
-    setInput('')
-  }
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' || e.key === ',') {
-      e.preventDefault()
-      addTag(input)
-    } else if (e.key === 'Backspace' && input === '' && values.length > 0) {
-      onChange(values.slice(0, -1))
-    }
-  }
-
-  const removeTag = (tag: string) => {
-    onChange(values.filter(v => v !== tag))
-  }
-
-  return (
-    <div className="field">
-      <label>{label}</label>
-      <div
-        className="tag-input-container"
-        onClick={() => inputRef.current?.focus()}
-      >
-        {values.map(tag => (
-          <span key={tag} className="tag-item">
-            {tag}
-            <button type="button" onClick={() => removeTag(tag)}>×</button>
-          </span>
-        ))}
-        <input
-          ref={inputRef}
-          className="tag-input-field"
-          value={input}
-          onChange={e => setInput(e.target.value)}
-          onKeyDown={handleKeyDown}
-          onBlur={() => { if (input.trim()) addTag(input) }}
-          placeholder={values.length === 0 ? (placeholder ?? 'Wpisz i naciśnij Enter') : ''}
-        />
-      </div>
-    </div>
-  )
 }
 
 interface CityForm {
@@ -217,11 +156,6 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
 
   return (
     <div>
-      <div className="editor-step-header">
-        <h2>Podstawowe informacje</h2>
-        <p>Nazwa, daty, kraje i uczestnicy podróży</p>
-      </div>
-
       <form className="editor-form" onSubmit={handleSubmit}>
         <div className="field">
           <label>Nazwa podróży *</label>

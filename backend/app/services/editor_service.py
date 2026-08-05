@@ -8,7 +8,7 @@ from typing import Optional
 
 from ..config import settings
 from ..database import db
-from .derived_fields import compute_accommodation, compute_derived, compute_timeline_event
+from .derived_fields import compute_accommodation, compute_derived
 from .media_security import sign_media_url
 
 
@@ -55,7 +55,7 @@ def update_travel(user_id: int, item_id: str, data: dict) -> bool:
 def delete_travel(user_id: int, item_id: str) -> bool:
     with db() as conn:
         # Cascade delete related records
-        for table in ("flights", "car_trips", "other_transports", "souvenirs", "photos"):
+        for table in ("flights", "car_trips", "other_transports", "souvenirs", "expenses", "photos"):
             conn.execute(
                 f"DELETE FROM {table} WHERE travel_id = ? AND user_id = ?",
                 (item_id, user_id),
@@ -191,13 +191,13 @@ def delete_other_transport(user_id: int, item_id: str) -> bool:
 
 
 # ---------------------------------------------------------------------------
-# 3D models (souvenirs)
+# 3D models (purchases — expenses.kind == "purchase")
 # ---------------------------------------------------------------------------
 
 ALLOWED_MODEL_EXTS = {".glb", ".gltf", ".obj", ".stl", ".fbx"}
 
 
-def upload_model3d(user_id: int, souvenir_id: str, file_bytes: bytes, filename: str) -> Optional[str]:
+def upload_model3d(user_id: int, expense_id: str, file_bytes: bytes, filename: str) -> Optional[str]:
     ext = Path(filename).suffix.lower()
     if ext not in ALLOWED_MODEL_EXTS:
         return None
@@ -205,14 +205,14 @@ def upload_model3d(user_id: int, souvenir_id: str, file_bytes: bytes, filename: 
     model_dir = settings.data_path / "assets" / "models3d" / "uploads" / str(user_id)
     model_dir.mkdir(parents=True, exist_ok=True)
 
-    safe_name = f"{souvenir_id}_{uuid.uuid4().hex[:6]}{ext}"
+    safe_name = f"{expense_id}_{uuid.uuid4().hex[:6]}{ext}"
     dest = model_dir / safe_name
     dest.write_bytes(file_bytes)
 
     url = f"/api/models3d/uploads/{user_id}/{safe_name}"
 
     with db() as conn:
-        row = conn.execute("SELECT data FROM souvenirs WHERE id=? AND user_id=?", (souvenir_id, user_id)).fetchone()
+        row = conn.execute("SELECT data FROM expenses WHERE id=? AND user_id=?", (expense_id, user_id)).fetchone()
         if not row:
             dest.unlink(missing_ok=True)
             return None
@@ -221,7 +221,7 @@ def upload_model3d(user_id: int, souvenir_id: str, file_bytes: bytes, filename: 
         if old_path:
             _delete_model3d_file(old_path)
         data["model3dPath"] = url
-        conn.execute("UPDATE souvenirs SET data=? WHERE id=? AND user_id=?", (json.dumps(data), souvenir_id, user_id))
+        conn.execute("UPDATE expenses SET data=? WHERE id=? AND user_id=?", (json.dumps(data), expense_id, user_id))
 
     # Stored value stays the canonical path; only the URL handed back to the
     # caller (for an immediate in-editor preview) is signed — media routes
@@ -229,16 +229,16 @@ def upload_model3d(user_id: int, souvenir_id: str, file_bytes: bytes, filename: 
     return sign_media_url(url)
 
 
-def delete_model3d(user_id: int, souvenir_id: str) -> bool:
+def delete_model3d(user_id: int, expense_id: str) -> bool:
     with db() as conn:
-        row = conn.execute("SELECT data FROM souvenirs WHERE id=? AND user_id=?", (souvenir_id, user_id)).fetchone()
+        row = conn.execute("SELECT data FROM expenses WHERE id=? AND user_id=?", (expense_id, user_id)).fetchone()
         if not row:
             return False
         data = json.loads(row[0])
         old_path = data.pop("model3dPath", None)
         if old_path:
             _delete_model3d_file(old_path)
-        conn.execute("UPDATE souvenirs SET data=? WHERE id=? AND user_id=?", (json.dumps(data), souvenir_id, user_id))
+        conn.execute("UPDATE expenses SET data=? WHERE id=? AND user_id=?", (json.dumps(data), expense_id, user_id))
     return True
 
 
@@ -300,27 +300,6 @@ def reassign_accommodation(user_id: int, from_travel_id: str, acc_id: str, to_tr
     return True
 
 
-def reassign_timeline_event(user_id: int, from_travel_id: str, event_id: str, to_travel_id: str) -> bool:
-    """Move a timeline event from one travel's JSON to another."""
-    with db() as conn:
-        src_row = conn.execute("SELECT data FROM travels WHERE id=? AND user_id=?", (from_travel_id, user_id)).fetchone()
-        dst_row = conn.execute("SELECT data FROM travels WHERE id=? AND user_id=?", (to_travel_id, user_id)).fetchone()
-    if not src_row or not dst_row:
-        return False
-    src = json.loads(src_row[0])
-    dst = json.loads(dst_row[0])
-    events = src.get("timeline", [])
-    target = next((e for e in events if e.get("id") == event_id), None)
-    if not target:
-        return False
-    src["timeline"] = [e for e in events if e.get("id") != event_id]
-    dst.setdefault("timeline", []).append(target)
-    with db() as conn:
-        conn.execute("UPDATE travels SET data=? WHERE id=? AND user_id=?", (json.dumps(src), from_travel_id, user_id))
-        conn.execute("UPDATE travels SET data=? WHERE id=? AND user_id=?", (json.dumps(dst), to_travel_id, user_id))
-    return True
-
-
 def bulk_delete_flat(user_id: int, table: str, ids: list[str]) -> int:
     if not ids:
         return 0
@@ -350,29 +329,6 @@ def bulk_delete_accommodations(user_id: int, items: list[dict]) -> int:
             before = len(travel.get("accommodation", []))
             travel["accommodation"] = [a for a in travel.get("accommodation", []) if a.get("id") not in acc_ids]
             count += before - len(travel["accommodation"])
-            travel_updates[tid] = json.dumps(travel)
-        for tid, data_str in travel_updates.items():
-            conn.execute("UPDATE travels SET data=? WHERE id=? AND user_id=?", (data_str, tid, user_id))
-    return count
-
-
-def bulk_delete_timeline(user_id: int, items: list[dict]) -> int:
-    """items: [{travel_id, event_id}]"""
-    count = 0
-    travel_updates: dict[str, str] = {}
-    with db() as conn:
-        by_travel: dict[str, list[str]] = {}
-        for item in items:
-            tid, eid = item["travel_id"], item["event_id"]
-            by_travel.setdefault(tid, []).append(eid)
-        for tid, event_ids in by_travel.items():
-            row = conn.execute("SELECT data FROM travels WHERE id=? AND user_id=?", (tid, user_id)).fetchone()
-            if not row:
-                continue
-            travel = json.loads(row[0])
-            before = len(travel.get("timeline", []))
-            travel["timeline"] = [e for e in travel.get("timeline", []) if e.get("id") not in event_ids]
-            count += before - len(travel["timeline"])
             travel_updates[tid] = json.dumps(travel)
         for tid, data_str in travel_updates.items():
             conn.execute("UPDATE travels SET data=? WHERE id=? AND user_id=?", (data_str, tid, user_id))
@@ -549,29 +505,29 @@ def _delete_gpx_file(url: str) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Souvenirs
+# Expenses (activities + purchases — data.kind: "activity" | "purchase")
 # ---------------------------------------------------------------------------
 
-def create_souvenir(user_id: int, travel_id: str, data: dict) -> str:
+def create_expense_item(user_id: int, travel_id: str, data: dict) -> str:
     new_id = generate_id()
     data["id"] = new_id
-    compute_derived("souvenirs", data)
+    compute_derived("expenses", data)
     with db() as conn:
         conn.execute(
-            "INSERT INTO souvenirs (id, user_id, travel_id, data) VALUES (?, ?, ?, ?)",
+            "INSERT INTO expenses (id, user_id, travel_id, data) VALUES (?, ?, ?, ?)",
             (new_id, user_id, travel_id, json.dumps(data)),
         )
     return new_id
 
 
-def update_souvenir(user_id: int, item_id: str, data: dict) -> bool:
-    return _update_flat_record("souvenirs", user_id, item_id, data)
+def update_expense_item(user_id: int, item_id: str, data: dict) -> bool:
+    return _update_flat_record("expenses", user_id, item_id, data)
 
 
-def delete_souvenir(user_id: int, item_id: str) -> bool:
+def delete_expense_item(user_id: int, item_id: str) -> bool:
     with db() as conn:
         cur = conn.execute(
-            "DELETE FROM souvenirs WHERE id = ? AND user_id = ?",
+            "DELETE FROM expenses WHERE id = ? AND user_id = ?",
             (item_id, user_id),
         )
     return cur.rowcount > 0
@@ -684,88 +640,6 @@ def delete_accommodation(user_id: int, travel_id: str, acc_id: str) -> bool:
         if len(new_list) == len(accommodations):
             return False
         travel["accommodation"] = new_list
-        _save_travel_data(conn, user_id, travel_id, travel)
-    return True
-
-
-# ---------------------------------------------------------------------------
-# Timeline events (embedded in travel JSON)
-# ---------------------------------------------------------------------------
-
-def add_timeline_event(user_id: int, travel_id: str, data: dict) -> str:
-    new_id = generate_id()
-    data["id"] = new_id
-    compute_timeline_event(data)
-    with db() as conn:
-        travel = _get_travel_data(conn, user_id, travel_id)
-        if travel is None:
-            raise ValueError("Travel not found")
-        timeline = travel.get("timeline") or []
-        timeline.append(data)
-        travel["timeline"] = timeline
-        _save_travel_data(conn, user_id, travel_id, travel)
-    return new_id
-
-
-def update_timeline_event(user_id: int, travel_id: str, event_id: str, data: dict) -> bool:
-    with db() as conn:
-        travel = _get_travel_data(conn, user_id, travel_id)
-        if travel is None:
-            return False
-        timeline = travel.get("timeline") or []
-        updated = False
-        for i, item in enumerate(timeline):
-            if item.get("id") == event_id:
-                merged = _merge_preserve(item, data)
-                merged["id"] = event_id
-                compute_timeline_event(merged)
-                timeline[i] = merged
-                updated = True
-                break
-        if not updated:
-            return False
-        travel["timeline"] = timeline
-        _save_travel_data(conn, user_id, travel_id, travel)
-    return True
-
-
-def delete_timeline_event(user_id: int, travel_id: str, event_id: str) -> bool:
-    with db() as conn:
-        travel = _get_travel_data(conn, user_id, travel_id)
-        if travel is None:
-            return False
-        timeline = travel.get("timeline") or []
-        new_list = [e for e in timeline if e.get("id") != event_id]
-        if len(new_list) == len(timeline):
-            return False
-        travel["timeline"] = new_list
-        _save_travel_data(conn, user_id, travel_id, travel)
-    return True
-
-
-def delete_timeline_event_by_match(user_id: int, travel_id: str, name: str, date: str) -> bool:
-    """Delete the first timeline entry matching name+date that has no id (legacy imported data)."""
-    with db() as conn:
-        travel = _get_travel_data(conn, user_id, travel_id)
-        if travel is None:
-            return False
-        timeline = travel.get("timeline") or []
-        idx_to_delete = next(
-            (i for i, e in enumerate(timeline)
-             if not e.get("id") and e.get("name") == name and e.get("date") == date),
-            None,
-        )
-        if idx_to_delete is None:
-            # Fallback: match any entry with this name+date (including ones with id)
-            idx_to_delete = next(
-                (i for i, e in enumerate(timeline)
-                 if e.get("name") == name and e.get("date") == date),
-                None,
-            )
-        if idx_to_delete is None:
-            return False
-        timeline.pop(idx_to_delete)
-        travel["timeline"] = timeline
         _save_travel_data(conn, user_id, travel_id, travel)
     return True
 

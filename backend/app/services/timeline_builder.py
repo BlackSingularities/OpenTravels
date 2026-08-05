@@ -37,46 +37,58 @@ def _price_pln(item: dict, amount_key: str, currency_key: str, date: Optional[st
 _FOOD_PURCHASE_TYPES = {"jedzenie", "food", "alkohol", "alcohol"}
 
 
+def _activity_entry(entry: dict) -> dict:
+    return {
+        **entry,
+        "type": "activity",
+        "_sortKey": _sort_key(entry.get("date"), entry.get("time")),
+    }
+
+
+def _purchase_entry(s: dict) -> Optional[dict]:
+    date_raw = str(s.get("date") or "")
+    date_str = date_raw.split("T")[0] if "T" in date_raw else date_raw
+    if not date_str:
+        return None  # needs a date to sit on a day; dateless purchases still count as expenses
+    time_str = s.get("time") or (date_raw.split("T")[1][:5] if "T" in date_raw else None)
+    # Purchase category (Magnes/Koszulka/Jedzenie/...) lives in "category" on the
+    # unified expenses record.
+    s_type = str(s.get("category") or "").strip().lower()
+    return {
+        **s,
+        "type": "purchase",
+        "category": "jedzenie" if s_type in _FOOD_PURCHASE_TYPES else "zakupy",
+        "souvenirType": s.get("category"),
+        "date": date_str,
+        "time": time_str,
+        "name": s.get("name"),
+        "location": s.get("location") or s.get("shop") or "",
+        "shop": s.get("shop"),
+        "price": s.get("price"),
+        "currency": s.get("currency", "PLN"),
+        "pricePln": _price_pln(s, "price", "currency", date_str),
+        "notes": s.get("notes"),
+        "_sortKey": _sort_key(date_str, time_str),
+    }
+
+
 def build_timeline(
     travel: dict,
     flights: list,
     car_trips: list,
     other_transports: list,
-    souvenirs: Optional[list] = None,
+    expense_items: Optional[list] = None,
 ) -> List[dict]:
     timeline = []
 
-    # Activities from travel.timeline
-    for entry in travel.get("timeline", []):
-        if entry.get("type") == "activity":
-            timeline.append({
-                **entry,
-                "_sortKey": _sort_key(entry.get("date"), entry.get("time")),
-            })
-
-    # Purchases (Zakupy) — placed on the timeline like restaurants, by date + time
-    for s in (souvenirs or []):
-        date_raw = str(s.get("date") or "")
-        date_str = date_raw.split("T")[0] if "T" in date_raw else date_raw
-        if not date_str:
-            continue  # needs a date to sit on a day; dateless purchases still count as expenses
-        time_str = s.get("time") or (date_raw.split("T")[1][:5] if "T" in date_raw else None)
-        s_type = str(s.get("type") or "").strip().lower()
-        timeline.append({
-            "type": "purchase",
-            "category": "jedzenie" if s_type in _FOOD_PURCHASE_TYPES else "zakupy",
-            "souvenirType": s.get("type"),
-            "date": date_str,
-            "time": time_str,
-            "name": s.get("name"),
-            "location": s.get("location") or s.get("shop") or "",
-            "shop": s.get("shop"),
-            "price": s.get("price"),
-            "currency": s.get("currency", "PLN"),
-            "pricePln": _price_pln(s, "price", "currency", date_str),
-            "notes": s.get("notes"),
-            "_sortKey": _sort_key(date_str, time_str),
-        })
+    # Activities + purchases from the unified "expenses" table (data.kind).
+    for item in (expense_items or []):
+        if item.get("kind") == "activity":
+            timeline.append(_activity_entry(item))
+        elif item.get("kind") == "purchase":
+            entry = _purchase_entry(item)
+            if entry:
+                timeline.append(entry)
 
     # Flights
     for flight in flights:

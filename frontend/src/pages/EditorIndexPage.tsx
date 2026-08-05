@@ -9,8 +9,7 @@ import { imgUrl } from '../utils/imageUrl'
 import StepBasicInfo from './editor/StepBasicInfo'
 import StepAccommodation from './editor/StepAccommodation'
 import StepTransport from './editor/StepTransport'
-import StepTimeline from './editor/StepTimeline'
-import StepSouvenirs from './editor/StepSouvenirs'
+import StepExpenses from './editor/StepExpenses'
 import StepPhotos from './editor/StepPhotos'
 
 function formatDateShort(d: string) {
@@ -23,8 +22,7 @@ const STEPS = [
   { icon: '📋', label: 'Podstawowe' },
   { icon: '🏨', label: 'Noclegi' },
   { icon: '✈️', label: 'Transport' },
-  { icon: '🗺️', label: 'Aktywności' },
-  { icon: '🛍️', label: 'Zakupy' },
+  { icon: '💰', label: 'Wydatki' },
   { icon: '📸', label: 'Zdjęcia' },
 ]
 
@@ -54,7 +52,7 @@ export default function EditorIndexPage() {
   useEffect(() => {
     if (existingTravel) {
       setTravelData(existingTravel as Record<string, unknown>)
-      setCompletedSteps(new Set([0, 1, 2, 3, 4, 5]))
+      setCompletedSteps(new Set([0, 1, 2, 3, 4]))
     }
   }, [existingTravel])
 
@@ -130,9 +128,8 @@ export default function EditorIndexPage() {
         )
       case 1: return selectedId ? <StepAccommodation key={selectedId} travelId={selectedId} onDataChange={() => handleDataChange(1)} /> : null
       case 2: return selectedId ? <StepTransport key={selectedId} travelId={selectedId} /> : null
-      case 3: return selectedId ? <StepTimeline key={selectedId} travelId={selectedId} /> : null
-      case 4: return selectedId ? <StepSouvenirs key={selectedId} travelId={selectedId} /> : null
-      case 5: return selectedId ? <StepPhotos key={selectedId} travelId={selectedId} /> : null
+      case 3: return selectedId ? <StepExpenses key={selectedId} travelId={selectedId} /> : null
+      case 4: return selectedId ? <StepPhotos key={selectedId} travelId={selectedId} /> : null
       default: return null
     }
   }

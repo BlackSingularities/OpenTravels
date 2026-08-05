@@ -60,7 +60,7 @@ def calculate_statistics(
     flights: list,
     car_trips: list,
     other_transports: list,
-    souvenirs: list,
+    expense_items: list,
     photos: list,
     all_transports: list | None = None,
 ) -> dict:
@@ -201,7 +201,7 @@ def calculate_statistics(
     }
 
     # ── Expenses ─────────────────────────────────────────────────────────────
-    expenses = build_all_expenses(travels, flights, car_trips, other_transports, souvenirs)
+    expenses = build_all_expenses(travels, flights, car_trips, other_transports, expense_items)
     total_pln = sum(e.get("amountPln", 0) or 0 for e in expenses)
     by_category: dict = defaultdict(float)
     by_travel: dict = defaultdict(float)
@@ -246,25 +246,26 @@ def calculate_statistics(
     avg_nights_per_stay = round(total_nights / total_stays, 1) if total_stays > 0 else 0
     avg_cost_per_night = round(accommodation_cost / total_nights, 0) if total_nights > 0 else 0
 
-    # ── Activities (from timeline) ────────────────────────────────────────────
+    # ── Activities (expenses.kind == "activity") ──────────────────────────────
     total_activities = 0
     free_activities = 0
     paid_activities = 0
     activity_cost = 0.0
     activity_subcategories: dict = defaultdict(int)
 
-    for t in travels:
-        for entry in t.get("timeline", []):
-            total_activities += 1
-            cost = entry.get("pricePln") or 0
-            if cost > 0:
-                paid_activities += 1
-                activity_cost += cost
-            else:
-                free_activities += 1
-            sub = entry.get("subcategory") or entry.get("category", "")
-            if sub:
-                activity_subcategories[sub] += 1
+    for entry in expense_items:
+        if entry.get("kind") != "activity":
+            continue
+        total_activities += 1
+        cost = entry.get("pricePln") or 0
+        if cost > 0:
+            paid_activities += 1
+            activity_cost += cost
+        else:
+            free_activities += 1
+        sub = entry.get("subcategory") or entry.get("category", "")
+        if sub:
+            activity_subcategories[sub] += 1
 
     top_subcategory = max(activity_subcategories.items(), key=lambda x: x[1]) if activity_subcategories else None
     avg_activity_cost = round(activity_cost / paid_activities, 2) if paid_activities > 0 else 0
@@ -286,15 +287,19 @@ def calculate_statistics(
     top_other_type = max(other_type_counts.items(), key=lambda x: x[1]) if other_type_counts else None
     avg_other_cost = round(other_transport_cost / len(other_transports), 2) if other_transports else 0
 
-    # ── Souvenir details ──────────────────────────────────────────────────────
+    # ── Purchase details (expenses.kind == "purchase") ────────────────────────
     souvenir_types: dict = defaultdict(int)
     souvenir_countries: dict = defaultdict(int)
     souvenir_recipients: dict = defaultdict(int)
     souvenir_total_cost = 0.0
+    souvenir_count = 0
 
-    for s in souvenirs:
-        if s.get("type"):
-            souvenir_types[s["type"]] += 1
+    for s in expense_items:
+        if s.get("kind") != "purchase":
+            continue
+        souvenir_count += 1
+        if s.get("category"):
+            souvenir_types[s["category"]] += 1
         if s.get("country"):
             souvenir_countries[s["country"]] += 1
         if s.get("recipient"):
@@ -304,7 +309,7 @@ def calculate_statistics(
     top_souvenir_type = max(souvenir_types.items(), key=lambda x: x[1]) if souvenir_types else None
     top_souvenir_country = max(souvenir_countries.items(), key=lambda x: x[1]) if souvenir_countries else None
     top_souvenir_recipient = max(souvenir_recipients.items(), key=lambda x: x[1]) if souvenir_recipients else None
-    avg_souvenir_cost = round(souvenir_total_cost / len(souvenirs), 2) if souvenirs else 0
+    avg_souvenir_cost = round(souvenir_total_cost / souvenir_count, 2) if souvenir_count else 0
 
     # ── Photos ────────────────────────────────────────────────────────────────
     camera_counts: dict = defaultdict(int)
@@ -550,7 +555,7 @@ def calculate_statistics(
             "totalCities": len(all_cities),
             "totalDays": total_days,
             "totalDistanceKm": round(total_km, 1),
-            "totalSouvenirs": len(souvenirs),
+            "totalSouvenirs": souvenir_count,
             "avgTripDays": avg_trip_days,
             "totalActivities": total_activities,
         },

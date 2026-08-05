@@ -80,17 +80,30 @@ export function parseCoordInput(s?: string | null): [number, number] | undefined
   return p.length === 2 && !isNaN(p[0]) && !isNaN(p[1]) ? [p[0], p[1]] : undefined
 }
 
-export const SOUVENIR_TYPES: Record<string, string> = {
-  Wiza: 'Wiza',
-  wiza: 'Wiza',
-  magnesy: 'Magnesy',
-  pocztówki: 'Pocztówki',
-  figurki: 'Figurki',
-  tkaniny: 'Tkaniny',
-  jedzenie: 'Jedzenie',
-  akcesoria: 'Akcesoria',
-  pluszak: 'Pluszak',
-  sztuka: 'Sztuka',
+// ── Unified "Wydatki" (expenses) — activity + purchase, one shared model ──────
+export const CURRENCIES = ['PLN', 'EUR', 'USD', 'GBP', 'NOK', 'SEK', 'DKK', 'CZK', 'CHF', 'HUF', 'RON']
+
+export const ACTIVITY_CATEGORIES = [
+  'Muzeum', 'Restauracja', 'Atrakcja', 'Sport', 'Natura', 'Kultura', 'Wycieczka', 'Inne',
+]
+export const PAYMENT_METHODS = ['Gotówka', 'Karta', 'Online', 'Gratis']
+
+// Canonical purchase categories — the dropdown list AND the single source of
+// truth for normalizing legacy/lowercase stored values to a display label
+// (was split between a StepSouvenirs.tsx dropdown list and this file's
+// lowercase-keyed dict, each missing categories the other had).
+export const PURCHASE_CATEGORIES = [
+  'Wiza', 'Magnesy', 'Pocztówki', 'Figurki', 'Tkaniny', 'Jedzenie', 'Akcesoria',
+  'Pluszak', 'Sztuka', 'Koszulka', 'Brelok', 'Alkohol', 'Biżuteria', 'Inne',
+]
+
+const _purchaseCategoryByLower: Record<string, string> = Object.fromEntries(
+  PURCHASE_CATEGORIES.map(c => [c.toLowerCase(), c])
+)
+
+export function purchaseCategoryLabel(raw?: string | null): string {
+  if (!raw) return ''
+  return _purchaseCategoryByLower[raw.toLowerCase()] ?? raw
 }
 
 export const EXPENSE_CATEGORIES: Record<string, { label: string; color: string }> = {

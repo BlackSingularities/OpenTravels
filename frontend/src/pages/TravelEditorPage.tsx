@@ -5,8 +5,7 @@ import { travelsApi } from '../api/travels'
 import StepBasicInfo from './editor/StepBasicInfo'
 import StepAccommodation from './editor/StepAccommodation'
 import StepTransport from './editor/StepTransport'
-import StepTimeline from './editor/StepTimeline'
-import StepSouvenirs from './editor/StepSouvenirs'
+import StepExpenses from './editor/StepExpenses'
 import StepPhotos from './editor/StepPhotos'
 interface Step {
   icon: string
@@ -17,8 +16,7 @@ const STEPS: Step[] = [
   { icon: '📋', label: 'Podstawowe info' },
   { icon: '🏨', label: 'Noclegi' },
   { icon: '✈️', label: 'Transport' },
-  { icon: '🗺️', label: 'Aktywności' },
-  { icon: '🛍️', label: 'Zakupy' },
+  { icon: '💰', label: 'Wydatki' },
   { icon: '📸', label: 'Zdjęcia' },
   { icon: '✅', label: 'Podsumowanie' },
 ]
@@ -44,7 +42,7 @@ export default function TravelEditorPage() {
     if (existingTravel) {
       setTravelData(existingTravel as Record<string, unknown>)
       setTravelId(routeTravelId!)
-      setCompletedSteps(new Set([0, 1, 2, 3, 4, 5]))
+      setCompletedSteps(new Set([0, 1, 2, 3, 4]))
     }
   }, [existingTravel, routeTravelId])
 
@@ -100,17 +98,13 @@ export default function TravelEditorPage() {
         ) : <LockedStep onGo={() => setCurrentStep(0)} />
       case 3:
         return travelId ? (
-          <StepTimeline key={refreshKey} travelId={travelId} />
+          <StepExpenses key={refreshKey} travelId={travelId} />
         ) : <LockedStep onGo={() => setCurrentStep(0)} />
       case 4:
         return travelId ? (
-          <StepSouvenirs key={refreshKey} travelId={travelId} />
-        ) : <LockedStep onGo={() => setCurrentStep(0)} />
-      case 5:
-        return travelId ? (
           <StepPhotos key={refreshKey} travelId={travelId} />
         ) : <LockedStep onGo={() => setCurrentStep(0)} />
-      case 6:
+      case 5:
         return <SummaryStep travelId={travelId} travelData={travelData} />
       default:
         return null
@@ -121,16 +115,13 @@ export default function TravelEditorPage() {
 
   return (
     <div className="editor-layout">
-      <div className="editor-topbar">
-        <div className="editor-topbar-title">
-          {isEditing ? 'Edycja podróży' : 'Nowa podróż'}
-        </div>
-        {travelId && (
+      {travelId && (
+        <div className="editor-topbar">
           <Link to={`/travel/${travelId}`} className="editor-preview-link">
             Podgląd podróży →
           </Link>
-        )}
-      </div>
+        </div>
+      )}
 
       <nav className="editor-topnav">
         {STEPS.map((step, i) => (
@@ -192,9 +183,9 @@ function SummaryStep({
     queryFn: () => travelsApi.photos(travelId!),
     enabled: !!travelId,
   })
-  const { data: souvenirs = [] } = useQuery({
-    queryKey: ['travel', travelId, 'souvenirs-summary'],
-    queryFn: () => travelsApi.souvenirs(travelId!),
+  const { data: expenseItems = [] } = useQuery({
+    queryKey: ['travel', travelId, 'expense-items-summary'],
+    queryFn: () => travelsApi.expenseItems(travelId!),
     enabled: !!travelId,
   })
   const { data: transport } = useQuery({
@@ -205,11 +196,6 @@ function SummaryStep({
   const { data: accommodations = [] } = useQuery({
     queryKey: ['travel', travelId, 'acc-summary'],
     queryFn: () => travelsApi.accommodations(travelId!),
-    enabled: !!travelId,
-  })
-  const { data: timeline = [] } = useQuery({
-    queryKey: ['travel', travelId, 'timeline-summary'],
-    queryFn: () => travelsApi.timeline(travelId!),
     enabled: !!travelId,
   })
 
@@ -226,17 +212,12 @@ function SummaryStep({
   const flights = Array.isArray(transport?.flights) ? transport.flights.length : 0
   const carTrips = Array.isArray(transport?.carTrips) ? transport.carTrips.length : 0
   const otherTransport = Array.isArray(transport?.other) ? transport.other.length : 0
-  const activities = Array.isArray(timeline)
-    ? (timeline as Array<{ type: string }>).filter(e => e.type === 'activity').length
-    : 0
+  const items = Array.isArray(expenseItems) ? (expenseItems as Array<{ kind: string }>) : []
+  const activities = items.filter(e => e.kind === 'activity').length
+  const souvenirs = items.filter(e => e.kind === 'purchase')
 
   return (
     <div>
-      <div className="editor-step-header">
-        <h2>Podsumowanie</h2>
-        <p>Twoja podróż jest gotowa!</p>
-      </div>
-
       <div className="editor-summary">
         <div className="summary-card">
           <h4>Nazwa podróży</h4>

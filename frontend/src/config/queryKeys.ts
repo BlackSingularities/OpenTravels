@@ -11,7 +11,7 @@ export const queryKeys = {
     photos: (id: string) => ['travels', id, 'photos'] as const,
     expenses: (id: string) => ['travels', id, 'expenses'] as const,
     transport: (id: string) => ['travels', id, 'transport'] as const,
-    souvenirs: (id: string) => ['travels', id, 'souvenirs'] as const,
+    expenseItems: (id: string) => ['travels', id, 'expense-items'] as const,
     accommodations: (id: string) => ['travels', id, 'accommodations'] as const,
   },
   photos: {
@@ -25,10 +25,10 @@ export const queryKeys = {
     other: (filters?: object) => ['transport', 'other', filters] as const,
     all: (filters?: object) => ['transport', 'all', filters] as const,
   },
-  souvenirs: {
-    all: (filters?: object) => ['souvenirs', filters] as const,
-    meta: () => ['souvenirs', 'meta'] as const,
-    detail: (id: string) => ['souvenirs', id] as const,
+  expenseItems: {
+    all: (filters?: object) => ['expense-items', filters] as const,
+    meta: () => ['expense-items', 'meta'] as const,
+    detail: (id: string) => ['expense-items', id] as const,
   },
   expenses: {
     all: (filters?: object) => ['expenses', filters] as const,
@@ -36,10 +36,6 @@ export const queryKeys = {
   },
   accommodations: {
     all: (filters?: object) => ['accommodations', filters] as const,
-  },
-  places: {
-    all: (filters?: object) => ['places', filters] as const,
-    meta: () => ['places', 'meta'] as const,
   },
   statistics: {
     general: () => ['statistics'] as const,

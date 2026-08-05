@@ -13,7 +13,7 @@ _FLAT_TABLES = {
     "flights": "flights",
     "car-trips": "car_trips",
     "other-transports": "other_transports",
-    "souvenirs": "souvenirs",
+    "expenses": "expenses",
     "photos": "photos",
 }
 
@@ -75,26 +75,12 @@ async def list_other_transports(current_user: User = Depends(get_writable_user))
     return [{**t, "travelName": names.get(t.get("travelId", ""), "")} for t in ds.other_transports]
 
 
-@router.get("/souvenirs")
-async def list_souvenirs(current_user: User = Depends(get_writable_user)):
+@router.get("/expenses")
+async def list_expense_items(current_user: User = Depends(get_writable_user)):
     uid = get_effective_user_id(current_user.id)
     ds = get_data_service(uid)
     names = _travel_name_map(ds)
-    return [{**s, "travelName": names.get(s.get("travelId", ""), "")} for s in ds.souvenirs]
-
-
-@router.get("/timeline")
-async def list_timeline(current_user: User = Depends(get_writable_user)):
-    uid = get_effective_user_id(current_user.id)
-    ds = get_data_service(uid)
-    result = []
-    for travel in ds.travels:
-        tid = travel.get("id", "")
-        tname = travel.get("name", tid)
-        for ev in travel.get("timeline", []):
-            if ev.get("type") == "activity":
-                result.append({**ev, "travelId": tid, "travelName": tname})
-    return result
+    return [{**e, "travelName": names.get(e.get("travelId", ""), "")} for e in ds.expense_items]
 
 
 # ── Bulk delete ───────────────────────────────────────────────────────────────
@@ -120,10 +106,10 @@ async def bulk_delete_other_transports(ids: List[str] = Body(..., embed=True), c
     return {"deleted": count}
 
 
-@router.delete("/souvenirs")
-async def bulk_delete_souvenirs(ids: List[str] = Body(..., embed=True), current_user: User = Depends(get_writable_user)):
+@router.delete("/expenses")
+async def bulk_delete_expenses(ids: List[str] = Body(..., embed=True), current_user: User = Depends(get_writable_user)):
     uid = get_effective_user_id(current_user.id)
-    count = svc.bulk_delete_flat(uid, "souvenirs", ids)
+    count = svc.bulk_delete_flat(uid, "expenses", ids)
     return {"deleted": count}
 
 
@@ -135,17 +121,6 @@ async def bulk_delete_accommodations(
     """items: [{travel_id, acc_id}]"""
     uid = get_effective_user_id(current_user.id)
     count = svc.bulk_delete_accommodations(uid, items)
-    return {"deleted": count}
-
-
-@router.delete("/timeline")
-async def bulk_delete_timeline(
-    items: List[Dict[str, str]] = Body(..., embed=True),
-    current_user: User = Depends(get_writable_user)
-):
-    """items: [{travel_id, event_id}]"""
-    uid = get_effective_user_id(current_user.id)
-    count = svc.bulk_delete_timeline(uid, items)
     return {"deleted": count}
 
 
@@ -181,13 +156,13 @@ async def reassign_other_transports(
     return {"moved": count}
 
 
-@router.put("/souvenirs/reassign")
-async def reassign_souvenirs(
+@router.put("/expenses/reassign")
+async def reassign_expenses(
     body: Dict[str, Any] = Body(...),
     current_user: User = Depends(get_writable_user)
 ):
     uid = get_effective_user_id(current_user.id)
-    count = svc.reassign_flat(uid, "souvenirs", body.get("ids", []), body["travel_id"])
+    count = svc.reassign_flat(uid, "expenses", body.get("ids", []), body["travel_id"])
     return {"moved": count}
 
 
@@ -206,16 +181,3 @@ async def reassign_accommodations(
     return {"moved": count}
 
 
-@router.put("/timeline/reassign")
-async def reassign_timeline(
-    body: Dict[str, Any] = Body(...),
-    current_user: User = Depends(get_writable_user)
-):
-    """body: {items: [{travel_id, event_id}], travel_id: str}"""
-    uid = get_effective_user_id(current_user.id)
-    to_travel = body.get("travel_id", "")
-    count = 0
-    for item in body.get("items", []):
-        if svc.reassign_timeline_event(uid, item["travel_id"], item["event_id"], to_travel):
-            count += 1
-    return {"moved": count}

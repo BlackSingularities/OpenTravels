@@ -10,15 +10,14 @@ import { queryKeys } from '../config/queryKeys'
 
 interface TravelSummary { id: string; name: string }
 
-type TabId = 'accommodations' | 'flights' | 'car-trips' | 'other-transports' | 'souvenirs' | 'timeline'
+type TabId = 'accommodations' | 'flights' | 'car-trips' | 'other-transports' | 'expenses'
 
 const TABS: { id: TabId; label: string; icon: string }[] = [
   { id: 'accommodations',   label: 'Noclegi',          icon: '🏨' },
   { id: 'flights',          label: 'Loty',             icon: '✈️' },
   { id: 'car-trips',        label: 'Samochód',         icon: '🚗' },
   { id: 'other-transports', label: 'Transport',        icon: '🚆' },
-  { id: 'souvenirs',        label: 'Zakupy',           icon: '🛍️' },
-  { id: 'timeline',         label: 'Aktywności',       icon: '🗺️' },
+  { id: 'expenses',         label: 'Wydatki',          icon: '💰' },
 ]
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -38,7 +37,6 @@ function nightsBetween(checkIn?: string, checkOut?: string) {
 
 function rowKey(tab: TabId, row: any): string {
   if (tab === 'accommodations') return `${row.travelId}::${row.id}`
-  if (tab === 'timeline') return `${row.travelId}::${row.id}`
   return row.id
 }
 
@@ -123,13 +121,6 @@ function EditRow({
             <EF label="Km" name="distance" value={fields.distance ?? ''} onChange={patch} type="number" />
           </>}
 
-          {tab === 'souvenirs' && <>
-            <EF label="Nazwa" name="name" value={fields.name ?? ''} onChange={patch} />
-            <EF label="Kraj" name="country" value={fields.country ?? ''} onChange={patch} />
-            <EF label="Cena" name="price" value={fields.price ?? ''} onChange={patch} type="number" />
-            <EF label="Waluta" name="currency" value={fields.currency ?? ''} onChange={patch} />
-          </>}
-
           {tab === 'accommodations' && <>
             <EF label="Obiekt" name="name" value={fields.name ?? fields.hotelName ?? ''} onChange={patch} />
             <EF label="Miasto" name="city" value={fields.city ?? fields.location ?? ''} onChange={patch} />
@@ -137,11 +128,13 @@ function EditRow({
             <EF label="Check-out" name="checkOut" value={(fields.checkOut ?? '').slice(0, 10)} onChange={patch} type="date" />
           </>}
 
-          {tab === 'timeline' && <>
-            <EF label="Nazwa" name="name" value={fields.name ?? fields.title ?? ''} onChange={patch} />
+          {tab === 'expenses' && <>
+            <EF label="Nazwa" name="name" value={fields.name ?? ''} onChange={patch} />
             <EF label="Kategoria" name="category" value={fields.category ?? ''} onChange={patch} />
             <EF label="Lokalizacja" name="location" value={fields.location ?? ''} onChange={patch} />
             <EF label="Data" name="date" value={(fields.date ?? '').slice(0, 10)} onChange={patch} type="date" />
+            <EF label="Cena" name="price" value={fields.price ?? ''} onChange={patch} type="number" />
+            <EF label="Waluta" name="currency" value={fields.currency ?? ''} onChange={patch} />
           </>}
 
           <div style={{ display: 'flex', gap: 4, alignSelf: 'flex-end', marginLeft: 'auto' }}>
@@ -426,14 +419,14 @@ function OtherTransportsTable({ rows, selected, tab, editState, saving, onToggle
   )
 }
 
-function SouvenirsTable({ rows, selected, tab, editState, saving, onToggle, onToggleAll, onEditStart, onEditSave, onEditCancel }: TableProps) {
+function ExpensesTable({ rows, selected, tab, editState, saving, onToggle, onToggleAll, onEditStart, onEditSave, onEditCancel }: TableProps) {
   const allSelected = rows.length > 0 && rows.every(r => selected.has(rowKey(tab, r)))
   return (
     <table style={{ width: '100%', borderCollapse: 'collapse' }}>
       <thead><tr>
         <Th w="32px"><input type="checkbox" checked={allSelected} onChange={e => onToggleAll(e.target.checked)} /></Th>
         <Th w="28px">{''}</Th>
-        <Th>Nazwa</Th><Th>Kraj</Th><Th>Cena</Th><Th>Podróż</Th>
+        <Th w="60px">Rodzaj</Th><Th>Nazwa</Th><Th>Kategoria</Th><Th>Lokalizacja</Th><Th>Data</Th><Th>Cena</Th><Th>Podróż</Th>
       </tr></thead>
       <tbody>{rows.map(r => {
         const key = rowKey(tab, r)
@@ -442,41 +435,15 @@ function SouvenirsTable({ rows, selected, tab, editState, saving, onToggle, onTo
           <tr style={{ background: isEditing ? 'color-mix(in srgb, var(--accent-primary) 7%, var(--bg-secondary))' : selected.has(key) ? 'color-mix(in srgb, var(--accent-primary) 5%, transparent)' : undefined }}>
             <Td><input type="checkbox" checked={selected.has(key)} onChange={() => onToggle(key)} /></Td>
             <Td><EditBtn onClick={() => onEditStart(key, r)} /></Td>
+            <Td>{r.kind === 'activity' ? '📍' : '🛍️'}</Td>
             <Td>{r.name ?? '—'}</Td>
-            <Td muted>{r.country ?? '—'}</Td>
+            <Td muted>{r.category ?? '—'}</Td>
+            <Td muted>{r.location ?? r.country ?? '—'}</Td>
+            <Td muted>{fmtDate(r.date)}</Td>
             <Td muted mono>{r.price != null ? `${r.price} ${r.currency ?? ''}`.trim() : '—'}</Td>
             <Td><TravelBadge name={r.travelName} /></Td>
           </tr>
-          {isEditing && <EditRow colCount={6} editState={editState!} onSave={onEditSave} onCancel={onEditCancel} saving={saving} tab={tab} />}
-        </Fragment>
-      })}</tbody>
-    </table>
-  )
-}
-
-function TimelineTable({ rows, selected, tab, editState, saving, onToggle, onToggleAll, onEditStart, onEditSave, onEditCancel }: TableProps) {
-  const allSelected = rows.length > 0 && rows.every(r => selected.has(rowKey(tab, r)))
-  return (
-    <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-      <thead><tr>
-        <Th w="32px"><input type="checkbox" checked={allSelected} onChange={e => onToggleAll(e.target.checked)} /></Th>
-        <Th w="28px">{''}</Th>
-        <Th>Nazwa</Th><Th>Kategoria</Th><Th>Lokalizacja</Th><Th>Data</Th><Th>Podróż</Th>
-      </tr></thead>
-      <tbody>{rows.map(r => {
-        const key = rowKey(tab, r)
-        const isEditing = editState?.key === key
-        return <Fragment key={key}>
-          <tr style={{ background: isEditing ? 'color-mix(in srgb, var(--accent-primary) 7%, var(--bg-secondary))' : selected.has(key) ? 'color-mix(in srgb, var(--accent-primary) 5%, transparent)' : undefined }}>
-            <Td><input type="checkbox" checked={selected.has(key)} onChange={() => onToggle(key)} /></Td>
-            <Td><EditBtn onClick={() => onEditStart(key, r)} /></Td>
-            <Td>{r.name ?? r.title ?? '—'}</Td>
-            <Td muted>{r.category ?? r.transportType ?? '—'}</Td>
-            <Td muted>{r.location ?? '—'}</Td>
-            <Td muted>{fmtDate(r.date)}</Td>
-            <Td><TravelBadge name={r.travelName} /></Td>
-          </tr>
-          {isEditing && <EditRow colCount={7} editState={editState!} onSave={onEditSave} onCancel={onEditCancel} saving={saving} tab={tab} />}
+          {isEditing && <EditRow colCount={9} editState={editState!} onSave={onEditSave} onCancel={onEditCancel} saving={saving} tab={tab} />}
         </Fragment>
       })}</tbody>
     </table>
@@ -504,17 +471,14 @@ function rowToFields(tab: TabId, row: any): Record<string, string> {
     type: str(row.type), from: str(row.from), to: str(row.to),
     date: str(row.date ?? row.startDate).slice(0, 10), distance: str(row.distance),
   }
-  if (tab === 'souvenirs') return {
-    name: str(row.name), country: str(row.country),
-    price: str(row.price), currency: str(row.currency),
-  }
   if (tab === 'accommodations') return {
     name: str(row.name ?? row.hotelName), city: str(row.city ?? row.location),
     checkIn: str(row.checkIn).slice(0, 10), checkOut: str(row.checkOut).slice(0, 10),
   }
-  if (tab === 'timeline') return {
-    name: str(row.name ?? row.title), category: str(row.category),
+  if (tab === 'expenses') return {
+    name: str(row.name), category: str(row.category),
     location: str(row.location), date: str(row.date).slice(0, 10),
+    price: str(row.price), currency: str(row.currency),
   }
   return {}
 }
@@ -540,17 +504,15 @@ function applyFields(tab: TabId, original: Record<string, any>, fields: Record<s
     data.type = fields.type; data.from = fields.from; data.to = fields.to
     data.date = fields.date; data.startDate = fields.date
     if (fields.distance !== undefined) data.distance = num(fields.distance)
-  } else if (tab === 'souvenirs') {
-    data.name = fields.name; data.country = fields.country
-    if (fields.price !== undefined) data.price = num(fields.price)
-    data.currency = fields.currency
   } else if (tab === 'accommodations') {
     data.name = fields.name; data.hotelName = fields.name
     data.city = fields.city; data.location = fields.city
     data.checkIn = fields.checkIn; data.checkOut = fields.checkOut
-  } else if (tab === 'timeline') {
-    data.name = fields.name; data.title = fields.name
-    data.category = fields.category; data.location = fields.location; data.date = fields.date
+  } else if (tab === 'expenses') {
+    data.name = fields.name; data.category = fields.category
+    data.location = fields.location; data.date = fields.date
+    if (fields.price !== undefined) data.price = num(fields.price)
+    data.currency = fields.currency
   }
   return data
 }
@@ -576,8 +538,7 @@ export default function BulkEditorPage() {
     'flights':          bulkApi.flights,
     'car-trips':        bulkApi.carTrips,
     'other-transports': bulkApi.otherTransports,
-    'souvenirs':        bulkApi.souvenirs,
-    'timeline':         bulkApi.timeline,
+    'expenses':         bulkApi.expenses,
   }[activeTab]
 
   const { data: rows = [], isLoading } = useQuery<any[]>({
@@ -625,14 +586,11 @@ export default function BulkEditorPage() {
         await editorApi.updateCarTrip(original.id, data)
       } else if (activeTab === 'other-transports') {
         await editorApi.updateOtherTransport(original.id, data)
-      } else if (activeTab === 'souvenirs') {
-        await editorApi.updateSouvenir(original.id, data)
+      } else if (activeTab === 'expenses') {
+        await editorApi.updateExpenseItem(original.id, data)
       } else if (activeTab === 'accommodations') {
         const [travelId, accId] = key.split('::')
         await editorApi.updateAccommodation(travelId, accId, data)
-      } else if (activeTab === 'timeline') {
-        const [travelId, eventId] = key.split('::')
-        await editorApi.updateTimelineEvent(travelId, eventId, data)
       }
       setEditState(null)
       invalidate()
@@ -653,13 +611,10 @@ export default function BulkEditorPage() {
       if (activeTab === 'flights')          await bulkApi.deleteFlights(ids)
       else if (activeTab === 'car-trips')   await bulkApi.deleteCarTrips(ids)
       else if (activeTab === 'other-transports') await bulkApi.deleteOtherTransports(ids)
-      else if (activeTab === 'souvenirs')   await bulkApi.deleteSouvenirs(ids)
+      else if (activeTab === 'expenses')    await bulkApi.deleteExpenses(ids)
       else if (activeTab === 'accommodations') {
         const items = ids.map(k => { const [travel_id, acc_id] = k.split('::'); return { travel_id, acc_id } })
         await bulkApi.deleteAccommodations(items)
-      } else if (activeTab === 'timeline') {
-        const items = ids.map(k => { const [travel_id, event_id] = k.split('::'); return { travel_id, event_id } })
-        await bulkApi.deleteTimeline(items)
       }
       invalidate()
     } finally {
@@ -675,13 +630,10 @@ export default function BulkEditorPage() {
       if (activeTab === 'flights')          await bulkApi.reassignFlights(ids, targetId)
       else if (activeTab === 'car-trips')   await bulkApi.reassignCarTrips(ids, targetId)
       else if (activeTab === 'other-transports') await bulkApi.reassignOtherTransports(ids, targetId)
-      else if (activeTab === 'souvenirs')   await bulkApi.reassignSouvenirs(ids, targetId)
+      else if (activeTab === 'expenses')    await bulkApi.reassignExpenses(ids, targetId)
       else if (activeTab === 'accommodations') {
         const items = ids.map(k => { const [travel_id, acc_id] = k.split('::'); return { travel_id, acc_id } })
         await bulkApi.reassignAccommodations(items, targetId)
-      } else if (activeTab === 'timeline') {
-        const items = ids.map(k => { const [travel_id, event_id] = k.split('::'); return { travel_id, event_id } })
-        await bulkApi.reassignTimeline(items, targetId)
       }
       invalidate()
     } finally {
@@ -773,8 +725,7 @@ export default function BulkEditorPage() {
             {activeTab === 'flights'          && <FlightsTable          {...tableProps} />}
             {activeTab === 'car-trips'        && <CarTripsTable         {...tableProps} />}
             {activeTab === 'other-transports' && <OtherTransportsTable  {...tableProps} />}
-            {activeTab === 'souvenirs'        && <SouvenirsTable        {...tableProps} />}
-            {activeTab === 'timeline'         && <TimelineTable         {...tableProps} />}
+            {activeTab === 'expenses'         && <ExpensesTable         {...tableProps} />}
           </div>
         )}
       </div>

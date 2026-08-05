@@ -41,23 +41,13 @@ export const editorApi = {
   deleteAccommodation: (travelId: string, accId: string) =>
     client.delete(`/editor/travels/${travelId}/accommodations/${accId}`).then(r => r.data),
 
-  // Timeline (embedded in travel)
-  createTimelineEvent: (travelId: string, data: Record<string, unknown>) =>
-    client.post(`/editor/travels/${travelId}/timeline`, data).then(r => r.data),
-  updateTimelineEvent: (travelId: string, eventId: string, data: Record<string, unknown>) =>
-    client.put(`/editor/travels/${travelId}/timeline/${eventId}`, data).then(r => r.data),
-  deleteTimelineEvent: (travelId: string, eventId: string) =>
-    client.delete(`/editor/travels/${travelId}/timeline/${eventId}`).then(r => r.data),
-  deleteTimelineEventByMatch: (travelId: string, name: string, date: string) =>
-    client.delete(`/editor/travels/${travelId}/timeline-by-match`, { params: { name, date } }).then(r => r.data),
-
-  // Souvenirs
-  createSouvenir: (travelId: string, data: Record<string, unknown>) =>
-    client.post(`/editor/travels/${travelId}/souvenirs`, data).then(r => r.data),
-  updateSouvenir: (id: string, data: Record<string, unknown>) =>
-    client.put(`/editor/souvenirs/${id}`, data).then(r => r.data),
-  deleteSouvenir: (id: string) =>
-    client.delete(`/editor/souvenirs/${id}`).then(r => r.data),
+  // Expenses (activities + purchases — data.kind: "activity" | "purchase")
+  createExpenseItem: (travelId: string, data: Record<string, unknown>) =>
+    client.post(`/editor/travels/${travelId}/expenses`, data).then(r => r.data),
+  updateExpenseItem: (id: string, data: Record<string, unknown>) =>
+    client.put(`/editor/expenses/${id}`, data).then(r => r.data),
+  deleteExpenseItem: (id: string) =>
+    client.delete(`/editor/expenses/${id}`).then(r => r.data),
 
   // Photos
   uploadPhoto: (travelId: string, file: File, metadata?: Record<string, unknown>) => {
@@ -72,14 +62,14 @@ export const editorApi = {
   deletePhoto: (id: string) =>
     client.delete(`/editor/photos/${id}`).then(r => r.data),
 
-  // 3D model for souvenirs
-  uploadModel3d: (souvenirId: string, file: File) => {
+  // 3D model for purchases (expenses.kind === "purchase")
+  uploadModel3d: (itemId: string, file: File) => {
     const form = new FormData()
     form.append('file', file)
-    return client.post(`/editor/souvenirs/${souvenirId}/model3d`, form).then(r => r.data as { url: string })
+    return client.post(`/editor/expenses/${itemId}/model3d`, form).then(r => r.data as { url: string })
   },
-  deleteModel3d: (souvenirId: string) =>
-    client.delete(`/editor/souvenirs/${souvenirId}/model3d`).then(r => r.data),
+  deleteModel3d: (itemId: string) =>
+    client.delete(`/editor/expenses/${itemId}/model3d`).then(r => r.data),
 
   // FR24 CSV files (flights only)
   uploadFr24: (flightId: string, file: File) => {

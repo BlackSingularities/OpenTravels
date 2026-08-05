@@ -7,7 +7,6 @@ import TimelineTab from './travel-detail/TimelineTab'
 import PhotosTab from './travel-detail/PhotosTab'
 import TransportTab from './travel-detail/TransportTab'
 import ExpensesTab from './travel-detail/ExpensesTab'
-import SouvenirsTab from './travel-detail/SouvenirsTab'
 import MapTab from './travel-detail/MapTab'
 
 const TABS = [
@@ -16,7 +15,6 @@ const TABS = [
   { id: 'photos', label: 'Zdjęcia' },
   { id: 'transport', label: 'Transport' },
   { id: 'expenses', label: 'Wydatki' },
-  { id: 'souvenirs', label: 'Zakupy' },
   { id: 'map', label: 'Mapa' },
 ]
 
@@ -73,7 +71,6 @@ export default function TravelDetailPage() {
         {activeTab === 'photos' && <PhotosTab travelId={travelId!} />}
         {activeTab === 'transport' && <TransportTab travelId={travelId!} />}
         {activeTab === 'expenses' && <ExpensesTab travelId={travelId!} />}
-        {activeTab === 'souvenirs' && <SouvenirsTab travelId={travelId!} />}
         {activeTab === 'map' && <MapTab travelId={travelId!} />}
       </div>
     </div>

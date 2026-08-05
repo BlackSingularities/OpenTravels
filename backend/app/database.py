@@ -94,6 +94,17 @@ CREATE TABLE IF NOT EXISTS souvenirs (
     PRIMARY KEY (id, user_id)
 );
 
+-- Unified "Wydatki" table for activities + purchases (data.kind: "activity"|"purchase").
+-- Flights/car trips/other transport/accommodation stay in their own tables and are
+-- still folded into the aggregated expenses view at request time (expense_aggregator.py).
+CREATE TABLE IF NOT EXISTS expenses (
+    id TEXT NOT NULL,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    travel_id TEXT,
+    data TEXT NOT NULL,
+    PRIMARY KEY (id, user_id)
+);
+
 CREATE TABLE IF NOT EXISTS share_tokens (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     token TEXT UNIQUE NOT NULL,
@@ -113,6 +124,7 @@ CREATE INDEX IF NOT EXISTS idx_car_trips_user_travel ON car_trips(user_id, trave
 CREATE INDEX IF NOT EXISTS idx_other_transports_user_travel ON other_transports(user_id, travel_id);
 CREATE INDEX IF NOT EXISTS idx_photos_user_travel ON photos(user_id, travel_id);
 CREATE INDEX IF NOT EXISTS idx_souvenirs_user_travel ON souvenirs(user_id, travel_id);
+CREATE INDEX IF NOT EXISTS idx_expenses_user_travel ON expenses(user_id, travel_id);
 CREATE INDEX IF NOT EXISTS idx_share_tokens_travel ON share_tokens(travel_id);
 """
 

@@ -20,10 +20,9 @@ from .auth.router import router as auth_router
 from .api.travels import router as travels_router
 from .api.photos import router as photos_router
 from .api.transport import router as transport_router
-from .api.souvenirs import router as souvenirs_router
 from .api.expenses import router as expenses_router
+from .api.expense_items import router as expense_items_router
 from .api.accommodations import router as accommodations_router
-from .api.places import router as places_router
 from .api.statistics import router as statistics_router
 from .api.map import router as map_router
 from .api.exchange_rates import router as exchange_rates_router
@@ -147,10 +146,9 @@ app.include_router(auth_router)
 app.include_router(travels_router)
 app.include_router(photos_router)
 app.include_router(transport_router)
-app.include_router(souvenirs_router)
 app.include_router(expenses_router)
+app.include_router(expense_items_router)
 app.include_router(accommodations_router)
-app.include_router(places_router)
 app.include_router(statistics_router)
 app.include_router(map_router)
 app.include_router(exchange_rates_router)
@@ -195,6 +193,17 @@ async def startup():
         _mod.run(str(settings.db_path), apply=True)
     except Exception as e:
         logger.warning("Canonical migration warning: %s", e)
+    # Merge activities (travels.timeline) + purchases (souvenirs) into the unified
+    # "expenses" table. Idempotent (INSERT OR IGNORE) — safe on every startup.
+    try:
+        import importlib.util
+        _mig2_path = settings.data_path / "migrations" / "merge_activities_purchases.py"
+        _spec2 = importlib.util.spec_from_file_location("merge_activities_purchases", _mig2_path)
+        _mod2 = importlib.util.module_from_spec(_spec2)
+        _spec2.loader.exec_module(_mod2)
+        _mod2.run(str(settings.db_path), apply=True)
+    except Exception as e:
+        logger.warning("Activities/purchases merge migration warning: %s", e)
     rates_path = settings.data_path / "data" / "exchange-rates.json"
     if rates_path.exists():
         try:

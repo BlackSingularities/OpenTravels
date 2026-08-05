@@ -11,7 +11,7 @@ router = APIRouter(prefix="/api/statistics", tags=["statistics"])
 @router.get("")
 async def get_statistics(current_user: User = Depends(get_current_user)):
     ds = get_data_service(current_user.id)
-    return calculate_statistics(ds.travels, ds.flights, ds.car_trips, ds.other_transports, ds.souvenirs, ds.photos)
+    return calculate_statistics(ds.travels, ds.flights, ds.car_trips, ds.other_transports, ds.expense_items, ds.photos)
 
 
 @router.get("/airports")

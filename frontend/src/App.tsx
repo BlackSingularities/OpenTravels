@@ -18,7 +18,6 @@ const Map2DPage = lazy(() => import('./pages/Map2DPage'))
 const TravelDetailPage = lazy(() => import('./pages/TravelDetailPage'))
 const AccommodationsPage = lazy(() => import('./pages/AccommodationsPage'))
 const AttractionsPage = lazy(() => import('./pages/AttractionsPage'))
-const SouvenirsPage = lazy(() => import('./pages/SouvenirsPage'))
 const TransportPage = lazy(() => import('./pages/TransportPage'))
 const ExpensesPage = lazy(() => import('./pages/ExpensesPage'))
 const StatisticsPage = lazy(() => import('./pages/StatisticsPage'))
@@ -110,7 +109,6 @@ export default function App() {
                 <Route path="travel/:travelId/:tab" element={<TravelDetailPage />} />
                 <Route path="transport" element={<TransportPage />} />
                 <Route path="expenses" element={<ExpensesPage />} />
-                <Route path="souvenirs" element={<SouvenirsPage />} />
                 <Route path="accommodations" element={<AccommodationsPage />} />
                 <Route path="attractions" element={<AttractionsPage />} />
                 <Route path="statistics" element={<StatisticsPage />} />

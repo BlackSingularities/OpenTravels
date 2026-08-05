@@ -20,8 +20,7 @@ const pageTitles: Record<string, string> = {
   '/map': 'Mapa świata',
   '/transport': 'Transport',
   '/accommodations': 'Noclegi',
-  '/attractions': 'Aktywności',
-  '/souvenirs': 'Zakupy',
+  '/attractions': 'Aktywności i zakupy',
   '/expenses': 'Wydatki',
   '/countries': 'Kraje',
   '/statistics/airports': 'Statystyki transportu',
@@ -102,7 +101,6 @@ export default function TopBar() {
     galleryLayout, setGalleryLayout,
     transportLayout, setTransportLayout,
     timelineLayout, setTimelineLayout,
-    souvenirsLayout, setSouvenirsLayout,
     expensesLayout, setExpensesLayout,
     accommodationsLayout, setAccommodationsLayout,
     attractionsLayout, setAttractionsLayout,
@@ -115,7 +113,6 @@ export default function TopBar() {
   const isTransport = location.pathname === '/transport'
   const isAccommodationsPage = location.pathname === '/accommodations'
   const isAttractionsPage = location.pathname === '/attractions'
-  const isSouvenirsPage = location.pathname === '/souvenirs'
   const isExpensesPage = location.pathname === '/expenses'
 
   const travelDetailMatch = location.pathname.match(/^\/travel\/([^/]+)(?:\/([^/]+))?$/)
@@ -162,9 +159,9 @@ export default function TopBar() {
     queryFn: () => travelsApi.transport(travelId!),
     enabled: isTravelDetail && !!travelId && !!token,
   })
-  const { data: travelSouvenirs = [] } = useQuery({
-    queryKey: queryKeys.travels.souvenirs(travelId!),
-    queryFn: () => travelsApi.souvenirs(travelId!),
+  const { data: travelExpenseItems = [] } = useQuery({
+    queryKey: queryKeys.travels.expenseItems(travelId!),
+    queryFn: () => travelsApi.expenseItems(travelId!),
     enabled: isTravelDetail && !!travelId && !!token,
   })
   const { data: travelTimeline = [] } = useQuery({
@@ -250,7 +247,9 @@ export default function TopBar() {
               {travelDetail.accommodation?.length > 0 && <span className="optional" title="Noclegi"><Hotel size={12} /> {travelDetail.accommodation.length}</span>}
               {(travelPhotos as any[]).length > 0 && <span title="Zdjęcia"><Camera size={12} /> {(travelPhotos as any[]).length}</span>}
               {activitiesCount > 0 && <span className="optional" title="Aktywności"><MapPin size={12} /> {activitiesCount}</span>}
-              {(travelSouvenirs as any[]).length > 0 && <span className="optional" title="Zakupy"><Gift size={12} /> {(travelSouvenirs as any[]).length}</span>}
+              {(travelExpenseItems as any[]).filter((e: any) => e.kind === 'purchase').length > 0 && (
+                <span className="optional" title="Zakupy"><Gift size={12} /> {(travelExpenseItems as any[]).filter((e: any) => e.kind === 'purchase').length}</span>
+              )}
               {totalExpPln > 0 && <span className="wide" title="Wydatki"><TrendingUp size={12} /> {formatCurrency(totalExpPln)}</span>}
             </div>
           )}
@@ -300,17 +299,6 @@ export default function TopBar() {
               </>
             )}
 
-            {isSouvenirsPage && (
-              <>
-                <ToggleBtn active={souvenirsLayout === 'grid'} onClick={() => setSouvenirsLayout('grid')} title="Kafelki">
-                  <LayoutGrid size={15} />
-                </ToggleBtn>
-                <ToggleBtn active={souvenirsLayout === 'table'} onClick={() => setSouvenirsLayout('table')} title="Tabela">
-                  <Table2 size={15} />
-                </ToggleBtn>
-              </>
-            )}
-
             {isExpensesPage && (
               <>
                 <ToggleBtn active={expensesLayout === 'grid'} onClick={() => setExpensesLayout('grid')} title="Kafelki">
@@ -339,17 +327,6 @@ export default function TopBar() {
                   <LayoutGrid size={15} />
                 </ToggleBtn>
                 <ToggleBtn active={timelineLayout === 'table'} onClick={() => setTimelineLayout('table')} title="Tabela">
-                  <Table2 size={15} />
-                </ToggleBtn>
-              </>
-            )}
-
-            {isTravelDetail && activeTab === 'souvenirs' && (
-              <>
-                <ToggleBtn active={souvenirsLayout === 'grid'} onClick={() => setSouvenirsLayout('grid')} title="Kafelki">
-                  <LayoutGrid size={15} />
-                </ToggleBtn>
-                <ToggleBtn active={souvenirsLayout === 'table'} onClick={() => setSouvenirsLayout('table')} title="Tabela">
                   <Table2 size={15} />
                 </ToggleBtn>
               </>

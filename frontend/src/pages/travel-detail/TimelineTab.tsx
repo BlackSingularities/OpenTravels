@@ -354,6 +354,16 @@ export default function TimelineTab({ travelId, startDate, endDate }: Props) {
                           </div>
                           {title && <h4 className="timeline-event-title">{title}</h4>}
                           {subtitle && <p className="timeline-event-subtitle">{subtitle}</p>}
+                          {event.type === 'purchase' && event.recipient && (
+                            <p className="timeline-event-subtitle">dla: {event.recipient}</p>
+                          )}
+                          {event.type === 'purchase' && (event.thumbnailPath || event.imagePath) && (
+                            <div className="timeline-event-photos">
+                              <div className="timeline-event-photo">
+                                <img src={imgUrl(event.thumbnailPath || event.imagePath)} alt="" loading="lazy" />
+                              </div>
+                            </div>
+                          )}
                           {!collapsed && event.description && event.description !== title && (
                             <MarkdownText className="timeline-event-description" text={event.description} />
                           )}

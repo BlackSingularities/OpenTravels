@@ -255,25 +255,38 @@ export interface Photo {
   people?: string[]
 }
 
-export interface Souvenir {
+// Raw, editable record backing the unified "Wydatki" (expenses) table — an
+// activity or a purchase, distinguished by `kind`. `category` options depend
+// on `kind` (see ACTIVITY_CATEGORIES / PURCHASE_CATEGORIES in config/constants.ts).
+export interface ExpenseItem {
   id: string
   travelId: string
+  kind: 'activity' | 'purchase'
+  category?: string
+  subcategory?: string
   name: string
-  type: string
+  description?: string
   location?: string
+  address?: string
   country?: string
   coordinates?: Coordinates
   date: string
   time?: string
-  price: number
-  currency: string
+  price?: number
+  currency?: string
+  pricePln?: number
+  paymentMethod?: string
+  // purchase-only
   shop?: string
-  description?: string
+  recipient?: string
   imagePath?: string
   thumbnailPath?: string
   model3dPath?: string
+  // activity-only
+  linkedTransports?: { id: string; type: string; label: string }[]
+  sharedCost?: boolean
+  photos?: string[]
   tags?: string[]
-  recipient?: string
   notes?: string
   attachments?: string[]
 }
@@ -293,7 +306,7 @@ export interface Expense {
   paymentMethod: string
   description?: string
   notes?: string
-  _source: string
+  _source: 'accommodation' | 'flight' | 'car' | 'transport' | 'activity' | 'purchase'
 }
 
 export interface PaginatedResponse<T> {

@@ -39,6 +39,19 @@ interface MediaListing {
   }
 }
 
+interface DanglingRef {
+  entityType: string
+  entityLabel: string
+  entityId: string | null
+  travelId: string | null
+  field: string
+  value: string
+}
+
+function danglingRefKey(r: DanglingRef): string {
+  return `${r.entityType}::${r.entityId}::${r.field}::${r.value}`
+}
+
 type Filter = 'all' | 'unused' | 'used'
 
 function fmtBytes(b: number) {
@@ -70,7 +83,19 @@ export default function MediaManager() {
     queryFn: adminApi.media,
   })
 
+  const { data: danglingData } = useQuery<{ items: DanglingRef[] }>({
+    queryKey: ['admin', 'media', 'dangling-refs'],
+    queryFn: adminApi.danglingRefs,
+  })
+  const danglingRefs = danglingData?.items ?? []
+
   const invalidate = () => qc.invalidateQueries({ queryKey: ['admin', 'media'] })
+  const invalidateDangling = () => qc.invalidateQueries({ queryKey: ['admin', 'media', 'dangling-refs'] })
+
+  const clearDangling = useMutation({
+    mutationFn: (items: DanglingRef[]) => adminApi.clearDanglingRefs(items),
+    onSuccess: () => invalidateDangling(),
+  })
 
   const deleteSelected = useMutation({
     mutationFn: (paths: string[]) => adminApi.deleteMedia(paths),
@@ -150,6 +175,42 @@ export default function MediaManager() {
             >
               <Trash2 size={12} /> Usuń wszystkie
             </button>
+          </div>
+        </div>
+      )}
+
+      {danglingRefs.length > 0 && (
+        <div className="admin-card admin-media-orphan-card">
+          <div className="admin-media-orphan-row">
+            <AlertTriangle size={15} className="admin-media-orphan-icon" />
+            <span>{danglingRefs.length} rekordów wskazuje na nieistniejące pliki (nie z galerii — z noclegów, aktywności, zakupów itd.)</span>
+            <button
+              className="btn-admin-action btn-admin-action--red"
+              disabled={clearDangling.isPending}
+              onClick={() => clearDangling.mutate(danglingRefs)}
+            >
+              <Trash2 size={12} /> Wyczyść wszystkie
+            </button>
+          </div>
+          <div className="admin-media-grid" style={{ marginTop: '0.5rem' }}>
+            {danglingRefs.map(ref => (
+              <div key={danglingRefKey(ref)} className="admin-media-tile" style={{ padding: '0.5rem' }}>
+                <div className="admin-media-tile-info">
+                  <p className="admin-media-tile-name" title={ref.value}>{ref.entityLabel}</p>
+                  <p className="admin-media-tile-meta">{ref.field} · {ref.value.split('/').pop()}</p>
+                </div>
+                <div className="admin-media-tile-actions">
+                  <button
+                    title="Wyczyść referencję"
+                    disabled={clearDangling.isPending}
+                    onClick={() => clearDangling.mutate([ref])}
+                    className="admin-icon-btn admin-icon-btn--red"
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}

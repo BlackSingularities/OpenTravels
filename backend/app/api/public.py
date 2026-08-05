@@ -125,7 +125,7 @@ async def get_public_timeline(token: str):
         ds.get_flights_by_travel_id(travel_id),
         ds.get_car_trips_by_travel_id(travel_id),
         ds.get_other_transports_by_travel_id(travel_id),
-        ds.get_souvenirs_by_travel_id(travel_id),
+        ds.get_expense_items_by_travel_id(travel_id),
     )
     return _strip_public_pdf_attachments(timeline)
 
@@ -153,15 +153,8 @@ async def get_public_expenses(token: str):
         ds.get_flights_by_travel_id(travel_id),
         ds.get_car_trips_by_travel_id(travel_id),
         ds.get_other_transports_by_travel_id(travel_id),
-        ds.get_souvenirs_by_travel_id(travel_id),
+        ds.get_expense_items_by_travel_id(travel_id),
     ))
-
-
-@router.get("/travel/{token}/souvenirs")
-async def get_public_souvenirs(token: str):
-    travel_id, user_id = _resolve_token(token)
-    ds = get_data_service(user_id)
-    return [_strip_public_pdf_attachments(_add_pln(s, date_key="date")) for s in ds.get_souvenirs_by_travel_id(travel_id)]
 
 
 @router.get("/travel/{token}/accommodations")

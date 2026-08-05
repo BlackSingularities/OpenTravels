@@ -371,11 +371,6 @@ export default function StepPhotos({ travelId }: StepPhotosProps) {
 
   return (
     <div>
-      <div className="editor-step-header">
-        <h2>Zdjęcia</h2>
-        <p>Dodaj zdjęcia — EXIF (data, aparat, GPS) zostanie odczytany automatycznie. Kliknij zdjęcie, aby edytować metadane.</p>
-      </div>
-
       {/* Drop zone */}
       <div
         className={`photo-drop-zone${dragOver ? ' drag-over' : ''}`}

@@ -13,11 +13,6 @@ export default function StepTransport({ travelId }: StepTransportProps) {
 
   return (
     <div>
-      <div className="editor-step-header">
-        <h2>Transport</h2>
-        <p>Loty, przejazdy samochodem i pozostałe środki transportu</p>
-      </div>
-
       <div className="tabs">
         <button className={`tab-btn${activeTab === 'flights' ? ' active' : ''}`} type="button" onClick={() => setActiveTab('flights')}>
           ✈️ Loty

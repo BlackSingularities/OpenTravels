@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { NavLink, useNavigate, Link, useLocation } from 'react-router-dom'
 import {
-  LayoutDashboard, Images, Map, Globe, Plane, CreditCard, Gift,
+  LayoutDashboard, Images, Map, Globe, Plane, CreditCard,
   Building2, Star, BarChart3, Trophy, X, ChevronDown,
   Search, Settings, Moon, Sun, LogOut, Shield, UserPlus, LogIn, FolderEdit, Bot
 } from 'lucide-react'
@@ -16,8 +16,7 @@ const navItems = [
   { to: '/map', icon: Map, label: 'Mapa' },
   { to: '/transport', icon: Plane, label: 'Transport' },
   { to: '/accommodations', icon: Building2, label: 'Noclegi' },
-  { to: '/attractions', icon: Star, label: 'Aktywności' },
-  { to: '/souvenirs', icon: Gift, label: 'Zakupy' },
+  { to: '/attractions', icon: Star, label: 'Aktywności i zakupy' },
   { to: '/expenses', icon: CreditCard, label: 'Wydatki' },
   { to: '/countries', icon: Globe, label: 'Kraje' },
 ]

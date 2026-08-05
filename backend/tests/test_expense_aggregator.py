@@ -8,11 +8,11 @@ def _expense_names(expenses):
 def test_dateless_food_purchase_still_appears_in_expenses():
     """Grocery/food purchases logged without a date must not be dropped from the
     expenses list (the purchases editor makes the date optional)."""
-    souvenirs = [
-        {"id": "s1", "travelId": "t1", "name": "Zakupy spożywcze", "type": "Jedzenie",
+    expense_items = [
+        {"id": "s1", "travelId": "t1", "kind": "purchase", "name": "Zakupy spożywcze", "category": "Jedzenie",
          "price": 45, "currency": "PLN"},  # no date on purpose
     ]
-    expenses = build_all_expenses([], [], [], [], souvenirs)
+    expenses = build_all_expenses([], [], [], [], expense_items)
 
     assert "Zakupy spożywcze" in _expense_names(expenses)
     food = next(e for e in expenses if e["name"] == "Zakupy spożywcze")
@@ -22,18 +22,18 @@ def test_dateless_food_purchase_still_appears_in_expenses():
 
 
 def test_non_food_purchase_stays_under_shopping():
-    souvenirs = [
-        {"id": "s2", "travelId": "t1", "name": "Magnes", "type": "Magnes",
+    expense_items = [
+        {"id": "s2", "travelId": "t1", "kind": "purchase", "name": "Magnes", "category": "Magnes",
          "price": 10, "currency": "PLN", "date": "2024-05-01"},
     ]
-    expenses = build_all_expenses([], [], [], [], souvenirs)
+    expenses = build_all_expenses([], [], [], [], expense_items)
     magnet = next(e for e in expenses if e["name"] == "Magnes")
     assert magnet["category"] == "zakupy"
 
 
 def test_purchase_without_price_is_still_skipped():
-    souvenirs = [
-        {"id": "s3", "travelId": "t1", "name": "Bez ceny", "type": "Jedzenie", "price": 0},
+    expense_items = [
+        {"id": "s3", "travelId": "t1", "kind": "purchase", "name": "Bez ceny", "category": "Jedzenie", "price": 0},
     ]
-    expenses = build_all_expenses([], [], [], [], souvenirs)
+    expenses = build_all_expenses([], [], [], [], expense_items)
     assert "Bez ceny" not in _expense_names(expenses)

@@ -5532,12 +5532,6 @@ body {
   flex-wrap: wrap;
   padding: 1rem 1.5rem 0;
 }
-.editor-topbar-title {
-  font-weight: 700;
-  font-size: 1.1rem;
-  color: var(--text-primary);
-}
-
 .editor-topnav {
   display: flex;
   gap: 0.3rem;
@@ -5602,20 +5596,6 @@ body {
   box-sizing: border-box;
 }
 
-.editor-step-header {
-  margin-bottom: 2rem;
-}
-.editor-step-header h2 {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin: 0 0 0.25rem;
-}
-.editor-step-header p {
-  color: var(--text-secondary);
-  margin: 0;
-  font-size: 0.9rem;
-}
 
 .editor-form {
   display: flex;

@@ -8,6 +8,6 @@ export const travelsApi = {
   photos: (id: string) => client.get(`/travels/${id}/photos`).then(r => r.data),
   expenses: (id: string) => client.get(`/travels/${id}/expenses`).then(r => r.data),
   transport: (id: string) => client.get(`/travels/${id}/transport`).then(r => r.data),
-  souvenirs: (id: string) => client.get(`/travels/${id}/souvenirs`).then(r => r.data),
+  expenseItems: (id: string) => client.get(`/travels/${id}/expense-items`).then(r => r.data),
   accommodations: (id: string) => client.get(`/travels/${id}/accommodations`).then(r => r.data),
 }

@@ -18,10 +18,10 @@ export const transportApi = {
   otherRoute: (id: string) => client.get(`/transport/other/${id}/route`).then(r => r.data),
 }
 
-export const souvenirsApi = {
-  list: (params?: object) => client.get('/souvenirs', { params }).then(r => r.data),
-  meta: () => client.get('/souvenirs/meta').then(r => r.data),
-  get: (id: string) => client.get(`/souvenirs/${id}`).then(r => r.data),
+export const expenseItemsApi = {
+  list: (params?: object) => client.get('/expense-items', { params }).then(r => r.data),
+  meta: () => client.get('/expense-items/meta').then(r => r.data),
+  get: (id: string) => client.get(`/expense-items/${id}`).then(r => r.data),
 }
 
 export const expensesApi = {
@@ -32,11 +32,6 @@ export const expensesApi = {
 export const accommodationsApi = {
   list: (params?: object) => client.get('/accommodations', { params }).then(r => r.data),
   meta: () => client.get('/accommodations/meta').then(r => r.data),
-}
-
-export const placesApi = {
-  list: (params?: object) => client.get('/places', { params }).then(r => r.data),
-  meta: () => client.get('/places/meta').then(r => r.data),
 }
 
 export const statisticsApi = {

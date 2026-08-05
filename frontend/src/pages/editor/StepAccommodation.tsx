@@ -271,11 +271,6 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
 
   return (
     <div>
-      <div className="editor-step-header">
-        <h2>Noclegi</h2>
-        <p>Hotele, apartamenty i inne miejsca noclegowe</p>
-      </div>
-
       <div className="items-section">
         <div className="items-header">
           <h3>Noclegi ({items.length})</h3>

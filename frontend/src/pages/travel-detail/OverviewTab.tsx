@@ -290,9 +290,9 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
     queryFn: () => travelsApi.transport(travelId),
   })
 
-  const { data: souvenirs = [] } = useQuery({
-    queryKey: queryKeys.travels.souvenirs(travelId),
-    queryFn: () => travelsApi.souvenirs(travelId),
+  const { data: expenseItems = [] } = useQuery({
+    queryKey: queryKeys.travels.expenseItems(travelId),
+    queryFn: () => travelsApi.expenseItems(travelId),
   })
 
   const { data: accsWithPln = [] } = useQuery({
@@ -390,13 +390,13 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
       })),
   ]
 
-  // Souvenirs
-  const souvenirsArr = souvenirs as any[]
+  // Souvenirs (expenseItems.kind === "purchase")
+  const souvenirsArr = (expenseItems as any[]).filter(e => e.kind === 'purchase')
   const totalSouvenirPln = souvenirsArr.reduce((s, sv) => s + (sv.pricePln ?? sv.price ?? 0), 0)
   const avgSouvenirPln = souvenirsArr.length > 0 ? totalSouvenirPln / souvenirsArr.length : 0
   const souvenirByType: Record<string, { count: number; total: number }> = {}
   for (const sv of souvenirsArr) {
-    const tp = sv.type || 'inne'
+    const tp = sv.category || 'inne'
     if (!souvenirByType[tp]) souvenirByType[tp] = { count: 0, total: 0 }
     souvenirByType[tp].count++
     souvenirByType[tp].total += sv.pricePln ?? sv.price ?? 0

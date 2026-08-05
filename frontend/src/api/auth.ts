@@ -34,6 +34,9 @@ export const adminApi = {
   deleteMedia: (paths: string[]) => client.post('/admin/media/delete', { paths }).then(r => r.data),
   deleteAllUnusedMedia: () => client.post('/admin/media/delete-unused').then(r => r.data),
   deleteOrphanThumbnails: (paths: string[]) => client.post('/admin/media/orphan-thumbnails/delete', { paths }).then(r => r.data),
+  danglingRefs: () => client.get('/admin/media/dangling-refs').then(r => r.data),
+  clearDanglingRefs: (items: unknown[]) =>
+    client.delete('/admin/media/dangling-refs', { data: { items } }).then(r => r.data),
   cropMedia: (path: string, x: number, y: number, width: number, height: number) =>
     client.post('/admin/media/crop', { path, x, y, width, height }).then(r => r.data),
   replaceMedia: (path: string, file: File) => {

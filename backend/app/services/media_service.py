@@ -14,10 +14,10 @@ from typing import Optional
 from PIL import Image, ImageOps
 
 from ..config import settings
-from ..database import get_connection
+from ..database import get_connection, db
 from .media_security import sign_media_url
 
-_TABLES = ("travels", "photos", "souvenirs", "flights", "car_trips", "other_transports")
+_TABLES = ("travels", "photos", "souvenirs", "expenses", "flights", "car_trips", "other_transports")
 _THUMB_SIZE = 720
 
 
@@ -195,6 +195,184 @@ def delete_unused(paths: list[str]) -> dict:
         deleted.append(rel)
 
     return {"deleted": deleted, "skipped": skipped}
+
+
+# ---------------------------------------------------------------------------
+# Dangling references — the inverse scan: DB records pointing at files that no
+# longer exist on disk (as opposed to list_media(), which finds files with no
+# DB record). Distinct from list_media() because it's entity-aware: it reports
+# which record/field is broken, not just which file is unreferenced.
+# ---------------------------------------------------------------------------
+
+_SINGLE_MEDIA_FIELDS = ("imagePath", "thumbnailPath", "model3dPath", "coverImage", "cover-thumbnail")
+_LIST_MEDIA_FIELDS = ("attachments", "photos", "ticketUrls")
+
+_ENTITY_LABELS = {
+    "photos": "Zdjęcie (galeria)",
+    "expenses": "Aktywność / zakup",
+    "souvenirs": "Zakup (archiwalny)",
+    "flights": "Lot",
+    "car_trips": "Przejazd samochodem",
+    "other_transports": "Inny transport",
+    "travels": "Podróż (okładka)",
+    "accommodation": "Nocleg",
+}
+
+
+def _resolve_media_path(url) -> Optional[Path]:
+    if not isinstance(url, str) or not url.startswith("/api/"):
+        return None
+    path = url.split("?", 1)[0]
+    if path.startswith("/api/images/"):
+        root, rel = settings.images_path, path[len("/api/images/"):]
+    elif path.startswith("/api/models3d/legacy/"):
+        root, rel = settings.data_path / "data" / "models3d", path[len("/api/models3d/legacy/"):]
+    elif path.startswith("/api/models3d/"):
+        root, rel = settings.data_path / "assets" / "models3d", path[len("/api/models3d/"):]
+    elif path.startswith("/api/gpx/"):
+        root, rel = settings.data_path / "assets" / "gpx", path[len("/api/gpx/"):]
+    elif path.startswith("/api/tickets/"):
+        root, rel = settings.data_path / "data" / "tickets", path[len("/api/tickets/"):]
+    else:
+        return None
+    return root / rel
+
+
+def _check_fields(data: dict, entity_type: str, entity_id, travel_id, results: list) -> None:
+    for field in _SINGLE_MEDIA_FIELDS:
+        val = data.get(field)
+        if val:
+            resolved = _resolve_media_path(val)
+            if resolved is not None and not resolved.exists():
+                results.append({
+                    "entityType": entity_type, "entityLabel": _ENTITY_LABELS.get(entity_type, entity_type),
+                    "entityId": entity_id, "travelId": travel_id, "field": field, "value": val,
+                })
+    for field in _LIST_MEDIA_FIELDS:
+        vals = data.get(field)
+        if isinstance(vals, list):
+            for val in vals:
+                resolved = _resolve_media_path(val)
+                if resolved is not None and not resolved.exists():
+                    results.append({
+                        "entityType": entity_type, "entityLabel": _ENTITY_LABELS.get(entity_type, entity_type),
+                        "entityId": entity_id, "travelId": travel_id, "field": field, "value": val,
+                    })
+
+
+def find_dangling_references() -> list[dict]:
+    """Scan every table for media URLs whose target file no longer exists.
+
+    Field-name aware (unlike ``_collect_referenced_paths``) so the admin UI can
+    show which record/field is broken — e.g. "osierocone zdjęcie noclegu" vs
+    "osierocone zdjęcie zakupu" — not just a bare list of dead paths.
+    """
+    results: list = []
+    conn = get_connection()
+    try:
+        for table in ("photos", "expenses", "souvenirs", "flights", "car_trips", "other_transports"):
+            for row in conn.execute(f"SELECT id, travel_id, data FROM {table}").fetchall():
+                try:
+                    data = json.loads(row["data"])
+                except (TypeError, json.JSONDecodeError):
+                    continue
+                if not isinstance(data, dict):
+                    continue
+                _check_fields(data, table, row["id"], row["travel_id"], results)
+
+        for row in conn.execute("SELECT id, data FROM travels").fetchall():
+            try:
+                data = json.loads(row["data"])
+            except (TypeError, json.JSONDecodeError):
+                continue
+            if not isinstance(data, dict):
+                continue
+            _check_fields(data, "travels", row["id"], row["id"], results)
+            for acc in data.get("accommodation", []) or []:
+                if isinstance(acc, dict):
+                    _check_fields(acc, "accommodation", acc.get("id"), row["id"], results)
+    finally:
+        conn.close()
+
+    return results
+
+
+def _clear_field(data: dict, field: str, value: str) -> bool:
+    if field in _LIST_MEDIA_FIELDS:
+        vals = data.get(field)
+        if isinstance(vals, list) and value in vals:
+            data[field] = [v for v in vals if v != value]
+            return True
+        return False
+    if field in _SINGLE_MEDIA_FIELDS and data.get(field) == value:
+        data[field] = None
+        return True
+    return False
+
+
+_FLAT_ENTITY_TABLES = ("photos", "expenses", "souvenirs", "flights", "car_trips", "other_transports")
+
+
+def clear_dangling_references(items: list[dict]) -> dict:
+    """Null out (or remove from a list) the given broken field/value on each
+    record — never deletes the record itself. Re-checks the field still holds
+    the reported value before clearing, so a race with a concurrent edit can't
+    wipe data the user just fixed."""
+    cleared: list[dict] = []
+    skipped: list[dict] = []
+
+    with db() as conn:
+        for item in items:
+            entity_type = item.get("entityType")
+            entity_id = item.get("entityId")
+            travel_id = item.get("travelId")
+            field = item.get("field")
+            value = item.get("value")
+
+            if entity_type == "accommodation":
+                row = conn.execute("SELECT data, user_id FROM travels WHERE id=?", (travel_id,)).fetchone()
+                if not row:
+                    skipped.append(item)
+                    continue
+                data = json.loads(row["data"])
+                changed = False
+                for acc in data.get("accommodation", []) or []:
+                    if isinstance(acc, dict) and acc.get("id") == entity_id:
+                        changed = _clear_field(acc, field, value) or changed
+                if changed:
+                    conn.execute("UPDATE travels SET data=? WHERE id=? AND user_id=?",
+                                 (json.dumps(data), travel_id, row["user_id"]))
+                    cleared.append(item)
+                else:
+                    skipped.append(item)
+            elif entity_type == "travels":
+                row = conn.execute("SELECT data, user_id FROM travels WHERE id=?", (entity_id,)).fetchone()
+                if not row:
+                    skipped.append(item)
+                    continue
+                data = json.loads(row["data"])
+                if _clear_field(data, field, value):
+                    conn.execute("UPDATE travels SET data=? WHERE id=? AND user_id=?",
+                                 (json.dumps(data), entity_id, row["user_id"]))
+                    cleared.append(item)
+                else:
+                    skipped.append(item)
+            elif entity_type in _FLAT_ENTITY_TABLES:
+                row = conn.execute(f"SELECT data, user_id FROM {entity_type} WHERE id=?", (entity_id,)).fetchone()
+                if not row:
+                    skipped.append(item)
+                    continue
+                data = json.loads(row["data"])
+                if _clear_field(data, field, value):
+                    conn.execute(f"UPDATE {entity_type} SET data=? WHERE id=? AND user_id=?",
+                                 (json.dumps(data), entity_id, row["user_id"]))
+                    cleared.append(item)
+                else:
+                    skipped.append(item)
+            else:
+                skipped.append(item)
+
+    return {"cleared": cleared, "skipped": skipped}
 
 
 def delete_orphan_thumbnails(paths: list[str]) -> dict:

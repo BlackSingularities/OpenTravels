@@ -165,7 +165,13 @@ def _read_context(user_id: int, travel_id: Optional[str], mode: str) -> dict:
     ds = get_data_service(user_id)
     travels = ds.travels
     travel = ds.get_travel_by_id(travel_id) if travel_id else None
+    if travel is not None:
+        # Activities now live in currentActivities (the "expenses" table) — the
+        # travel blob's own "timeline" key is dead migration-time backup, not
+        # a live source, so don't show it to the AI as if it were current data.
+        travel = {k: v for k, v in travel.items() if k != "timeline"}
     selected_transport = {}
+    selected_activities = []
     selected_souvenirs = []
     selected_photos = []
     if travel_id:
@@ -174,12 +180,15 @@ def _read_context(user_id: int, travel_id: Optional[str], mode: str) -> dict:
             "carTrips": ds.get_car_trips_by_travel_id(travel_id),
             "other": ds.get_other_transports_by_travel_id(travel_id),
         }
-        selected_souvenirs = ds.get_souvenirs_by_travel_id(travel_id)
+        expense_items = ds.get_expense_items_by_travel_id(travel_id)
+        selected_activities = [e for e in expense_items if e.get("kind") == "activity"]
+        selected_souvenirs = [e for e in expense_items if e.get("kind") == "purchase"]
         selected_photos = ds.get_photos_by_travel_id(travel_id)
     return {
         "mode": mode,
         "currentTravel": travel,
         "currentTransport": selected_transport,
+        "currentActivities": selected_activities,
         "currentSouvenirs": selected_souvenirs,
         "currentPhotos": selected_photos,
         "knownTravels": [
@@ -494,14 +503,15 @@ def _before_for_change(user_id: int, travel_id: Optional[str], change: dict) -> 
         "flight": "flights",
         "carTrip": "car_trips",
         "otherTransport": "other_transports",
-        "souvenir": "souvenirs",
+        "timeline": "expenses",
+        "souvenir": "expenses",
         "photo": "photos",
     }.get(section)
     if table and target_id:
         return _get_table_record_raw(user_id, table, target_id)
-    if section in {"accommodation", "timeline"} and travel_id and target_id:
+    if section == "accommodation" and travel_id and target_id:
         travel = _get_travel_raw(user_id, travel_id) or {}
-        return _get_embedded_record(travel, section, target_id)
+        return _get_embedded_record(travel, "accommodation", target_id)
     return None
 
 
@@ -1068,31 +1078,31 @@ def apply_ai_draft(user_id: int, draft: dict, accepted_change_ids: list[str], ap
                 new_id = editor_service.create_other_transport(user_id, travel_id, data)
                 _upload_route_files_for_change(user_id, draft, change, "other_transport", new_id)
         elif section == "timeline":
-            data["type"] = data.get("type") or "activity"
+            data["kind"] = "activity"
             if action == "delete":
                 if not item_id:
                     raise ValueError("Missing targetId for timeline delete")
-                editor_service.delete_timeline_event(user_id, travel_id, item_id)
+                editor_service.delete_expense_item(user_id, item_id)
             elif action == "update":
                 if not item_id:
                     raise ValueError("Missing targetId for timeline update")
-                travel = _get_travel_raw(user_id, travel_id) or {}
-                current = _get_embedded_record(travel, "timeline", item_id) or {}
-                editor_service.update_timeline_event(user_id, travel_id, item_id, _merge_update(current, data, apply_policy))
+                current = _get_table_record_raw(user_id, "expenses", item_id) or {}
+                editor_service.update_expense_item(user_id, item_id, _merge_update(current, data, apply_policy))
             else:
-                editor_service.add_timeline_event(user_id, travel_id, data)
+                editor_service.create_expense_item(user_id, travel_id, data)
         elif section == "souvenir":
+            data["kind"] = "purchase"
             if action == "delete":
                 if not item_id:
                     raise ValueError("Missing targetId for souvenir delete")
-                editor_service.delete_souvenir(user_id, item_id)
+                editor_service.delete_expense_item(user_id, item_id)
             elif action == "update":
                 if not item_id:
                     raise ValueError("Missing targetId for souvenir update")
-                current = _get_table_record_raw(user_id, "souvenirs", item_id) or {}
-                editor_service.update_souvenir(user_id, item_id, _merge_update(current, data, apply_policy))
+                current = _get_table_record_raw(user_id, "expenses", item_id) or {}
+                editor_service.update_expense_item(user_id, item_id, _merge_update(current, data, apply_policy))
             else:
-                editor_service.create_souvenir(user_id, travel_id, data)
+                editor_service.create_expense_item(user_id, travel_id, data)
         elif section == "photo":
             if action == "delete":
                 if not item_id:

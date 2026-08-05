@@ -3,7 +3,7 @@ import { travelsApi } from '../../api/travels'
 import { weatherApi } from '../../api/index'
 import { queryKeys } from '../../config/queryKeys'
 import { imgUrl } from '../../utils/imageUrl'
-import type { Travel, Photo, Flight, CarTrip, OtherTransport, Souvenir } from '../../types'
+import type { Travel, Photo, Flight, CarTrip, OtherTransport, TimelineEvent } from '../../types'
 import { getFlagEmoji } from '../../utils/countryFlags'
 import { getActivityIcon } from '../../utils/activityIcons'
 
@@ -97,14 +97,16 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
     retry: 2,
   })
 
-  const { data: souvenirsData } = useQuery<Souvenir[] | { items: Souvenir[] }>({
-    queryKey: queryKeys.travels.souvenirs(travelId),
-    queryFn: () => travelsApi.souvenirs(travelId),
+  // Unified feed (activities + purchases + transport + accommodation, built
+  // server-side from the "expenses" table) — the source of truth for both
+  // activities and purchases, not the travel blob's frozen "timeline" backup.
+  const { data: timelineData = [] } = useQuery<TimelineEvent[]>({
+    queryKey: queryKeys.travels.timeline(travelId),
+    queryFn: () => travelsApi.timeline(travelId),
     enabled: !!travelId,
   })
-  const souvenirs: Souvenir[] = Array.isArray(souvenirsData)
-    ? souvenirsData
-    : (souvenirsData?.items ?? [])
+  const activityEntries = timelineData.filter(e => e.type === 'activity')
+  const purchaseEntries = timelineData.filter(e => e.type === 'purchase')
 
   if (!travel.startDate || !travel.endDate) return null
 
@@ -125,8 +127,7 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
 
   // ── activities by date ──
   const activitiesByDate: Record<string, DayItem[]> = {}
-  for (const item of (travel.timeline ?? [])) {
-    if (item.type !== 'activity') continue
+  for (const item of activityEntries) {
     const dateKey = datePart(item.date)
     if (!dateKey) continue
     if (!activitiesByDate[dateKey]) activitiesByDate[dateKey] = []
@@ -145,14 +146,13 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
 
   // ── purchases (Zakupy) by date — shown on the dashboard like restaurants ──
   const purchasesByDate: Record<string, DayItem[]> = {}
-  for (const s of souvenirs) {
+  for (const s of purchaseEntries) {
     const dateKey = datePart(s.date)
     if (!dateKey) continue
     if (!purchasesByDate[dateKey]) purchasesByDate[dateKey] = []
 
     const timeLabel = timePart(s.time) || timePart(s.date)
-    const sType = String(s.type ?? '').toLowerCase()
-    const isFood = sType === 'jedzenie' || sType === 'food' || sType === 'alkohol' || sType === 'alcohol'
+    const isFood = s.category === 'jedzenie'
     purchasesByDate[dateKey].push({
       type: 'purchase',
       icon: isFood ? '🍽️' : '🛍️',
@@ -166,8 +166,8 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
 
   // ── assign photos to activities ──
   const assignedPhotoIds = new Set<string>()
-  for (const item of (travel.timeline ?? [])) {
-    if (item.type !== 'activity' || !item.photos?.length) continue
+  for (const item of activityEntries) {
+    if (!item.photos?.length) continue
     const dateKey = (item.date ?? '').split('T')[0]
     const activityName = item.name ?? item.description ?? item.location ?? ''
     const acts = activitiesByDate[dateKey] ?? []
