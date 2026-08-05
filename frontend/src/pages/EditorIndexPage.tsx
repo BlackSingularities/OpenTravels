@@ -226,7 +226,13 @@ export default function EditorIndexPage() {
                 <button
                   key={i}
                   className="editor-index-step-btn"
-                  onClick={() => !disabled && setCurrentStep(i)}
+                  onClick={() => {
+                    if (disabled) return
+                    // Leaving a step marks it done — mirrors TravelEditorPage's topnav behavior
+                    // now that the bottom Wstecz/Dalej bar (the other way to mark steps done) is gone.
+                    if (i !== currentStep) setCompletedSteps(prev => new Set([...prev, currentStep]))
+                    setCurrentStep(i)
+                  }}
                   disabled={disabled}
                   style={{
                     display: 'flex', alignItems: 'center', gap: '0.5rem',
@@ -298,16 +304,6 @@ export default function EditorIndexPage() {
         ) : (
           <div style={{ padding: '1.25rem 1.5rem', flex: 1, display: 'flex', flexDirection: 'column' }}>
             {renderStep()}
-            {currentStep > 0 && currentStep < STEPS.length && selectedId && (
-              <div className="editor-save-bar" style={{ marginTop: 'auto' }}>
-                <button type="button" className="btn-secondary" onClick={() => setCurrentStep(s => Math.max(0, s - 1))}>
-                  ← Wstecz
-                </button>
-                <button type="button" className="btn-primary" onClick={() => { handleDataChange(currentStep); setCurrentStep(s => Math.min(STEPS.length - 1, s + 1)) }}>
-                  {currentStep === STEPS.length - 1 ? 'Gotowe ✓' : 'Dalej →'}
-                </button>
-              </div>
-            )}
           </div>
         )}
       </div>
