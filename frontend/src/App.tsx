@@ -32,6 +32,7 @@ const PlanViewPage = lazy(() => import('./pages/PlanViewPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 const PublicTravelPage = lazy(() => import('./pages/PublicTravelPage'))
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'))
+const LandingPage = lazy(() => import('./pages/LandingPage'))
 const DevTools = lazy(() =>
   import('@tanstack/react-query-devtools').then(m => ({ default: m.ReactQueryDevtools }))
 )
@@ -92,13 +93,14 @@ export default function App() {
           <CookieConsent />
           <Suspense fallback={<LoadingSpinner />}>
             <Routes>
+              <Route index element={<LandingPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/activate" element={<ActivatePage />} />
               <Route path="/privacy" element={<PrivacyPolicyPage />} />
               <Route path="/shared/:token" element={<PublicTravelPage />} />
               <Route element={<PrivateRoute />}>
-                <Route index element={<DashboardPage />} />
+                <Route path="dashboard" element={<DashboardPage />} />
                 <Route path="admin" element={<AdminPage />} />
                 <Route path="gallery" element={<GalleryPage />} />
                 <Route path="map" element={<Map2DPage />} />
