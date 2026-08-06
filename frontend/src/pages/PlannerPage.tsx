@@ -1,0 +1,335 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  CalendarDays, Compass, Loader2, MapPin, Sparkles, Trash2, Users, Wallet, Wand2,
+} from 'lucide-react'
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { plannerApi } from '../api/planner'
+import { queryKeys } from '../config/queryKeys'
+import { axisStyle, chartTooltipStyle, useChartPalette } from '../config/chartTheme'
+import { formatCurrency, formatDate } from '../utils/formatters'
+import { getFlagEmoji } from '../utils/countryFlags'
+import TagInput from '../components/ui/TagInput'
+import LocationPicker from '../components/ui/LocationPicker'
+import OperationAlert from '../components/ui/OperationAlert'
+import EmptyState from '../components/ui/EmptyState'
+import { confirm } from '../components/ui/confirm'
+import type { PlanRequest } from '../types/planner'
+
+const PACES: Array<{ id: PlanRequest['pace']; label: string; hint: string }> = [
+  { id: 'spokojne', label: 'Spokojne', hint: '1–2 punkty dziennie' },
+  { id: 'umiarkowane', label: 'Umiarkowane', hint: '2–3 punkty dziennie' },
+  { id: 'intensywne', label: 'Intensywne', hint: '4+ punktów dziennie' },
+]
+
+const MONTHS = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru']
+
+const emptyRequest: PlanRequest = {
+  destination: '',
+  country: '',
+  startDate: '',
+  endDate: '',
+  days: 7,
+  travelers: 2,
+  pace: 'umiarkowane',
+  interests: [],
+  mustSee: [],
+  avoid: [],
+  constraints: [],
+  notes: '',
+}
+
+export default function PlannerPage() {
+  const navigate = useNavigate()
+  const qc = useQueryClient()
+  const palette = useChartPalette()
+  const [form, setForm] = useState<PlanRequest>(emptyRequest)
+  const [coordinates, setCoordinates] = useState('')
+  const [error, setError] = useState<string | null>(null)
+
+  const { data: profile } = useQuery({
+    queryKey: queryKeys.planner.style(),
+    queryFn: () => plannerApi.style(),
+  })
+  const { data: plans = [], isLoading: plansLoading } = useQuery({
+    queryKey: queryKeys.planner.plans(),
+    queryFn: () => plannerApi.list(),
+  })
+
+  const generate = useMutation({
+    mutationFn: () => plannerApi.generate({
+      ...form,
+      coordinates: parseCoords(coordinates),
+      // Only one of the two budget inputs is filled in; drop the empty one.
+      budgetPerDayPln: form.budgetPerDayPln || undefined,
+      budgetTotalPln: form.budgetTotalPln || undefined,
+    }),
+    onSuccess: plan => {
+      qc.invalidateQueries({ queryKey: queryKeys.planner.plans() })
+      navigate(`/planner/${plan.id}`)
+    },
+    onError: (err: any) => setError(err?.response?.data?.detail || err?.message || 'Nie udało się wygenerować planu.'),
+  })
+
+  const remove = useMutation({
+    mutationFn: (id: string) => plannerApi.remove(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.planner.plans() }),
+  })
+
+  const set = <K extends keyof PlanRequest>(key: K, value: PlanRequest[K]) =>
+    setForm(prev => ({ ...prev, [key]: value }))
+
+  const monthData = (profile?.seasonality?.tripsByMonth ?? []).map(entry => ({
+    month: MONTHS[entry.month - 1],
+    trips: entry.trips,
+  }))
+
+  const canGenerate = form.destination.trim().length > 1 && !generate.isPending
+
+  return (
+    <div className="planner-page">
+      <header className="planner-header">
+        <div>
+          <h1><Wand2 size={22} /> Generator planów</h1>
+          <p>
+            Plan powstaje na podstawie Twojego zapytania i tego, jak podróżujesz — tempa, budżetu,
+            typów miejsc i długości pobytów wyliczonych z Twoich wcześniejszych wyjazdów.
+          </p>
+        </div>
+      </header>
+
+      <div className="planner-grid">
+        {/* ── request ── */}
+        <section className="planner-form info-section">
+          <div className="info-section-title"><Compass size={16} /> Czego szukasz</div>
+
+          <div className="planner-field-grid">
+            <div className="field">
+              <label htmlFor="planner-destination">Cel podróży</label>
+              <input
+                id="planner-destination"
+                value={form.destination}
+                placeholder="np. Lizbona, Andaluzja, Hokkaido"
+                onChange={e => set('destination', e.target.value)}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="planner-country">Kraj</label>
+              <input
+                id="planner-country"
+                value={form.country ?? ''}
+                placeholder="np. Portugalia"
+                onChange={e => set('country', e.target.value)}
+              />
+            </div>
+          </div>
+
+          <LocationPicker
+            label="Współrzędne celu (opcjonalnie — inaczej wyszukamy po nazwie)"
+            coordinates={coordinates}
+            onChange={coords => setCoordinates(coords)}
+          />
+
+          <div className="planner-field-grid">
+            <div className="field">
+              <label htmlFor="planner-start">Data wyjazdu</label>
+              <input id="planner-start" type="date" value={form.startDate ?? ''} onChange={e => set('startDate', e.target.value)} />
+            </div>
+            <div className="field">
+              <label htmlFor="planner-end">Data powrotu</label>
+              <input id="planner-end" type="date" value={form.endDate ?? ''} onChange={e => set('endDate', e.target.value)} />
+            </div>
+            <div className="field">
+              <label htmlFor="planner-days">Albo liczba dni</label>
+              <input
+                id="planner-days" type="number" min={1} max={30}
+                value={form.days ?? ''} onChange={e => set('days', Number(e.target.value) || undefined)}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="planner-travelers">Ile osób</label>
+              <input
+                id="planner-travelers" type="number" min={1}
+                value={form.travelers ?? ''} onChange={e => set('travelers', Number(e.target.value) || undefined)}
+              />
+            </div>
+          </div>
+
+          <div className="planner-field-grid">
+            <div className="field">
+              <label htmlFor="planner-budget-day">Budżet na dzień (PLN)</label>
+              <input
+                id="planner-budget-day" type="number" min={0}
+                placeholder={profile?.budget?.avgPerDayPln ? `Twoja średnia: ${Math.round(profile.budget.avgPerDayPln)}` : undefined}
+                value={form.budgetPerDayPln ?? ''} onChange={e => set('budgetPerDayPln', Number(e.target.value) || undefined)}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="planner-budget-total">Albo budżet całkowity (PLN)</label>
+              <input
+                id="planner-budget-total" type="number" min={0}
+                value={form.budgetTotalPln ?? ''} onChange={e => set('budgetTotalPln', Number(e.target.value) || undefined)}
+              />
+            </div>
+          </div>
+
+          <div className="field">
+            <label>Tempo</label>
+            <div className="planner-pace-strip">
+              {PACES.map(pace => (
+                <button
+                  key={pace.id}
+                  type="button"
+                  className={`planner-pace${form.pace === pace.id ? ' active' : ''}`}
+                  onClick={() => set('pace', pace.id)}
+                >
+                  <strong>{pace.label}</strong>
+                  <span>{pace.hint}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <TagInput label="Zainteresowania" values={form.interests ?? []} onChange={v => set('interests', v)} placeholder="architektura, targi, szlaki…" />
+          <TagInput label="Musi się znaleźć" values={form.mustSee ?? []} onChange={v => set('mustSee', v)} placeholder="konkretne miejsca" />
+          <TagInput label="Czego unikać" values={form.avoid ?? []} onChange={v => set('avoid', v)} placeholder="tłumy, wczesne pobudki…" />
+          <TagInput label="Ograniczenia" values={form.constraints ?? []} onChange={v => set('constraints', v)} placeholder="dieta, mobilność, dzieci…" />
+
+          <div className="field">
+            <label htmlFor="planner-notes">Dodatkowe uwagi</label>
+            <textarea
+              id="planner-notes" rows={4}
+              placeholder="Opisz swobodnie, czego oczekujesz od tego wyjazdu."
+              value={form.notes ?? ''} onChange={e => set('notes', e.target.value)}
+            />
+          </div>
+
+          {error && <OperationAlert tone="danger" message={error} onClose={() => setError(null)} />}
+
+          <button type="button" className="btn-primary planner-generate" onClick={() => { setError(null); generate.mutate() }} disabled={!canGenerate}>
+            {generate.isPending ? <Loader2 size={16} className="spin-icon" /> : <Sparkles size={16} />}
+            {generate.isPending ? 'Generowanie planu…' : 'Wygeneruj plan'}
+          </button>
+          {generate.isPending && (
+            <p className="planner-hint">
+              Zbieramy dane o kierunku (Wikipedia, Wikivoyage, OSM, klimat) i układamy plan — to może potrwać minutę.
+            </p>
+          )}
+        </section>
+
+        {/* ── style profile ── */}
+        <aside className="planner-profile info-section">
+          <div className="info-section-title"><Sparkles size={16} /> Twój styl podróżowania</div>
+          {!profile || profile.travelCount === 0 ? (
+            <p className="planner-hint">
+              Brak historii podróży — plan powstanie wyłącznie na podstawie Twojego zapytania.
+            </p>
+          ) : (
+            <>
+              <ul className="planner-signals">
+                {(profile.signals ?? []).map((signal, i) => <li key={i}>{signal}</li>)}
+              </ul>
+
+              <div className="planner-profile-stats">
+                {profile.pace?.avgTripDays ? (
+                  <div><CalendarDays size={14} /><strong>{profile.pace.avgTripDays}</strong><span>dni / wyjazd</span></div>
+                ) : null}
+                {profile.budget?.avgPerDayPln ? (
+                  <div><Wallet size={14} /><strong>{formatCurrency(profile.budget.avgPerDayPln)}</strong><span>na dzień</span></div>
+                ) : null}
+                {profile.party?.typicalSize ? (
+                  <div><Users size={14} /><strong>{profile.party.typicalSize}</strong><span>osób</span></div>
+                ) : null}
+                {profile.accommodation?.avgNightsPerStay ? (
+                  <div><MapPin size={14} /><strong>{profile.accommodation.avgNightsPerStay}</strong><span>nocy / miejsce</span></div>
+                ) : null}
+              </div>
+
+              {monthData.length > 0 && (
+                <>
+                  <h5>Kiedy wyjeżdżasz</h5>
+                  <ResponsiveContainer width="100%" height={140}>
+                    <BarChart data={monthData} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
+                      <CartesianGrid stroke="var(--border-light)" vertical={false} />
+                      <XAxis dataKey="month" tick={axisStyle} tickLine={false} axisLine={false} />
+                      <YAxis tick={axisStyle} tickLine={false} axisLine={false} width={24} allowDecimals={false} />
+                      <Tooltip contentStyle={chartTooltipStyle} formatter={(value) => [value, 'Wyjazdów']} />
+                      <Bar dataKey="trips" fill={palette.seriesAt(0)} radius={[4, 4, 0, 0]} maxBarSize={18} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </>
+              )}
+
+              {!!profile.interests?.topSubcategories?.length && (
+                <>
+                  <h5>Najczęstsze typy miejsc</h5>
+                  <div className="planner-chips">
+                    {profile.interests.topSubcategories.slice(0, 8).map(entry => (
+                      <span key={entry.name}>{entry.name} <b>{entry.count}</b></span>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {!!profile.geography?.countriesVisited?.length && (
+                <>
+                  <h5>Byłeś już w</h5>
+                  <div className="planner-chips">
+                    {profile.geography.countriesVisited.slice(0, 12).map(entry => (
+                      <span key={entry.country}>{getFlagEmoji(entry.country)} {entry.country}</span>
+                    ))}
+                  </div>
+                </>
+              )}
+            </>
+          )}
+        </aside>
+      </div>
+
+      {/* ── saved plans ── */}
+      <section className="info-section">
+        <div className="info-section-title"><Compass size={16} /> Zapisane plany ({plans.length})</div>
+        {plansLoading ? (
+          <div style={{ height: 90, animation: 'pulse 2s infinite' }} />
+        ) : plans.length === 0 ? (
+          <EmptyState icon={Wand2} title="Brak planów" description="Wygeneruj pierwszy plan, korzystając z formularza powyżej." />
+        ) : (
+          <div className="planner-plan-grid">
+            {plans.map(plan => (
+              <article key={plan.id} className="planner-plan-card">
+                <button type="button" className="planner-plan-open" onClick={() => navigate(`/planner/${plan.id}`)}>
+                  <strong>{plan.meta?.title || 'Plan bez tytułu'}</strong>
+                  <div className="planner-plan-meta">
+                    {plan.meta?.destination?.country && (
+                      <span>{getFlagEmoji(plan.meta.destination.country)} {plan.meta.destination.country}</span>
+                    )}
+                    <span>{plan.dayCount} dni</span>
+                    {plan.meta?.startDate && <span>{formatDate(plan.meta.startDate)}</span>}
+                    {plan.convertedTravelId && <span className="planner-plan-badge">przekształcony</span>}
+                  </div>
+                  {plan.createdAt && <small>utworzono {formatDate(plan.createdAt.slice(0, 10))}</small>}
+                </button>
+                <button
+                  type="button"
+                  className="planner-plan-delete"
+                  title="Usuń plan"
+                  onClick={async () => {
+                    if (await confirm(plan.meta?.title ?? 'Ten plan', { title: 'Usunąć plan?' })) remove.mutate(plan.id)
+                  }}
+                >
+                  <Trash2 size={14} />
+                </button>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  )
+}
+
+function parseCoords(raw: string): [number, number] | undefined {
+  const parts = raw.split(',').map(p => parseFloat(p.trim()))
+  return parts.length === 2 && parts.every(n => !isNaN(n)) ? [parts[0], parts[1]] : undefined
+}

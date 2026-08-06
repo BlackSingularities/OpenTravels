@@ -47,6 +47,11 @@ export const queryKeys = {
     world: (filters?: object) => ['map', 'world', filters] as const,
     travel: (id: string) => ['map', 'travel', id] as const,
   },
+  planner: {
+    style: () => ['planner', 'style'] as const,
+    plans: () => ['planner', 'plans'] as const,
+    plan: (id: string) => ['planner', 'plans', id] as const,
+  },
   exchangeRates: () => ['exchange-rates'] as const,
   weather: {
     travel: (id: string) => ['weather', 'travel', id] as const,

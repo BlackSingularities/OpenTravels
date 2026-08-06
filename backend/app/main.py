@@ -31,6 +31,7 @@ from .api.admin import router as admin_router
 from .api.app_settings import router as settings_router
 from .api.editor import router as editor_router
 from .api.ai import router as ai_router
+from .api.planner import router as planner_router
 from .api.routing import router as routing_router
 from .api.sharing import router as sharing_router
 from .api.public import router as public_router
@@ -157,6 +158,7 @@ app.include_router(admin_router)
 app.include_router(settings_router)
 app.include_router(editor_router)
 app.include_router(ai_router)
+app.include_router(planner_router)
 app.include_router(routing_router)
 app.include_router(sharing_router)
 app.include_router(public_router)

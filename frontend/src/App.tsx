@@ -27,6 +27,8 @@ const TravelEditorPage = lazy(() => import('./pages/TravelEditorPage'))
 const EditorIndexPage = lazy(() => import('./pages/EditorIndexPage'))
 const BulkEditorPage = lazy(() => import('./pages/BulkEditorPage'))
 const AiEditorPage = lazy(() => import('./pages/AiEditorPage'))
+const PlannerPage = lazy(() => import('./pages/PlannerPage'))
+const PlanViewPage = lazy(() => import('./pages/PlanViewPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 const PublicTravelPage = lazy(() => import('./pages/PublicTravelPage'))
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'))
@@ -103,6 +105,8 @@ export default function App() {
                 <Route path="editor" element={<EditorIndexPage />} />
                 <Route path="editor/bulk" element={<BulkEditorPage />} />
                 <Route path="editor/ai" element={<AiEditorPage />} />
+                <Route path="planner" element={<PlannerPage />} />
+                <Route path="planner/:planId" element={<PlanViewPage />} />
                 <Route path="travel/new" element={<TravelEditorPage />} />
                 <Route path="travel/:travelId/edit" element={<TravelEditorPage />} />
                 <Route path="travel/:travelId" element={<TravelDetailPage />} />

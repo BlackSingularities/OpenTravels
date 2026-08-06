@@ -3,7 +3,7 @@ import { NavLink, useNavigate, Link, useLocation } from 'react-router-dom'
 import {
   LayoutDashboard, Images, Map, Globe, Plane, CreditCard,
   Building2, Star, BarChart3, Trophy, X, ChevronDown,
-  Search, Settings, Moon, Sun, LogOut, Shield, UserPlus, LogIn, FolderEdit, Bot
+  Search, Settings, Moon, Sun, LogOut, Shield, UserPlus, LogIn, FolderEdit, Bot, Wand2
 } from 'lucide-react'
 import { useUIStore } from '../../stores/uiStore'
 import { useAuthStore } from '../../stores/authStore'
@@ -19,6 +19,7 @@ const navItems = [
   { to: '/attractions', icon: Star, label: 'Aktywności i zakupy' },
   { to: '/expenses', icon: CreditCard, label: 'Wydatki' },
   { to: '/countries', icon: Globe, label: 'Kraje' },
+  { to: '/planner', icon: Wand2, label: 'Generator planów' },
 ]
 
 function SettingsModal({ onClose }: { onClose: () => void }) {

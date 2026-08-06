@@ -105,6 +105,16 @@ CREATE TABLE IF NOT EXISTS expenses (
     PRIMARY KEY (id, user_id)
 );
 
+-- Generated trip proposals ("Generator planów"). Same JSON-blob shape as the
+-- rest of the model; a plan stays a plan until the user converts selected
+-- pieces of it into a real travel.
+CREATE TABLE IF NOT EXISTS travel_plans (
+    id TEXT NOT NULL,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    data TEXT NOT NULL,
+    PRIMARY KEY (id, user_id)
+);
+
 -- Responses from free third-party APIs (Open-Meteo, REST Countries, Wikipedia,
 -- Wikivoyage, Overpass). Shared across users; `fetched_at` drives per-source TTL.
 CREATE TABLE IF NOT EXISTS external_cache (
@@ -134,6 +144,7 @@ CREATE INDEX IF NOT EXISTS idx_photos_user_travel ON photos(user_id, travel_id);
 CREATE INDEX IF NOT EXISTS idx_souvenirs_user_travel ON souvenirs(user_id, travel_id);
 CREATE INDEX IF NOT EXISTS idx_expenses_user_travel ON expenses(user_id, travel_id);
 CREATE INDEX IF NOT EXISTS idx_share_tokens_travel ON share_tokens(travel_id);
+CREATE INDEX IF NOT EXISTS idx_travel_plans_user ON travel_plans(user_id);
 """
 
 
