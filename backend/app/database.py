@@ -47,6 +47,16 @@ CREATE TABLE IF NOT EXISTS app_settings (
     value TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS ai_usage (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    period_start TEXT NOT NULL,
+    amount_usd REAL NOT NULL DEFAULT 0,
+    operation TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+    metadata TEXT
+);
+
 CREATE TABLE IF NOT EXISTS travels (
     id TEXT NOT NULL,
     user_id INTEGER NOT NULL REFERENCES users(id),
@@ -145,6 +155,7 @@ CREATE INDEX IF NOT EXISTS idx_souvenirs_user_travel ON souvenirs(user_id, trave
 CREATE INDEX IF NOT EXISTS idx_expenses_user_travel ON expenses(user_id, travel_id);
 CREATE INDEX IF NOT EXISTS idx_share_tokens_travel ON share_tokens(travel_id);
 CREATE INDEX IF NOT EXISTS idx_travel_plans_user ON travel_plans(user_id);
+CREATE INDEX IF NOT EXISTS idx_ai_usage_user_period ON ai_usage(user_id, period_start);
 """
 
 
@@ -160,6 +171,15 @@ def init_db() -> None:
             conn.execute("ALTER TABLE users ADD COLUMN data_owner_user_id INTEGER REFERENCES users(id)")
         except Exception:
             pass
+        for statement in (
+            "ALTER TABLE users ADD COLUMN plan_tier TEXT NOT NULL DEFAULT 'free'",
+            "ALTER TABLE users ADD COLUMN ai_limit_override_usd REAL",
+            "ALTER TABLE users ADD COLUMN subscription_started_at TEXT",
+        ):
+            try:
+                conn.execute(statement)
+            except Exception:
+                pass
         # Domain migration: travel authorizations are purchases of type "Wiza".
         # The legacy table name stays unchanged for API/backward compatibility.
         for row in conn.execute("SELECT id, user_id, data FROM souvenirs").fetchall():

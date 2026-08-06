@@ -6,7 +6,7 @@ import { queryKeys } from '../config/queryKeys'
 import {
   Plane, Train, Bus, Car, Ship, Clock, Ruler,
   Calendar, CreditCard, Bike,
-  Search, AlertCircle, Briefcase, Building2
+  Search, AlertCircle, Briefcase, Building2, Footprints, Route, RefreshCw, Trees, Calculator
 } from 'lucide-react'
 import { formatDate, transportDisplayPrice } from '../utils/formatters'
 import EmptyState from '../components/ui/EmptyState'
@@ -72,7 +72,7 @@ function TransportIcon({ type, size = 16 }: { type: string; size?: number }) {
     case 'ferry':   return <Ship {...props} />
     case 'bicycle': return <Bike {...props} />
     case 'taxi':    return <Car {...props} />
-    case 'walk':    return <span style={{ fontSize: props.size }}>🚶</span>
+    case 'walk':    return <Footprints {...props} />
     default:        return <Ruler {...props} />
   }
 }
@@ -412,42 +412,42 @@ export default function TransportPage() {
       {/* Stats */}
       <div className="global-stats" style={{ marginBottom: '1.5rem' }}>
         <div className="stat-card gradient-primary">
-          <div className="stat-emoji">🛣️</div>
+          <div className="stat-emoji"><Route /></div>
           <div className="stat-content">
             <div className="stat-value">{stats.totalDistance.toLocaleString('pl-PL')}</div>
             <div className="stat-label">Kilometrów</div>
           </div>
         </div>
         <div className="stat-card gradient-secondary">
-          <div className="stat-emoji">🔄</div>
+          <div className="stat-emoji"><RefreshCw /></div>
           <div className="stat-content">
             <div className="stat-value">{stats.count}</div>
             <div className="stat-label">Przejazdów</div>
           </div>
         </div>
         <div className="stat-card gradient-tertiary">
-          <div className="stat-emoji">💸</div>
+          <div className="stat-emoji"><CreditCard /></div>
           <div className="stat-content">
             <div className="stat-value">{stats.totalCost.toLocaleString('pl-PL')} PLN</div>
             <div className="stat-label">Koszt całkowity</div>
           </div>
         </div>
         <div className="stat-card gradient-quaternary">
-          <div className="stat-emoji">⏱️</div>
+          <div className="stat-emoji"><Clock /></div>
           <div className="stat-content">
             <div className="stat-value">{fmtDurMin(stats.totalDuration)}</div>
             <div className="stat-label">Czas podróży</div>
           </div>
         </div>
         <div className="stat-card gradient-quinary">
-          <div className="stat-emoji">💰</div>
+          <div className="stat-emoji"><Calculator /></div>
           <div className="stat-content">
             <div className="stat-value">{stats.avgCost.toLocaleString('pl-PL')} PLN</div>
             <div className="stat-label">Średnio na przejazd</div>
           </div>
         </div>
         <div className="stat-card gradient-senary">
-          <div className="stat-emoji">🌱</div>
+          <div className="stat-emoji"><Trees /></div>
           <div className="stat-content">
             <div className="stat-value">{stats.totalCO2}</div>
             <div className="stat-label">kg CO₂</div>
@@ -526,7 +526,7 @@ export default function TransportPage() {
               <span className="filter-badge">{filtered.length} wyników</span>
             )}
             {hasFilters && (
-              <button className="filter-clear-btn" onClick={resetFilters}>✕ Resetuj</button>
+              <button className="filter-clear-btn" onClick={resetFilters}>Resetuj</button>
             )}
           </div>
         </div>

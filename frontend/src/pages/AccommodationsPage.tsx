@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import {
   AirVent, ArrowLeft, ArrowRight, Bed, Building2, Calculator,
   Hotel, LogIn, LogOut, MapPin, Moon, Search, Trees, WashingMachine, Wifi,
-  Utensils, X,
+  Utensils, X, Calendar, CreditCard, Globe,
 } from 'lucide-react'
 import { accommodationsApi, travelsApi } from '../api/index'
 import { queryKeys } from '../config/queryKeys'
@@ -408,12 +408,12 @@ export default function AccommodationsPage() {
       </div>
 
       <div className="global-stats accommodations-stats accommodations-page-stats">
-        <div className="stat-card gradient-primary"><div className="stat-emoji">🏨</div><div className="stat-content"><div className="stat-value">{filtered.length}</div><div className="stat-label">Noclegów</div></div></div>
-        <div className="stat-card gradient-secondary"><div className="stat-emoji">🌙</div><div className="stat-content"><div className="stat-value">{stats.totalNights}</div><div className="stat-label">Nocy</div></div></div>
-        <div className="stat-card gradient-tertiary"><div className="stat-emoji">💰</div><div className="stat-content"><div className="stat-value">{Math.round(stats.totalCost).toLocaleString('pl-PL')}</div><div className="stat-label">PLN wydano</div></div></div>
-        <div className="stat-card gradient-quaternary"><div className="stat-emoji">📊</div><div className="stat-content"><div className="stat-value">{Math.round(stats.avgCostPerNight).toLocaleString('pl-PL')}</div><div className="stat-label">PLN za noc</div></div></div>
-        <div className="stat-card gradient-quinary"><div className="stat-emoji">🌍</div><div className="stat-content"><div className="stat-value">{stats.countries}</div><div className="stat-label">Krajów</div></div></div>
-        <div className="stat-card gradient-senary"><div className="stat-emoji">📅</div><div className="stat-content"><div className="stat-value">{stats.avgStayLength.toFixed(1)}</div><div className="stat-label">Nocy średnio</div></div></div>
+        <div className="stat-card gradient-primary"><div className="stat-emoji"><Hotel /></div><div className="stat-content"><div className="stat-value">{filtered.length}</div><div className="stat-label">Noclegów</div></div></div>
+        <div className="stat-card gradient-secondary"><div className="stat-emoji"><Moon /></div><div className="stat-content"><div className="stat-value">{stats.totalNights}</div><div className="stat-label">Nocy</div></div></div>
+        <div className="stat-card gradient-tertiary"><div className="stat-emoji"><CreditCard /></div><div className="stat-content"><div className="stat-value">{Math.round(stats.totalCost).toLocaleString('pl-PL')}</div><div className="stat-label">PLN wydano</div></div></div>
+        <div className="stat-card gradient-quaternary"><div className="stat-emoji"><Calculator /></div><div className="stat-content"><div className="stat-value">{Math.round(stats.avgCostPerNight).toLocaleString('pl-PL')}</div><div className="stat-label">PLN za noc</div></div></div>
+        <div className="stat-card gradient-quinary"><div className="stat-emoji"><Globe /></div><div className="stat-content"><div className="stat-value">{stats.countries}</div><div className="stat-label">Krajów</div></div></div>
+        <div className="stat-card gradient-senary"><div className="stat-emoji"><Calendar /></div><div className="stat-content"><div className="stat-value">{stats.avgStayLength.toFixed(1)}</div><div className="stat-label">Nocy średnio</div></div></div>
       </div>
 
       {isLoading ? (

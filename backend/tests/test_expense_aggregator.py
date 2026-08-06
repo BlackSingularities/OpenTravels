@@ -37,3 +37,19 @@ def test_purchase_without_price_is_still_skipped():
     ]
     expenses = build_all_expenses([], [], [], [], expense_items)
     assert "Bez ceny" not in _expense_names(expenses)
+
+
+def test_purchase_media_paths_survive_expense_aggregation():
+    expense_items = [
+        {
+            "id": "s4", "travelId": "t1", "kind": "purchase", "name": "Pamiątka",
+            "category": "Magnes", "price": 12, "currency": "PLN",
+            "imagePath": "/api/images/full.jpg?expires=1&sig=test",
+            "thumbnailPath": "/api/images/thumb.webp?expires=1&sig=test",
+        },
+    ]
+
+    expense = build_all_expenses([], [], [], [], expense_items)[0]
+
+    assert expense["imagePath"].startswith("/api/images/full.jpg")
+    assert expense["thumbnailPath"].startswith("/api/images/thumb.webp")

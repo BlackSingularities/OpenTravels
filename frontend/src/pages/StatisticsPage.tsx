@@ -9,6 +9,7 @@ import {
 import { formatCurrency, formatDistance } from '../utils/formatters'
 import { EXPENSE_CATEGORIES } from '../config/constants'
 import { getFlagEmoji } from '../utils/countryFlags'
+import { Bed, Building2, CalendarDays, Camera, Car, CheckCircle, Compass, CreditCard, Gift, Globe, MapPin, Plane, Route, ShoppingBag, Sun, Trophy } from 'lucide-react'
 
 const GRADIENT_CYCLE = [
   'gradient-primary', 'gradient-secondary', 'gradient-tertiary',
@@ -37,9 +38,24 @@ function StatCard({ emoji, value, label, sub, idx = 0 }: {
   sub?: string
   idx?: number
 }) {
+  const Icon = label.includes('Kraj') || label.includes('kontyn') ? Globe
+    : label.includes('Miast') || label.includes('Aktyw') ? MapPin
+      : label.includes('Kilometr') || label.includes('północ') || label.includes('południe') || label.includes('wschód') || label.includes('zachód') ? Compass
+        : label.includes('Lot') || label.includes('lot') || label.includes('Linii') ? Plane
+          : label.includes('aut') ? Car
+            : label.includes('Noc') || label.includes('nocleg') || label.includes('pobyt') ? Bed
+              : label.includes('Zdję') || label.includes('Aparat') ? Camera
+                : label.includes('Pami') || label.includes('zakup') || label.includes('typ') ? Gift
+                  : label.includes('PLN') || label.includes('koszt') ? CreditCard
+                    : label.includes('Dni') || label.includes('dzień') || label.includes('podróż') ? CalendarDays
+                      : label.includes('Darmowe') ? CheckCircle
+                        : label.includes('Wiosna') || label.includes('Lato') || label.includes('Jesień') || label.includes('Zima') ? Sun
+                          : label.includes('Ulub') ? Trophy
+                            : label.includes('budyn') ? Building2
+                              : label.includes('sklep') ? ShoppingBag : Route
   return (
     <div className={`stat-card ${GRADIENT_CYCLE[idx % 6]}`}>
-      <div className="stat-emoji">{emoji}</div>
+      <div className="stat-emoji" data-legacy-icon={emoji || undefined}><Icon /></div>
       <div className="stat-content">
         <div className="stat-value">{value}</div>
         <div className="stat-label">{label}</div>
@@ -176,46 +192,46 @@ export default function StatisticsPage() {
   )
 
   const statCards: Array<false | StatCardData> = [
-    { emoji: '🌍', value: g.totalCountries ?? 0, label: 'Krajów', sub: Object.keys(loc.continents ?? {}).length > 0 ? `${Object.keys(loc.continents).length} kontynentów` : undefined, idx: 0 },
-    { emoji: '🏙️', value: g.totalCities ?? 0, label: 'Miast', sub: 'odwiedzonych', idx: 1 },
-    { emoji: '🛣️', value: formatDistance(g.totalDistanceKm ?? 0), label: 'Kilometrów', sub: g.totalDistanceKm > 0 ? `${((g.totalDistanceKm) / 40075).toFixed(1)}x wokół Ziemi` : undefined, idx: 2 },
-    { emoji: '📅', value: g.totalDays ?? 0, label: 'Dni w podróży', sub: g.totalTravels > 0 ? `${g.totalTravels} podróży` : undefined, idx: 3 },
-    { emoji: '✈️', value: tr.totalFlights ?? 0, label: 'Lotów', sub: tr.totalFlightMinutes > 0 ? `${formatMinutes(tr.totalFlightMinutes)} w powietrzu` : undefined, idx: 4 },
-    { emoji: '🚗', value: tr.totalCarRentals ?? 0, label: 'Wynajmów aut', sub: tr.totalCarKm > 0 ? `${formatDistance(tr.totalCarKm)} km` : undefined, idx: 5 },
-    { emoji: '💰', value: formatCurrency(fin.totalPln ?? 0), label: 'PLN wydanych', sub: fin.avgPerDay > 0 ? `${formatCurrency(fin.avgPerDay)} PLN/dzień` : undefined, idx: 0 },
-    { emoji: '🏨', value: acc.totalStays ?? 0, label: 'Noclegów', sub: acc.totalCost > 0 ? `${formatCurrency(acc.totalCost)} PLN` : undefined, idx: 1 },
-    { emoji: '📷', value: pho.total ?? 0, label: 'Zdjęć', sub: g.totalTravels > 0 ? `${Math.round((pho.total ?? 0) / g.totalTravels)} śr./podróż` : undefined, idx: 2 },
-    { emoji: '📍', value: act.total ?? 0, label: 'Aktywności', sub: 'zwiedzonych miejsc', idx: 3 },
-    { emoji: '🎁', value: g.totalSouvenirs ?? 0, label: 'Pamiątek', sub: sov.totalCost > 0 ? `${formatCurrency(sov.totalCost)} PLN` : 'zebranych', idx: 4 },
-    air.totalAirlines > 0 && { emoji: '🛩️', value: air.totalAirlines, label: 'Linii lotniczych', sub: 'użytych', idx: 5 },
-    air.longestFlight?.distance > 0 && { emoji: '🌐', value: `${(air.longestFlight.distance as number).toLocaleString('pl-PL')} km`, label: 'Najdłuższy lot', sub: air.longestFlight.route ?? '', idx: 5 },
-    acc.totalNights > 0 && { emoji: '🌙', value: acc.totalNights, label: 'Nocy', idx: 2 },
-    acc.avgCostPerNight > 0 && { emoji: '💵', value: formatCurrency(acc.avgCostPerNight), label: 'PLN/noc', idx: 2 },
-    acc.topProvider && { emoji: '🏢', value: `${acc.topProvider.count}x`, label: 'Ulubiony nocleg', sub: acc.topProvider.name, idx: 3 },
-    acc.longestStay?.nights > 0 && { emoji: '📆', value: `${acc.longestStay.nights} nocy`, label: 'Najdłuższy pobyt', sub: acc.longestStay.city, idx: 4 },
-    acc.avgNightsPerStay > 0 && { emoji: '🛏️', value: acc.avgNightsPerStay, label: 'Nocy/pobyt śr.', idx: 5 },
-    sov.totalCost > 0 && { emoji: '💸', value: formatCurrency(sov.totalCost), label: 'PLN na zakupy', idx: 0 },
-    sov.avgCost > 0 && { emoji: '🧮', value: formatCurrency(sov.avgCost), label: 'PLN/zakup', idx: 1 },
-    sov.topType && { emoji: '🏷️', value: `${sov.topType.count}x`, label: 'Ulubiony typ', sub: sov.topType.name, idx: 2 },
-    sov.topCountry && { emoji: '🌍', value: `${sov.topCountry.count}x`, label: 'Kraj pamiątek', sub: sov.topCountry.name, idx: 3 },
-    pho.topCamera && { emoji: '📸', value: `${pho.topCamera.count}x`, label: 'Aparat', sub: pho.topCamera.name, idx: 5 },
-    act.freeCount > 0 && { emoji: '✅', value: act.freeCount, label: 'Darmowe aktywności', sub: act.total > 0 ? `${Math.round(act.freeCount / act.total * 100)}% ogółu` : undefined, idx: 0 },
-    act.paidCount > 0 && { emoji: '🎟️', value: act.paidCount, label: 'Płatne aktywności', sub: act.totalCost > 0 ? `${formatCurrency(act.totalCost)} PLN` : undefined, idx: 1 },
-    act.avgCost > 0 && { emoji: '💵', value: formatCurrency(act.avgCost), label: 'PLN średnio', sub: 'za aktywność', idx: 2 },
-    act.topSubcategory && { emoji: '🏆', value: `${act.topSubcategory.count}x`, label: 'Ulub. kategoria', sub: act.topSubcategory.name, idx: 3 },
-    (loc.topCountryByDays ?? geo.topCountryByDays) && { emoji: '👑', value: `${(loc.topCountryByDays ?? geo.topCountryByDays).days} dni`, label: `Dni w ${(loc.topCountryByDays ?? geo.topCountryByDays).name}`, sub: 'najcz. odwiedzany', idx: 3 },
-    geo.extremes?.north && { emoji: '🧭', value: `${geo.extremes.north.lat}°N`, label: 'Najdalej na północ', sub: geo.extremes.north.location, idx: 4 },
-    geo.extremes?.south && { emoji: '🧭', value: `${Math.abs(geo.extremes.south.lat)}°S`, label: 'Najdalej na południe', sub: geo.extremes.south.location, idx: 5 },
-    geo.extremes?.east && { emoji: '🧭', value: `${geo.extremes.east.lon}°E`, label: 'Najdalej na wschód', sub: geo.extremes.east.location, idx: 0 },
-    geo.extremes?.west && { emoji: '🧭', value: `${Math.abs(geo.extremes.west.lon)}°W`, label: 'Najdalej na zachód', sub: geo.extremes.west.location, idx: 1 },
-    rec.longestTravel && { emoji: '📅', value: `${rec.longestTravel.days} dni`, label: 'Najdłuższa podróż', sub: rec.longestTravel.name, idx: 2 },
-    fin.avgPerDay > 0 && { emoji: '📅', value: formatCurrency(fin.avgPerDay), label: 'PLN za dzień', sub: 'średni koszt', idx: 4 },
-    fin.avgPerCountry > 0 && { emoji: '🌍', value: formatCurrency(fin.avgPerCountry), label: 'PLN za kraj', sub: 'średni koszt', idx: 5 },
-    g.avgTripDays > 0 && { emoji: '🧳', value: g.avgTripDays, label: 'Dni/podróż', sub: 'średnio', idx: 0 },
-    hasPatterns && { emoji: '🌱', value: seasonal.Wiosna ?? 0, label: 'Wiosna', sub: 'podróży', idx: 1 },
-    hasPatterns && { emoji: '☀️', value: seasonal.Lato ?? 0, label: 'Lato', sub: 'podróży', idx: 2 },
-    hasPatterns && { emoji: '🍂', value: seasonal.Jesień ?? 0, label: 'Jesień', sub: 'podróży', idx: 3 },
-    hasPatterns && { emoji: '❄️', value: seasonal.Zima ?? 0, label: 'Zima', sub: 'podróży', idx: 4 },
+    { emoji: '', value: g.totalCountries ?? 0, label: 'Krajów', sub: Object.keys(loc.continents ?? {}).length > 0 ? `${Object.keys(loc.continents).length} kontynentów` : undefined, idx: 0 },
+    { emoji: '', value: g.totalCities ?? 0, label: 'Miast', sub: 'odwiedzonych', idx: 1 },
+    { emoji: '', value: formatDistance(g.totalDistanceKm ?? 0), label: 'Kilometrów', sub: g.totalDistanceKm > 0 ? `${((g.totalDistanceKm) / 40075).toFixed(1)}x wokół Ziemi` : undefined, idx: 2 },
+    { emoji: '', value: g.totalDays ?? 0, label: 'Dni w podróży', sub: g.totalTravels > 0 ? `${g.totalTravels} podróży` : undefined, idx: 3 },
+    { emoji: '', value: tr.totalFlights ?? 0, label: 'Lotów', sub: tr.totalFlightMinutes > 0 ? `${formatMinutes(tr.totalFlightMinutes)} w powietrzu` : undefined, idx: 4 },
+    { emoji: '', value: tr.totalCarRentals ?? 0, label: 'Wynajmów aut', sub: tr.totalCarKm > 0 ? `${formatDistance(tr.totalCarKm)} km` : undefined, idx: 5 },
+    { emoji: '', value: formatCurrency(fin.totalPln ?? 0), label: 'PLN wydanych', sub: fin.avgPerDay > 0 ? `${formatCurrency(fin.avgPerDay)} PLN/dzień` : undefined, idx: 0 },
+    { emoji: '', value: acc.totalStays ?? 0, label: 'Noclegów', sub: acc.totalCost > 0 ? `${formatCurrency(acc.totalCost)} PLN` : undefined, idx: 1 },
+    { emoji: '', value: pho.total ?? 0, label: 'Zdjęć', sub: g.totalTravels > 0 ? `${Math.round((pho.total ?? 0) / g.totalTravels)} śr./podróż` : undefined, idx: 2 },
+    { emoji: '', value: act.total ?? 0, label: 'Aktywności', sub: 'zwiedzonych miejsc', idx: 3 },
+    { emoji: '', value: g.totalSouvenirs ?? 0, label: 'Pamiątek', sub: sov.totalCost > 0 ? `${formatCurrency(sov.totalCost)} PLN` : 'zebranych', idx: 4 },
+    air.totalAirlines > 0 && { emoji: '', value: air.totalAirlines, label: 'Linii lotniczych', sub: 'użytych', idx: 5 },
+    air.longestFlight?.distance > 0 && { emoji: '', value: `${(air.longestFlight.distance as number).toLocaleString('pl-PL')} km`, label: 'Najdłuższy lot', sub: air.longestFlight.route ?? '', idx: 5 },
+    acc.totalNights > 0 && { emoji: '', value: acc.totalNights, label: 'Nocy', idx: 2 },
+    acc.avgCostPerNight > 0 && { emoji: '', value: formatCurrency(acc.avgCostPerNight), label: 'PLN/noc', idx: 2 },
+    acc.topProvider && { emoji: '', value: `${acc.topProvider.count}x`, label: 'Ulubiony nocleg', sub: acc.topProvider.name, idx: 3 },
+    acc.longestStay?.nights > 0 && { emoji: '', value: `${acc.longestStay.nights} nocy`, label: 'Najdłuższy pobyt', sub: acc.longestStay.city, idx: 4 },
+    acc.avgNightsPerStay > 0 && { emoji: '', value: acc.avgNightsPerStay, label: 'Nocy/pobyt śr.', idx: 5 },
+    sov.totalCost > 0 && { emoji: '', value: formatCurrency(sov.totalCost), label: 'PLN na zakupy', idx: 0 },
+    sov.avgCost > 0 && { emoji: '', value: formatCurrency(sov.avgCost), label: 'PLN/zakup', idx: 1 },
+    sov.topType && { emoji: '', value: `${sov.topType.count}x`, label: 'Ulubiony typ', sub: sov.topType.name, idx: 2 },
+    sov.topCountry && { emoji: '', value: `${sov.topCountry.count}x`, label: 'Kraj pamiątek', sub: sov.topCountry.name, idx: 3 },
+    pho.topCamera && { emoji: '', value: `${pho.topCamera.count}x`, label: 'Aparat', sub: pho.topCamera.name, idx: 5 },
+    act.freeCount > 0 && { emoji: '', value: act.freeCount, label: 'Darmowe aktywności', sub: act.total > 0 ? `${Math.round(act.freeCount / act.total * 100)}% ogółu` : undefined, idx: 0 },
+    act.paidCount > 0 && { emoji: '', value: act.paidCount, label: 'Płatne aktywności', sub: act.totalCost > 0 ? `${formatCurrency(act.totalCost)} PLN` : undefined, idx: 1 },
+    act.avgCost > 0 && { emoji: '', value: formatCurrency(act.avgCost), label: 'PLN średnio', sub: 'za aktywność', idx: 2 },
+    act.topSubcategory && { emoji: '', value: `${act.topSubcategory.count}x`, label: 'Ulub. kategoria', sub: act.topSubcategory.name, idx: 3 },
+    (loc.topCountryByDays ?? geo.topCountryByDays) && { emoji: '', value: `${(loc.topCountryByDays ?? geo.topCountryByDays).days} dni`, label: `Dni w ${(loc.topCountryByDays ?? geo.topCountryByDays).name}`, sub: 'najcz. odwiedzany', idx: 3 },
+    geo.extremes?.north && { emoji: '', value: `${geo.extremes.north.lat}°N`, label: 'Najdalej na północ', sub: geo.extremes.north.location, idx: 4 },
+    geo.extremes?.south && { emoji: '', value: `${Math.abs(geo.extremes.south.lat)}°S`, label: 'Najdalej na południe', sub: geo.extremes.south.location, idx: 5 },
+    geo.extremes?.east && { emoji: '', value: `${geo.extremes.east.lon}°E`, label: 'Najdalej na wschód', sub: geo.extremes.east.location, idx: 0 },
+    geo.extremes?.west && { emoji: '', value: `${Math.abs(geo.extremes.west.lon)}°W`, label: 'Najdalej na zachód', sub: geo.extremes.west.location, idx: 1 },
+    rec.longestTravel && { emoji: '', value: `${rec.longestTravel.days} dni`, label: 'Najdłuższa podróż', sub: rec.longestTravel.name, idx: 2 },
+    fin.avgPerDay > 0 && { emoji: '', value: formatCurrency(fin.avgPerDay), label: 'PLN za dzień', sub: 'średni koszt', idx: 4 },
+    fin.avgPerCountry > 0 && { emoji: '', value: formatCurrency(fin.avgPerCountry), label: 'PLN za kraj', sub: 'średni koszt', idx: 5 },
+    g.avgTripDays > 0 && { emoji: '', value: g.avgTripDays, label: 'Dni/podróż', sub: 'średnio', idx: 0 },
+    hasPatterns && { emoji: '', value: seasonal.Wiosna ?? 0, label: 'Wiosna', sub: 'podróży', idx: 1 },
+    hasPatterns && { emoji: '', value: seasonal.Lato ?? 0, label: 'Lato', sub: 'podróży', idx: 2 },
+    hasPatterns && { emoji: '', value: seasonal.Jesień ?? 0, label: 'Jesień', sub: 'podróży', idx: 3 },
+    hasPatterns && { emoji: '', value: seasonal.Zima ?? 0, label: 'Zima', sub: 'podróży', idx: 4 },
   ]
 
   return (

@@ -277,6 +277,8 @@ def generate_plan(user_id: int, request: dict) -> dict:
         _SYSTEM_PROMPT,
         _build_prompt(request, profile, context, day_count, start, end),
         max_tokens=32000,
+        usage_user_id=user_id,
+        usage_operation="planner_generate",
     )
 
     plan = dict(parsed)
@@ -333,7 +335,7 @@ def regenerate_section(user_id: int, plan_id: str, section: str, instruction: st
         f"Kształt sekcji jest taki, jak w pełnym schemacie planu ({day_count} dni):\n" + _plan_schema(day_count),
     ])
 
-    parsed, model = complete_json(_SYSTEM_PROMPT, prompt, max_tokens=20000)
+    parsed, model = complete_json(_SYSTEM_PROMPT, prompt, max_tokens=20000, usage_user_id=user_id, usage_operation="planner_regenerate")
     if section in parsed:
         plan[section] = parsed[section]
         plan.setdefault("meta", {})["generatedBy"] = model

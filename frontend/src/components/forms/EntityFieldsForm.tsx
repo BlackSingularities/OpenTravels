@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Plus, Trash2, Undo2 } from 'lucide-react'
+import { Plus, Trash2, Undo2, X } from 'lucide-react'
 import type { FieldDef } from '../../config/entityFields'
 import { visibleFieldsFor, transportTypeOptionLabel } from '../../config/entityFields'
 import TagInput from '../ui/TagInput'
@@ -203,7 +203,7 @@ function UrlChips({ label, value, onChange }: { label: string; value: string[]; 
         {value.map((url, i) => (
           <span key={`${url}-${i}`} className="attachment-chip">
             <a href={url} target="_blank" rel="noopener noreferrer">{url.split('/').pop()?.split('?')[0]}</a>
-            <button type="button" title="Usuń" onClick={() => onChange(value.filter((_, j) => j !== i))}>×</button>
+            <button type="button" title="Usuń" onClick={() => onChange(value.filter((_, j) => j !== i))}><X size={12} /></button>
           </span>
         ))}
       </div>
@@ -223,7 +223,7 @@ function PhotoChips({ label, value, onChange }: { label: string; value: unknown;
           {list.map((url, i) => (
             <div className="entity-photo-chip" key={`${url}-${i}`}>
               <img src={imgUrl(url)} alt="" loading="lazy" />
-              <button type="button" title="Usuń" onClick={() => remove(i)}>×</button>
+              <button type="button" title="Usuń" onClick={() => remove(i)}><X size={12} /></button>
             </div>
           ))}
         </div>

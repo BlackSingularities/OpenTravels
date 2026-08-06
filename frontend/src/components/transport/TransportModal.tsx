@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { MapContainer, TileLayer, Polyline, CircleMarker, Popup, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { X, Maximize2, Minimize2, Plane, Train, Bus, Car, Ship, Bike, FileText } from 'lucide-react'
+import { X, Maximize2, Minimize2, Plane, Train, Bus, Car, Ship, Bike, FileText, Footprints } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { TRANSPORT_CONFIG } from '../../config/constants'
@@ -21,7 +21,7 @@ function TransportIcon({ type, size = 22 }: { type: string; size?: number }) {
     case 'bus':     return <Bus {...p} />
     case 'ferry':   return <Ship {...p} />
     case 'bicycle': return <Bike {...p} />
-    case 'walk':    return <span style={{ fontSize: size }}>🚶</span>
+    case 'walk':    return <Footprints size={size} />
     default:        return <Car {...p} />
   }
 }
@@ -126,10 +126,10 @@ function TransportRouteMap({ item, typeKey }: { item: any; typeKey: string }) {
         }
 
         <CircleMarker center={fromCoords} radius={10} color="white" fillColor="#10b981" fillOpacity={1} weight={3}>
-          <Popup>🚀 Start: {fromLabel}</Popup>
+          <Popup>Start: {fromLabel}</Popup>
         </CircleMarker>
         <CircleMarker center={toCoords} radius={10} color="white" fillColor="#ef4444" fillOpacity={1} weight={3}>
-          <Popup>🏁 Koniec: {toLabel}</Popup>
+          <Popup>Koniec: {toLabel}</Popup>
         </CircleMarker>
       </MapContainer>
     </div>

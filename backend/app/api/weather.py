@@ -17,27 +17,27 @@ router = APIRouter(prefix="/api/weather", tags=["weather"])
 _weather_cache: dict[str, list] = {}
 
 WMO_CODES = {
-    0: {"icon": "☀️", "desc": "Słonecznie"},
-    1: {"icon": "🌤️", "desc": "Lekkie chmury"},
-    2: {"icon": "⛅", "desc": "Częściowe zachmurzenie"},
-    3: {"icon": "☁️", "desc": "Pochmurno"},
-    45: {"icon": "🌫️", "desc": "Mgła"},
-    48: {"icon": "🌫️", "desc": "Mgła"},
-    51: {"icon": "🌦️", "desc": "Lekka mżawka"},
-    53: {"icon": "🌦️", "desc": "Mżawka"},
-    55: {"icon": "🌧️", "desc": "Gęsta mżawka"},
-    61: {"icon": "🌧️", "desc": "Lekki deszcz"},
-    63: {"icon": "🌧️", "desc": "Deszcz"},
-    65: {"icon": "🌧️", "desc": "Silny deszcz"},
-    71: {"icon": "🌨️", "desc": "Lekki śnieg"},
-    73: {"icon": "🌨️", "desc": "Śnieg"},
-    75: {"icon": "❄️", "desc": "Silny śnieg"},
-    80: {"icon": "🌦️", "desc": "Przelotny deszcz"},
-    81: {"icon": "🌧️", "desc": "Przelotny deszcz"},
-    82: {"icon": "⛈️", "desc": "Ulewa"},
-    95: {"icon": "⛈️", "desc": "Burza"},
-    96: {"icon": "⛈️", "desc": "Burza z gradem"},
-    99: {"icon": "⛈️", "desc": "Burza z gradem"},
+    0: {"icon": "sun", "desc": "Słonecznie"},
+    1: {"icon": "cloud-sun", "desc": "Lekkie chmury"},
+    2: {"icon": "cloud-sun", "desc": "Częściowe zachmurzenie"},
+    3: {"icon": "cloud", "desc": "Pochmurno"},
+    45: {"icon": "smog", "desc": "Mgła"},
+    48: {"icon": "smog", "desc": "Mgła"},
+    51: {"icon": "cloud-rain", "desc": "Lekka mżawka"},
+    53: {"icon": "cloud-rain", "desc": "Mżawka"},
+    55: {"icon": "cloud-rain", "desc": "Gęsta mżawka"},
+    61: {"icon": "cloud-rain", "desc": "Lekki deszcz"},
+    63: {"icon": "cloud-rain", "desc": "Deszcz"},
+    65: {"icon": "cloud-rain", "desc": "Silny deszcz"},
+    71: {"icon": "snowflake", "desc": "Lekki śnieg"},
+    73: {"icon": "snowflake", "desc": "Śnieg"},
+    75: {"icon": "snowflake", "desc": "Silny śnieg"},
+    80: {"icon": "cloud-rain", "desc": "Przelotny deszcz"},
+    81: {"icon": "cloud-rain", "desc": "Przelotny deszcz"},
+    82: {"icon": "cloud-bolt", "desc": "Ulewa"},
+    95: {"icon": "cloud-bolt", "desc": "Burza"},
+    96: {"icon": "cloud-bolt", "desc": "Burza z gradem"},
+    99: {"icon": "cloud-bolt", "desc": "Burza z gradem"},
 }
 
 
@@ -83,7 +83,7 @@ def _fetch_open_meteo(lat: float, lon: float, start: str, end: str) -> list:
     results = []
     for i, d in enumerate(times):
         code = int(codes[i]) if i < len(codes) and codes[i] is not None else -1
-        wmo = WMO_CODES.get(code, {"icon": "🌡️", "desc": "Brak danych"})
+        wmo = WMO_CODES.get(code, {"icon": "temperature", "desc": "Brak danych"})
         results.append({
             "date": d,
             "tempMax": round(t_max[i]) if i < len(t_max) and t_max[i] is not None else None,

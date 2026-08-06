@@ -324,7 +324,7 @@ function ItemsTable({ items, onRowClick }: { items: any[]; onRowClick: (item: an
             const color = itemColor(item)
             return (
               <tr key={item.id ?? i} onClick={() => onRowClick(item)} style={{ cursor: 'pointer' }}>
-                <td>{item.kind === 'activity' ? '📍' : '🛍️'}</td>
+                <td>{item.kind === 'activity' ? '' : ''}</td>
                 <td style={{ fontWeight: 500 }}>{item.name}</td>
                 <td>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.78rem', padding: '2px 8px', borderRadius: 99, background: `${color}22`, color }}>
@@ -413,42 +413,42 @@ export default function AttractionsPage() {
       {/* Stats */}
       <div className="global-stats accommodations-stats">
         <div className="stat-card gradient-primary">
-          <div className="stat-emoji">📍</div>
+          <div className="stat-emoji"><MapPin /></div>
           <div className="stat-content">
             <div className="stat-value">{stats.activitiesCount}</div>
             <div className="stat-label">Aktywności</div>
           </div>
         </div>
         <div className="stat-card gradient-secondary">
-          <div className="stat-emoji">🛍️</div>
+          <div className="stat-emoji"><ShoppingBag /></div>
           <div className="stat-content">
             <div className="stat-value">{stats.purchasesCount}</div>
             <div className="stat-label">Zakupów</div>
           </div>
         </div>
         <div className="stat-card gradient-tertiary">
-          <div className="stat-emoji">🏷️</div>
+          <div className="stat-emoji"><Tag /></div>
           <div className="stat-content">
             <div className="stat-value">{meta?.categories?.length ?? 0}</div>
             <div className="stat-label">Kategorii</div>
           </div>
         </div>
         <div className="stat-card gradient-quaternary">
-          <div className="stat-emoji">💸</div>
+          <div className="stat-emoji"><CreditCard /></div>
           <div className="stat-content">
             <div className="stat-value">{Math.round(stats.totalPln).toLocaleString('pl-PL')}</div>
             <div className="stat-label">PLN wydano</div>
           </div>
         </div>
         <div className="stat-card gradient-quinary">
-          <div className="stat-emoji">🌍</div>
+          <div className="stat-emoji"><Landmark /></div>
           <div className="stat-content">
             <div className="stat-value">{stats.countries}</div>
             <div className="stat-label">Krajów</div>
           </div>
         </div>
         <div className="stat-card gradient-senary">
-          <div className="stat-emoji">🧳</div>
+          <div className="stat-emoji"><Briefcase /></div>
           <div className="stat-content">
             <div className="stat-value">{stats.trips}</div>
             <div className="stat-label">Podróży</div>

@@ -1,20 +1,17 @@
 import { useQuery } from '@tanstack/react-query'
 import { travelsApi } from '../../api/travels'
 import { weatherApi } from '../../api/index'
+import WeatherIcon from '../icons/WeatherIcon'
 import { queryKeys } from '../../config/queryKeys'
 import { imgUrl } from '../../utils/imageUrl'
 import type { Travel, Photo, Flight, CarTrip, OtherTransport, TimelineEvent } from '../../types'
 import { getFlagEmoji } from '../../utils/countryFlags'
 import { getActivityIcon } from '../../utils/activityIcons'
+import { getTransportIcon } from '../../utils/transportIcons'
 import { effectiveCheckIn, effectiveCheckOut } from '../../utils/accommodation'
+import { Camera } from 'lucide-react'
 
 // ─── transport icon helper ────────────────────────────────────────────────────
-
-const TRANSPORT_ICON: Record<string, string> = {
-  flight: '✈️', car: '🚗', train: '🚆', bus: '🚌', ferry: '⛴️',
-  tram: '🚊', cable_car: '🚡', taxi: '🚕', scooter: '🛵', 'tuk-tuk': '🛺',
-  walk: '🚶', bicycle: '🚲', metro: '🚇', other: '🚌',
-}
 
 const TRANSPORT_COLOR_CLASS: Record<string, string> = {
   flight: 'transport-flight', car: 'transport-car', train: 'transport-train',
@@ -136,7 +133,7 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
     const timeLabel = timePart(item.time) || timePart(item.date)
     activitiesByDate[dateKey].push({
       type: 'activity',
-      icon: '📍',
+      icon: '',
       name: item.name ?? item.description ?? item.location ?? '',
       photos: [],
       time: sortMinutes(timeLabel),
@@ -156,7 +153,7 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
     const isFood = s.category === 'jedzenie'
     purchasesByDate[dateKey].push({
       type: 'purchase',
-      icon: isFood ? '🍽️' : '🛍️',
+      icon: isFood ? '' : '',
       name: s.name ?? '',
       photos: [],
       time: sortMinutes(timeLabel),
@@ -200,7 +197,7 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
       if (!dateKey) continue
       const timeLabel = timePart(f.departureTime)
       addTransport(dateKey, {
-        type: 'transport', icon: TRANSPORT_ICON.flight,
+        type: 'transport', icon: 'flight',
         colorClass: TRANSPORT_COLOR_CLASS.flight,
         from: f.from?.city ?? String(f.from), to: f.to?.city ?? String(f.to),
         time: sortMinutes(timeLabel), timeLabel, transportType: 'flight',
@@ -214,7 +211,7 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
       if (!dateKey) continue
       const timeLabel = timePart(c.departureTime)
       addTransport(dateKey, {
-        type: 'transport', icon: TRANSPORT_ICON.car, colorClass: TRANSPORT_COLOR_CLASS.car,
+        type: 'transport', icon: 'car', colorClass: TRANSPORT_COLOR_CLASS.car,
         from: c.from, to: c.to, time: sortMinutes(timeLabel), timeLabel, transportType: 'car',
       })
     }
@@ -228,7 +225,7 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
       const timeLabel = timePart(dateField)
       addTransport(dateKey, {
         type: 'transport',
-        icon: TRANSPORT_ICON[t.type] ?? TRANSPORT_ICON.other,
+        icon: t.type ?? 'other',
         colorClass: TRANSPORT_COLOR_CLASS[t.type] ?? 'transport-other',
         from: t.from, to: t.to, time: sortMinutes(timeLabel), timeLabel, transportType: t.type,
       })
@@ -344,7 +341,7 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
                       {weather ? (
                         <div className="trip-calendar-day-weather">
                           <span className="weather-icon" title={`${weather.description} (${weather.tempMin}° – ${weather.tempMax}°)`}>
-                            {weather.icon}
+                            <WeatherIcon code={weather.icon} size={17} />
                           </span>
                           <span className="weather-temp">{weather.tempMax}° / {weather.tempMin}°</span>
                         </div>
@@ -363,13 +360,13 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
 
                   {cityDisplay && (
                     <div className="trip-calendar-day-location">
-                      <span>🏨 {cityDisplay}</span>
+                      <span>{cityDisplay}</span>
                     </div>
                   )}
 
                   {additionalCities.length > 0 && (
                     <div className="trip-calendar-day-additional-cities">
-                      📍 {additionalCities.join(', ')}
+                      {additionalCities.join(', ')}
                     </div>
                   )}
                 </div>
@@ -382,21 +379,23 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
                         const timeStr = item.timeLabel
 
                         if (item.type === 'transport') {
+                          const TransportIcon = getTransportIcon(item.icon)
                           return (
                             <div key={i} className={`transport-badge ${item.colorClass ?? ''}`} title={`${item.from} → ${item.to}`}>
                               {timeStr && <span className="timeline-time">{timeStr}</span>}
-                              <span className="transport-icon-emoji">{item.icon}</span>
+                              <span className="transport-icon-emoji"><TransportIcon size={14} /></span>
                               <span>{item.from} → {item.to}</span>
                             </div>
                           )
                         }
 
                         const actPhotos = item.photos ?? []
+                        const ActivityIcon = getActivityIcon(item.category)
                         return (
                           <div key={i} className="activity-item-container">
                             <div className="activity-item" title={item.name}>
                               {timeStr && <span className="timeline-time">{timeStr}</span>}
-                              <span className="activity-icon-emoji">{getActivityIcon(item.category)}</span>
+                              <span className="activity-icon-emoji"><ActivityIcon size={14} /></span>
                               <span>{item.name}</span>
                             </div>
                             {actPhotos.length > 0 && (
@@ -412,7 +411,7 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
                                 ))}
                                 {actPhotos.length > 6 && (
                                   <div className="activity-photo-more">
-                                    <span>📷</span>
+                                    <span><Camera size={13} /></span>
                                     <span>+{actPhotos.length - 5}</span>
                                   </div>
                                 )}
@@ -437,7 +436,7 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
                       ))}
                       {dayPhotos.length > 9 && (
                         <div className="calendar-photo-more" data-date={dateKey}>
-                          <span>📷</span>
+                          <span><Camera size={13} /></span>
                           <span>+{dayPhotos.length - 8}</span>
                         </div>
                       )}

@@ -8,19 +8,20 @@ import StepTransport from './editor/StepTransport'
 import StepExpenses from './editor/StepExpenses'
 import StepPhotos from './editor/StepPhotos'
 import StepTravelSummary from './editor/StepTravelSummary'
+import { Bed, Camera, Check, Clipboard, CreditCard, Eye, LockKeyhole, Plane, BookOpen, type LucideIcon } from 'lucide-react'
 interface Step {
-  icon: string
+  icon: LucideIcon
   label: string
 }
 
 const STEPS: Step[] = [
-  { icon: '📋', label: 'Podstawowe info' },
-  { icon: '🏨', label: 'Noclegi' },
-  { icon: '✈️', label: 'Transport' },
-  { icon: '💰', label: 'Wydatki' },
-  { icon: '📸', label: 'Zdjęcia' },
-  { icon: '📖', label: 'Podsumowanie' },
-  { icon: '✅', label: 'Przegląd' },
+  { icon: Clipboard, label: 'Podstawowe info' },
+  { icon: Bed, label: 'Noclegi' },
+  { icon: Plane, label: 'Transport' },
+  { icon: CreditCard, label: 'Wydatki' },
+  { icon: Camera, label: 'Zdjęcia' },
+  { icon: BookOpen, label: 'Podsumowanie' },
+  { icon: Eye, label: 'Przegląd' },
 ]
 
 export default function TravelEditorPage() {
@@ -65,7 +66,7 @@ export default function TravelEditorPage() {
   const goToStep = (i: number) => {
     // Can always go to step 0. Steps 1+ require travelId.
     if (i === 0 || travelId) {
-      // Leaving a step via the tab bar marks it done (✓) — this used to be
+      // Leaving a step via the tab bar marks it done () — this used to be
       // the bottom Wstecz/Dalej bar's job, but every step is now reachable
       // directly from the tabs, so that bar was pure duplicate navigation.
       if (i !== currentStep) {
@@ -130,7 +131,9 @@ export default function TravelEditorPage() {
       )}
 
       <nav className="editor-topnav">
-        {STEPS.map((step, i) => (
+        {STEPS.map((step, i) => {
+          const Icon = step.icon
+          return (
           <button
             key={i}
             className={[
@@ -144,13 +147,14 @@ export default function TravelEditorPage() {
             disabled={!canNavigateTo(i)}
             title={!canNavigateTo(i) ? 'Najpierw utwórz podróż (krok 1)' : undefined}
           >
-            <span>{step.icon}</span>
+            <span><Icon size={15} /></span>
             <span>{step.label}</span>
             {completedSteps.has(i) && currentStep !== i && (
-              <span className="editor-topnav-check">✓</span>
+              <span className="editor-topnav-check"><Check size={12} /></span>
             )}
           </button>
-        ))}
+          )
+        })}
       </nav>
 
       <main className="editor-main">
@@ -163,7 +167,7 @@ export default function TravelEditorPage() {
 function LockedStep({ onGo }: { onGo: () => void }) {
   return (
     <div className="empty-state" style={{ marginTop: '3rem' }}>
-      <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>🔒</div>
+      <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}><LockKeyhole size={28} /></div>
       <div>Najpierw wypełnij i zapisz podstawowe informacje o podróży.</div>
       <button className="btn-primary" type="button" onClick={onGo} style={{ marginTop: '1rem' }}>
         Przejdź do kroku 1

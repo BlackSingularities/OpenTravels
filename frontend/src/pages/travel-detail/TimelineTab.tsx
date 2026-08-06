@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { travelsApi } from '../../api/travels'
 import { weatherApi } from '../../api/index'
+import WeatherIcon from '../../components/icons/WeatherIcon'
 import { queryKeys } from '../../config/queryKeys'
 import {
   Plane, Building, LogOut, Car, MapPin, Utensils, Train,
-  Clock, Calendar, Minimize2, Maximize2, Bus, Ship, Bike, ShoppingBag
+  Clock, Calendar, Minimize2, Maximize2, Bus, Ship, Bike, ShoppingBag, Footprints
 } from 'lucide-react'
 import { formatPriceWithPln, formatDuration } from '../../utils/formatters'
 import { TRANSPORT_CONFIG } from '../../config/constants'
@@ -84,10 +85,13 @@ function EventIcon({ type, transportType }: { type: string; transportType?: stri
     if (transportType === 'bus') return <Bus size={18} />
     if (transportType === 'ferry') return <Ship size={18} />
     if (transportType === 'bicycle') return <Bike size={18} />
-    if (transportType === 'walk') return <span style={{ fontSize: 16 }}>🚶</span>
+    if (transportType === 'walk') return <Footprints size={18} />
     return <Car size={18} />
   }
-  if (type === 'activity') return <span className="timeline-activity-emoji">{getActivityIcon(transportType)}</span>
+  if (type === 'activity') {
+    const ActivityIcon = getActivityIcon(transportType)
+    return <span className="timeline-activity-emoji"><ActivityIcon size={18} /></span>
+  }
   if (type === 'purchase') {
     if (transportType === 'jedzenie' || transportType === 'food') return <Utensils size={18} />
     return <ShoppingBag size={18} />
@@ -303,7 +307,7 @@ export default function TimelineTab({ travelId, startDate, endDate }: Props) {
                   const w = weatherByDate.get(date)
                   return (
                     <div className="timeline-weather-chip">
-                      <span className="timeline-weather-icon">{w.icon}</span>
+                      <span className="timeline-weather-icon"><WeatherIcon code={w.icon} size={18} /></span>
                       {w.tempMax != null && (
                         <span className="timeline-weather-temp">
                           {w.tempMax}° / {w.tempMin}°

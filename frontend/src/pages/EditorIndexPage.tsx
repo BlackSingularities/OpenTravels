@@ -12,6 +12,7 @@ import StepAccommodation from './editor/StepAccommodation'
 import StepTransport from './editor/StepTransport'
 import StepExpenses from './editor/StepExpenses'
 import StepPhotos from './editor/StepPhotos'
+import { Backpack, Bed, Bot, Camera, Check, Clipboard, CreditCard, Eye, Loader2, Plane, Plus, Table2, Trash2, type LucideIcon } from 'lucide-react'
 
 function formatDateShort(d: string) {
   if (!d) return ''
@@ -19,12 +20,12 @@ function formatDateShort(d: string) {
   return `${day}-${m}-${y}`
 }
 
-const STEPS = [
-  { icon: '📋', label: 'Podstawowe' },
-  { icon: '🏨', label: 'Noclegi' },
-  { icon: '✈️', label: 'Transport' },
-  { icon: '💰', label: 'Wydatki' },
-  { icon: '📸', label: 'Zdjęcia' },
+const STEPS: Array<{ icon: LucideIcon; label: string }> = [
+  { icon: Clipboard, label: 'Podstawowe' },
+  { icon: Bed, label: 'Noclegi' },
+  { icon: Plane, label: 'Transport' },
+  { icon: CreditCard, label: 'Wydatki' },
+  { icon: Camera, label: 'Zdjęcia' },
 ]
 
 export default function EditorIndexPage() {
@@ -150,7 +151,7 @@ export default function EditorIndexPage() {
               fontWeight: 600, fontSize: '0.82rem', textDecoration: 'none',
             }}
           >
-            + Nowa podróż
+            <Plus size={13} /> Nowa podróż
           </Link>
         </div>
         <div style={{ padding: '0 0.75rem 0.5rem' }}>
@@ -168,7 +169,7 @@ export default function EditorIndexPage() {
         </div>
         <div style={{ flex: 1, overflowY: 'auto', padding: '0 0.6rem 0.75rem', display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
           {isLoading ? (
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.78rem', textAlign: 'center', padding: '2rem 0' }}>Ładowanie...</div>
+            <div style={{ color: 'var(--text-muted)', fontSize: '0.78rem', textAlign: 'center', padding: '2rem 0' }}><Loader2 className="app-spin" size={18} /> Ładowanie...</div>
           ) : filtered.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '2rem 0', color: 'var(--text-muted)', fontSize: '0.78rem' }}>Brak wyników</div>
           ) : filtered.map(travel => (
@@ -191,7 +192,7 @@ export default function EditorIndexPage() {
               }}>
                 {travel.coverThumbnail
                   ? <img src={imgUrl(travel.coverThumbnail)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                  : '🧳'}
+                  : ''}
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontWeight: 600, fontSize: '0.8rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: selectedId === travel.id ? 'var(--accent-primary)' : 'var(--text-primary)' }}>
@@ -237,6 +238,7 @@ export default function EditorIndexPage() {
               const active = currentStep === i
               const done = completedSteps.has(i) && !active
               const disabled = !canGoTo(i)
+              const Icon = step.icon
               return (
                 <button
                   key={i}
@@ -261,9 +263,9 @@ export default function EditorIndexPage() {
                     textAlign: 'left', transition: 'all 0.12s',
                   }}
                 >
-                  <span style={{ fontSize: '0.9rem', lineHeight: 1 }}>{step.icon}</span>
+                  <span style={{ fontSize: '0.9rem', lineHeight: 1 }}><Icon size={14} /></span>
                   <span style={{ flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{step.label}</span>
-                  {done && <span style={{ fontSize: '0.7rem', color: 'var(--accent-success, #22c55e)' }}>✓</span>}
+                  {done && <span style={{ fontSize: '0.7rem', color: 'var(--accent-success, #22c55e)' }}><Check size={11} /></span>}
                 </button>
               )
             })}
@@ -273,19 +275,19 @@ export default function EditorIndexPage() {
               to={`/travel/${selected.id}`}
               style={{ display: 'block', textAlign: 'center', fontSize: '0.75rem', padding: '0.4rem', borderRadius: 6, background: 'var(--bg-secondary)', color: 'var(--text-secondary)', textDecoration: 'none', border: '1px solid var(--border-color)' }}
             >
-              👁 Podgląd
+              <Eye size={12} /> Podgląd
             </Link>
             <button
               onClick={() => navigate(`/editor/ai?travel=${selected.id}`)}
               style={{ display: 'block', width: '100%', textAlign: 'center', fontSize: '0.75rem', padding: '0.4rem', borderRadius: 6, background: 'var(--bg-secondary)', color: 'var(--text-secondary)', border: '1px solid var(--border-color)', cursor: 'pointer' }}
             >
-              🤖 Edytor AI
+              <Bot size={12} /> Edytor AI
             </button>
             <Link
               to="/editor/bulk"
               style={{ display: 'block', textAlign: 'center', fontSize: '0.75rem', padding: '0.4rem', borderRadius: 6, background: 'var(--bg-secondary)', color: 'var(--text-secondary)', textDecoration: 'none', border: '1px solid var(--border-color)' }}
             >
-              🗂 Edytor zbiorczy
+              <Table2 size={12} /> Edytor zbiorczy
             </Link>
             {confirmDelete ? (
               <div style={{ display: 'flex', gap: '0.3rem' }}>
@@ -301,7 +303,7 @@ export default function EditorIndexPage() {
             ) : (
               <button onClick={() => setConfirmDelete(true)}
                 style={{ display: 'block', width: '100%', textAlign: 'center', fontSize: '0.75rem', padding: '0.4rem', borderRadius: 6, background: 'transparent', color: '#ef4444', border: '1px solid #ef444440', cursor: 'pointer' }}>
-                🗑 Usuń
+                <Trash2 size={12} /> Usuń
               </button>
             )}
           </div>
@@ -312,7 +314,7 @@ export default function EditorIndexPage() {
       <div className="editor-index-content">
         {!selected ? (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, flexDirection: 'column', color: 'var(--text-muted)', padding: '2rem' }}>
-            <div style={{ fontSize: '3rem', marginBottom: '0.75rem' }}>🧳</div>
+            <div style={{ fontSize: '3rem', marginBottom: '0.75rem' }}><Backpack size={42} /></div>
             <div style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.4rem' }}>Wybierz podróż</div>
             <div style={{ fontSize: '0.85rem' }}>lub utwórz nową klikając przycisk w panelu obok</div>
           </div>

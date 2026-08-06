@@ -7,7 +7,8 @@ import 'leaflet/dist/leaflet.css'
 import { authApi } from '../api/auth'
 import { useAuthStore } from '../stores/authStore'
 import { queryKeys } from '../config/queryKeys'
-import { Globe, Eye, EyeOff } from 'lucide-react'
+import { Eye, EyeOff } from 'lucide-react'
+import BrandLogo from '../components/brand/BrandLogo'
 
 // ─── Decorative map data ──────────────────────────────────────────────────────
 
@@ -178,22 +179,7 @@ export default function LoginPage() {
 
             {/* Logo */}
             <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-              <div style={{
-                display: 'inline-flex',
-                width: 60, height: 60,
-                borderRadius: 16,
-                background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
-                alignItems: 'center', justifyContent: 'center',
-                marginBottom: 14,
-                boxShadow: 'var(--shadow-primary)',
-              }}>
-                <Globe size={26} color="white" />
-              </div>
-              <h1 style={{
-                fontSize: '1.5rem', fontWeight: 700,
-                color: 'var(--text-primary)',
-                margin: '0 0 4px',
-              }}>Podróżownik</h1>
+              <BrandLogo className="auth-brand" subtitle="TWÓJ ATLAS PODRÓŻY" />
               <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', margin: 0 }}>
                 Zaloguj się, aby kontynuować
               </p>

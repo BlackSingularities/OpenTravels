@@ -7,6 +7,7 @@ import { formatDateRange, pluralize, formatDistance } from '../utils/formatters'
 import { Calendar, MapPin, Globe, Camera, Plane, Car, TrendingUp } from 'lucide-react'
 import { withBase } from '../config/env'
 import MarkdownText from '../components/ui/MarkdownText'
+import BrandLogo from '../components/brand/BrandLogo'
 
 // ── Local error boundary so crashes don't kill the whole app ──────────────────
 
@@ -20,7 +21,8 @@ class PublicPageErrorBoundary extends Component<{ children: ReactNode }, { error
     if (this.state.error) {
       return (
         <div style={{ minHeight: '100vh', background: '#0f172a', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 16, padding: 24 }}>
-          <div style={{ fontSize: 48 }}>⚠️</div>
+          <img src={withBase('/brand-mark-64.png')} alt="Podróżownik" width={64} height={64} />
+          <div style={{ fontSize: 48 }}></div>
           <div style={{ color: '#f1f5f9', fontSize: '1.1rem', fontWeight: 700 }}>Nie można wyświetlić podróży</div>
           <div style={{ color: '#94a3b8', fontSize: '0.85rem', textAlign: 'center', maxWidth: 400 }}>
             Wystąpił błąd podczas ładowania strony. Spróbuj odświeżyć.
@@ -94,8 +96,9 @@ function PublicTravelContent({ token }: { token: string }) {
   if (error || !travel) {
     const status = (error as any)?.response?.status
     return (
-      <div style={{ minHeight: '100vh', background: '#0f172a', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 16, padding: 24 }}>
-        <div style={{ fontSize: 48 }}>{status === 410 ? '⏰' : '🔗'}</div>
+        <div style={{ minHeight: '100vh', background: '#0f172a', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 16, padding: 24 }}>
+          <BrandLogo to="/" inverted subtitle="ATLAS PODRÓŻY" />
+          <div style={{ fontSize: 48 }}>{status === 410 ? '' : ''}</div>
         <div style={{ color: '#f1f5f9', fontSize: '1.25rem', fontWeight: 700, textAlign: 'center' }}>
           {status === 410 ? 'Link wygasł' : 'Link nie istnieje'}
         </div>
@@ -150,7 +153,7 @@ function PublicTravelContent({ token }: { token: string }) {
           background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(8px)',
           borderRadius: 10, padding: '6px 12px', border: '1px solid rgba(255,255,255,0.1)',
         }}>
-          <span style={{ color: 'rgba(255,255,255,0.8)', fontSize: '0.8rem', fontWeight: 600 }}>✈️ Podróżownik</span>
+          <BrandLogo to="/" inverted />
         </div>
 
         {/* Content bottom */}
@@ -207,7 +210,7 @@ function PublicTravelContent({ token }: { token: string }) {
 
         {participants.length > 0 && (
           <div style={{ marginBottom: 32, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            <span style={{ color: '#94a3b8', fontSize: '0.85rem' }}>👥 Uczestnicy:</span>
+            <span style={{ color: '#94a3b8', fontSize: '0.85rem' }}>Uczestnicy:</span>
             {participants.map((p) => (
               <span key={p} style={{ padding: '4px 12px', borderRadius: 99, background: '#1e293b', border: '1px solid #334155', color: '#cbd5e1', fontSize: '0.8rem', fontWeight: 500 }}>
                 {p}
@@ -256,10 +259,8 @@ function PublicTravelContent({ token }: { token: string }) {
 
       {/* Footer */}
       <div style={{ textAlign: 'center', padding: '24px', borderTop: '1px solid #1e293b', color: '#475569', fontSize: '0.8rem' }}>
-        Udostępnione przez{' '}
-        <a href={withBase('/')} style={{ color: '#6366f1', textDecoration: 'none', fontWeight: 600 }}>
-          Podróżownik
-        </a>
+        <span style={{ display: 'block', marginBottom: 12 }}>Udostępnione przez</span>
+        <BrandLogo to="/" inverted subtitle="ATLAS PODRÓŻY" />
       </div>
 
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
@@ -275,7 +276,7 @@ export default function PublicTravelPage() {
   if (!token) {
     return (
       <div style={{ minHeight: '100vh', background: '#0f172a', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 12 }}>
-        <div style={{ fontSize: 48 }}>🔗</div>
+        <div style={{ fontSize: 48 }}></div>
         <div style={{ color: '#f1f5f9', fontWeight: 700 }}>Nieprawidłowy link</div>
       </div>
     )

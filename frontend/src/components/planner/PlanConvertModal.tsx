@@ -195,7 +195,7 @@ export default function PlanConvertModal({ plan, onClose, onConverted }: Props) 
                       checked={picks.transportLegs.has(legIndex)}
                       onChange={() => toggleDayItem(dayIndex, 'transportLegs', legIndex)}
                     />
-                    <span>🚆 {leg.from} → {leg.to}{leg.mode && <> · {leg.mode}</>}</span>
+                    <span>{leg.from} → {leg.to}{leg.mode && <> · {leg.mode}</>}</span>
                   </label>
                 ))}
               </section>

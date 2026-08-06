@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Globe } from 'lucide-react'
+import { Backpack, CalendarDays, Camera, Globe, Route, ShoppingBag, Trophy, Wallet } from 'lucide-react'
 import { travelsApi } from '../api/travels'
 import { statisticsApi } from '../api/index'
 import { queryKeys } from '../config/queryKeys'
@@ -8,16 +8,6 @@ import TravelCard from '../components/travel/TravelCard'
 import EmptyState from '../components/ui/EmptyState'
 import type { TravelSummary } from '../types'
 import { withBase } from '../config/env'
-
-const CONTINENT_EMOJIS: Record<string, string> = {
-  'Europa': '🏛️',
-  'Azja': '🏯',
-  'Australia i Oceania': '🌊',
-  'Ameryka Północna': '🗽',
-  'Ameryka Południowa': '⛰️',
-  'Afryka': '🦁',
-  'Inne': '🌍',
-}
 
 function pluralizeDni(n: number) {
   if (n === 1) return 'dzień'
@@ -80,42 +70,42 @@ export default function DashboardPage() {
       {stats && (
         <div className="global-stats">
           <div className="stat-card gradient-primary">
-            <div className="stat-emoji">🧳</div>
+            <div className="stat-emoji"><Backpack /></div>
             <div className="stat-content">
               <div className="stat-value">{stats.general.totalTravels}</div>
               <div className="stat-label">Podróży</div>
             </div>
           </div>
           <div className="stat-card gradient-secondary">
-            <div className="stat-emoji">🌍</div>
+            <div className="stat-emoji"><Globe /></div>
             <div className="stat-content">
               <div className="stat-value">{stats.general.totalCountries}</div>
               <div className="stat-label">Krajów</div>
             </div>
           </div>
           <div className="stat-card gradient-tertiary">
-            <div className="stat-emoji">🛣️</div>
+            <div className="stat-emoji"><Route /></div>
             <div className="stat-content">
               <div className="stat-value">{Math.round(stats.general.totalDistanceKm).toLocaleString('pl-PL')}</div>
               <div className="stat-label">Kilometrów</div>
             </div>
           </div>
           <div className="stat-card gradient-quaternary">
-            <div className="stat-emoji">📷</div>
+            <div className="stat-emoji"><Camera /></div>
             <div className="stat-content">
               <div className="stat-value">{stats.photos.total}</div>
               <div className="stat-label">Zdjęć</div>
             </div>
           </div>
           <div className="stat-card gradient-quinary">
-            <div className="stat-emoji">🎁</div>
+            <div className="stat-emoji"><ShoppingBag /></div>
             <div className="stat-content">
               <div className="stat-value">{stats.general.totalSouvenirs ?? 0}</div>
               <div className="stat-label">Zakupów</div>
             </div>
           </div>
           <div className="stat-card gradient-senary">
-            <div className="stat-emoji">💰</div>
+            <div className="stat-emoji"><Wallet /></div>
             <div className="stat-content">
               <div className="stat-value">{Math.round(stats.financial.totalPln).toLocaleString('pl-PL')}</div>
               <div className="stat-label">PLN wydano</div>
@@ -131,21 +121,21 @@ export default function DashboardPage() {
           {/* Top Countries */}
           <div className="dashboard-panel top-countries-panel">
             <div className="panel-header">
-              <h3>🏆 Najpopularniejsze kraje</h3>
+              <h3><Trophy size={17} /> Najpopularniejsze kraje</h3>
             </div>
             <div className="top-countries-list">
               {topCountries.map((country: { name: string; visits: number; totalDays: number; lastVisit?: string }, i: number) => (
                 <div key={country.name} className={`top-country-item ${i === 0 ? 'medal-gold' : i === 1 ? 'medal-silver' : i === 2 ? 'medal-bronze' : ''}`}>
                   <div className="top-country-rank">
-                    {i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}
+                    {i < 3 ? <Trophy size={14} /> : i + 1}
                   </div>
                   <div className="top-country-info">
                     <h4>{country.name}</h4>
                     <div className="top-country-stats">
-                      <span className="stat-highlight">📅 <strong>{country.totalDays}</strong> {pluralizeDni(country.totalDays)}</span>
-                      <span>✈️ {country.visits} {pluralizeWizyt(country.visits)}</span>
+                      <span className="stat-highlight"><strong>{country.totalDays}</strong> {pluralizeDni(country.totalDays)}</span>
+                      <span>{country.visits} {pluralizeWizyt(country.visits)}</span>
                       {country.lastVisit && (
-                        <span className="last-visit">🕐 {new Date(country.lastVisit).getFullYear()}</span>
+                        <span className="last-visit">{new Date(country.lastVisit).getFullYear()}</span>
                       )}
                     </div>
                   </div>
@@ -157,19 +147,19 @@ export default function DashboardPage() {
           {/* Continent Stats */}
           <div className="dashboard-panel continent-stats-panel">
             <div className="panel-header">
-              <h3>🌐 Kontynenty</h3>
+              <h3><Globe size={17} /> Kontynenty</h3>
             </div>
             <div className="continent-stats-list">
               {continentStats.map((cont: { name: string; countriesCount: number; travels: number; totalDays: number; totalExpenses: number; totalPhotos: number }) => (
                 <div key={cont.name} className="continent-item">
-                  <div className="continent-emoji">{CONTINENT_EMOJIS[cont.name] ?? '🌍'}</div>
+                  <div className="continent-emoji"><Globe size={20} /></div>
                   <div className="continent-info">
                     <h4>{cont.name}</h4>
                     <div className="continent-stats">
-                      <span className="stat-highlight">📅 <strong>{cont.totalDays}</strong> {pluralizeDni(cont.totalDays)}</span>
-                      <span>🏳️ {cont.countriesCount} {cont.countriesCount === 1 ? 'kraj' : cont.countriesCount < 5 ? 'kraje' : 'krajów'}</span>
-                      <span>✈️ {cont.travels} {pluralizePodrozy(cont.travels)}</span>
-                      <span>💰 {Math.round(cont.totalExpenses).toLocaleString('pl-PL')} PLN</span>
+                      <span className="stat-highlight"><strong>{cont.totalDays}</strong> {pluralizeDni(cont.totalDays)}</span>
+                      <span>{cont.countriesCount} {cont.countriesCount === 1 ? 'kraj' : cont.countriesCount < 5 ? 'kraje' : 'krajów'}</span>
+                      <span>{cont.travels} {pluralizePodrozy(cont.travels)}</span>
+                      <span>{Math.round(cont.totalExpenses).toLocaleString('pl-PL')} PLN</span>
                     </div>
                   </div>
                 </div>
@@ -180,7 +170,7 @@ export default function DashboardPage() {
           {/* Longest Travels */}
           <div className="dashboard-panel longest-travels-panel">
             <div className="panel-header">
-              <h3>⏱️ Najdłuższe podróże</h3>
+              <h3>Najdłuższe podróże</h3>
             </div>
             <div className="longest-travels-list">
               {longestTravels.map((t: { id: string; name: string; startDate: string; endDate: string; countries: string[]; daysTotal: number }, i: number) => (
@@ -189,7 +179,7 @@ export default function DashboardPage() {
                   style={{ cursor: 'pointer' }}
                 >
                   <div className="longest-travel-rank">
-                    {i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}
+                    {i < 3 ? <Trophy size={14} /> : i + 1}
                   </div>
                   <div className="longest-travel-content">
                     <div className="longest-travel-header">
@@ -197,11 +187,11 @@ export default function DashboardPage() {
                     </div>
                     <div className="longest-travel-info">
                       <span className="longest-travel-days">
-                        ⏳ <strong>{t.daysTotal}</strong> {pluralizeDni(t.daysTotal)}
+                        <strong>{t.daysTotal}</strong> {pluralizeDni(t.daysTotal)}
                       </span>
                       {t.startDate && t.endDate && (
                         <span className="longest-travel-dates">
-                          📅 {t.startDate.slice(0, 7)} – {t.endDate.slice(0, 7)}
+                          <CalendarDays size={12} /> {t.startDate.slice(0, 7)} – {t.endDate.slice(0, 7)}
                         </span>
                       )}
                     </div>
@@ -249,7 +239,7 @@ export default function DashboardPage() {
                   className="filter-clear-btn"
                   onClick={() => { setFilterCountry(''); setFilterYear(''); setSearch('') }}
                 >
-                  ✕ Wyczyść
+                  Wyczyść
                 </button>
               )}
             </div>

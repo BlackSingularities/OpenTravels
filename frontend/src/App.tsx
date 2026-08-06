@@ -7,6 +7,8 @@ import ErrorBoundary from './components/ui/ErrorBoundary'
 import CookieConsent from './components/ui/CookieConsent'
 import { BASE_PATH } from './config/env'
 import { useEffect, lazy, Suspense } from 'react'
+import PremiumGate from './components/premium/PremiumGate'
+import BrandLogo from './components/brand/BrandLogo'
 
 const LoginPage = lazy(() => import('./pages/LoginPage'))
 const RegisterPage = lazy(() => import('./pages/RegisterPage'))
@@ -33,6 +35,7 @@ const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 const PublicTravelPage = lazy(() => import('./pages/PublicTravelPage'))
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'))
 const LandingPage = lazy(() => import('./pages/LandingPage'))
+const AccountPage = lazy(() => import('./pages/AccountPage'))
 const DevTools = lazy(() =>
   import('@tanstack/react-query-devtools').then(m => ({ default: m.ReactQueryDevtools }))
 )
@@ -44,7 +47,9 @@ const queryClient = new QueryClient({
 function LoadingSpinner() {
   return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary, #0f172a)' }}>
-      <div style={{ width: 40, height: 40, border: '4px solid rgba(99,102,241,0.3)', borderTopColor: '#6366f1', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+      <div className="brand-loading-mark" aria-label="Ładowanie aplikacji Podróżownik">
+        <BrandLogo compact />
+      </div>
     </div>
   )
 }
@@ -105,10 +110,11 @@ export default function App() {
                 <Route path="gallery" element={<GalleryPage />} />
                 <Route path="map" element={<Map2DPage />} />
                 <Route path="editor" element={<EditorIndexPage />} />
-                <Route path="editor/bulk" element={<BulkEditorPage />} />
-                <Route path="editor/ai" element={<AiEditorPage />} />
-                <Route path="planner" element={<PlannerPage />} />
-                <Route path="planner/:planId" element={<PlanViewPage />} />
+                <Route path="editor/bulk" element={<PremiumGate feature="bulk_editor"><BulkEditorPage /></PremiumGate>} />
+                <Route path="editor/ai" element={<PremiumGate feature="ai_editor"><AiEditorPage /></PremiumGate>} />
+                <Route path="planner" element={<PremiumGate feature="planner"><PlannerPage /></PremiumGate>} />
+                <Route path="planner/:planId" element={<PremiumGate feature="planner"><PlanViewPage /></PremiumGate>} />
+                <Route path="account" element={<AccountPage />} />
                 <Route path="travel/new" element={<TravelEditorPage />} />
                 <Route path="travel/:travelId/edit" element={<TravelEditorPage />} />
                 <Route path="travel/:travelId" element={<TravelDetailPage />} />
@@ -117,9 +123,9 @@ export default function App() {
                 <Route path="expenses" element={<ExpensesPage />} />
                 <Route path="accommodations" element={<AccommodationsPage />} />
                 <Route path="attractions" element={<AttractionsPage />} />
-                <Route path="statistics" element={<StatisticsPage />} />
+                <Route path="statistics" element={<PremiumGate feature="statistics"><StatisticsPage /></PremiumGate>} />
                 <Route path="statistics/airports" element={<Navigate to="/statistics/transport" replace />} />
-                <Route path="statistics/transport" element={<TransportStatisticsPage />} />
+                <Route path="statistics/transport" element={<PremiumGate feature="statistics"><TransportStatisticsPage /></PremiumGate>} />
                 <Route path="countries" element={<CountriesPage />} />
                 <Route path="*" element={<NotFoundPage />} />
               </Route>

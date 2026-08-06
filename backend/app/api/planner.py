@@ -10,7 +10,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
-from ..dependencies import get_current_user, get_writable_user
+from ..dependencies import get_current_user, get_planner_user, get_planner_feature_user
 from ..services.user_service import User, get_effective_user_id
 from ..services import trip_planner_service as svc
 from ..services.travel_style_service import build_style_profile
@@ -43,7 +43,7 @@ async def get_plan(plan_id: str, current_user: User = Depends(get_current_user))
 async def generate(
     request: Request,
     body: Dict[str, Any] = Body(default={}),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_planner_user),
 ):
     try:
         return svc.generate_plan(get_effective_user_id(current_user.id), body)
@@ -57,7 +57,7 @@ async def generate(
 async def update_plan(
     plan_id: str,
     body: Dict[str, Any] = Body(default={}),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_planner_feature_user),
 ):
     ok = svc.update_plan(get_effective_user_id(current_user.id), plan_id, body)
     if not ok:
@@ -66,7 +66,7 @@ async def update_plan(
 
 
 @router.delete("/plans/{plan_id}")
-async def delete_plan(plan_id: str, current_user: User = Depends(get_writable_user)):
+async def delete_plan(plan_id: str, current_user: User = Depends(get_planner_feature_user)):
     if not svc.delete_plan(get_effective_user_id(current_user.id), plan_id):
         raise HTTPException(404, "Nie znaleziono planu")
     return {"ok": True}
@@ -78,7 +78,7 @@ async def regenerate(
     request: Request,
     plan_id: str,
     body: Dict[str, Any] = Body(default={}),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_planner_user),
 ):
     try:
         return svc.regenerate_section(
@@ -97,7 +97,7 @@ async def regenerate(
 async def convert(
     plan_id: str,
     body: Dict[str, Any] = Body(default={}),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_planner_feature_user),
 ):
     """Create a real travel from the ticked parts of a plan."""
     try:

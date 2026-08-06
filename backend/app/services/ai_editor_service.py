@@ -497,6 +497,8 @@ async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], pro
         "plugins": [{"id": "file-parser", "pdf": {"engine": "mistral-ocr"}}],
     }
     response = _chat_completion(payload, api_key)
+    from .subscription_service import record_usage, response_cost
+    record_usage(user_id, response_cost(response), "ai_editor_draft", {"model": model})
     choice = (response.get("choices") or [{}])[0]
     message = choice.get("message", {}).get("content") or "{}"
     draft = _extract_json(message)

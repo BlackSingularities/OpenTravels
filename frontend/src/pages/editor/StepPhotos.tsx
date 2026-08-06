@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Image as ImageIcon } from 'lucide-react'
+import { Image as ImageIcon, X } from 'lucide-react'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
 import { parseCoordInput } from '../../config/constants'
@@ -10,6 +10,7 @@ import type { Photo } from '../../types'
 import LocationPicker from '../../components/ui/LocationPicker'
 import EditorModal from '../../components/ui/EditorModal'
 import { imgUrl } from '../../utils/imageUrl'
+import MediaImage from '../../components/ui/MediaImage'
 
 interface StepPhotosProps {
   travelId: string
@@ -103,7 +104,7 @@ function TagInput({
         {values.map(tag => (
           <span key={tag} className="tag-item">
             {tag}
-            <button type="button" onClick={() => onChange(values.filter(v => v !== tag))}>×</button>
+            <button type="button" onClick={() => onChange(values.filter(v => v !== tag))}><X size={11} /></button>
           </span>
         ))}
         <input
@@ -192,7 +193,7 @@ function PhotoMetaModal({
     <EditorModal
       title="Metadane zdjęcia"
       subtitle={photo.filename || photo.id}
-      icon={imgSrc ? <img src={imgSrc} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <ImageIcon size={22} />}
+      icon={imgSrc ? <MediaImage sources={[photo.thumbnailPath, photo.imagePath, (photo as Photo & { url?: string }).url]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} fallback={<ImageIcon size={22} />} /> : <ImageIcon size={22} />}
       maxWidth={760}
       onClose={onClose}
       onSubmit={handleSave}
@@ -385,7 +386,7 @@ export default function StepPhotos({ travelId }: StepPhotosProps) {
         onClick={() => fileInputRef.current?.click()}
         style={{ cursor: 'pointer' }}
       >
-        <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>📷</div>
+        <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}></div>
         Przeciągnij zdjęcia tutaj lub{' '}
         <span style={{ color: 'var(--accent-primary)', textDecoration: 'underline' }}>kliknij aby wybrać</span>
         <input ref={fileInputRef} type="file" multiple accept="image/*" hidden onChange={handleFileChange} />
@@ -410,15 +411,14 @@ export default function StepPhotos({ travelId }: StepPhotosProps) {
                 {u.status === 'uploading' && (
                   <div style={{ width: 24, height: 24, border: '3px solid rgba(255,255,255,0.4)', borderTopColor: '#fff', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
                 )}
-                {u.status === 'done' && '✓'}
-                {u.status === 'error' && '✕'}
+                {u.status === 'done' && ''}
+                {u.status === 'error' && ''}
               </div>
             </div>
           ))}
 
           {/* Saved photos */}
           {photos.map(photo => {
-            const imgSrc = photoSrc(photo)
             return (
               <div
                 key={photo.id}
@@ -430,7 +430,12 @@ export default function StepPhotos({ travelId }: StepPhotosProps) {
                 style={{ cursor: 'pointer' }}
                 title="Kliknij, aby edytować metadane"
               >
-                <img src={imgSrc} alt={photo.filename} loading="lazy" />
+                <MediaImage
+                  sources={[photo.thumbnailPath, photo.imagePath, (photo as Photo & { url?: string }).url]}
+                  alt={photo.filename}
+                  loading="lazy"
+                  fallback={<div className="photo-thumb-missing"><ImageIcon size={24} /></div>}
+                />
 
                 {/* Delete button */}
                 <button
@@ -438,7 +443,7 @@ export default function StepPhotos({ travelId }: StepPhotosProps) {
                   type="button"
                   onClick={e => { e.stopPropagation(); handleDelete(photo) }}
                   title="Usuń"
-                >×</button>
+                ><X size={12} /></button>
 
                 {/* EXIF badge */}
                 {photo.camera && (

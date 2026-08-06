@@ -46,28 +46,28 @@ const actionLabels: Record<string, string> = {
 }
 
 const FILE_PURPOSES = [
-  { value: 'auto', label: '🔍 Wykryj auto' },
-  { value: 'context', label: '📄 Tylko do odczytu' },
-  { value: 'photo', label: '📸 Zdjęcie do galerii' },
-  { value: 'transport', label: '✈️ Bilet / transport' },
-  { value: 'flight', label: '✈️ Lot' },
-  { value: 'carTrip', label: '🚗 Przejazd autem' },
-  { value: 'otherTransport', label: '🚆 Inny transport' },
-  { value: 'timeline', label: '📍 Aktywność' },
-  { value: 'souvenir', label: '🛍️ Zakup' },
-  { value: 'accommodation', label: '🏨 Nocleg' },
-  { value: 'gpx', label: '🗺️ Trasa GPX' },
+  { value: 'auto', label: 'Wykryj auto' },
+  { value: 'context', label: 'Tylko do odczytu' },
+  { value: 'photo', label: 'Zdjęcie do galerii' },
+  { value: 'transport', label: 'Bilet / transport' },
+  { value: 'flight', label: 'Lot' },
+  { value: 'carTrip', label: 'Przejazd autem' },
+  { value: 'otherTransport', label: 'Inny transport' },
+  { value: 'timeline', label: 'Aktywność' },
+  { value: 'souvenir', label: 'Zakup' },
+  { value: 'accommodation', label: 'Nocleg' },
+  { value: 'gpx', label: 'Trasa GPX' },
 ]
 
 const GPX_TRANSPORT_TYPES = [
-  { value: 'walk', label: '🚶 Pieszo' },
-  { value: 'bicycle', label: '🚲 Rower' },
-  { value: 'train', label: '🚆 Pociąg' },
-  { value: 'bus', label: '🚌 Autobus' },
-  { value: 'ferry', label: '⛴️ Prom' },
-  { value: 'car', label: '🚗 Samochód' },
-  { value: 'scooter', label: '🛵 Skuter' },
-  { value: 'other', label: '🧭 Inne' },
+  { value: 'walk', label: 'Pieszo' },
+  { value: 'bicycle', label: 'Rower' },
+  { value: 'train', label: 'Pociąg' },
+  { value: 'bus', label: 'Autobus' },
+  { value: 'ferry', label: 'Prom' },
+  { value: 'car', label: 'Samochód' },
+  { value: 'scooter', label: 'Skuter' },
+  { value: 'other', label: 'Inne' },
 ]
 
 const MARKDOWN_REGEN_PROMPT = `Regeneruj markdown w opisach tej podróży i powiązanych obiektów.

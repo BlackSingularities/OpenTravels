@@ -6,10 +6,11 @@ import { queryKeys } from '../config/queryKeys'
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts'
 import { formatCurrency, formatDate } from '../utils/formatters'
 import { EXPENSE_CATEGORIES } from '../config/constants'
-import { CreditCard, MapPin, Calendar, Tag, Wallet, Search, Plane, Building2, UtensilsCrossed, Ticket, Gift, Bookmark, Briefcase, Car, Train, Bus, Ship, Bike } from 'lucide-react'
+import { CreditCard, MapPin, Calendar, Tag, Wallet, Search, Plane, Building2, UtensilsCrossed, Ticket, Gift, Bookmark, Briefcase, Car, Train, Bus, Ship, Bike, Calculator } from 'lucide-react'
 import EmptyState from '../components/ui/EmptyState'
 import Pagination from '../components/ui/Pagination'
 import AppModal from '../components/ui/AppModal'
+import MediaImage from '../components/ui/MediaImage'
 import { useUIStore } from '../stores/uiStore'
 
 // Detect transport subtype from expense name prefix and return clean display name
@@ -83,6 +84,13 @@ function ExpenseModal({ expense, travelName, travelId, onClose }: {
       title={expense.name}
       icon={<ExpenseIcon category={expense.category} name={expense.name} size={22} />}
     >
+          {(expense.thumbnailPath || expense.imagePath) && (
+            <MediaImage
+              sources={[expense.imagePath, expense.thumbnailPath]}
+              alt={expense.name}
+              className="expense-modal-image"
+            />
+          )}
           <div className="expense-modal-amount" style={{ color: cfg?.color ?? 'var(--accent-primary)', marginBottom: '1rem' }}>
               {expense.currency !== 'PLN' && expense.amountPln
                 ? formatCurrency(expense.amountPln)
@@ -157,7 +165,16 @@ function ExpensesTable({ items, travelsMap, onRowClick }: {
             const displayName = e.category === 'transport' ? parseTransportName(e.name).displayName : e.name
             return (
               <tr key={e.id} onClick={() => onRowClick(e)} style={{ cursor: 'pointer' }}>
-                <td style={{ fontWeight: 500 }}>{displayName}</td>
+                <td style={{ fontWeight: 500 }}>
+                  <span className="expense-table-name">
+                    <MediaImage
+                      sources={[e.thumbnailPath, e.imagePath]}
+                      alt=""
+                      className="expense-table-thumb"
+                    />
+                    {displayName}
+                  </span>
+                </td>
                 <td>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.78rem', padding: '2px 8px', borderRadius: 99, background: `${color}22`, color }}>
                     <ExpenseIcon category={e.category} name={e.name} size={12} />
@@ -247,28 +264,28 @@ export default function ExpensesPage() {
       {summary && (
         <div className="global-stats accommodations-stats">
           <div className="stat-card gradient-primary">
-            <div className="stat-emoji">💰</div>
+            <div className="stat-emoji"><Wallet /></div>
             <div className="stat-content">
               <div className="stat-value">{formatCurrency(summary.totalPln)}</div>
               <div className="stat-label">PLN łącznie</div>
             </div>
           </div>
           <div className="stat-card gradient-secondary">
-            <div className="stat-emoji">🧾</div>
+            <div className="stat-emoji"><CreditCard /></div>
             <div className="stat-content">
               <div className="stat-value">{summary.count ?? data?.total ?? 0}</div>
               <div className="stat-label">Transakcji</div>
             </div>
           </div>
           <div className="stat-card gradient-tertiary">
-            <div className="stat-emoji">🧮</div>
+            <div className="stat-emoji"><Calculator /></div>
             <div className="stat-content">
               <div className="stat-value">{formatCurrency(summary.avgPerTransaction ?? 0)}</div>
               <div className="stat-label">PLN średnio</div>
             </div>
           </div>
           <div className="stat-card gradient-quaternary">
-            <div className="stat-emoji">📅</div>
+            <div className="stat-emoji"><Calendar /></div>
             <div className="stat-content">
               <div className="stat-value">{formatCurrency(summary.avgPerDay ?? 0)}</div>
               <div className="stat-label">PLN/dzień</div>
@@ -396,6 +413,14 @@ export default function ExpensesPage() {
                     )}
                   </div>
                 </div>
+                {(e.thumbnailPath || e.imagePath) && (
+                  <MediaImage
+                    sources={[e.thumbnailPath, e.imagePath]}
+                    alt={displayName}
+                    className="expense-card-image"
+                    loading="lazy"
+                  />
+                )}
                 <div className="transport-card-body">
                   <div className="transport-card-title">{displayName}</div>
                   <div className="transport-card-meta">

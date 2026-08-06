@@ -49,7 +49,7 @@ async def test_smtp(_: User = Depends(get_admin_user)):
         return {"success": False, "error": "SMTP nie skonfigurowane"}
     test_to = cfg.get("smtp_admin_email") or cfg.get("smtp_user")
     ok = _send(cfg, test_to, "Test SMTP — Travels 2.0",
-               "<p>Konfiguracja SMTP działa poprawnie! ✅</p>")
+               "<p>Konfiguracja SMTP działa poprawnie.</p>")
     return {"success": ok, "to": test_to}
 
 

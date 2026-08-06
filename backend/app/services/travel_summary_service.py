@@ -363,7 +363,7 @@ def _generate_places(metrics: dict, travel: dict, only_city: Optional[str] = Non
             "Zwróć obiekt JSON dokładnie w tym kształcie (jedno miasto, lista jednoelementowa):\n" + _places_schema(),
         ])
 
-        parsed, model_used = complete_json(_SYSTEM_PROMPT, prompt, max_tokens=16000)
+        parsed, model_used = complete_json(_SYSTEM_PROMPT, prompt, max_tokens=16000, usage_user_id=user_id, usage_operation="summary_generate")
         for place in parsed.get("places") or []:
             place.setdefault("city", city["city"])
             place.setdefault("country", city.get("country") or country_fallback)
@@ -464,7 +464,7 @@ def generate_summary(user_id: int, travel_id: str, scope: str = "all", city: Opt
             "Fakty o krajach (angielski):\n" + json.dumps(country_facts, ensure_ascii=False)[:8000],
             "Zwróć obiekt JSON dokładnie w tym kształcie:\n" + _rest_schema(),
         ])
-        parsed, model_used = complete_json(_SYSTEM_PROMPT, prompt, max_tokens=24000)
+        parsed, model_used = complete_json(_SYSTEM_PROMPT, prompt, max_tokens=24000, usage_user_id=user_id, usage_operation="summary_generate")
 
         wanted = {
             "narrative": ("headline", "lead", "narrative", "phases", "route"),

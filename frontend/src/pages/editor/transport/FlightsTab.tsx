@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Pencil, Copy, Trash2, Plane, Route, Satellite } from 'lucide-react'
+import { Pencil, Copy, Trash2, Plane, Route, Satellite, X } from 'lucide-react'
 import { travelsApi } from '../../../api/travels'
 import { editorApi } from '../../../api/editor'
 import { queryKeys } from '../../../config/queryKeys'
@@ -270,7 +270,7 @@ export default function FlightsTab({ travelId }: { travelId: string }) {
               onClick={() => openEdit(item)}
               onKeyDown={e => { if (e.key === 'Enter') openEdit(item) }}
             >
-              <div className="item-row-icon">✈️</div>
+              <div className="item-row-icon"><Plane size={15} /></div>
               <div className="item-row-body">
                 <div className="item-row-title">
                   <span className="item-row-title-text">{item.from?.city} → {item.to?.city}</span>
@@ -384,14 +384,14 @@ export default function FlightsTab({ travelId }: { travelId: string }) {
                 return (
                   <span key={`existing-${i}`} style={{ fontSize: '0.8rem', background: 'var(--bg-secondary)', padding: '2px 8px', borderRadius: 4, display: 'flex', alignItems: 'center', gap: 4 }}>
                     <a href={mediaUrl(url) ?? url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-primary)', textDecoration: 'none', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{filename}</a>
-                    <button type="button" onClick={() => setF('existingTicketUrls', form.existingTicketUrls.filter((_, j) => j !== i))} style={{ cursor: 'pointer', background: 'none', border: 'none', color: 'var(--color-danger)', padding: 0, lineHeight: 1 }}>×</button>
+                    <button type="button" onClick={() => setF('existingTicketUrls', form.existingTicketUrls.filter((_, j) => j !== i))} style={{ cursor: 'pointer', background: 'none', border: 'none', color: 'var(--color-danger)', padding: 0, lineHeight: 1 }}><X size={11} /></button>
                   </span>
                 )
               })}
               {form.ticketFiles.map((f, i) => (
                 <span key={`new-${i}`} style={{ fontSize: '0.8rem', background: 'var(--bg-secondary)', padding: '2px 8px', borderRadius: 4 }}>
                   {f.name}
-                  <button type="button" onClick={() => setF('ticketFiles', form.ticketFiles.filter((_, j) => j !== i))} style={{ marginLeft: 4, cursor: 'pointer', background: 'none', border: 'none', color: 'var(--color-danger)' }}>×</button>
+                  <button type="button" onClick={() => setF('ticketFiles', form.ticketFiles.filter((_, j) => j !== i))} style={{ marginLeft: 4, cursor: 'pointer', background: 'none', border: 'none', color: 'var(--color-danger)' }}><X size={11} /></button>
                 </span>
               ))}
             </div>
@@ -432,7 +432,7 @@ export default function FlightsTab({ travelId }: { travelId: string }) {
             {form.csvFile ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontSize: '0.85rem' }}>
                 <span style={{ color: 'var(--color-success, #22c55e)' }}>
-                  📡 {form.csvFile.split('/').pop()}
+                  {form.csvFile.split('/').pop()}
                 </span>
                 <button type="button" className="btn-danger" style={{ fontSize: '0.75rem', padding: '2px 8px' }}
                   onClick={handleFr24Delete}>Usuń</button>

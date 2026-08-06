@@ -4,7 +4,8 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { authApi } from '../api/auth'
 import { useAuthStore } from '../stores/authStore'
 import { queryKeys } from '../config/queryKeys'
-import { Globe, Eye, EyeOff, CheckCircle } from 'lucide-react'
+import { Eye, EyeOff, CheckCircle } from 'lucide-react'
+import BrandLogo from '../components/brand/BrandLogo'
 
 export default function RegisterPage() {
   const navigate = useNavigate()
@@ -86,10 +87,7 @@ export default function RegisterPage() {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-primary-50 dark:from-gray-950 dark:to-gray-900 p-4">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <div className="inline-flex w-16 h-16 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-700 items-center justify-center mb-4 shadow-lg shadow-primary-500/20">
-            <Globe size={28} className="text-white" />
-          </div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Podróżownik</h1>
+          <BrandLogo className="auth-brand" subtitle="TWÓJ ATLAS PODRÓŻY" />
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
             {isFirstUser ? 'Utwórz konto administratora' : 'Zarejestruj się'}
           </p>

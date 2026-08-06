@@ -3,14 +3,16 @@ import { NavLink, useNavigate, Link, useLocation } from 'react-router-dom'
 import {
   LayoutDashboard, Images, Map, Globe, Plane, CreditCard,
   Building2, Star, BarChart3, Trophy, X, ChevronDown,
-  Search, Settings, Moon, Sun, LogOut, Shield, UserPlus, LogIn, FolderEdit, Bot, Wand2
+  Search, Settings, Moon, Sun, LogOut, Shield, UserPlus, LogIn, FolderEdit, Bot, Wand2, LockKeyhole, Crown
 } from 'lucide-react'
 import { useUIStore } from '../../stores/uiStore'
 import { useAuthStore } from '../../stores/authStore'
 import { MAP_PROVIDERS, type MapProviderKey } from '../../config/mapProviders'
-import { withBase } from '../../config/env'
+import { useSubscription } from '../premium/PremiumGate'
+import type { FeatureKey } from '../../api/subscription'
+import BrandLogo from '../brand/BrandLogo'
 
-const navItems = [
+const navItems: { to: string; icon: typeof LayoutDashboard; label: string; end?: boolean; feature?: FeatureKey }[] = [
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', end: true },
   { to: '/gallery', icon: Images, label: 'Galeria' },
   { to: '/map', icon: Map, label: 'Mapa' },
@@ -19,7 +21,7 @@ const navItems = [
   { to: '/attractions', icon: Star, label: 'Aktywności i zakupy' },
   { to: '/expenses', icon: CreditCard, label: 'Wydatki' },
   { to: '/countries', icon: Globe, label: 'Kraje' },
-  { to: '/planner', icon: Wand2, label: 'Generator planów' },
+  { to: '/planner', icon: Wand2, label: 'Generator planów', feature: 'planner' },
 ]
 
 function SettingsModal({ onClose }: { onClose: () => void }) {
@@ -105,6 +107,7 @@ export default function Sidebar() {
   const { isAdmin, isDemo } = useAuthStore()
   const [searchQuery, setSearchQuery] = useState('')
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const { data: subscription } = useSubscription()
   const location = useLocation()
   const statsOpen = location.pathname.startsWith('/statistics')
   const toolsRoutes = ['/admin', '/editor']
@@ -122,13 +125,7 @@ export default function Sidebar() {
       <aside className={`sidebar${sidebarOpen ? ' open' : ''}`}>
         {/* Header */}
         <div className="sidebar-header">
-          <div className="sidebar-logo">
-            <img src={withBase('/favicon.svg')} alt="Podróżownik" className="sidebar-logo-icon" style={{ width: 32, height: 32, borderRadius: 8 }} />
-            <div>
-              <div className="sidebar-logo-text">Podróżownik</div>
-              <div className="sidebar-logo-version">v2.0</div>
-            </div>
-          </div>
+          <BrandLogo to="/" inverted subtitle="ATLAS PODRÓŻY" />
         </div>
 
         {/* Demo banner */}
@@ -139,7 +136,7 @@ export default function Sidebar() {
             border: '1px solid rgba(99,102,241,0.3)', fontSize: '0.75rem',
             color: 'var(--text-secondary)', lineHeight: 1.4,
           }}>
-            <div style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: 2 }}>🎯 Tryb demonstracyjny</div>
+            <div style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: 2 }}>Tryb demonstracyjny</div>
             Przeglądasz przykładowe dane. Zarejestruj się, aby dodawać własne podróże.
           </div>
         )}
@@ -157,7 +154,9 @@ export default function Sidebar() {
 
         {/* Navigation */}
         <nav className="sidebar-nav">
-          {navItems.map(({ to, icon: Icon, label, end }) => (
+          {navItems.map(({ to, icon: Icon, label, end, feature }) => {
+            const locked = feature ? !subscription?.features?.[feature] : false
+            return (
             <NavLink
               key={to}
               to={to}
@@ -167,8 +166,9 @@ export default function Sidebar() {
             >
               <Icon size={18} strokeWidth={1.8} />
               <span>{label}</span>
+              {locked && <span title="Premium"><LockKeyhole className="nav-premium-lock" /></span>}
             </NavLink>
-          ))}
+          )})}
           <div className={`nav-group${statsOpen ? ' open' : ''}`}>
             <NavLink
               to="/statistics"
@@ -177,6 +177,7 @@ export default function Sidebar() {
             >
               <BarChart3 size={18} strokeWidth={1.8} />
               <span>Statystyki</span>
+              {!subscription?.features?.statistics && <span title="Wymaga konta"><LockKeyhole className="nav-premium-lock" /></span>}
               <ChevronDown size={14} className="nav-group-chevron" />
             </NavLink>
             <div className="nav-subitems">
@@ -238,6 +239,11 @@ export default function Sidebar() {
                 <Settings size={18} strokeWidth={1.8} />
                 <span>Ustawienia</span>
               </button>
+              <Link to="/account" onClick={closeOnMobile} className="nav-item" style={{ textDecoration: 'none' }}>
+                <Crown size={18} />
+                <span>Plany Premium</span>
+                <span className="nav-plan-pill">DEMO</span>
+              </Link>
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -279,6 +285,7 @@ export default function Sidebar() {
                     >
                       <Bot size={15} strokeWidth={1.8} />
                       <span>Edytor AI</span>
+                      {!subscription?.features?.ai_editor && <span title="Premium"><LockKeyhole className="nav-premium-lock" /></span>}
                     </NavLink>
                     <NavLink
                       to="/editor/bulk"
@@ -287,6 +294,7 @@ export default function Sidebar() {
                     >
                       <FolderEdit size={15} strokeWidth={1.8} />
                       <span>Edytor zbiorczy</span>
+                      {!subscription?.features?.bulk_editor && <span title="Premium"><LockKeyhole className="nav-premium-lock" /></span>}
                     </NavLink>
                   </div>
                 </div>
@@ -299,6 +307,11 @@ export default function Sidebar() {
                 <Settings size={18} strokeWidth={1.8} />
                 <span>Ustawienia</span>
               </button>
+              <Link to="/account" onClick={closeOnMobile} className="nav-item" style={{ textDecoration: 'none' }}>
+                <Crown size={18} />
+                <span>Plan i limit AI</span>
+                <span className="nav-plan-pill">{subscription?.isAdmin ? 'ADMIN' : subscription?.isPremium ? 'PREMIUM' : 'FREE'}</span>
+              </Link>
             </div>
           )}
         </div>

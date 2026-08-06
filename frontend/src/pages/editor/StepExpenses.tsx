@@ -12,6 +12,7 @@ import AttachmentsField from '../../components/ui/AttachmentsField'
 import EditorModal from '../../components/ui/EditorModal'
 import TagInput from '../../components/ui/TagInput'
 import { imgUrl } from '../../utils/imageUrl'
+import MediaImage from '../../components/ui/MediaImage'
 import { mediaUrl } from '../../config/env'
 import { getLinkedTransports, type LinkedTransportRef } from '../../utils/linkedTransports'
 
@@ -86,32 +87,32 @@ function transportLabel(type: string, item: any): string {
     const from = item.from?.city || item.from || ''
     const to = item.to?.city || item.to || ''
     const num = item.flightNumber || item.airline || ''
-    return `✈ ${num}${num && (from || to) ? ': ' : ''}${from}${from && to ? ' → ' : ''}${to}`
+    return `${num}${num && (from || to) ? ': ' : ''}${from}${from && to ? ' → ' : ''}${to}`
   }
   if (type === 'car_trip') {
-    return `🚗 ${item.from || ''} → ${item.to || ''}`
+    return `${item.from || ''} → ${item.to || ''}`
   }
   const typeIcons: Record<string, string> = {
-    pociąg: '🚂', autobus: '🚌', prom: '⛴', metro: '🚇',
-    tramwaj: '🚊', taksówka: '🚕', inne: '🚐',
+    pociąg: '', autobus: '', prom: '', metro: '',
+    tramwaj: '', taksówka: '', inne: '',
   }
-  const icon = typeIcons[item.type] || '🚐'
+  const icon = typeIcons[item.type] || ''
   return `${icon} ${item.from || ''} → ${item.to || ''}`
 }
 
 const ACTIVITY_ICONS: Record<string, string> = {
-  Muzeum: '🏛️', Restauracja: '🍽️', Atrakcja: '🎡', Sport: '🏃',
-  Natura: '🌿', Kultura: '🎭', Wycieczka: '🎫', Inne: '📍',
+  Muzeum: '', Restauracja: '', Atrakcja: '', Sport: '',
+  Natura: '', Kultura: '', Wycieczka: '', Inne: '',
 }
 const PURCHASE_ICONS: Record<string, string> = {
-  Wiza: '🛂', Magnesy: '🧲', Koszulka: '👕', Brelok: '🗝️', Pocztówki: '📮',
-  Alkohol: '🍾', Sztuka: '🎨', Biżuteria: '💍', Jedzenie: '🍫', Inne: '🎁',
-  Figurki: '🗿', Tkaniny: '🧵', Akcesoria: '👜', Pluszak: '🧸',
+  Wiza: '', Magnesy: '', Koszulka: '', Brelok: '', Pocztówki: '',
+  Alkohol: '', Sztuka: '', Biżuteria: '', Jedzenie: '', Inne: '',
+  Figurki: '', Tkaniny: '', Akcesoria: '', Pluszak: '',
 }
 
 function itemIcon(kind: Kind, category?: string): string {
-  if (kind === 'activity') return ACTIVITY_ICONS[category ?? ''] ?? '📍'
-  return PURCHASE_ICONS[category ?? ''] ?? '🎁'
+  if (kind === 'activity') return ACTIVITY_ICONS[category ?? ''] ?? ''
+  return PURCHASE_ICONS[category ?? ''] ?? ''
 }
 
 export default function StepExpenses({ travelId }: StepExpensesProps) {
@@ -432,7 +433,7 @@ export default function StepExpenses({ travelId }: StepExpensesProps) {
                 >
                   <div className="item-row-icon">
                     {item.thumbnailPath || item.imagePath
-                      ? <img src={imgUrl(item.thumbnailPath || item.imagePath)} alt="" loading="lazy" />
+                      ? <MediaImage sources={[item.thumbnailPath, item.imagePath]} alt="" loading="lazy" />
                       : itemIcon(item.kind, item.category)}
                   </div>
                   <div className="item-row-body">
@@ -447,7 +448,7 @@ export default function StepExpenses({ travelId }: StepExpensesProps) {
                       )}
                     </div>
                     <div className="item-row-sub">
-                      {item.kind === 'purchase' ? '🛍️ ' : '📍 '}
+                      {item.kind === 'purchase' ? '' : ''}
                       {item.date}{item.time ? ` o ${item.time}` : ''}
                       {item.category ? ` · ${item.category}` : ''}
                       {item.location ? ` · ${item.location}` : ''}
@@ -489,7 +490,7 @@ export default function StepExpenses({ travelId }: StepExpensesProps) {
               style={{ flex: 1 }}
               onClick={() => setKind('activity')}
             >
-              📍 Aktywność
+              Aktywność
             </button>
             <button
               type="button"
@@ -497,7 +498,7 @@ export default function StepExpenses({ travelId }: StepExpensesProps) {
               style={{ flex: 1 }}
               onClick={() => setKind('purchase')}
             >
-              🛍️ Zakup
+              Zakup
             </button>
           </div>
 
@@ -679,9 +680,9 @@ export default function StepExpenses({ travelId }: StepExpensesProps) {
                 <label>Zdjęcie</label>
                 <div className="cover-upload">
                   {imagePreview ? (
-                    <img src={imgUrl(imagePreview) ?? imagePreview} alt="podgląd" className="cover-preview" />
+                    <MediaImage sources={[imagePreview]} alt="podgląd" className="cover-preview" />
                   ) : (
-                    <div className="cover-placeholder">🎁</div>
+                    <div className="cover-placeholder"></div>
                   )}
                   <label className="btn-upload">
                     Wybierz zdjęcie
@@ -702,14 +703,14 @@ export default function StepExpenses({ travelId }: StepExpensesProps) {
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                   <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
-                    🧊 Model 3D
+                    Model 3D
                   </span>
 
                   {form.model3dPath && (
                     <>
                       <a href={mediaUrl(form.model3dPath) ?? form.model3dPath} download
                         style={{ fontSize: '0.78rem', color: 'var(--accent-primary)', textDecoration: 'none', padding: '2px 8px', border: '1px solid var(--accent-primary)', borderRadius: 5 }}>
-                        ⬇ {form.model3dPath.split('/').pop()}
+                        {form.model3dPath.split('/').pop()}
                       </a>
                       <button type="button"
                         onClick={async () => {
@@ -717,7 +718,7 @@ export default function StepExpenses({ travelId }: StepExpensesProps) {
                           try { await editorApi.deleteModel3d(editId); setF('model3dPath', undefined) } catch { /* ignore */ }
                         }}
                         style={{ fontSize: '0.75rem', color: '#ef4444', padding: '2px 8px', border: '1px solid #ef4444', borderRadius: 5, background: 'transparent', cursor: 'pointer' }}>
-                        🗑 Usuń
+                        Usuń
                       </button>
                     </>
                   )}

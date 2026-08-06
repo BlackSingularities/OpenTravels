@@ -4,19 +4,23 @@ import type { TravelSummary } from '../../types'
 import { formatDateRange } from '../../utils/formatters'
 import { getFlagEmoji } from '../../utils/countryFlags'
 import { useAuthStore } from '../../stores/authStore'
+import {
+  Bed, Bike, Building2, CalendarDays, Camera, Car, Clock3, CreditCard,
+  Pencil, Plane, Ship, Train, Bus, type LucideIcon,
+} from 'lucide-react'
 
 const TravelMiniMap = lazy(() => import('./TravelMiniMap'))
 
-const TRANSPORT_ICONS: Record<string, string> = {
-  flight:   '✈️',
-  car:      '🚗',
-  train:    '🚂',
-  bus:      '🚌',
-  ferry:    '⛴️',
-  metro:    '🚇',
-  tram:     '🚋',
-  bicycle:  '🚲',
-  other:    '🧭',
+const TRANSPORT_ICONS: Record<string, LucideIcon> = {
+  flight: Plane,
+  car: Car,
+  train: Train,
+  bus: Bus,
+  ferry: Ship,
+  metro: Train,
+  tram: Train,
+  bicycle: Bike,
+  other: Train,
 }
 
 interface TravelCardProps {
@@ -34,7 +38,7 @@ export default function TravelCard({ travel, expensePln }: TravelCardProps) {
   const flightCount = travel.flightCount ?? 0
   const photoCount = travel.photoCount ?? 0
   const hasMap = arcs.length > 0
-  const transportIcon = travel.mainTransportMode ? TRANSPORT_ICONS[travel.mainTransportMode] : null
+  const TransportIcon = travel.mainTransportMode ? TRANSPORT_ICONS[travel.mainTransportMode] : null
 
   return (
     <Link to={`/travel/${travel.id}`} className="travel-card">
@@ -52,11 +56,9 @@ export default function TravelCard({ travel, expensePln }: TravelCardProps) {
         )}
 
         {/* Dominant transport icon — top left, always visible */}
-        {transportIcon && (
+        {TransportIcon && (
           <div className="travel-card-transport-icon" title={travel.mainTransportMode}>
-            <span style={{ fontSize: '1.5rem', filter: 'drop-shadow(0 1px 4px rgba(0,0,0,0.6))' }}>
-              {transportIcon}
-            </span>
+            <TransportIcon size={22} />
           </div>
         )}
 
@@ -65,10 +67,10 @@ export default function TravelCard({ travel, expensePln }: TravelCardProps) {
           <button
             className="travel-card-edit-btn"
             title="Edytuj podróż"
-            style={transportIcon ? { top: 'calc(var(--spacing-sm) + 34px)' } : undefined}
+            style={TransportIcon ? { top: 'calc(var(--spacing-sm) + 34px)' } : undefined}
             onClick={e => { e.preventDefault(); navigate(`/travel/${travel.id}/edit`) }}
           >
-            ✏️
+            <Pencil size={14} />
           </button>
         )}
 
@@ -99,42 +101,42 @@ export default function TravelCard({ travel, expensePln }: TravelCardProps) {
             <h3 className="travel-card-title">{travel.name}</h3>
             {dateRange && (
               <div className="travel-card-dates">
-                <span className="travel-card-dates-icon">📅</span>
+                <span className="travel-card-dates-icon"><CalendarDays size={13} /></span>
                 {dateRange}
               </div>
             )}
             <div className="travel-card-stats">
               <div className="card-stat" title={`${days} ${days === 1 ? 'dzień' : 'dni'}`}>
-                <span className="card-stat-icon">📆</span>
+                <span className="card-stat-icon"><Clock3 size={12} /></span>
                 <span className="card-stat-value">{days}</span>
               </div>
               {travel.accommodationCount > 0 && (
                 <div className="card-stat" title={`${travel.accommodationCount} noclegi`}>
-                  <span className="card-stat-icon">🏨</span>
+                  <span className="card-stat-icon"><Bed size={12} /></span>
                   <span className="card-stat-value">{travel.accommodationCount}</span>
                 </div>
               )}
               {travel.citiesCount > 0 && (
                 <div className="card-stat" title={`${travel.citiesCount} miast`}>
-                  <span className="card-stat-icon">🏙️</span>
+                  <span className="card-stat-icon"><Building2 size={12} /></span>
                   <span className="card-stat-value">{travel.citiesCount}</span>
                 </div>
               )}
               {flightCount > 0 && (
                 <div className="card-stat" title={`${flightCount} lotów`}>
-                  <span className="card-stat-icon">✈️</span>
+                  <span className="card-stat-icon"><Plane size={12} /></span>
                   <span className="card-stat-value">{flightCount}</span>
                 </div>
               )}
               {photoCount > 0 && (
                 <div className="card-stat" title={`${photoCount} zdjęć`}>
-                  <span className="card-stat-icon">📷</span>
+                  <span className="card-stat-icon"><Camera size={12} /></span>
                   <span className="card-stat-value">{photoCount}</span>
                 </div>
               )}
               {expensePln != null && expensePln > 0 && (
                 <div className="travel-card-expense" title="Łączne wydatki">
-                  💰 {Math.round(expensePln).toLocaleString('pl-PL')} PLN
+                  <CreditCard size={12} /> {Math.round(expensePln).toLocaleString('pl-PL')} PLN
                 </div>
               )}
             </div>

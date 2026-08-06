@@ -3,6 +3,7 @@ import { useSearchParams, useNavigate, Link } from 'react-router-dom'
 import { authApi } from '../api/auth'
 import { useAuthStore } from '../stores/authStore'
 import { CheckCircle, XCircle, Loader } from 'lucide-react'
+import BrandLogo from '../components/brand/BrandLogo'
 
 export default function ActivatePage() {
   const [searchParams] = useSearchParams()
@@ -35,6 +36,9 @@ export default function ActivatePage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-primary-50 dark:from-gray-950 dark:to-gray-900 p-4">
       <div className="w-full max-w-sm">
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 20 }}>
+          <BrandLogo to="/" subtitle="TWÓJ ATLAS PODRÓŻY" />
+        </div>
         <div className="card p-8 text-center shadow-xl">
           {state === 'loading' && (
             <>

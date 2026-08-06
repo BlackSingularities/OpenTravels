@@ -41,7 +41,7 @@ def _html_email(title: str, heading: str, body_html: str, btn_text: str, btn_url
 <body>
 <div class="wrap">
   <div class="header">
-    <h1>✈ Travels 2.0</h1>
+    <h1>Travels 2.0</h1>
     <p>Twój pamiętnik podróżnika</p>
   </div>
   <div class="body">
@@ -71,7 +71,7 @@ def send_activation_email(to_email: str, username: str, activation_url: str) -> 
     subject = "Aktywuj swoje konto — Travels 2.0"
     body = _html_email(
         title=subject,
-        heading=f"Cześć, {username}! 👋",
+        heading=f"Cześć, {username}!",
         body_html=f"""<p>Twoje konto w <strong>Travels 2.0</strong> zostało zatwierdzone
 przez administratora. Kliknij przycisk poniżej, aby aktywować konto i zacząć
 zapisywać swoje przygody!</p>

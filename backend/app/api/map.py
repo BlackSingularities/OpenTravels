@@ -115,12 +115,12 @@ def _coords_from_gpx_stats(item: dict, key: str) -> list | None:
 # Kept only to normalize any un-migrated record on read; the DB is canonical
 # after backend/migrations/canonical_model.py. metro/tram stay distinct (the old
 # map folded them into "bus", which silently dropped tram from the world map).
-_CANONICAL_TYPES = {"train", "bus", "ferry", "metro", "tram", "taxi", "walk", "other"}
+_CANONICAL_TYPES = {"train", "bus", "ferry", "metro", "tram", "taxi", "walk", "bicycle", "scooter", "cable_car", "tuk-tuk", "mixed", "other"}
 _LEGACY_TO_CANONICAL = {
     "pociąg": "train", "pociag": "train", "autobus": "bus", "prom": "ferry",
     "tramwaj": "tram", "taksówka": "taxi", "taksowka": "taxi", "pieszo": "walk",
-    "inne": "other", "tuk-tuk": "other", "tuk_tuk": "other", "cable_car": "other",
-    "cablecar": "other", "scooter": "other", "bicycle": "other", "bike": "other",
+    "inne": "other", "tuk_tuk": "tuk-tuk", "cablecar": "cable_car", "bike": "bicycle",
+    "mieszany": "mixed", "mieszana": "mixed",
     "walking": "walk", "foot": "walk",
 }
 

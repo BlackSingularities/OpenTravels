@@ -129,7 +129,7 @@ function DayCard({ day, currency }: { day: PlanDay; currency: string }) {
                     {block.bookingNeeded && <span className="plan-badge">rezerwacja</span>}
                   </div>
                   {block.description && <p>{block.description}</p>}
-                  {block.tip && <p className="plan-block-tip">💡 {block.tip}</p>}
+                  {block.tip && <p className="plan-block-tip">{block.tip}</p>}
                   {block.costEstimate != null && (
                     <span className="plan-block-cost">{formatCurrency(block.costEstimate, block.currency ?? currency)}</span>
                   )}

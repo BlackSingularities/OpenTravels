@@ -3,6 +3,7 @@ import json
 import re
 import math
 from fastapi import APIRouter, Depends, Query, HTTPException, UploadFile, File
+from fastapi.responses import Response
 from typing import Optional
 
 from ..dependencies import get_current_user
@@ -221,11 +222,9 @@ def _load_transport_gps(transport: dict) -> list:
     return _sample_gps(parse_gpx_trackpoints(gpx_path))
 
 
-@router.get("/fr24/{filename}", response_class=None)
+@router.get("/fr24/{filename}", response_class=Response)
 async def get_fr24_as_gpx(filename: str, current_user: User = Depends(get_current_user)):
     """Serve a FlightRadar24 CSV file as synthesised GPX XML for the editor map preview."""
-    from fastapi.responses import Response
-    import re
     if not re.match(r'^[\w\-]+\.csv$', filename):
         raise HTTPException(400, "Invalid filename")
     csv_path = settings.data_path / "data" / "loty_fr24" / filename
