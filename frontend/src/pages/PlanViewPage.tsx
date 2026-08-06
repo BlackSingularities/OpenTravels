@@ -41,6 +41,13 @@ const has = (value: unknown): boolean => {
   return true
 }
 
+/** AI output is persisted JSON and older plans may contain a scalar/object where
+ * the schema expects an array. Keep the detail page usable instead of letting a
+ * single malformed optional field crash the entire React tree. */
+function asArray<T>(value: T[] | null | undefined): T[] {
+  return Array.isArray(value) ? value.filter((item): item is T => item != null) : []
+}
+
 function Section({ id, icon: Icon, title, children, onRegenerate, regenerating }: {
   id: string
   icon: typeof MapPin
@@ -67,11 +74,12 @@ function Section({ id, icon: Icon, title, children, onRegenerate, regenerating }
 }
 
 function Bullets({ title, items }: { title?: string; items?: string[] }) {
-  if (!has(items)) return null
+  const safeItems = asArray(items)
+  if (safeItems.length === 0) return null
   return (
     <div className="plan-bullets">
       {title && <h5>{title}</h5>}
-      <ul>{items!.map((item, i) => <li key={i}>{item}</li>)}</ul>
+      <ul>{safeItems.map((item, i) => <li key={i}>{item}</li>)}</ul>
     </div>
   )
 }
@@ -82,7 +90,11 @@ function Definition({ label, value }: { label: string; value?: string | null }) 
 }
 
 function DayCard({ day, currency }: { day: PlanDay; currency: string }) {
-  const dayCost = (day.blocks ?? []).reduce((sum, block) => sum + (block.costEstimate ?? 0), 0)
+  const blocks = asArray(day.blocks)
+  const meals = asArray(day.meals)
+  const transportLegs = asArray(day.transportLegs)
+  const intensity = Math.min(5, Math.max(0, Number(day.intensity) || 0))
+  const dayCost = blocks.reduce((sum, block) => sum + (Number(block.costEstimate) || 0), 0)
   return (
     <details className="plan-day" open={day.day <= 2}>
       <summary>
@@ -92,8 +104,8 @@ function DayCard({ day, currency }: { day: PlanDay; currency: string }) {
           <span className="plan-day-meta">
             {day.date && <span>{formatDate(day.date)}</span>}
             {day.city && <span><MapPin size={11} /> {day.city}</span>}
-            {!!day.intensity && <span className="plan-intensity" title={`Intensywność ${day.intensity}/5`}>
-              {'●'.repeat(day.intensity)}<span className="dim">{'●'.repeat(Math.max(0, 5 - day.intensity))}</span>
+            {intensity > 0 && <span className="plan-intensity" title={`Intensywność ${intensity}/5`}>
+              {'●'.repeat(intensity)}<span className="dim">{'●'.repeat(5 - intensity)}</span>
             </span>}
             {dayCost > 0 && <span>{formatCurrency(dayCost, currency)}</span>}
             {day.walkingKmEstimate != null && <span>{formatDistance(day.walkingKmEstimate)} pieszo</span>}
@@ -102,9 +114,9 @@ function DayCard({ day, currency }: { day: PlanDay; currency: string }) {
       </summary>
 
       <div className="plan-day-body">
-        {has(day.blocks) && (
+        {blocks.length > 0 && (
           <ol className="plan-blocks">
-            {day.blocks!.map((block, i) => (
+            {blocks.map((block, i) => (
               <li key={i} className="plan-block">
                 <div className="plan-block-time">
                   {block.time || block.partOfDay || '—'}
@@ -128,11 +140,11 @@ function DayCard({ day, currency }: { day: PlanDay; currency: string }) {
         )}
 
         <div className="plan-day-extras">
-          {has(day.meals) && (
+          {meals.length > 0 && (
             <div className="plan-bullets">
               <h5>Jedzenie</h5>
               <ul>
-                {day.meals!.map((meal, i) => (
+                {meals.map((meal, i) => (
                   <li key={i}>
                     <strong>{meal.type}</strong>: {meal.suggestion}
                     {meal.cuisine && <> · {meal.cuisine}</>}
@@ -142,11 +154,11 @@ function DayCard({ day, currency }: { day: PlanDay; currency: string }) {
               </ul>
             </div>
           )}
-          {has(day.transportLegs) && (
+          {transportLegs.length > 0 && (
             <div className="plan-bullets">
               <h5>Przejazdy</h5>
               <ul>
-                {day.transportLegs!.map((leg, i) => (
+                {transportLegs.map((leg, i) => (
                   <li key={i}>
                     {leg.from} → {leg.to} · {leg.mode}
                     {leg.durationMin != null && <> · {leg.durationMin} min</>}
@@ -195,9 +207,9 @@ export default function PlanViewPage() {
   /** Checklist ticks are part of the plan, so they persist. */
   const toggleChecklistItem = useMutation({
     mutationFn: async ({ groupIndex, itemIndex }: { groupIndex: number; itemIndex: number }) => {
-      const checklist = (plan?.checklist ?? []).map((group, gi) => gi !== groupIndex ? group : {
+      const checklist = asArray(plan?.checklist).map((group, gi) => gi !== groupIndex ? group : {
         ...group,
-        items: group.items.map((item, ii) => ii !== itemIndex ? item : { ...item, done: !item.done }),
+        items: asArray(group.items).map((item, ii) => ii !== itemIndex ? item : { ...item, done: !item.done }),
       })
       await plannerApi.update(planId!, { checklist })
       return checklist
@@ -207,7 +219,7 @@ export default function PlanViewPage() {
   })
 
   const budgetData = useMemo(
-    () => (plan?.budget?.breakdown ?? []).map((entry, i) => ({
+    () => asArray(plan?.budget?.breakdown).map((entry, i) => ({
       name: entry.category,
       value: Math.round(entry.amountPln),
       color: palette.seriesAt(i),
@@ -216,7 +228,7 @@ export default function PlanViewPage() {
   )
 
   const climateData = useMemo(
-    () => (plan?.climate?.monthlyNormals ?? []).map(entry => ({
+    () => asArray(plan?.climate?.monthlyNormals).map(entry => ({
       month: entry.monthName ?? String(entry.month),
       tempMax: entry.tempMax,
       tempMin: entry.tempMin,
@@ -225,7 +237,7 @@ export default function PlanViewPage() {
     [plan],
   )
 
-  if (isLoading) return <div className="info-section" style={{ height: 340, animation: 'pulse 2s infinite' }} />
+  if (isLoading) return <PlanViewLoading />
   if (!plan) {
     return (
       <div className="info-section">
@@ -237,9 +249,10 @@ export default function PlanViewPage() {
 
   const meta = plan.meta ?? {}
   const currency = meta.currency || 'PLN'
-  const dayCostData = (plan.itinerary ?? []).map(day => ({
+  const itinerary = asArray(plan.itinerary)
+  const dayCostData = itinerary.map(day => ({
     label: `D${day.day}`,
-    cost: (day.blocks ?? []).reduce((sum, block) => sum + (block.costEstimate ?? 0), 0),
+    cost: asArray(day.blocks).reduce((sum, block) => sum + (Number(block.costEstimate) || 0), 0),
     intensity: day.intensity ?? 0,
   }))
 
@@ -249,7 +262,7 @@ export default function PlanViewPage() {
         <div>
           <div className="plan-hero-eyebrow">
             <Wand2 size={13} /> Plan wygenerowany
-            {meta.generatedAt && <> · {formatDate(meta.generatedAt.slice(0, 10))}</>}
+            {meta.generatedAt && <> · {formatDate(String(meta.generatedAt).slice(0, 10))}</>}
           </div>
           <h1>{meta.title || 'Plan podróży'}</h1>
           <div className="summary-chips">
@@ -259,7 +272,7 @@ export default function PlanViewPage() {
             {!!meta.travelers && <span>{meta.travelers} os.</span>}
             {meta.pace && <span>tempo: {meta.pace}</span>}
             {meta.budgetBand && <span>{meta.budgetBand}</span>}
-            {(meta.destination?.cities ?? []).map(city => <span key={city}><MapPin size={12} /> {city}</span>)}
+            {asArray(meta.destination?.cities).map(city => <span key={city}><MapPin size={12} /> {city}</span>)}
           </div>
         </div>
         <div className="plan-hero-actions">
@@ -289,17 +302,17 @@ export default function PlanViewPage() {
       {/* ── overview ── */}
       <Section id="przeglad" icon={Sparkles} title="Przegląd" onRegenerate={() => regenerate.mutate('overview')} regenerating={regenerating === 'overview'}>
         {plan.overview?.pitch && <MarkdownText text={plan.overview.pitch} />}
-        {has(plan.overview?.atAGlance) && (
+        {asArray(plan.overview?.atAGlance).length > 0 && (
           <div className="plan-glance">
-            {plan.overview!.atAGlance!.map((entry, i) => (
+            {asArray(plan.overview?.atAGlance).map((entry, i) => (
               <div key={i}><span>{entry.label}</span><strong>{entry.value}</strong></div>
             ))}
           </div>
         )}
-        {has(plan.overview?.whyItFitsYou) && (
+        {asArray(plan.overview?.whyItFitsYou).length > 0 && (
           <div className="plan-fit">
             <h5>Dlaczego pasuje do Ciebie</h5>
-            <ul>{plan.overview!.whyItFitsYou!.map((item, i) => <li key={i}>{item}</li>)}</ul>
+            <ul>{asArray(plan.overview?.whyItFitsYou).map((item, i) => <li key={i}>{item}</li>)}</ul>
           </div>
         )}
         <dl className="summary-definitions summary-two-col">
@@ -310,10 +323,10 @@ export default function PlanViewPage() {
       </Section>
 
       {/* ── itinerary ── */}
-      {has(plan.itinerary) && (
-        <Section id="plan-dni" icon={Route} title={`Plan dnia po dniu (${plan.itinerary!.length})`} onRegenerate={() => regenerate.mutate('itinerary')} regenerating={regenerating === 'itinerary'}>
+      {itinerary.length > 0 && (
+        <Section id="plan-dni" icon={Route} title={`Plan dnia po dniu (${itinerary.length})`} onRegenerate={() => regenerate.mutate('itinerary')} regenerating={regenerating === 'itinerary'}>
           <div className="plan-days">
-            {plan.itinerary!.map(day => <DayCard key={day.day} day={day} currency={currency} />)}
+            {itinerary.map((day, i) => <DayCard key={day.day ?? i} day={day} currency={currency} />)}
           </div>
         </Section>
       )}
@@ -362,12 +375,12 @@ export default function PlanViewPage() {
             )}
           </div>
 
-          {has(plan.budget!.breakdown) && (
+          {asArray(plan.budget!.breakdown).length > 0 && (
             <div className="tab-table-container">
               <table className="tab-table">
                 <thead><tr><th>Kategoria</th><th style={{ textAlign: 'right' }}>PLN</th><th>Uwagi</th></tr></thead>
                 <tbody>
-                  {plan.budget!.breakdown!.map((entry, i) => (
+                  {asArray(plan.budget!.breakdown).map((entry, i) => (
                     <tr key={i}>
                       <td>{entry.category}</td>
                       <td style={{ textAlign: 'right' }}>{formatCurrency(entry.amountPln)}</td>
@@ -403,11 +416,11 @@ export default function PlanViewPage() {
               </ComposedChart>
             </ResponsiveContainer>
           )}
-          {has(plan.climate?.forecast) && (
+          {asArray(plan.climate?.forecast).length > 0 && (
             <div className="plan-forecast">
-              {plan.climate!.forecast!.map(day => (
-                <div key={day.date}>
-                  <span>{day.date.slice(5)}</span>
+              {asArray(plan.climate?.forecast).map((day, i) => (
+                <div key={day.date ?? i}>
+                  <span>{day.date ? String(day.date).slice(5) : '—'}</span>
                   <strong>{day.tempMax != null ? `${Math.round(day.tempMax)}°` : '—'}</strong>
                   <small>{day.tempMin != null ? `${Math.round(day.tempMin)}°` : ''}</small>
                   {(day.precipMm ?? 0) >= 1 && <em>{day.precipMm} mm</em>}
@@ -420,10 +433,10 @@ export default function PlanViewPage() {
       )}
 
       {/* ── accommodation ── */}
-      {has(plan.accommodationOptions) && (
+      {asArray(plan.accommodationOptions).length > 0 && (
         <Section id="noclegi" icon={MapPin} title="Gdzie się zatrzymać" onRegenerate={() => regenerate.mutate('accommodation')} regenerating={regenerating === 'accommodation'}>
           <div className="plan-card-grid">
-            {plan.accommodationOptions!.map((option, i) => (
+            {asArray(plan.accommodationOptions).map((option, i) => (
               <article key={i} className="plan-card">
                 <h4>{option.area}</h4>
                 <div className="plan-card-meta">
@@ -444,11 +457,11 @@ export default function PlanViewPage() {
       {/* ── transport ── */}
       {has(plan.transport) && (
         <Section id="transport" icon={Route} title="Transport" onRegenerate={() => regenerate.mutate('transport')} regenerating={regenerating === 'transport'}>
-          {has(plan.transport!.gettingThere) && (
+          {asArray(plan.transport!.gettingThere).length > 0 && (
             <>
               <h5>Jak dojechać</h5>
               <div className="plan-card-grid">
-                {plan.transport!.gettingThere!.map((entry, i) => (
+                {asArray(plan.transport!.gettingThere).map((entry, i) => (
                   <article key={i} className="plan-card">
                     <h4>{entry.mode}</h4>
                     <div className="plan-card-meta">
@@ -462,11 +475,11 @@ export default function PlanViewPage() {
               </div>
             </>
           )}
-          {has(plan.transport!.gettingAround) && (
+          {asArray(plan.transport!.gettingAround).length > 0 && (
             <>
               <h5>Na miejscu</h5>
               <div className="plan-card-grid">
-                {plan.transport!.gettingAround!.map((entry, i) => (
+                {asArray(plan.transport!.gettingAround).map((entry, i) => (
                   <article key={i} className="plan-card">
                     <h4>{entry.mode}</h4>
                     <div className="plan-card-meta">
@@ -485,9 +498,9 @@ export default function PlanViewPage() {
       {/* ── food ── */}
       {has(plan.food) && (
         <Section id="jedzenie" icon={UtensilsCrossed} title="Jedzenie" onRegenerate={() => regenerate.mutate('food')} regenerating={regenerating === 'food'}>
-          {has(plan.food!.mustTry) && (
+          {asArray(plan.food!.mustTry).length > 0 && (
             <ul className="summary-dish-list">
-              {plan.food!.mustTry!.map((dish, i) => (
+              {asArray(plan.food!.mustTry).map((dish, i) => (
                 <li key={i}>
                   <strong>{dish.dish}</strong>
                   {dish.description && <> — {dish.description}</>}
@@ -527,13 +540,13 @@ export default function PlanViewPage() {
             <Bullets title="Szczepienia" items={plan.practical!.health?.vaccines} />
             <Bullets title="Święta i dni wolne" items={plan.practical!.publicHolidays} />
           </div>
-          {has(plan.practical!.phrases) && (
+          {asArray(plan.practical!.phrases).length > 0 && (
             <div className="plan-phrases">
               <h5>Zwroty</h5>
               <table className="tab-table">
                 <thead><tr><th>Po polsku</th><th>Lokalnie</th><th>Wymowa</th></tr></thead>
                 <tbody>
-                  {plan.practical!.phrases!.map((phrase, i) => (
+                  {asArray(plan.practical!.phrases).map((phrase, i) => (
                     <tr key={i}>
                       <td>{phrase.pl}</td>
                       <td style={{ fontWeight: 600 }}>{phrase.local}</td>
@@ -558,9 +571,9 @@ export default function PlanViewPage() {
             <Definition label="Ubiór" value={plan.culture!.dressCode} />
             <Definition label="Powitania" value={plan.culture!.greetings} />
           </dl>
-          {has(plan.culture!.festivals) && (
+          {asArray(plan.culture!.festivals).length > 0 && (
             <div className="summary-events">
-              {plan.culture!.festivals!.map((festival, i) => (
+              {asArray(plan.culture!.festivals).map((festival, i) => (
                 <div key={i} className="summary-event">
                   <div className="summary-event-head"><strong>{festival.name}</strong></div>
                   <div className="summary-event-meta"><span>{festival.date}</span></div>
@@ -587,12 +600,12 @@ export default function PlanViewPage() {
       {/* ── risks & alternatives ── */}
       {(has(plan.risks) || has(plan.alternatives)) && (
         <Section id="ryzyka" icon={AlertTriangle} title="Ryzyka i warianty" onRegenerate={() => regenerate.mutate('alternatives')} regenerating={regenerating === 'alternatives'}>
-          {has(plan.risks) && (
+          {asArray(plan.risks).length > 0 && (
             <div className="tab-table-container">
               <table className="tab-table">
                 <thead><tr><th>Ryzyko</th><th>Prawdopodobieństwo</th><th>Jak ograniczyć</th></tr></thead>
                 <tbody>
-                  {plan.risks!.map((risk, i) => (
+                  {asArray(plan.risks).map((risk, i) => (
                     <tr key={i}>
                       <td>{risk.risk}</td>
                       <td>{risk.likelihood}</td>
@@ -608,9 +621,9 @@ export default function PlanViewPage() {
             <Bullets title="Gdy masz mniej czasu" items={plan.alternatives?.ifShorter} />
             <Bullets title="Gdy masz więcej czasu" items={plan.alternatives?.ifLonger} />
           </div>
-          {has(plan.alternatives?.nearbyDayTrips) && (
+          {asArray(plan.alternatives?.nearbyDayTrips).length > 0 && (
             <div className="plan-card-grid">
-              {plan.alternatives!.nearbyDayTrips!.map((trip, i) => (
+              {asArray(plan.alternatives?.nearbyDayTrips).map((trip, i) => (
                 <article key={i} className="plan-card">
                   <h4>{trip.name}</h4>
                   <div className="plan-card-meta">
@@ -626,13 +639,13 @@ export default function PlanViewPage() {
       )}
 
       {/* ── checklist ── */}
-      {has(plan.checklist) && (
+      {asArray(plan.checklist).length > 0 && (
         <Section id="checklista" icon={Clock} title="Checklista przygotowań">
           <div className="plan-checklist">
-            {plan.checklist!.map((group, groupIndex) => (
+            {asArray(plan.checklist).map((group, groupIndex) => (
               <div key={groupIndex} className="plan-checklist-group">
                 <h5>{group.when}</h5>
-                {group.items.map((item, itemIndex) => (
+                {asArray(group.items).map((item, itemIndex) => (
                   <label key={itemIndex} className={item.done ? 'done' : ''}>
                     <input
                       type="checkbox"
@@ -649,10 +662,10 @@ export default function PlanViewPage() {
       )}
 
       {/* ── sources ── */}
-      {has(plan.sources) && (
+      {asArray(plan.sources).length > 0 && (
         <Section id="zrodla" icon={Globe2} title="Źródła">
           <ul className="summary-sources">
-            {plan.sources!.map((source, i) => (
+            {asArray(plan.sources).map((source, i) => (
               <li key={i}>
                 <a href={source.url} target="_blank" rel="noopener noreferrer">{source.label}</a>
                 {source.licence && <span> · {source.licence}</span>}
@@ -680,6 +693,36 @@ export default function PlanViewPage() {
           }}
         />
       )}
+    </div>
+  )
+}
+
+function PlanViewLoading() {
+  return (
+    <div className="page-container plan-view plan-view-loading" role="status" aria-live="polite">
+      <header className="plan-hero planner-skeleton-card">
+        <div className="planner-skeleton-lines">
+          <div className="planner-loading-label"><Loader2 size={15} className="spin-icon" /> Wczytywanie planu podróży…</div>
+          <span className="planner-skeleton-line hero" />
+          <span className="planner-skeleton-line medium" />
+        </div>
+        <span className="planner-skeleton-button" aria-hidden="true" />
+      </header>
+      <div className="plan-toc planner-skeleton-card" aria-hidden="true">
+        {Array.from({ length: 6 }).map((_, i) => <span key={i} className="planner-skeleton-pill" />)}
+      </div>
+      <div className="planner-loading-content" aria-hidden="true">
+        <section className="info-section planner-skeleton-card">
+          <span className="planner-skeleton-line medium" />
+          <span className="planner-skeleton-line wide" />
+          <span className="planner-skeleton-line wide" />
+          <span className="planner-skeleton-line short" />
+        </section>
+        <section className="info-section planner-skeleton-card">
+          <span className="planner-skeleton-line medium" />
+          <div className="planner-skeleton-chart" />
+        </section>
+      </div>
     </div>
   )
 }

@@ -48,7 +48,7 @@ export default function PlannerPage() {
   const [coordinates, setCoordinates] = useState('')
   const [error, setError] = useState<string | null>(null)
 
-  const { data: profile } = useQuery({
+  const { data: profile, isLoading: profileLoading } = useQuery({
     queryKey: queryKeys.planner.style(),
     queryFn: () => plannerApi.style(),
   })
@@ -211,7 +211,9 @@ export default function PlannerPage() {
         {/* ── style profile ── */}
         <aside className="planner-profile info-section">
           <div className="info-section-title"><Sparkles size={16} /> Twój styl podróżowania</div>
-          {!profile || profile.travelCount === 0 ? (
+          {profileLoading ? (
+            <PlannerProfileLoading />
+          ) : !profile || profile.travelCount === 0 ? (
             <p className="planner-hint">
               Brak historii podróży — plan powstanie wyłącznie na podstawie Twojego zapytania.
             </p>
@@ -281,7 +283,18 @@ export default function PlannerPage() {
       <section className="info-section">
         <div className="info-section-title"><Compass size={16} /> Zapisane plany ({plans.length})</div>
         {plansLoading ? (
-          <div style={{ height: 90, animation: 'pulse 2s infinite' }} />
+          <div className="planner-loading-block" role="status" aria-live="polite">
+            <div className="planner-loading-label"><Loader2 size={15} className="spin-icon" /> Wczytywanie zapisanych planów…</div>
+            <div className="planner-plan-grid" aria-hidden="true">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <div key={i} className="planner-plan-card planner-skeleton-card">
+                  <span className="planner-skeleton-line wide" />
+                  <span className="planner-skeleton-line medium" />
+                  <span className="planner-skeleton-line short" />
+                </div>
+              ))}
+            </div>
+          </div>
         ) : plans.length === 0 ? (
           <EmptyState icon={Wand2} title="Brak planów" description="Wygeneruj pierwszy plan, korzystając z formularza powyżej." />
         ) : (
@@ -315,6 +328,22 @@ export default function PlannerPage() {
           </div>
         )}
       </section>
+    </div>
+  )
+}
+
+function PlannerProfileLoading() {
+  return (
+    <div className="planner-loading-block planner-profile-loading" role="status" aria-live="polite">
+      <div className="planner-loading-label"><Loader2 size={15} className="spin-icon" /> Analizowanie historii podróży…</div>
+      <div className="planner-skeleton-lines" aria-hidden="true">
+        <span className="planner-skeleton-line wide" />
+        <span className="planner-skeleton-line medium" />
+        <span className="planner-skeleton-line wide" />
+      </div>
+      <div className="planner-profile-stats" aria-hidden="true">
+        {Array.from({ length: 3 }).map((_, i) => <div key={i} className="planner-skeleton-stat" />)}
+      </div>
     </div>
   )
 }
