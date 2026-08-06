@@ -11,7 +11,7 @@ import { MAP_PROVIDERS, type MapProviderKey } from '../../config/mapProviders'
 import { withBase } from '../../config/env'
 
 const navItems = [
-  { to: '/', icon: LayoutDashboard, label: 'Dashboard', end: true },
+  { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', end: true },
   { to: '/gallery', icon: Images, label: 'Galeria' },
   { to: '/map', icon: Map, label: 'Mapa' },
   { to: '/transport', icon: Plane, label: 'Transport' },

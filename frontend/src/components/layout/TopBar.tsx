@@ -15,7 +15,7 @@ import { formatCurrency, formatDateRange, formatDistance, pluralize } from '../.
 
 const pageTitles: Record<string, string> = {
   '/admin': 'Panel administratora',
-  '/': 'Dashboard',
+  '/dashboard': 'Dashboard',
   '/gallery': 'Galeria',
   '/map': 'Mapa świata',
   '/transport': 'Transport',
