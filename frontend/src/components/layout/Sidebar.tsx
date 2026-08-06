@@ -1,27 +1,23 @@
 import { useState, useEffect } from 'react'
 import { NavLink, useNavigate, Link, useLocation } from 'react-router-dom'
-import {
-  LayoutDashboard, Images, Map, Globe, Plane, CreditCard,
-  Building2, Star, BarChart3, Trophy, X, ChevronDown,
-  Search, Settings, Moon, Sun, LogOut, Shield, UserPlus, LogIn, FolderEdit, Bot, Wand2, LockKeyhole, Crown
-} from 'lucide-react'
 import { useUIStore } from '../../stores/uiStore'
 import { useAuthStore } from '../../stores/authStore'
 import { MAP_PROVIDERS, type MapProviderKey } from '../../config/mapProviders'
 import { useSubscription } from '../premium/PremiumGate'
 import type { FeatureKey } from '../../api/subscription'
 import BrandLogo from '../brand/BrandLogo'
+import AppIcon, { type AppIconName } from '../icons/AppIcon'
 
-const navItems: { to: string; icon: typeof LayoutDashboard; label: string; end?: boolean; feature?: FeatureKey }[] = [
-  { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', end: true },
-  { to: '/gallery', icon: Images, label: 'Galeria' },
-  { to: '/map', icon: Map, label: 'Mapa' },
-  { to: '/transport', icon: Plane, label: 'Transport' },
-  { to: '/accommodations', icon: Building2, label: 'Noclegi' },
-  { to: '/attractions', icon: Star, label: 'Aktywności i zakupy' },
-  { to: '/expenses', icon: CreditCard, label: 'Wydatki' },
-  { to: '/countries', icon: Globe, label: 'Kraje' },
-  { to: '/planner', icon: Wand2, label: 'Generator planów', feature: 'planner' },
+const navItems: { to: string; icon: AppIconName; label: string; end?: boolean; feature?: FeatureKey }[] = [
+  { to: '/dashboard', icon: 'dashboard', label: 'Dashboard', end: true },
+  { to: '/gallery', icon: 'gallery', label: 'Galeria' },
+  { to: '/map', icon: 'map', label: 'Mapa' },
+  { to: '/transport', icon: 'plane', label: 'Transport' },
+  { to: '/accommodations', icon: 'hotel', label: 'Noclegi' },
+  { to: '/attractions', icon: 'attraction', label: 'Aktywności i zakupy' },
+  { to: '/expenses', icon: 'expense', label: 'Wydatki' },
+  { to: '/countries', icon: 'countries', label: 'Kraje' },
+  { to: '/planner', icon: 'planner', label: 'Generator planów', feature: 'planner' },
 ]
 
 function SettingsModal({ onClose }: { onClose: () => void }) {
@@ -45,11 +41,11 @@ function SettingsModal({ onClose }: { onClose: () => void }) {
       }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px 12px', borderBottom: '1px solid var(--glass-border)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary)' }}>
-            <Settings size={16} strokeWidth={2} style={{ color: 'var(--color-accent)' }} />
+            <AppIcon name="settings" size={16} style={{ color: 'var(--accent-primary)' }} />
             Ustawienia
           </div>
           <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-tertiary)', display: 'flex', padding: 4, borderRadius: 6 }}>
-            <X size={16} />
+            <AppIcon name="close" size={16} />
           </button>
         </div>
         <div style={{ padding: '8px 8px 12px', display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -59,12 +55,12 @@ function SettingsModal({ onClose }: { onClose: () => void }) {
             onMouseEnter={e => (e.currentTarget.style.background = 'var(--glass-bg-light)')}
             onMouseLeave={e => (e.currentTarget.style.background = 'none')}
           >
-            {darkMode ? <Sun size={18} strokeWidth={1.8} style={{ color: '#f59e0b' }} /> : <Moon size={18} strokeWidth={1.8} style={{ color: '#6366f1' }} />}
+            <AppIcon name={darkMode ? 'sun' : 'moon'} size={18} style={{ color: darkMode ? '#f59e0b' : 'var(--accent-primary)' }} />
             <span>{darkMode ? 'Jasny motyw' : 'Ciemny motyw'}</span>
           </button>
           <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: 600 }}>
-              <Map size={18} strokeWidth={1.8} style={{ color: 'var(--color-accent)' }} />
+              <AppIcon name="map" size={18} style={{ color: 'var(--accent-primary)' }} />
               Dostawca map
             </label>
             <select
@@ -93,7 +89,7 @@ function SettingsModal({ onClose }: { onClose: () => void }) {
             onMouseEnter={e => (e.currentTarget.style.background = 'rgba(239,68,68,0.07)')}
             onMouseLeave={e => (e.currentTarget.style.background = 'none')}
           >
-            <LogOut size={18} strokeWidth={1.8} />
+            <AppIcon name="logout" size={18} />
             <span>Wyloguj</span>
           </button>
         </div>
@@ -125,7 +121,7 @@ export default function Sidebar() {
       <aside className={`sidebar${sidebarOpen ? ' open' : ''}`}>
         {/* Header */}
         <div className="sidebar-header">
-          <BrandLogo to="/" inverted subtitle="ATLAS PODRÓŻY" />
+          <BrandLogo to="/" subtitle="ATLAS PODRÓŻY" />
         </div>
 
         {/* Demo banner */}
@@ -143,9 +139,18 @@ export default function Sidebar() {
 
         {/* Search */}
         <div className="search-container">
-          <Search size={14} className="search-icon" />
+          <AppIcon name="search" size={14} className="search-icon" />
           <input
-            type="text"
+            type="search"
+            name="sidebar-travel-search"
+            role="searchbox"
+            aria-label="Szukaj podróży"
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            data-1p-ignore="true"
+            data-lpignore="true"
             placeholder="Szukaj podróży..."
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
@@ -154,7 +159,7 @@ export default function Sidebar() {
 
         {/* Navigation */}
         <nav className="sidebar-nav">
-          {navItems.map(({ to, icon: Icon, label, end, feature }) => {
+          {navItems.map(({ to, icon, label, end, feature }) => {
             const locked = feature ? !subscription?.features?.[feature] : false
             return (
             <NavLink
@@ -164,9 +169,9 @@ export default function Sidebar() {
               className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
               onClick={closeOnMobile}
             >
-              <Icon size={18} strokeWidth={1.8} />
+              <AppIcon name={icon} size={18} />
               <span>{label}</span>
-              {locked && <span title="Premium"><LockKeyhole className="nav-premium-lock" /></span>}
+              {locked && <span title="Premium"><AppIcon name="lock" size={13} className="nav-premium-lock" /></span>}
             </NavLink>
           )})}
           <div className={`nav-group${statsOpen ? ' open' : ''}`}>
@@ -175,10 +180,10 @@ export default function Sidebar() {
               className={({ isActive }) => `nav-item nav-group-trigger${statsOpen || isActive ? ' active' : ''}`}
               onClick={closeOnMobile}
             >
-              <BarChart3 size={18} strokeWidth={1.8} />
+              <AppIcon name="statistics" size={18} />
               <span>Statystyki</span>
-              {!subscription?.features?.statistics && <span title="Wymaga konta"><LockKeyhole className="nav-premium-lock" /></span>}
-              <ChevronDown size={14} className="nav-group-chevron" />
+              {!subscription?.features?.statistics && <span title="Wymaga konta"><AppIcon name="lock" size={13} className="nav-premium-lock" /></span>}
+              <AppIcon name="chevron-down" size={14} className="nav-group-chevron" />
             </NavLink>
             <div className="nav-subitems">
               <div>
@@ -188,7 +193,7 @@ export default function Sidebar() {
                   className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`}
                   onClick={closeOnMobile}
                 >
-                  <BarChart3 size={15} strokeWidth={1.8} />
+                  <AppIcon name="statistics" size={15} />
                   <span>Ogólne</span>
                 </NavLink>
                 <NavLink
@@ -196,7 +201,7 @@ export default function Sidebar() {
                   className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`}
                   onClick={closeOnMobile}
                 >
-                  <Trophy size={15} strokeWidth={1.8} />
+                  <AppIcon name="distance" size={15} />
                   <span>Transport</span>
                 </NavLink>
               </div>
@@ -219,7 +224,7 @@ export default function Sidebar() {
                   textDecoration: 'none',
                 }}
               >
-                <UserPlus size={18} strokeWidth={1.8} />
+                <AppIcon name="user-plus" size={18} />
                 <span>Zarejestruj się</span>
               </Link>
               <Link
@@ -228,7 +233,7 @@ export default function Sidebar() {
                 className="nav-item"
                 style={{ textDecoration: 'none' }}
               >
-                <LogIn size={18} strokeWidth={1.8} />
+                <AppIcon name="login" size={18} />
                 <span>Zaloguj się</span>
               </Link>
               <button
@@ -236,11 +241,11 @@ export default function Sidebar() {
                 className={`nav-item${settingsOpen ? ' active' : ''}`}
                 style={{ width: '100%', border: 'none', cursor: 'pointer', textAlign: 'left' }}
               >
-                <Settings size={18} strokeWidth={1.8} />
+                <AppIcon name="settings" size={18} />
                 <span>Ustawienia</span>
               </button>
               <Link to="/account" onClick={closeOnMobile} className="nav-item" style={{ textDecoration: 'none' }}>
-                <Crown size={18} />
+                <AppIcon name="crown" size={18} />
                 <span>Plany Premium</span>
                 <span className="nav-plan-pill">DEMO</span>
               </Link>
@@ -253,9 +258,9 @@ export default function Sidebar() {
                   className={`nav-item nav-group-trigger${toolsOnRoute ? ' active' : ''}`}
                   style={{ width: '100%', border: 'none', cursor: 'pointer', textAlign: 'left' }}
                 >
-                  <FolderEdit size={18} strokeWidth={1.8} />
+                  <AppIcon name="folder" size={18} />
                   <span>Narzędzia</span>
-                  <ChevronDown size={14} className="nav-group-chevron" />
+                  <AppIcon name="chevron-down" size={14} className="nav-group-chevron" />
                 </button>
                 <div className="nav-subitems">
                   <div>
@@ -265,7 +270,7 @@ export default function Sidebar() {
                         className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`}
                         onClick={closeOnMobile}
                       >
-                        <Shield size={15} strokeWidth={1.8} />
+                        <AppIcon name="shield" size={15} />
                         <span>Admin</span>
                       </NavLink>
                     )}
@@ -275,7 +280,7 @@ export default function Sidebar() {
                       className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`}
                       onClick={closeOnMobile}
                     >
-                      <FolderEdit size={15} strokeWidth={1.8} />
+                      <AppIcon name="folder" size={15} />
                       <span>Edytor</span>
                     </NavLink>
                     <NavLink
@@ -283,18 +288,18 @@ export default function Sidebar() {
                       className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`}
                       onClick={closeOnMobile}
                     >
-                      <Bot size={15} strokeWidth={1.8} />
+                      <AppIcon name="ai" size={15} />
                       <span>Edytor AI</span>
-                      {!subscription?.features?.ai_editor && <span title="Premium"><LockKeyhole className="nav-premium-lock" /></span>}
+                      {!subscription?.features?.ai_editor && <span title="Premium"><AppIcon name="lock" size={13} className="nav-premium-lock" /></span>}
                     </NavLink>
                     <NavLink
                       to="/editor/bulk"
                       className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`}
                       onClick={closeOnMobile}
                     >
-                      <FolderEdit size={15} strokeWidth={1.8} />
+                      <AppIcon name="folder" size={15} />
                       <span>Edytor zbiorczy</span>
-                      {!subscription?.features?.bulk_editor && <span title="Premium"><LockKeyhole className="nav-premium-lock" /></span>}
+                      {!subscription?.features?.bulk_editor && <span title="Premium"><AppIcon name="lock" size={13} className="nav-premium-lock" /></span>}
                     </NavLink>
                   </div>
                 </div>
@@ -304,11 +309,11 @@ export default function Sidebar() {
                 className={`nav-item${settingsOpen ? ' active' : ''}`}
                 style={{ width: '100%', border: 'none', cursor: 'pointer', textAlign: 'left' }}
               >
-                <Settings size={18} strokeWidth={1.8} />
+                <AppIcon name="settings" size={18} />
                 <span>Ustawienia</span>
               </button>
               <Link to="/account" onClick={closeOnMobile} className="nav-item" style={{ textDecoration: 'none' }}>
-                <Crown size={18} />
+                <AppIcon name="crown" size={18} />
                 <span>Plan i limit AI</span>
                 <span className="nav-plan-pill">{subscription?.isAdmin ? 'ADMIN' : subscription?.isPremium ? 'PREMIUM' : 'FREE'}</span>
               </Link>

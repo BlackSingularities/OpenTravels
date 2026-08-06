@@ -1,0 +1,67 @@
+import { forwardRef } from 'react'
+import AppIcon, { type AppIconName } from './AppIcon'
+
+type IconProps = Omit<React.SVGProps<SVGSVGElement>, 'name'> & {
+  size?: number | string
+  strokeWidth?: number
+  absoluteStrokeWidth?: boolean
+}
+
+export type LucideIcon = React.ForwardRefExoticComponent<IconProps & React.RefAttributes<SVGSVGElement>>
+
+const make = (name: AppIconName): LucideIcon => forwardRef<SVGSVGElement, IconProps>(function ProductIcon(
+  { size = 20, strokeWidth, absoluteStrokeWidth: _absolute, ...props }, ref,
+) {
+  return <AppIcon ref={ref} name={name} size={size} strokeWidth={strokeWidth ?? 1.8} {...props} />
+})
+
+export const X = make('close'); export const Check = make('check'); export const Plus = make('plus')
+export const ChevronDown = make('chevron-down'); export const ChevronUp = make('chevron-up')
+export const ChevronLeft = make('chevron-left'); export const ChevronRight = make('chevron-right')
+export const ArrowLeft = make('arrow-left'); export const ArrowRight = make('arrow-right'); export const MoveRight = ArrowRight
+export const Trash2 = make('trash'); export const Pencil = make('edit'); export const Copy = make('copy')
+export const RefreshCw = make('refresh'); export const Undo2 = make('undo'); export const Redo2 = make('redo'); export const Save = make('save')
+export const Search = make('search'); export const Eye = make('eye'); export const EyeOff = make('eye-off')
+export const Globe = make('countries'); export const Globe2 = Globe; export const Map = make('map')
+export const MapPin = make('pin'); export const Pin = make('pin'); export const Compass = make('compass'); export const Navigation = make('compass')
+export const Route = make('route'); export const Plane = make('plane'); export const Car = make('car')
+export const Train = make('train'); export const Bus = make('bus'); export const Ship = make('ferry')
+export const Bike = make('bicycle'); export const Footprints = make('walk'); export const Satellite = make('route')
+export const Building = make('city'); export const Building2 = Building; export const Hotel = make('hotel')
+export const Bed = make('bed'); export const BedDouble = Bed; export const Landmark = make('city'); export const Store = make('store')
+export const Trees = make('tree'); export const AirVent = make('route'); export const WashingMachine = make('settings')
+export const Camera = make('camera'); export const Images = make('gallery'); export const Image = make('photo')
+export const ImageOff = make('close'); export const ImagePlus = make('photo'); export const ZoomIn = make('search')
+export const Aperture = make('camera'); export const Palette = make('gallery'); export const Crop = make('filter')
+export const Calendar = make('calendar'); export const CalendarDays = Calendar; export const Clock = make('clock'); export const Clock3 = Clock
+export const Timer = make('clock'); export const Gauge = make('statistics'); export const Ruler = make('distance')
+export const Wallet = make('wallet'); export const CreditCard = make('expense'); export const Coins = make('wallet'); export const ReceiptText = make('expense')
+export const Gift = make('gift'); export const Ticket = make('ticket'); export const Bookmark = make('pin')
+export const Briefcase = make('folder'); export const Package = make('gift'); export const ShoppingBag = make('store')
+export const Star = make('attraction'); export const Trophy = make('crown'); export const Heart = make('attraction')
+export const Diamond = make('attraction'); export const Magnet = make('route'); export const Stamp = make('ticket')
+export const Shirt = make('gift'); export const Wine = make('food'); export const Tag = make('ticket')
+export const Utensils = make('food'); export const UtensilsCrossed = Utensils; export const Music2 = make('attraction')
+export const Dumbbell = make('attraction'); export const Backpack = make('folder'); export const CloudRain = make('countries')
+export const Users = make('people'); export const UserPlus = make('user-plus'); export const UserCheck = make('people')
+export const UserX = make('close'); export const LogIn = make('login'); export const LogOut = make('logout')
+export const Shield = make('shield'); export const ShieldCheck = make('shield'); export const Unlock = make('lock')
+export const Ban = make('close'); export const CheckCircle = make('check'); export const CheckCircle2 = CheckCircle
+export const XCircle = make('close'); export const AlertCircle = make('alert'); export const AlertTriangle = make('alert'); export const TriangleAlert = AlertTriangle
+export const Info = make('info'); export const Activity = make('statistics'); export const TrendingUp = make('statistics')
+export const BarChart3 = make('statistics'); export const Database = make('layers'); export const HardDrive = make('folder')
+export const Wifi = make('wifi'); export const Share2 = make('share'); export const Link2 = make('link'); export const Unlink = make('close')
+export const Mail = make('mail'); export const Send = make('plane'); export const Paperclip = make('link')
+export const FileText = make('file'); export const FileUp = make('upload'); export const Upload = make('upload')
+export const Clipboard = make('ticket'); export const BookOpen = make('folder'); export const Printer = make('settings')
+export const Bot = make('bot'); export const Sparkles = make('wand'); export const Wand2 = make('wand'); export const WandSparkles = Wand2
+export const Loader = make('route'); export const Loader2 = Loader; export const Settings = make('settings')
+export const Moon = make('moon'); export const Sun = make('sun'); export const Cookie = make('gift')
+export const Cloud = make('countries'); export const CloudSun = make('sun'); export const CloudLightning = make('wand')
+export const Snowflake = make('attraction'); export const Thermometer = make('statistics'); export const Waves = make('route')
+export const LockKeyhole = make('lock'); export const Crown = make('crown'); export const CircleDollarSign = make('wallet')
+export const LayoutDashboard = make('dashboard'); export const LayoutGrid = make('dashboard'); export const Rows3 = make('layers')
+export const List = make('layers'); export const Table2 = make('dashboard'); export const FolderEdit = make('folder')
+export const PanelLeftOpen = make('layers'); export const PanelLeftClose = make('layers')
+export const Maximize2 = make('more'); export const Minimize2 = make('more'); export const Square = make('more')
+export const CheckSquare = make('check'); export const Calculator = make('statistics'); export const Hash = make('more')

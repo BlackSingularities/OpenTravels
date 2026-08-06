@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      'lucide-react': fileURLToPath(new URL('./src/components/icons/fontAwesomeAdapter.tsx', import.meta.url)),
+      'lucide-react': fileURLToPath(new URL('./src/components/icons/appIconAdapter.tsx', import.meta.url)),
     },
   },
   server: {

@@ -28,7 +28,8 @@ export interface TravelSummary {
   tags: string[]
   flightCount?: number
   photoCount?: number
-  mapArcs?: Array<{ from: [number, number]; to: [number, number]; gpsPoints?: [number, number][] }>
+  expenseCount?: number
+  mapArcs?: Array<{ from: [number, number]; to: [number, number]; gpsPoints?: [number, number][]; type?: string }>
   mainTransportMode?: string
 }
 

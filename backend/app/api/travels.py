@@ -77,7 +77,14 @@ def _parse_coords(c) -> list | None:
     return None
 
 
-def _travel_summary(t: dict, flights: list, photo_count: int, other_transports: list | None = None, activity_count: int = 0) -> dict:
+def _travel_summary(
+    t: dict,
+    flights: list,
+    photo_count: int,
+    other_transports: list | None = None,
+    activity_count: int = 0,
+    expense_count: int = 0,
+) -> dict:
     start = t.get("startDate", "")
     end = t.get("endDate", "")
     days = 0
@@ -94,7 +101,7 @@ def _travel_summary(t: dict, flights: list, photo_count: int, other_transports: 
         tc = _parse_coords(f.get("to", {}).get("coordinates"))
         if fc and tc:
             gps = _load_flight_gps(f)
-            arc = {"from": fc, "to": tc}
+            arc = {"from": fc, "to": tc, "type": "flight"}
             if len(gps) > 1:
                 arc["gpsPoints"] = gps
             map_arcs.append(arc)
@@ -124,7 +131,7 @@ def _travel_summary(t: dict, flights: list, photo_count: int, other_transports: 
             if not tc and len(gps) > 1:
                 tc = list(gps[-1])
         if fc and tc:
-            arc = {"from": fc, "to": tc}
+            arc = {"from": fc, "to": tc, "type": tr.get("type") or "other"}
             if len(gps) > 1:
                 arc["gpsPoints"] = gps
             map_arcs.append(arc)
@@ -165,6 +172,7 @@ def _travel_summary(t: dict, flights: list, photo_count: int, other_transports: 
         "durationDays": days, "accommodationCount": len(t.get("accommodation", [])),
         "timelineCount": activity_count, "citiesCount": len(t.get("visitedCities") or t.get("odwiedzone_miasta") or []),
         "tags": t.get("tags", []), "flightCount": len(flights), "photoCount": photo_count,
+        "expenseCount": expense_count,
         "mapArcs": map_arcs, "mainTransportMode": main_mode,
     }
 
@@ -212,8 +220,16 @@ async def list_travels(
             if tid:
                 activities_by_travel[tid] = activities_by_travel.get(tid, 0) + 1
 
+    expense_counts_by_travel: dict[str, int] = {}
+    all_expenses = build_all_expenses(ds.travels, ds.flights, ds.car_trips, ds.other_transports, ds.expense_items)
+    for expense in all_expenses:
+        tid = expense.get("travelId")
+        if tid:
+            expense_counts_by_travel[tid] = expense_counts_by_travel.get(tid, 0) + 1
+
     return [_travel_summary(t, flights_by_travel.get(t["id"], []), photos_by_travel.get(t["id"], 0),
-                            other_by_travel.get(t["id"], []), activities_by_travel.get(t["id"], 0))
+                            other_by_travel.get(t["id"], []), activities_by_travel.get(t["id"], 0),
+                            expense_counts_by_travel.get(t["id"], 0))
             for t in travels]
 
 

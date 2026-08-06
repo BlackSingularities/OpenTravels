@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Backpack, CalendarDays, Camera, Globe, Route, ShoppingBag, Trophy, Wallet } from 'lucide-react'
+import { Globe } from 'lucide-react'
 import { travelsApi } from '../api/travels'
 import { statisticsApi } from '../api/index'
 import { queryKeys } from '../config/queryKeys'
@@ -8,6 +8,7 @@ import TravelCard from '../components/travel/TravelCard'
 import EmptyState from '../components/ui/EmptyState'
 import type { TravelSummary } from '../types'
 import { withBase } from '../config/env'
+import AppIcon, { ContinentIcon } from '../components/icons/AppIcon'
 
 function pluralizeDni(n: number) {
   if (n === 1) return 'dzień'
@@ -23,28 +24,6 @@ function pluralizePodrozy(n: number) {
   if (n === 1) return 'podróż'
   if (n >= 2 && n <= 4) return 'podróże'
   return 'podróży'
-}
-
-const CONTINENT_SYMBOLS: Record<string, string> = {
-  europa: '\u{1F3DB}\uFE0F',
-  europe: '\u{1F3DB}\uFE0F',
-  'ameryka polnocna': '\u{1F5FD}',
-  'north america': '\u{1F5FD}',
-  azja: '\u{26E9}\uFE0F',
-  asia: '\u{26E9}\uFE0F',
-  afryka: '\u{1F981}',
-  africa: '\u{1F981}',
-  'ameryka poludniowa': '\u{26F0}\uFE0F',
-  'south america': '\u{26F0}\uFE0F',
-  'australia i oceania': '\u{1F30A}',
-  oceania: '\u{1F30A}',
-  antarktyda: '\u{2744}\uFE0F',
-  antarctica: '\u{2744}\uFE0F',
-}
-
-function continentSymbol(name: string) {
-  const key = name.toLocaleLowerCase('pl-PL').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-  return CONTINENT_SYMBOLS[key] ?? '\u{1F9ED}'
 }
 
 export default function DashboardPage() {
@@ -92,42 +71,42 @@ export default function DashboardPage() {
       {stats && (
         <div className="global-stats">
           <div className="stat-card gradient-primary">
-            <div className="stat-emoji"><Backpack /></div>
+            <div className="stat-emoji"><AppIcon name="planner" /></div>
             <div className="stat-content">
               <div className="stat-value">{stats.general.totalTravels}</div>
               <div className="stat-label">Podróży</div>
             </div>
           </div>
           <div className="stat-card gradient-secondary">
-            <div className="stat-emoji"><Globe /></div>
+            <div className="stat-emoji"><AppIcon name="countries" /></div>
             <div className="stat-content">
               <div className="stat-value">{stats.general.totalCountries}</div>
               <div className="stat-label">Krajów</div>
             </div>
           </div>
           <div className="stat-card gradient-tertiary">
-            <div className="stat-emoji"><Route /></div>
+            <div className="stat-emoji"><AppIcon name="distance" /></div>
             <div className="stat-content">
               <div className="stat-value">{Math.round(stats.general.totalDistanceKm).toLocaleString('pl-PL')}</div>
               <div className="stat-label">Kilometrów</div>
             </div>
           </div>
           <div className="stat-card gradient-quaternary">
-            <div className="stat-emoji"><Camera /></div>
+            <div className="stat-emoji"><AppIcon name="camera" /></div>
             <div className="stat-content">
               <div className="stat-value">{stats.photos.total}</div>
               <div className="stat-label">Zdjęć</div>
             </div>
           </div>
           <div className="stat-card gradient-quinary">
-            <div className="stat-emoji"><ShoppingBag /></div>
+            <div className="stat-emoji"><AppIcon name="gift" /></div>
             <div className="stat-content">
               <div className="stat-value">{stats.general.totalSouvenirs ?? 0}</div>
               <div className="stat-label">Zakupów</div>
             </div>
           </div>
           <div className="stat-card gradient-senary">
-            <div className="stat-emoji"><Wallet /></div>
+            <div className="stat-emoji"><AppIcon name="wallet" /></div>
             <div className="stat-content">
               <div className="stat-value">{Math.round(stats.financial.totalPln).toLocaleString('pl-PL')}</div>
               <div className="stat-label">PLN wydano</div>
@@ -143,13 +122,13 @@ export default function DashboardPage() {
           {/* Top Countries */}
           <div className="dashboard-panel top-countries-panel">
             <div className="panel-header">
-              <h3><Trophy size={17} /> Najpopularniejsze kraje</h3>
+              <h3><AppIcon name="crown" size={17} /> Najpopularniejsze kraje</h3>
             </div>
             <div className="top-countries-list">
               {topCountries.map((country: { name: string; visits: number; totalDays: number; lastVisit?: string }, i: number) => (
                 <div key={country.name} className={`top-country-item ${i === 0 ? 'medal-gold' : i === 1 ? 'medal-silver' : i === 2 ? 'medal-bronze' : ''}`}>
                   <div className="top-country-rank">
-                    {i < 3 ? <Trophy size={14} /> : i + 1}
+                    {i < 3 ? <AppIcon name="crown" size={14} /> : i + 1}
                   </div>
                   <div className="top-country-info">
                     <h4>{country.name}</h4>
@@ -169,12 +148,12 @@ export default function DashboardPage() {
           {/* Continent Stats */}
           <div className="dashboard-panel continent-stats-panel">
             <div className="panel-header">
-              <h3><Globe size={17} /> Kontynenty</h3>
+              <h3><AppIcon name="countries" size={17} /> Kontynenty</h3>
             </div>
             <div className="continent-stats-list">
               {continentStats.map((cont: { name: string; countriesCount: number; travels: number; totalDays: number; totalExpenses: number; totalPhotos: number }) => (
                 <div key={cont.name} className="continent-item">
-                  <div className="continent-emoji" aria-hidden="true">{continentSymbol(cont.name)}</div>
+                  <div className="continent-emoji"><ContinentIcon name={cont.name} /></div>
                   <div className="continent-info">
                     <h4>{cont.name}</h4>
                     <div className="continent-stats">
@@ -201,7 +180,7 @@ export default function DashboardPage() {
                   style={{ cursor: 'pointer' }}
                 >
                   <div className="longest-travel-rank">
-                    {i < 3 ? <Trophy size={14} /> : i + 1}
+                    {i < 3 ? <AppIcon name="crown" size={14} /> : i + 1}
                   </div>
                   <div className="longest-travel-content">
                     <div className="longest-travel-header">
@@ -213,7 +192,7 @@ export default function DashboardPage() {
                       </span>
                       {t.startDate && t.endDate && (
                         <span className="longest-travel-dates">
-                          <CalendarDays size={12} /> {t.startDate.slice(0, 7)} – {t.endDate.slice(0, 7)}
+                          <AppIcon name="calendar" size={12} /> {t.startDate.slice(0, 7)} – {t.endDate.slice(0, 7)}
                         </span>
                       )}
                     </div>

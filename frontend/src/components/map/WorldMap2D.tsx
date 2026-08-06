@@ -2,19 +2,11 @@ import { useState, useEffect, useRef, useMemo, type ReactNode } from 'react'
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { icon as faIcon, type IconDefinition } from '@fortawesome/fontawesome-svg-core'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import {
-  faPlaneDeparture, faPlaneArrival, faPlane, faCar, faTrain, faTrainSubway, faTrainTram,
-  faBus, faShip, faTaxi, faPersonWalking, faCompass, faHotel, faStar, faUtensils, faTicket,
-  faCamera, faGift, faLocationCrosshairs, faSliders, faExpand, faCompress, faXmark,
-  faRulerHorizontal, faLocationDot, faEarthAmericas, faRoute, faBuilding, faCalendarDay,
-  faBed, faWifi, faSnowflake, faCoins, faStore, faClock,
-} from '@fortawesome/free-solid-svg-icons'
 import { useUIStore } from '../../stores/uiStore'
 import { getMapProvider, MAP_PROVIDERS, type MapProviderKey } from '../../config/mapProviders'
 import { imgUrl } from '../../utils/imageUrl'
 import { TRANSPORT_CONFIG } from '../../config/constants'
+import AppIcon, { type AppIconName } from '../icons/AppIcon'
 
 delete (L.Icon.Default.prototype as any)._getIconUrl
 L.Icon.Default.mergeOptions({
@@ -87,9 +79,9 @@ const TC: Record<string, string> = Object.fromEntries(
   Object.entries(TRANSPORT_CONFIG).map(([type, cfg]) => [type, cfg.color])
 )
 // One FontAwesome icon per transport type — the map uses FA exclusively, no emoji.
-const TFA: Record<string, IconDefinition> = {
-  flight: faPlaneDeparture, car: faCar, train: faTrain, bus: faBus, ferry: faShip,
-  taxi: faTaxi, metro: faTrainSubway, tram: faTrainTram, walk: faPersonWalking, other: faCompass,
+const TFA: Record<string, AppIconName> = {
+  flight: 'plane', car: 'car', train: 'train', bus: 'bus', ferry: 'ferry',
+  taxi: 'taxi', metro: 'metro', tram: 'tram', walk: 'walk', other: 'compass',
 }
 const TYPE_LABEL: Record<string, string> = {
   flight: 'Lot', car: 'Auto', train: 'Pociąg', bus: 'Autobus', ferry: 'Prom',
@@ -98,13 +90,33 @@ const TYPE_LABEL: Record<string, string> = {
 
 // Renders a FontAwesome icon to a raw SVG string for embedding in a Leaflet
 // divIcon (which needs HTML, not a React tree).
-function faSvg(def: IconDefinition, px: number, color = '#fff'): string {
-  return faIcon(def, { styles: { color, width: `${px}px`, height: `${px}px` } }).html.join('')
+const LEAFLET_GLYPHS: Partial<Record<AppIconName, string>> = {
+  plane: '<path d="M3.1 13.6 10 11l2.1-7.1c.2-.7.9-1.2 1.6-1.1.8.1 1.3.8 1.2 1.6l-.8 6 5.3-1.4c.9-.2 1.7.4 1.8 1.3.1.7-.4 1.4-1.1 1.6l-6.2 1.9-2.7 6.5-1.8.5.6-6.2-4.4 1.2z"/>',
+  car: '<path d="m4.1 10.6 1.7-4.1h12.4l1.7 4.1 1.1 1.3v5.5H3v-5.5zM6 17.4v2.1M18 17.4v2.1M7 13.6h.1M16.9 13.6h.1M7.6 10.6h8.8"/>',
+  train: '<rect x="5" y="2.8" width="14" height="15.5" rx="3"/><path d="M8 6.1h8M7.4 10.1h9.2M8.2 18.4 5.8 21M15.8 18.4l2.4 2.6M8.4 14.3h.1M15.6 14.3h.1"/>',
+  bus: '<rect x="4.2" y="3" width="15.6" height="16" rx="2.8"/><path d="M7 6.4h10M6.8 10.8h10.4M7 19v2M17 19v2M7.1 15h.1M16.9 15h.1"/>',
+  ferry: '<path d="m4 12 2-5h4V3h4v4h4l2 5-3.2 7H7.2zM2.8 20c1.6-1.1 3.2-1.1 4.8 0s3.2 1.1 4.8 0 3.2-1.1 4.8 0 3.2 1.1 4.8 0M6 12h12"/>',
+  taxi: '<path d="M8 6.5 9 3h6l1 3.5M4.2 11l1.6-4h12.4l1.6 4 1.2 1.3v5.2H3v-5.2zM6 17.5v2M18 17.5v2M7 13.8h.1M17 13.8h.1"/>',
+  metro: '<rect x="4.5" y="3" width="15" height="16" rx="4"/><path d="M7.5 7h9M7 11.3h10M8 19l-2 2M16 19l2 2M8.2 15h.1M15.8 15h.1"/>',
+  tram: '<path d="M7 3h10l2 4v11H5V7zM8 3 6 1.8M16 3l2-1.2M7 8h10M8 12.5h.1M16 12.5h.1M8 18l-2 3M16 18l2 3"/>',
+  walk: '<circle cx="13" cy="4.2" r="2"/><path d="m10.5 21 1-6-2.8-2.8 2-4.2 3.4 3 3.4 1M12 14.7l4.6 5.3M9.8 8.2 6 11"/>',
+  compass: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.1 4.9-4.9 2.1 2.1-4.9z"/>',
+  hotel: '<path d="M3.3 20.5V5.2h17.4v15.3M6.5 8.4h2.2M11 8.4h2.2M15.5 8.4h2.2M6.5 12.4h2.2M15.5 12.4h2.2M9.8 20.5v-4.8h4.4v4.8"/>',
+  camera: '<path d="M4.2 7.2h3l1.3-2.3h7l1.3 2.3h3A1.8 1.8 0 0 1 20.6 9v9.2a1.8 1.8 0 0 1-1.8 1.8H4.2a1.8 1.8 0 0 1-1.8-1.8V9a1.8 1.8 0 0 1 1.8-1.8Z"/><circle cx="12" cy="13.5" r="3.5"/>',
+  attraction: '<path d="m12 2.8 2.5 5.1 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/>',
+  food: '<path d="M7.2 3v7.2M4.8 3v4.4c0 1.6 1.1 2.8 2.4 2.8s2.4-1.2 2.4-2.8V3M7.2 10.2V21M16.5 3v18M16.5 3c2.2 1.5 3.2 4.2 2.6 7.4h-2.6"/>',
+  ticket: '<path d="M4 5h16v4a3 3 0 0 0 0 6v4H4v-4a3 3 0 0 0 0-6zM12 7v2M12 11v2M12 15v2"/>',
+  gift: '<rect x="3" y="9" width="18" height="12" rx="1.5"/><path d="M2.5 6h19v4h-19zM12 6v15M12 6H8.7C5.8 6 5 2.5 7.5 2.5 9.5 2.5 12 6 12 6Zm0 0h3.3c2.9 0 3.7-3.5 1.2-3.5C14.5 2.5 12 6 12 6Z"/>',
 }
 
-function mkIcon(def: IconDefinition, bg: string, sz = 30) {
+function appSvg(name: AppIconName, px: number, color = '#fff'): string {
+  const glyph = LEAFLET_GLYPHS[name] ?? LEAFLET_GLYPHS.compass
+  return `<svg viewBox="0 0 24 24" width="${px}" height="${px}" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${glyph}</svg>`
+}
+
+function mkIcon(name: AppIconName, bg: string, sz = 30) {
   return L.divIcon({
-    html: `<div style="background:${bg};border-radius:50%;width:${sz}px;height:${sz}px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.35);border:2px solid white;">${faSvg(def, Math.round(sz * 0.52))}</div>`,
+    html: `<div style="background:${bg};border-radius:50%;width:${sz}px;height:${sz}px;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 16px rgba(15,61,120,.28);border:2px solid white;">${appSvg(name, Math.round(sz * 0.52))}</div>`,
     className: '',
     iconSize: [sz, sz],
     iconAnchor: [sz / 2, sz / 2],
@@ -124,14 +136,14 @@ const ENDPOINT_ICONS: Record<string, L.DivIcon> = Object.fromEntries(
 )
 
 const IC = {
-  flightDep: mkIcon(faPlaneDeparture, TC.flight),
-  flightArr: mkIcon(faPlaneArrival, '#10b981'),
-  hotel:     mkIcon(faHotel, '#f97316'),
-  camera:    mkIcon(faCamera, '#ec4899', 24),
-  activity:  mkIcon(faStar, '#22c55e'),
-  restaurant:mkIcon(faUtensils, '#78350f', 24),
-  attraction:mkIcon(faTicket, '#6d28d9', 24),
-  souvenir:  mkIcon(faGift, '#db2777', 24),
+  flightDep: mkIcon('plane', TC.flight),
+  flightArr: mkIcon('plane', '#20b8b1'),
+  hotel:     mkIcon('hotel', '#ff6b3d'),
+  camera:    mkIcon('camera', '#8b5cf6', 24),
+  activity:  mkIcon('attraction', '#16a66a'),
+  restaurant:mkIcon('food', '#f59e0b', 24),
+  attraction:mkIcon('ticket', '#176bff', 24),
+  souvenir:  mkIcon('gift', '#e84f82', 24),
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -166,22 +178,22 @@ function hasTrack(hasGPS: boolean | undefined, coords: [number, number][] | unde
 // ─── Layer config ─────────────────────────────────────────────────────────────
 
 const LAYERS = [
-  { key: 'flights',        label: 'Loty',        icon: faPlaneDeparture, group: 'transport' },
-  { key: 'carTrips',       label: 'Auta',        icon: faCar,            group: 'transport' },
-  { key: 'trains',         label: 'Pociągi',     icon: faTrain,          group: 'transport' },
-  { key: 'buses',          label: 'Autobusy',    icon: faBus,            group: 'transport' },
-  { key: 'ferries',        label: 'Promy',       icon: faShip,           group: 'transport' },
-  { key: 'metros',         label: 'Metro',       icon: faTrainSubway,    group: 'transport' },
-  { key: 'trams',          label: 'Tramwaje',    icon: faTrainTram,      group: 'transport' },
-  { key: 'taxis',          label: 'Taxi',        icon: faTaxi,           group: 'transport' },
-  { key: 'walks',          label: 'Spacery',     icon: faPersonWalking,  group: 'transport' },
-  { key: 'others',         label: 'Inne',        icon: faCompass,        group: 'transport' },
-  { key: 'accommodations', label: 'Hotele',      icon: faHotel,          group: 'places' },
-  { key: 'activities',     label: 'Aktywności',  icon: faStar,           group: 'places' },
-  { key: 'restaurants',    label: 'Restauracje', icon: faUtensils,       group: 'places' },
-  { key: 'attractions',    label: 'Atrakcje',    icon: faTicket,         group: 'places' },
-  { key: 'photos',         label: 'Zdjęcia',     icon: faCamera,         group: 'media' },
-  { key: 'souvenirs',      label: 'Zakupy',      icon: faGift,           group: 'media' },
+  { key: 'flights',        label: 'Loty',        icon: 'plane',      group: 'transport' },
+  { key: 'carTrips',       label: 'Auta',        icon: 'car',        group: 'transport' },
+  { key: 'trains',         label: 'Pociągi',     icon: 'train',      group: 'transport' },
+  { key: 'buses',          label: 'Autobusy',    icon: 'bus',        group: 'transport' },
+  { key: 'ferries',        label: 'Promy',       icon: 'ferry',      group: 'transport' },
+  { key: 'metros',         label: 'Metro',       icon: 'metro',      group: 'transport' },
+  { key: 'trams',          label: 'Tramwaje',    icon: 'tram',       group: 'transport' },
+  { key: 'taxis',          label: 'Taxi',        icon: 'taxi',       group: 'transport' },
+  { key: 'walks',          label: 'Spacery',     icon: 'walk',       group: 'transport' },
+  { key: 'others',         label: 'Inne',        icon: 'compass',    group: 'transport' },
+  { key: 'accommodations', label: 'Hotele',      icon: 'hotel',      group: 'places' },
+  { key: 'activities',     label: 'Aktywności',  icon: 'attraction', group: 'places' },
+  { key: 'restaurants',    label: 'Restauracje', icon: 'food',       group: 'places' },
+  { key: 'attractions',    label: 'Atrakcje',    icon: 'ticket',     group: 'places' },
+  { key: 'photos',         label: 'Zdjęcia',     icon: 'camera',     group: 'media' },
+  { key: 'souvenirs',      label: 'Zakupy',      icon: 'gift',       group: 'media' },
 ] as const
 type LayerKey = typeof LAYERS[number]['key']
 type Visible = Record<LayerKey, boolean>
@@ -295,15 +307,15 @@ function FlightRoute({ f, showMarkers, gpsOnly }: { f: Flight; showMarkers: bool
       <RouteLine positions={pts} color={TC.flight} dashed={dashed} gps={!dashed}>
         <div className="map-pop">
           <p className="map-pop__title">
-            <FontAwesomeIcon icon={faPlaneDeparture} /> {f.airline} {f.flightNumber}
+            <AppIcon name="plane" /> {f.airline} {f.flightNumber}
             <span className="map-pop__tag" style={{ background: TC.flight }}>Lot</span>
           </p>
           <p className="map-pop__route">{f.from.city} <span className="arr">→</span> {f.to.city}</p>
-          {f.departureTime && <p className="map-pop__sub"><FontAwesomeIcon icon={faCalendarDay} /> {fd(f.departureTime)}</p>}
+          {f.departureTime && <p className="map-pop__sub"><AppIcon name="calendar" /> {fd(f.departureTime)}</p>}
           <div className="map-pop__meta">
-            {f.distance ? <span><FontAwesomeIcon icon={faRulerHorizontal} /> {f.distance} km</span> : null}
-            {f.duration ? <span><FontAwesomeIcon icon={faClock} /> {fmin(f.duration)}</span> : null}
-            {f.aircraft ? <span><FontAwesomeIcon icon={faPlane} /> {f.aircraft}</span> : null}
+            {f.distance ? <span><AppIcon name="distance" /> {f.distance} km</span> : null}
+            {f.duration ? <span><AppIcon name="clock" /> {fmin(f.duration)}</span> : null}
+            {f.aircraft ? <span><AppIcon name="plane" /> {f.aircraft}</span> : null}
           </div>
           {dashed && <p className="map-pop__note">* trasa przybliżona (brak GPS)</p>}
         </div>
@@ -311,10 +323,10 @@ function FlightRoute({ f, showMarkers, gpsOnly }: { f: Flight; showMarkers: bool
       {showMarkers && (
         <>
           <Marker position={from} icon={IC.flightDep}>
-            <Popup><div className="map-pop"><p className="map-pop__title"><FontAwesomeIcon icon={faPlaneDeparture} /> {f.from.city}</p><p className="map-pop__sub">{f.from.airport}{f.departureTime ? ` · ${fd(f.departureTime)}` : ''}</p></div></Popup>
+            <Popup><div className="map-pop"><p className="map-pop__title"><AppIcon name="plane" /> {f.from.city}</p><p className="map-pop__sub">{f.from.airport}{f.departureTime ? ` · ${fd(f.departureTime)}` : ''}</p></div></Popup>
           </Marker>
           <Marker position={to} icon={IC.flightArr}>
-            <Popup><div className="map-pop"><p className="map-pop__title"><FontAwesomeIcon icon={faPlaneArrival} /> {f.to.city}</p><p className="map-pop__sub">{f.to.airport}</p></div></Popup>
+            <Popup><div className="map-pop"><p className="map-pop__title"><AppIcon name="plane" /> {f.to.city}</p><p className="map-pop__sub">{f.to.airport}</p></div></Popup>
           </Marker>
         </>
       )}
@@ -334,23 +346,23 @@ function CarRoute({ c, showMarkers, gpsOnly }: { c: CarTrip; showMarkers: boolea
       <RouteLine positions={pts} color={TC.car} dashed={dashed} gps={!dashed}>
         <div className="map-pop">
           <p className="map-pop__title">
-            <FontAwesomeIcon icon={faCar} /> Przejazd
+            <AppIcon name="car" /> Przejazd
             <span className="map-pop__tag" style={{ background: TC.car }}>Auto</span>
           </p>
           <p className="map-pop__route">{c.from} <span className="arr">→</span> {c.to}</p>
-          {c.vehicle && <p className="map-pop__sub"><FontAwesomeIcon icon={faCar} /> {c.vehicle}</p>}
+          {c.vehicle && <p className="map-pop__sub"><AppIcon name="car" /> {c.vehicle}</p>}
           <div className="map-pop__meta">
-            {c.date ? <span><FontAwesomeIcon icon={faCalendarDay} /> {fd(c.date)}</span> : null}
-            {c.distance ? <span><FontAwesomeIcon icon={faRulerHorizontal} /> {c.distance} km</span> : null}
-            {c.duration ? <span><FontAwesomeIcon icon={faClock} /> {fmin(c.duration)}</span> : null}
+            {c.date ? <span><AppIcon name="calendar" /> {fd(c.date)}</span> : null}
+            {c.distance ? <span><AppIcon name="distance" /> {c.distance} km</span> : null}
+            {c.duration ? <span><AppIcon name="clock" /> {fmin(c.duration)}</span> : null}
           </div>
           {dashed && <p className="map-pop__note">* trasa przybliżona (brak GPS)</p>}
         </div>
       </RouteLine>
       {showMarkers && (
         <>
-          <Marker position={from} icon={ENDPOINT_ICONS.car}><Popup><div className="map-pop"><p className="map-pop__title"><FontAwesomeIcon icon={faLocationDot} /> {c.from}</p></div></Popup></Marker>
-          <Marker position={to} icon={ENDPOINT_ICONS.car}><Popup><div className="map-pop"><p className="map-pop__title"><FontAwesomeIcon icon={faLocationDot} /> {c.to}</p></div></Popup></Marker>
+          <Marker position={from} icon={ENDPOINT_ICONS.car}><Popup><div className="map-pop"><p className="map-pop__title"><AppIcon name="pin" /> {c.from}</p></div></Popup></Marker>
+          <Marker position={to} icon={ENDPOINT_ICONS.car}><Popup><div className="map-pop"><p className="map-pop__title"><AppIcon name="pin" /> {c.to}</p></div></Popup></Marker>
         </>
       )}
     </>
@@ -365,21 +377,21 @@ function TransportRoute({ t, showMarkers, gpsOnly }: { t: Transport; showMarkers
   const pts: [number, number][] = track ? t.gpsCoordinates : [from, to]
   const dashed = !track
   const color = TC[t.type] ?? '#64748b'
-  const faDef = TFA[t.type] ?? faCompass
+  const iconName = TFA[t.type] ?? 'compass'
   const endpoint = ENDPOINT_ICONS[t.type] ?? ENDPOINT_ICONS.other
   return (
     <>
       <RouteLine positions={pts} color={color} dashed={dashed} gps={!dashed}>
         <div className="map-pop">
           <p className="map-pop__title">
-            <FontAwesomeIcon icon={faDef} /> {TYPE_LABEL[t.type] ?? 'Transport'}
+            <AppIcon name={iconName} /> {TYPE_LABEL[t.type] ?? 'Transport'}
             <span className="map-pop__tag" style={{ background: color }}>{TYPE_LABEL[t.type] ?? t.type}</span>
           </p>
           <p className="map-pop__route">{t.from} <span className="arr">→</span> {t.to}</p>
           <div className="map-pop__meta">
-            {t.departureTime ? <span><FontAwesomeIcon icon={faCalendarDay} /> {fd(t.departureTime)}</span> : null}
-            {t.distance ? <span><FontAwesomeIcon icon={faRulerHorizontal} /> {t.distance} km</span> : null}
-            {t.price ? <span className="map-pop__price"><FontAwesomeIcon icon={faCoins} /> {t.price} {t.currency ?? 'PLN'}</span> : null}
+            {t.departureTime ? <span><AppIcon name="calendar" /> {fd(t.departureTime)}</span> : null}
+            {t.distance ? <span><AppIcon name="distance" /> {t.distance} km</span> : null}
+            {t.price ? <span className="map-pop__price"><AppIcon name="wallet" /> {t.price} {t.currency ?? 'PLN'}</span> : null}
           </div>
           {t.notes && <p className="map-pop__note">{t.notes.length > 90 ? t.notes.slice(0, 90) + '…' : t.notes}</p>}
           {dashed && <p className="map-pop__note">* trasa przybliżona (brak GPS)</p>}
@@ -387,8 +399,8 @@ function TransportRoute({ t, showMarkers, gpsOnly }: { t: Transport; showMarkers
       </RouteLine>
       {showMarkers && (
         <>
-          <Marker position={from} icon={endpoint}><Popup><div className="map-pop"><p className="map-pop__title"><FontAwesomeIcon icon={faLocationDot} /> {t.from}</p></div></Popup></Marker>
-          <Marker position={to} icon={endpoint}><Popup><div className="map-pop"><p className="map-pop__title"><FontAwesomeIcon icon={faLocationDot} /> {t.to}</p></div></Popup></Marker>
+          <Marker position={from} icon={endpoint}><Popup><div className="map-pop"><p className="map-pop__title"><AppIcon name="pin" /> {t.from}</p></div></Popup></Marker>
+          <Marker position={to} icon={endpoint}><Popup><div className="map-pop"><p className="map-pop__title"><AppIcon name="pin" /> {t.to}</p></div></Popup></Marker>
         </>
       )}
     </>
@@ -399,16 +411,16 @@ function AccPopup({ a }: { a: AccPin }) {
   return (
     <div className="map-pop">
       {a.photos?.[0] && <img className="map-pop__img" src={imgUrl(a.photos[0])} alt={a.name} />}
-      <p className="map-pop__title"><FontAwesomeIcon icon={faHotel} /> {a.name}</p>
+      <p className="map-pop__title"><AppIcon name="hotel" /> {a.name}</p>
       {a.travelName && <p className="map-pop__sub">{a.travelName}</p>}
       <p className="map-pop__sub">{a.city}</p>
-      {(a.provider ?? a.usługodawca) && <p className="map-pop__sub"><FontAwesomeIcon icon={faBuilding} /> {a.provider ?? a.usługodawca}</p>}
-      {a.checkIn && <p className="map-pop__sub"><FontAwesomeIcon icon={faCalendarDay} /> {fd(a.checkIn)} – {fd(a.checkOut)}</p>}
+      {(a.provider ?? a.usługodawca) && <p className="map-pop__sub"><AppIcon name="city" /> {a.provider ?? a.usługodawca}</p>}
+      {a.checkIn && <p className="map-pop__sub"><AppIcon name="calendar" /> {fd(a.checkIn)} – {fd(a.checkOut)}</p>}
       <div className="map-pop__meta">
-        {a.beds ? <span><FontAwesomeIcon icon={faBed} /> {a.beds}</span> : null}
-        {a.wifi ? <span><FontAwesomeIcon icon={faWifi} /> Wi-Fi</span> : null}
-        {a.airConditioning ? <span><FontAwesomeIcon icon={faSnowflake} /> Klima</span> : null}
-        {a.price ? <span className="map-pop__price"><FontAwesomeIcon icon={faCoins} /> {a.price} {a.currency ?? 'PLN'}</span> : null}
+        {a.beds ? <span><AppIcon name="bed" /> {a.beds}</span> : null}
+        {a.wifi ? <span><AppIcon name="route" /> Wi-Fi</span> : null}
+        {a.airConditioning ? <span><AppIcon name="settings" /> Klima</span> : null}
+        {a.price ? <span className="map-pop__price"><AppIcon name="wallet" /> {a.price} {a.currency ?? 'PLN'}</span> : null}
       </div>
     </div>
   )
@@ -536,7 +548,7 @@ export default function WorldMap2D({
           )}
           {(yearFilter || travelIdFilter) && (
             <button className="map-clear-btn" title="Wyczyść filtry" onClick={() => { onYearFilter?.(undefined); onTravelFilter?.(undefined) }}>
-              <FontAwesomeIcon icon={faXmark} />
+              <AppIcon name="close" />
             </button>
           )}
         </div>
@@ -545,13 +557,13 @@ export default function WorldMap2D({
       {/* ── Toolbar (top-right) ────────────────────────────── */}
       <div className="map-toolbar" style={{ position: 'absolute', top: 12, right: 12, zIndex: 1001 }}>
         <button className={`map-icon-btn${settingsOpen ? ' active' : ''}`} title="Warstwy i podkład" onClick={() => setSettingsOpen(o => !o)}>
-          <FontAwesomeIcon icon={faSliders} />
+          <AppIcon name="filter" />
         </button>
         <button className="map-icon-btn" title="Wyśrodkuj" onClick={recenter}>
-          <FontAwesomeIcon icon={faLocationCrosshairs} />
+          <AppIcon name="compass" />
         </button>
         <button className="map-icon-btn" title={isFullscreen ? 'Zamknij pełny ekran' : 'Pełny ekran'} onClick={toggleFullscreen}>
-          <FontAwesomeIcon icon={isFullscreen ? faCompress : faExpand} />
+          <AppIcon name={isFullscreen ? 'close' : 'layers'} />
         </button>
       </div>
 
@@ -602,11 +614,11 @@ export default function WorldMap2D({
           return (
             <Marker key={i} position={pos} icon={IC.activity}>
               <Popup><div className="map-pop">
-                <p className="map-pop__title"><FontAwesomeIcon icon={faStar} /> {a.name}</p>
+                <p className="map-pop__title"><AppIcon name="attraction" /> {a.name}</p>
                 {a.location && <p className="map-pop__sub">{a.location}</p>}
                 <div className="map-pop__meta">
-                  {a.date ? <span><FontAwesomeIcon icon={faCalendarDay} /> {fd(a.date)}</span> : null}
-                  {a.price ? <span className="map-pop__price"><FontAwesomeIcon icon={faCoins} /> {a.price} {a.currency ?? 'PLN'}</span> : null}
+                  {a.date ? <span><AppIcon name="calendar" /> {fd(a.date)}</span> : null}
+                  {a.price ? <span className="map-pop__price"><AppIcon name="wallet" /> {a.price} {a.currency ?? 'PLN'}</span> : null}
                 </div>
               </div></Popup>
             </Marker>
@@ -618,9 +630,9 @@ export default function WorldMap2D({
           return (
             <Marker key={i} position={pos} icon={IC.restaurant}>
               <Popup><div className="map-pop">
-                <p className="map-pop__title"><FontAwesomeIcon icon={faUtensils} /> {r.name}</p>
+                <p className="map-pop__title"><AppIcon name="food" /> {r.name}</p>
                 {r.location && <p className="map-pop__sub">{r.location}</p>}
-                {r.date && <p className="map-pop__sub"><FontAwesomeIcon icon={faCalendarDay} /> {fd(r.date)}</p>}
+                {r.date && <p className="map-pop__sub"><AppIcon name="calendar" /> {fd(r.date)}</p>}
               </div></Popup>
             </Marker>
           )
@@ -631,11 +643,11 @@ export default function WorldMap2D({
           return (
             <Marker key={i} position={pos} icon={IC.attraction}>
               <Popup><div className="map-pop">
-                <p className="map-pop__title"><FontAwesomeIcon icon={faTicket} /> {a.name}</p>
+                <p className="map-pop__title"><AppIcon name="ticket" /> {a.name}</p>
                 {a.location && <p className="map-pop__sub">{a.location}</p>}
                 <div className="map-pop__meta">
-                  {a.date ? <span><FontAwesomeIcon icon={faCalendarDay} /> {fd(a.date)}</span> : null}
-                  {a.price ? <span className="map-pop__price"><FontAwesomeIcon icon={faCoins} /> {a.price} {a.currency ?? 'PLN'}</span> : null}
+                  {a.date ? <span><AppIcon name="calendar" /> {fd(a.date)}</span> : null}
+                  {a.price ? <span className="map-pop__price"><AppIcon name="wallet" /> {a.price} {a.currency ?? 'PLN'}</span> : null}
                 </div>
               </div></Popup>
             </Marker>
@@ -648,8 +660,8 @@ export default function WorldMap2D({
             <Marker key={p.id ?? i} position={pos} icon={IC.camera}>
               <Popup><div className="map-pop">
                 {p.thumbnailPath && <img className="map-pop__img" src={imgUrl(p.thumbnailPath)} alt="" />}
-                <p className="map-pop__title"><FontAwesomeIcon icon={faCamera} /> {p.title || p.location || 'Zdjęcie'}</p>
-                {p.date && <p className="map-pop__sub"><FontAwesomeIcon icon={faCalendarDay} /> {fd(p.date)}</p>}
+                <p className="map-pop__title"><AppIcon name="camera" /> {p.title || p.location || 'Zdjęcie'}</p>
+                {p.date && <p className="map-pop__sub"><AppIcon name="calendar" /> {fd(p.date)}</p>}
               </div></Popup>
             </Marker>
           )
@@ -661,12 +673,12 @@ export default function WorldMap2D({
             <Marker key={s.id ?? i} position={pos} icon={IC.souvenir}>
               <Popup><div className="map-pop">
                 {s.thumbnailPath && <img className="map-pop__img" src={imgUrl(s.thumbnailPath)} alt={s.name} />}
-                <p className="map-pop__title"><FontAwesomeIcon icon={faGift} /> {s.name}</p>
+                <p className="map-pop__title"><AppIcon name="gift" /> {s.name}</p>
                 {s.location && <p className="map-pop__sub">{s.location}</p>}
-                {s.shop && <p className="map-pop__sub"><FontAwesomeIcon icon={faStore} /> {s.shop}</p>}
+                {s.shop && <p className="map-pop__sub"><AppIcon name="store" /> {s.shop}</p>}
                 <div className="map-pop__meta">
-                  {s.date ? <span><FontAwesomeIcon icon={faCalendarDay} /> {fd(s.date)}</span> : null}
-                  {s.price ? <span className="map-pop__price"><FontAwesomeIcon icon={faCoins} /> {s.price} {s.currency ?? 'PLN'}</span> : null}
+                  {s.date ? <span><AppIcon name="calendar" /> {fd(s.date)}</span> : null}
+                  {s.price ? <span className="map-pop__price"><AppIcon name="wallet" /> {s.price} {s.currency ?? 'PLN'}</span> : null}
                 </div>
               </div></Popup>
             </Marker>
@@ -677,10 +689,10 @@ export default function WorldMap2D({
       {/* ── Stats pill (top-center) ────────────────────────── */}
       {(stats.routes > 0 || stats.places > 0) && (
         <div className="map-panel map-stats" style={{ position: 'absolute', top: 12, left: '50%', transform: 'translateX(-50%)', zIndex: 999 }}>
-          {stats.routes > 0 && <span className="map-stats__item"><FontAwesomeIcon icon={faRoute} /> <span className="map-stats__num">{stats.routes}</span> tras</span>}
-          {stats.km > 0 && <span className="map-stats__item"><FontAwesomeIcon icon={faRulerHorizontal} /> <span className="map-stats__num">{fkm(stats.km)}</span></span>}
-          {stats.places > 0 && <span className="map-stats__item"><FontAwesomeIcon icon={faLocationDot} /> <span className="map-stats__num">{stats.places}</span> miejsc</span>}
-          {stats.countries > 0 && <span className="map-stats__item"><FontAwesomeIcon icon={faEarthAmericas} /> <span className="map-stats__num">{stats.countries}</span></span>}
+          {stats.routes > 0 && <span className="map-stats__item"><AppIcon name="route" /> <span className="map-stats__num">{stats.routes}</span> tras</span>}
+          {stats.km > 0 && <span className="map-stats__item"><AppIcon name="distance" /> <span className="map-stats__num">{fkm(stats.km)}</span></span>}
+          {stats.places > 0 && <span className="map-stats__item"><AppIcon name="pin" /> <span className="map-stats__num">{stats.places}</span> miejsc</span>}
+          {stats.countries > 0 && <span className="map-stats__item"><AppIcon name="countries" /> <span className="map-stats__num">{stats.countries}</span></span>}
           {gpsOnly && <span className="map-stats__item map-stats__badge" title="Ukryto przybliżone trasy bez GPS/CSV">GPS/CSV</span>}
         </div>
       )}
@@ -700,7 +712,7 @@ export default function WorldMap2D({
                   const on = visible[k]
                   return (
                     <button key={k} className={`map-chip${on ? ' on' : ''}`} onClick={() => toggle(k)}>
-                      <FontAwesomeIcon icon={layer.icon} />
+                      <AppIcon name={layer.icon} />
                       <span className="map-chip__label">{layer.label}</span>
                       <span className="map-chip__count">{n}</span>
                     </button>

@@ -1,0 +1,162 @@
+import { forwardRef, type CSSProperties, type ReactNode, type SVGProps } from 'react'
+
+export type AppIconName =
+  | 'home' | 'dashboard' | 'gallery' | 'map' | 'plane' | 'car' | 'train' | 'bus'
+  | 'ferry' | 'metro' | 'tram' | 'taxi' | 'bicycle' | 'walk' | 'hotel' | 'expense'
+  | 'food' | 'attraction' | 'camera' | 'countries' | 'planner' | 'ai' | 'route'
+  | 'statistics' | 'settings' | 'search' | 'chevron-down' | 'close' | 'moon' | 'sun'
+  | 'logout' | 'shield' | 'user-plus' | 'login' | 'folder' | 'bot' | 'wand'
+  | 'lock' | 'crown' | 'calendar' | 'clock' | 'city' | 'wallet' | 'people'
+  | 'edit' | 'more' | 'arrow-right' | 'check' | 'compass' | 'store' | 'pin'
+  | 'gift' | 'photo' | 'ticket' | 'bed' | 'distance' | 'layers' | 'filter'
+  | 'helicopter' | 'motorcycle' | 'plus' | 'chevron-up' | 'chevron-left'
+  | 'chevron-right' | 'arrow-left' | 'trash' | 'copy' | 'refresh' | 'undo'
+  | 'redo' | 'save' | 'eye' | 'eye-off' | 'info' | 'alert' | 'upload'
+  | 'file' | 'mail' | 'share' | 'link' | 'wifi' | 'tree'
+
+const glyphs: Record<AppIconName, ReactNode> = {
+  home: <><path d="M3.5 10.7 12 3.6l8.5 7.1"/><path d="M5.7 9.2v10.7h12.6V9.2M9.4 19.9v-6.2h5.2v6.2"/></>,
+  dashboard: <><rect x="3.2" y="3.2" width="7.1" height="7.1" rx="1.8"/><rect x="13.7" y="3.2" width="7.1" height="4.5" rx="1.6"/><rect x="3.2" y="13.7" width="7.1" height="7.1" rx="1.8"/><rect x="13.7" y="10.9" width="7.1" height="9.9" rx="1.8"/></>,
+  gallery: <><rect x="3" y="4" width="18" height="16" rx="2.7"/><circle cx="8.2" cy="9" r="1.4"/><path d="m5 17 4.4-4.3 3.2 3 2.3-2.1L19 17"/></>,
+  map: <><path d="m3.5 5.8 5-2.2 7 2.8 5-2.2v14l-5 2.2-7-2.8-5 2.2z"/><path d="M8.5 3.6v14M15.5 6.4v14"/></>,
+  plane: <><path d="M3.1 13.6 10 11l2.1-7.1c.2-.7.9-1.2 1.6-1.1.8.1 1.3.8 1.2 1.6l-.8 6 5.3-1.4c.9-.2 1.7.4 1.8 1.3.1.7-.4 1.4-1.1 1.6l-6.2 1.9-2.7 6.5-1.8.5.6-6.2-4.4 1.2z"/></>,
+  car: <><path d="m4.1 10.6 1.7-4.1h12.4l1.7 4.1 1.1 1.3v5.5H3v-5.5z"/><path d="M6 17.4v2.1M18 17.4v2.1M7 13.6h.1M16.9 13.6h.1M7.6 10.6h8.8"/></>,
+  train: <><rect x="5" y="2.8" width="14" height="15.5" rx="3"/><path d="M8 6.1h8M7.4 10.1h9.2M8.2 18.4 5.8 21M15.8 18.4l2.4 2.6M8.4 14.3h.1M15.6 14.3h.1"/></>,
+  bus: <><rect x="4.2" y="3" width="15.6" height="16" rx="2.8"/><path d="M7 6.4h10M6.8 10.8h10.4M7 19v2M17 19v2M7.1 15h.1M16.9 15h.1"/></>,
+  ferry: <><path d="m4 12 2-5h4V3h4v4h4l2 5-3.2 7H7.2z"/><path d="M2.8 20c1.6-1.1 3.2-1.1 4.8 0s3.2 1.1 4.8 0 3.2-1.1 4.8 0 3.2 1.1 4.8 0M6 12h12"/></>,
+  metro: <><rect x="4.5" y="3" width="15" height="16" rx="4"/><path d="M7.5 7h9M7 11.3h10M8 19l-2 2M16 19l2 2M8.2 15h.1M15.8 15h.1"/></>,
+  tram: <><path d="M7 3h10l2 4v11H5V7zM8 3 6 1.8M16 3l2-1.2M7 8h10M8 12.5h.1M16 12.5h.1M8 18l-2 3M16 18l2 3"/></>,
+  taxi: <><path d="M8 6.5 9 3h6l1 3.5M4.2 11l1.6-4h12.4l1.6 4 1.2 1.3v5.2H3v-5.2z"/><path d="M6 17.5v2M18 17.5v2M7 13.8h.1M17 13.8h.1"/></>,
+  bicycle: <><circle cx="6.2" cy="16.8" r="4"/><circle cx="17.8" cy="16.8" r="4"/><path d="m6.2 16.8 4-7.2h4.4l3.2 7.2M10.2 9.6l4.4 7.2H9.2l-3-5.5M8.8 7.1h3M15.8 6.6h2.7"/></>,
+  walk: <><circle cx="13" cy="4.2" r="2"/><path d="m10.5 21 1-6-2.8-2.8 2-4.2 3.4 3 3.4 1M12 14.7l4.6 5.3M9.8 8.2 6 11"/></>,
+  hotel: <><path d="M3.3 20.5V5.2h17.4v15.3M6.5 8.4h2.2M11 8.4h2.2M15.5 8.4h2.2M6.5 12.4h2.2M15.5 12.4h2.2M9.8 20.5v-4.8h4.4v4.8"/></>,
+  expense: <><rect x="3" y="5" width="18" height="14" rx="2.7"/><path d="M3 9h18M7 14h4M17 14h.1"/></>,
+  food: <><path d="M7.2 3v7.2M4.8 3v4.4c0 1.6 1.1 2.8 2.4 2.8s2.4-1.2 2.4-2.8V3M7.2 10.2V21M16.5 3v18M16.5 3c2.2 1.5 3.2 4.2 2.6 7.4h-2.6"/></>,
+  attraction: <><path d="m12 2.8 2.5 5.1 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></>,
+  camera: <><path d="M4.2 7.2h3l1.3-2.3h7l1.3 2.3h3A1.8 1.8 0 0 1 20.6 9v9.2a1.8 1.8 0 0 1-1.8 1.8H4.2a1.8 1.8 0 0 1-1.8-1.8V9a1.8 1.8 0 0 1 1.8-1.8Z"/><circle cx="12" cy="13.5" r="3.5"/></>,
+  countries: <><circle cx="12" cy="12" r="9"/><path d="M3.3 12h17.4M12 3c2.4 2.5 3.7 5.5 3.7 9s-1.3 6.5-3.7 9c-2.4-2.5-3.7-5.5-3.7-9S9.6 5.5 12 3"/></>,
+  planner: <><path d="m4 18 9.3-9.3M12.5 4.5l1.1-2.3 1.1 2.3 2.3 1.1-2.3 1.1-1.1 2.3-1.1-2.3-2.3-1.1zM17 13.5l.8-1.7.8 1.7 1.7.8-1.7.8-.8 1.7-.8-1.7-1.7-.8zM3.7 12.5l.8-1.7.8 1.7 1.7.8-1.7.8-.8 1.7-.8-1.7-1.7-.8z"/></>,
+  ai: <><path d="M8 5.5h8A3.5 3.5 0 0 1 19.5 9v6A3.5 3.5 0 0 1 16 18.5H8A3.5 3.5 0 0 1 4.5 15V9A3.5 3.5 0 0 1 8 5.5ZM12 2v3.5M2 11h2.5M19.5 11H22"/><circle cx="9" cy="11" r="1"/><circle cx="15" cy="11" r="1"/><path d="M8.5 15c2.3 1.4 4.7 1.4 7 0"/></>,
+  route: <><circle cx="5" cy="18.5" r="2.2"/><circle cx="18.5" cy="5" r="2.2"/><path d="M7.2 18.5h2.1c5.5 0 1.8-8.9 7-8.9h2.2"/><path d="m14.7 7.8 1.6 1.8-1.6 1.8"/></>,
+  statistics: <><path d="M4 20V11h4v9M10 20V4h4v16M16 20v-7h4v7M3 20.5h18"/></>,
+  settings: <><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6 1.7 1.7 0 0 0 10 3V2.8h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z"/></>,
+  search: <><circle cx="10.5" cy="10.5" r="6.8"/><path d="m15.5 15.5 5 5"/></>,
+  'chevron-down': <path d="m5 9 7 7 7-7"/>,
+  close: <path d="m5 5 14 14M19 5 5 19"/>,
+  moon: <path d="M20 15.3A8.6 8.6 0 0 1 8.7 4a8.7 8.7 0 1 0 11.3 11.3Z"/>,
+  sun: <><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></>,
+  logout: <><path d="M10 4H5v16h5M14 8l4 4-4 4M8 12h10"/></>,
+  shield: <path d="M12 2.8 19 5v5.8c0 4.7-2.9 8.1-7 10.4-4.1-2.3-7-5.7-7-10.4V5z"/>,
+  'user-plus': <><circle cx="9" cy="8" r="3.3"/><path d="M3.5 20c.4-4.3 2.3-6.5 5.5-6.5s5.1 2.2 5.5 6.5M18 8v6M15 11h6"/></>,
+  login: <><path d="M14 4h5v16h-5M10 8l4 4-4 4M14 12H3"/></>,
+  folder: <path d="M3 6.5h7l2-2h9v14H3z"/>,
+  bot: <><rect x="4" y="6" width="16" height="13" rx="3"/><path d="M12 3v3M8 11h.1M16 11h.1M8.5 15h7M2 10v5M22 10v5"/></>,
+  wand: <><path d="m4 20 10.5-10.5M13 5l1-2 1 2 2 1-2 1-1 2-1-2-2-1zM18 12l.8-1.6.8 1.6 1.6.8-1.6.8-.8 1.6-.8-1.6-1.6-.8zM5 9l.8-1.6L6.6 9l1.6.8-1.6.8-.8 1.6L5 10.6l-1.6-.8z"/></>,
+  lock: <><rect x="4.5" y="10" width="15" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></>,
+  crown: <><path d="m3 7 4.5 4L12 4l4.5 7L21 7l-2 11H5zM6 21h12"/></>,
+  calendar: <><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M7 2.8v4.5M17 2.8v4.5M3 9h18M7 13h2M11 13h2M15 13h2M7 17h2M11 17h2"/></>,
+  clock: <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.4 2"/></>,
+  city: <><path d="M3.5 21V7h7v14M10.5 21V3h10v18M6.5 10h1M6.5 14h1M6.5 18h1M14 7h1M18 7h1M14 11h1M18 11h1M14 15h1M18 15h1M2 21h20"/></>,
+  wallet: <><path d="M4.5 5h13A2.5 2.5 0 0 1 20 7.5v11H4.5A2.5 2.5 0 0 1 2 16V7.5A2.5 2.5 0 0 1 4.5 5Z"/><path d="M15 10h6v5h-6a2.5 2.5 0 0 1 0-5ZM5 5V3.5h12"/></>,
+  people: <><circle cx="9" cy="8" r="3"/><path d="M3.5 20c.4-4.2 2.2-6.3 5.5-6.3s5.1 2.1 5.5 6.3M15.5 5.5a3 3 0 0 1 0 5.7M16 14c2.8.3 4.3 2.3 4.5 6"/></>,
+  edit: <><path d="m4 20 4.2-1 11-11a2.1 2.1 0 0 0-3-3l-11 11zM14.8 6.4l3 3M4 20h7"/></>,
+  more: <><circle cx="5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1" fill="currentColor" stroke="none"/></>,
+  'arrow-right': <path d="M4 12h16M14 6l6 6-6 6"/>,
+  check: <path d="m4 12.5 5 5L20 6.5"/>,
+  compass: <><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.1 4.9-4.9 2.1 2.1-4.9z"/></>,
+  store: <><path d="M4 9v11h16V9M3 9l2-5h14l2 5M3 9c0 2 3 2 3 0 0 2 3 2 3 0 0 2 3 2 3 0 0 2 3 2 3 0 0 2 3 2 3 0M9 20v-6h6v6"/></>,
+  pin: <><path d="M12 21s7-6.3 7-12a7 7 0 1 0-14 0c0 5.7 7 12 7 12Z"/><circle cx="12" cy="9" r="2.4"/></>,
+  gift: <><rect x="3" y="9" width="18" height="12" rx="1.5"/><path d="M2.5 6h19v4h-19zM12 6v15M12 6H8.7C5.8 6 5 2.5 7.5 2.5 9.5 2.5 12 6 12 6Zm0 0h3.3c2.9 0 3.7-3.5 1.2-3.5C14.5 2.5 12 6 12 6Z"/></>,
+  photo: <><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8" cy="9" r="1.3"/><path d="m4.5 17 5-5 3.3 3.3 2.1-2.1 4.6 3.8"/></>,
+  ticket: <path d="M4 5h16v4a3 3 0 0 0 0 6v4H4v-4a3 3 0 0 0 0-6zM12 7v2M12 11v2M12 15v2"/>,
+  bed: <><path d="M3 20V8M21 20v-7H3M7 13V8h6a3 3 0 0 1 3 3v2M3 17h18"/></>,
+  distance: <><path d="M4 18h16M5 15l-2 3 2 3M19 15l2 3-2 3M6 5h12M8 2 6 5l2 3M16 2l2 3-2 3"/></>,
+  layers: <><path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></>,
+  filter: <path d="M3 5h18l-7 8v6l-4 2v-8z"/>,
+  helicopter: <><path d="M3 11h13.5a3.5 3.5 0 0 1 0 7H9a6 6 0 0 1-6-6z"/><path d="M8 11V7h5l3 4M12 7V3M5 3h14M18 14h3M6 20h11M8 18v2M15 18v2"/></>,
+  motorcycle: <><circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><path d="m5.5 17 4-6h4l5 6M9.5 11 13 17H8.5M12 8h4l2.5 3M7 8h3"/></>,
+  plus: <path d="M12 4v16M4 12h16"/>,
+  'chevron-up': <path d="m5 15 7-7 7 7"/>,
+  'chevron-left': <path d="m15 5-7 7 7 7"/>,
+  'chevron-right': <path d="m9 5 7 7-7 7"/>,
+  'arrow-left': <path d="M20 12H4M10 6l-6 6 6 6"/>,
+  trash: <><path d="M4 7h16M9 3h6l1 4H8zM6 7l1 14h10l1-14M10 11v6M14 11v6"/></>,
+  copy: <><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></>,
+  refresh: <><path d="M20 8V3l-2 2a9 9 0 1 0 2.5 9"/><path d="M20 3h-5"/></>,
+  undo: <><path d="m9 7-5 5 5 5"/><path d="M4 12h10a6 6 0 0 1 6 6v1"/></>,
+  redo: <><path d="m15 7 5 5-5 5"/><path d="M20 12H10a6 6 0 0 0-6 6v1"/></>,
+  save: <><path d="M4 3h13l3 3v15H4zM8 3v6h8V3M8 21v-7h8v7"/></>,
+  eye: <><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.8"/></>,
+  'eye-off': <><path d="m4 4 16 16M9.5 6.4A10 10 0 0 1 12 6c6 0 9.5 6 9.5 6a15 15 0 0 1-2.2 3M6.1 7.5A16 16 0 0 0 2.5 12s3.5 6 9.5 6c1 0 1.9-.2 2.7-.5"/></>,
+  info: <><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.1"/></>,
+  alert: <><path d="m12 3 10 18H2zM12 9v5M12 17.5h.1"/></>,
+  upload: <><path d="M12 16V4M7 9l5-5 5 5M4 14v6h16v-6"/></>,
+  file: <><path d="M5 3h9l5 5v13H5zM14 3v5h5M8 13h8M8 17h6"/></>,
+  mail: <><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></>,
+  share: <><circle cx="18" cy="5" r="2.4"/><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="19" r="2.4"/><path d="m8.2 10.9 7.6-4.7M8.2 13.1l7.6 4.7"/></>,
+  link: <><path d="m9.5 14.5-1 1a4 4 0 1 1-5.7-5.7l3-3a4 4 0 0 1 5.7 0"/><path d="m14.5 9.5 1-1a4 4 0 1 1 5.7 5.7l-3 3a4 4 0 0 1-5.7 0M8.5 15.5l7-7"/></>,
+  wifi: <><path d="M3 9c5-4 13-4 18 0M6.5 12.5c3-2.4 8-2.4 11 0M10 16c1.2-.9 2.8-.9 4 0"/><circle cx="12" cy="19" r=".8" fill="currentColor" stroke="none"/></>,
+  tree: <><path d="M12 3 7 10h3l-5 7h14l-5-7h3zM12 17v4"/></>,
+}
+
+export interface AppIconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
+  name: AppIconName
+  size?: number | string
+  title?: string
+}
+
+const AppIcon = forwardRef<SVGSVGElement, AppIconProps>(function AppIcon({ name, size = 20, title, ...props }, ref) {
+  return (
+    <svg
+      ref={ref}
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden={title ? undefined : true}
+      role={title ? 'img' : undefined}
+      {...props}
+    >
+      {title && <title>{title}</title>}
+      {glyphs[name]}
+    </svg>
+  )
+})
+
+export default AppIcon
+
+const CONTINENT_PATHS: Record<string, ReactNode> = {
+  europe: <path d="m7 6 3-3 4 1 1 3 4 1-1 4-3 1-1 5-4 2-2-4-4-2 2-3-2-2z"/>,
+  northAmerica: <path d="m4 6 4-3 7 1 4 4-2 3-4 1-1 4-3 1-2 4-2-3 1-5-3-3z"/>,
+  southAmerica: <path d="m8 3 7 2 3 4-3 4-1 5-4 4-1-6-3-4 2-4z"/>,
+  asia: <path d="m3 7 5-4 6 1 2 3 5 1-2 4-4 1-1 4-3 3-2-5-5-2z"/>,
+  africa: <path d="m7 4 7-2 5 5-1 7-4 2-2 6-4-5-3-4z"/>,
+  oceania: <><path d="m5 8 5-4 4 3-2 5-5 2z"/><path d="m15 15 3-2 3 3-2 4-4-1z"/></>,
+  antarctica: <path d="m3 12 4-4 4 2 3-4 2 4 5 2-4 5-5-1-5 2z"/>,
+}
+
+const continentMeta: Record<string, { key: keyof typeof CONTINENT_PATHS; color: string }> = {
+  europa: { key: 'europe', color: '#176BFF' }, europe: { key: 'europe', color: '#176BFF' },
+  'ameryka polnocna': { key: 'northAmerica', color: '#FF6B3D' }, 'north america': { key: 'northAmerica', color: '#FF6B3D' },
+  'ameryka poludniowa': { key: 'southAmerica', color: '#16A66A' }, 'south america': { key: 'southAmerica', color: '#16A66A' },
+  azja: { key: 'asia', color: '#8B5CF6' }, asia: { key: 'asia', color: '#8B5CF6' },
+  afryka: { key: 'africa', color: '#F59E0B' }, africa: { key: 'africa', color: '#F59E0B' },
+  'australia i oceania': { key: 'oceania', color: '#20B8B1' }, oceania: { key: 'oceania', color: '#20B8B1' },
+  antarktyda: { key: 'antarctica', color: '#38BDF8' }, antarctica: { key: 'antarctica', color: '#38BDF8' },
+}
+
+export function ContinentIcon({ name, size = 44 }: { name: string; size?: number }) {
+  const normalized = name.toLocaleLowerCase('pl-PL').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  const meta = continentMeta[normalized] ?? { key: 'europe' as const, color: '#176BFF' }
+  return (
+    <span className="continent-mark" style={{ '--continent-color': meta.color } as CSSProperties} aria-hidden="true">
+      <svg viewBox="0 0 24 24" width={size * .58} height={size * .58} fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round">
+        {CONTINENT_PATHS[meta.key]}
+      </svg>
+    </span>
+  )
+}

@@ -19,6 +19,8 @@ def test_create_and_list_travel(client: TestClient, admin_token: str):
     assert isinstance(travels, list)
     names = [t.get("name") for t in travels]
     assert "Portugalia 2025" in names
+    created = next(t for t in travels if t.get("name") == "Portugalia 2025")
+    assert created["expenseCount"] == 0
 
 
 def test_create_travel_requires_auth(client: TestClient):
