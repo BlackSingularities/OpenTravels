@@ -1,6 +1,14 @@
 import client from './client'
+import type { SummaryScope, TravelSummary } from '../types/summary'
 
 export const editorApi = {
+  // Travel summary ("Podsumowanie")
+  updateSummary: (travelId: string, data: Partial<TravelSummary>) =>
+    client.put(`/editor/travels/${travelId}/summary`, data).then(r => r.data),
+  /** Returns a draft — the caller decides whether to save it. */
+  generateSummary: (travelId: string, scope: SummaryScope = 'all', city?: string): Promise<TravelSummary> =>
+    client.post(`/editor/travels/${travelId}/summary/generate`, { scope, city }).then(r => r.data),
+
   // Travels
   createTravel: (data: Record<string, unknown>) =>
     client.post('/editor/travels', data).then(r => r.data),

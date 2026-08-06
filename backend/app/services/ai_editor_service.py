@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 from ..config import settings
 from ..database import db
 from . import editor_service
+from . import travel_summary_service
 from .canonical import visited_cities
 from .data_service import get_airports, get_data_service
 from .openrouter_client import (
@@ -30,11 +31,12 @@ MAX_AI_FILE_BYTES = 100 * 1024 * 1024
 AI_IMAGE_RESIZE_THRESHOLD = 5 * 1024 * 1024  # 5 MB
 AI_IMAGE_MAX_PX = 2048
 _TIMEZONE_CACHE: dict[tuple[float, float], Optional[str]] = {}
-AI_SECTIONS = {"travel", "accommodation", "flight", "carTrip", "otherTransport", "timeline", "souvenir", "photo"}
+AI_SECTIONS = {"travel", "accommodation", "flight", "carTrip", "otherTransport", "timeline", "souvenir", "photo", "summary"}
 AI_ACTIONS = {"create", "update", "delete"}
 
 SECTION_REQUIRED_FIELDS = {
     "travel": ("name",),
+    "summary": (),
     "accommodation": ("name", "checkIn", "checkOut"),
     "flight": ("from", "to", "departureTime", "arrivalTime"),
     "carTrip": ("from", "to", "date"),
@@ -102,7 +104,10 @@ def _read_context(user_id: int, travel_id: Optional[str], mode: str) -> dict:
     selected_activities = []
     selected_souvenirs = []
     selected_photos = []
+    summary_metrics = None
     if travel_id:
+        # Counted facts so a "summary" change quotes real numbers instead of guessing.
+        summary_metrics = travel_summary_service.build_metrics(user_id, travel_id)
         selected_transport = {
             "flights": ds.get_flights_by_travel_id(travel_id),
             "carTrips": ds.get_car_trips_by_travel_id(travel_id),
@@ -119,6 +124,8 @@ def _read_context(user_id: int, travel_id: Optional[str], mode: str) -> dict:
         "currentActivities": selected_activities,
         "currentSouvenirs": selected_souvenirs,
         "currentPhotos": selected_photos,
+        "currentSummary": (travel or {}).get("summary"),
+        "computedMetrics": summary_metrics,
         "knownTravels": [
             {
                 "id": t.get("id"),
@@ -226,6 +233,31 @@ purchase (use internal section="souvenir"): name, type(Wiza|Magnes|Koszulka|Brel
 
 photo: description, date(YYYY-MM-DD), time(HH:MM), location, coordinates([lat,lng]), tags([]), camera, lens, focalLength, aperture, shutterSpeed, iso(number), people([]), url or imagePath, attachments[].
 
+summary (factual write-up stored on the travel; always action="update", no targetId):
+headline, lead, narrative(Markdown), phases[{{label, dateFrom, dateTo, description}}],
+route[{{order, city, country, arrival, departure, nights, transportIn, whatWasDone[]}}],
+places[{{city, country, region, intro, history, layout, rhythm, gettingAround,
+landmarks[{{name, type, whatItIs, builtWhen, whyItMatters, visitedByUs}}],
+localFood[{{dish, description, whereFrom}}], nearby[{{name, distanceKm, whatItIs}}], facts[]}}],
+attractions[{{expenseItemId, name, city, whatItIs, history, whatToSee[],
+practical{{opening, tickets, howLong, tips[]}}, facts[]}}],
+seasonContext, culture{{languageNotes, etiquette[], customs[], religion, artAndArchitecture, musicAndFilm}},
+events[{{name, when, city, description, happenedDuringTrip}}],
+context{{economy, dailyLife, recentHistory}},
+practical{{currency{{code, notes}}, payments, language, connectivity, power{{plug, voltage}},
+transportBetweenCities[], openingHours, tipping, safetyNotes, healthNotes, timezone, entryRules}},
+glossary[{{term, meaning}}].
+Editorial rules for summary — these are hard constraints:
+- Write about the SPECIFIC cities and objects of this travel, never about the country in general.
+  Forbidden openings: "Italy is a country…", "In Japan it is worth…". Forbidden: any paragraph that
+  would fit an arbitrary other trip to the same country.
+- Every place description must name real districts, streets, squares, buildings, rivers or hills and
+  give concrete facts (founding date, function, scale, why it matters).
+- Never invent. If you have no facts about a place, return null for that field instead of filler.
+- No ratings, scores or opinion adjectives ("beautiful", "amazing", "worth it") — state what a thing is.
+- Do not compute trip statistics; they are supplied and recalculated server-side.
+- The `climate` section is filled from weather APIs server-side — never emit it.
+
 Attachment handling — for each attachment set attachmentIds on the correct change:
 - flight / carTrip / otherTransport: tickets, boarding passes, PDFs → saved to ticketUrls[]; set attachmentIds on the transport change.
 - accommodation: images → photos[]; PDFs/documents → attachments[]; set attachmentIds on the accommodation change.
@@ -325,6 +357,8 @@ def _before_for_change(user_id: int, travel_id: Optional[str], change: dict) -> 
     target_id = _target_id(change, data)
     if section == "travel" and travel_id:
         return _get_travel_raw(user_id, travel_id)
+    if section == "summary" and travel_id:
+        return (_get_travel_raw(user_id, travel_id) or {}).get("summary") or {}
     table = {
         "flight": "flights",
         "carTrip": "car_trips",
@@ -797,7 +831,7 @@ def validate_ai_draft(user_id: int, draft: dict, accepted_change_ids: Optional[l
         if missing_attachment_ids:
             errors.append(f"{change_id}: brak plików {', '.join(sorted(missing_attachment_ids))}.")
         target_id = _target_id(change, data)
-        if action in {"update", "delete"} and not target_id and section != "travel":
+        if action in {"update", "delete"} and not target_id and section not in {"travel", "summary"}:
             errors.append(f"{change_id}: operacja {action} wymaga targetId.")
         if action == "create":
             missing = [field for field in SECTION_REQUIRED_FIELDS[section] if _is_empty(data.get(field))]
@@ -848,6 +882,10 @@ def apply_ai_draft(user_id: int, draft: dict, accepted_change_ids: list[str], ap
                 current = _get_travel_raw(user_id, travel_id) or {}
                 payload = _merge_update(current, data, apply_policy)
                 editor_service.update_travel(user_id, travel_id, payload)
+        elif section == "summary":
+            # Lives on the travel blob; save_summary merges section-by-section so
+            # a partial AI draft never clears the sections it didn't write.
+            travel_summary_service.save_summary(user_id, travel_id, data)
         elif section == "accommodation":
             if action == "delete":
                 if not item_id:

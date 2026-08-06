@@ -8,9 +8,11 @@ import PhotosTab from './travel-detail/PhotosTab'
 import TransportTab from './travel-detail/TransportTab'
 import ExpensesTab from './travel-detail/ExpensesTab'
 import MapTab from './travel-detail/MapTab'
+import SummaryTab from './travel-detail/SummaryTab'
 
 const TABS = [
   { id: 'overview', label: 'Przegląd' },
+  { id: 'summary', label: 'Podsumowanie' },
   { id: 'timeline', label: 'Timeline' },
   { id: 'photos', label: 'Zdjęcia' },
   { id: 'transport', label: 'Transport' },
@@ -67,6 +69,7 @@ export default function TravelDetailPage() {
 
       <div className="tab-content-area">
         {activeTab === 'overview' && <OverviewTab travel={travel} travelId={travelId!} onOpenPhotos={() => setActiveTab('photos')} />}
+        {activeTab === 'summary' && <SummaryTab travel={travel} travelId={travelId!} />}
         {activeTab === 'timeline' && <TimelineTab travelId={travelId!} startDate={travel.startDate} endDate={travel.endDate} />}
         {activeTab === 'photos' && <PhotosTab travelId={travelId!} />}
         {activeTab === 'transport' && <TransportTab travelId={travelId!} />}

@@ -8,6 +8,7 @@ from ..services.timeline_builder import build_timeline
 from ..services.expense_aggregator import build_all_expenses
 from ..services.currency_service import currency_service
 from ..services.media_security import sign_media_url
+from ..services.travel_summary_service import build_metrics as build_summary_metrics
 from .transport import _add_car_pln, _load_flight_gps, _load_transport_gps
 from .accommodations import _normalize_accommodation
 
@@ -280,6 +281,19 @@ async def get_travel_transport(travel_id: str, current_user: User = Depends(get_
 @router.get("/{travel_id}/expense-items")
 async def get_travel_expense_items(travel_id: str, current_user: User = Depends(get_current_user)):
     return [_add_pln(e, date_key="date") for e in get_data_service(current_user.id).get_expense_items_by_travel_id(travel_id)]
+
+
+@router.get("/{travel_id}/summary-metrics")
+async def get_travel_summary_metrics(travel_id: str, current_user: User = Depends(get_current_user)):
+    """Counted facts backing the "Podsumowanie" tab — costs, distances, cities, days.
+
+    Also the factual input for AI generation: the model gets these numbers rather
+    than deriving (and misreporting) them itself.
+    """
+    metrics = build_summary_metrics(current_user.id, travel_id)
+    if not metrics:
+        raise HTTPException(404, "Travel not found")
+    return metrics
 
 
 @router.get("/{travel_id}/accommodations")

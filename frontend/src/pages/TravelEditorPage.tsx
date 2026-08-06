@@ -7,6 +7,7 @@ import StepAccommodation from './editor/StepAccommodation'
 import StepTransport from './editor/StepTransport'
 import StepExpenses from './editor/StepExpenses'
 import StepPhotos from './editor/StepPhotos'
+import StepTravelSummary from './editor/StepTravelSummary'
 interface Step {
   icon: string
   label: string
@@ -18,7 +19,8 @@ const STEPS: Step[] = [
   { icon: '✈️', label: 'Transport' },
   { icon: '💰', label: 'Wydatki' },
   { icon: '📸', label: 'Zdjęcia' },
-  { icon: '✅', label: 'Podsumowanie' },
+  { icon: '📖', label: 'Podsumowanie' },
+  { icon: '✅', label: 'Przegląd' },
 ]
 
 export default function TravelEditorPage() {
@@ -42,7 +44,7 @@ export default function TravelEditorPage() {
     if (existingTravel) {
       setTravelData(existingTravel as Record<string, unknown>)
       setTravelId(routeTravelId!)
-      setCompletedSteps(new Set([0, 1, 2, 3, 4]))
+      setCompletedSteps(new Set([0, 1, 2, 3, 4, 5]))
     }
   }, [existingTravel, routeTravelId])
 
@@ -105,6 +107,10 @@ export default function TravelEditorPage() {
           <StepPhotos key={refreshKey} travelId={travelId} />
         ) : <LockedStep onGo={() => setCurrentStep(0)} />
       case 5:
+        return travelId ? (
+          <StepTravelSummary key={refreshKey} travelId={travelId} />
+        ) : <LockedStep onGo={() => setCurrentStep(0)} />
+      case 6:
         return <SummaryStep travelId={travelId} travelData={travelData} />
       default:
         return null

@@ -36,6 +36,7 @@ const sectionLabels: Record<string, string> = {
   timeline: 'Aktywności',
   souvenir: 'Zakupy',
   photo: 'Zdjęcia',
+  summary: 'Podsumowanie',
 }
 
 const actionLabels: Record<string, string> = {

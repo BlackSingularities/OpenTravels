@@ -1,14 +1,19 @@
 import json
 from typing import Any, Dict, Optional
 
-from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, Request, UploadFile
+from slowapi import Limiter
+from slowapi.util import get_remote_address
 
 from ..dependencies import get_writable_user
 from ..services.user_service import User, get_effective_user_id
 from ..services import editor_service as svc
+from ..services import travel_summary_service as summary_svc
 from ..services.media_security import strip_media_signature
 
 router = APIRouter(prefix="/api/editor", tags=["editor"])
+# Summary generation fans out to OpenRouter (one call per city) — cap it.
+limiter = Limiter(key_func=get_remote_address)
 
 _MAX_IMAGE_SIZE = 30 * 1024 * 1024  # 30 MB
 _MAX_MODEL_SIZE = 50 * 1024 * 1024  # 50 MB
@@ -65,6 +70,46 @@ async def update_travel(
     if not ok:
         raise HTTPException(404, "Travel not found")
     return {"ok": True}
+
+
+@router.put("/travels/{travel_id}/summary")
+async def update_travel_summary(
+    travel_id: str,
+    body: Dict[str, Any] = Body(default={}),
+    current_user: User = Depends(get_writable_user),
+):
+    """Save the "Podsumowanie" blob. Sections merge shallowly so a list entry can
+    actually be deleted; `update_travel` preserves the key across metadata saves."""
+    ok = summary_svc.save_summary(get_effective_user_id(current_user.id), travel_id, body)
+    if not ok:
+        raise HTTPException(404, "Travel not found")
+    return {"ok": True}
+
+
+@router.post("/travels/{travel_id}/summary/generate")
+@limiter.limit("10/minute")
+async def generate_travel_summary(
+    request: Request,
+    travel_id: str,
+    body: Dict[str, Any] = Body(default={}),
+    current_user: User = Depends(get_writable_user),
+):
+    """Generate a summary (or one section) and return it **without saving**, so a
+    bad generation can never overwrite hand-written text."""
+    scope = str(body.get("scope") or "all")
+    if scope not in summary_svc.SUMMARY_SCOPES:
+        raise HTTPException(400, f"Nieznany zakres: {scope}")
+    try:
+        return summary_svc.generate_summary(
+            get_effective_user_id(current_user.id),
+            travel_id,
+            scope,
+            city=body.get("city") or None,
+        )
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    except RuntimeError as exc:
+        raise HTTPException(502, str(exc))
 
 
 @router.delete("/travels/{travel_id}")
