@@ -5,14 +5,14 @@ import { travelsApi } from '../api/travels'
 import { editorApi } from '../api/editor'
 import type { TravelSummary } from '../types'
 import { queryKeys } from '../config/queryKeys'
-import { imgUrl } from '../utils/imageUrl'
 import { getFlagEmoji } from '../utils/countryFlags'
 import StepBasicInfo from './editor/StepBasicInfo'
 import StepAccommodation from './editor/StepAccommodation'
 import StepTransport from './editor/StepTransport'
 import StepExpenses from './editor/StepExpenses'
 import StepPhotos from './editor/StepPhotos'
-import { Backpack, Bed, Bot, Camera, Check, Clipboard, CreditCard, Eye, Loader2, Plane, Plus, Table2, Trash2, type LucideIcon } from 'lucide-react'
+import StepTravelSummary from './editor/StepTravelSummary'
+import { Backpack, Bed, BookOpen, Bot, Camera, Check, Clipboard, CreditCard, Eye, Loader2, Plane, Plus, Table2, Trash2, type LucideIcon } from 'lucide-react'
 
 function formatDateShort(d: string) {
   if (!d) return ''
@@ -26,6 +26,7 @@ const STEPS: Array<{ icon: LucideIcon; label: string }> = [
   { icon: Plane, label: 'Transport' },
   { icon: CreditCard, label: 'Wydatki' },
   { icon: Camera, label: 'Zdjęcia' },
+  { icon: BookOpen, label: 'Podsumowanie' },
 ]
 
 export default function EditorIndexPage() {
@@ -54,7 +55,7 @@ export default function EditorIndexPage() {
   useEffect(() => {
     if (existingTravel) {
       setTravelData(existingTravel as Record<string, unknown>)
-      setCompletedSteps(new Set([0, 1, 2, 3, 4]))
+      setCompletedSteps(new Set([0, 1, 2, 3, 4, 5]))
     }
   }, [existingTravel])
 
@@ -132,6 +133,7 @@ export default function EditorIndexPage() {
       case 2: return selectedId ? <StepTransport key={selectedId} travelId={selectedId} /> : null
       case 3: return selectedId ? <StepExpenses key={selectedId} travelId={selectedId} /> : null
       case 4: return selectedId ? <StepPhotos key={selectedId} travelId={selectedId} /> : null
+      case 5: return selectedId ? <StepTravelSummary key={selectedId} travelId={selectedId} /> : null
       default: return null
     }
   }
@@ -185,15 +187,6 @@ export default function EditorIndexPage() {
                 width: '100%',
               }}
             >
-              <div style={{
-                width: 32, height: 32, borderRadius: '5px', flexShrink: 0, overflow: 'hidden',
-                background: 'var(--bg-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: '0.95rem',
-              }}>
-                {travel.coverThumbnail
-                  ? <img src={imgUrl(travel.coverThumbnail)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                  : ''}
-              </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontWeight: 600, fontSize: '0.8rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: selectedId === travel.id ? 'var(--accent-primary)' : 'var(--text-primary)' }}>
                   {travel.name}

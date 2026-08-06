@@ -25,6 +25,28 @@ function pluralizePodrozy(n: number) {
   return 'podróży'
 }
 
+const CONTINENT_SYMBOLS: Record<string, string> = {
+  europa: '\u{1F3DB}\uFE0F',
+  europe: '\u{1F3DB}\uFE0F',
+  'ameryka polnocna': '\u{1F5FD}',
+  'north america': '\u{1F5FD}',
+  azja: '\u{26E9}\uFE0F',
+  asia: '\u{26E9}\uFE0F',
+  afryka: '\u{1F981}',
+  africa: '\u{1F981}',
+  'ameryka poludniowa': '\u{26F0}\uFE0F',
+  'south america': '\u{26F0}\uFE0F',
+  'australia i oceania': '\u{1F30A}',
+  oceania: '\u{1F30A}',
+  antarktyda: '\u{2744}\uFE0F',
+  antarctica: '\u{2744}\uFE0F',
+}
+
+function continentSymbol(name: string) {
+  const key = name.toLocaleLowerCase('pl-PL').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  return CONTINENT_SYMBOLS[key] ?? '\u{1F9ED}'
+}
+
 export default function DashboardPage() {
   const [filterCountry, setFilterCountry] = useState('')
   const [filterYear, setFilterYear] = useState('')
@@ -152,7 +174,7 @@ export default function DashboardPage() {
             <div className="continent-stats-list">
               {continentStats.map((cont: { name: string; countriesCount: number; travels: number; totalDays: number; totalExpenses: number; totalPhotos: number }) => (
                 <div key={cont.name} className="continent-item">
-                  <div className="continent-emoji"><Globe size={20} /></div>
+                  <div className="continent-emoji" aria-hidden="true">{continentSymbol(cont.name)}</div>
                   <div className="continent-info">
                     <h4>{cont.name}</h4>
                     <div className="continent-stats">
