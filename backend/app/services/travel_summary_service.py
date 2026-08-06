@@ -21,7 +21,7 @@ from typing import Any, Optional
 
 from ..database import db
 from . import external_context_service as ext
-from .canonical import visited_cities
+from .canonical import effective_checkin, effective_checkout, visited_cities
 from .currency_service import currency_service
 from .data_service import get_data_service
 from .expense_aggregator import build_all_expenses
@@ -226,7 +226,7 @@ def _city_stats(travel: dict, accommodations: list, items: list) -> list[dict]:
         if not row:
             continue
         row["accommodations"].append(acc.get("name"))
-        check_in, check_out = _parse_date(acc.get("checkIn")), _parse_date(acc.get("checkOut"))
+        check_in, check_out = _parse_date(effective_checkin(acc)), _parse_date(effective_checkout(acc))
         if check_in and check_out and check_out > check_in:
             row["nights"] += (check_out - check_in).days
         if not row["coordinates"]:

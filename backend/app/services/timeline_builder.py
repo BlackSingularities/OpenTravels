@@ -1,5 +1,6 @@
 from typing import List, Optional
 
+from .canonical import effective_checkin, effective_checkout
 from .currency_service import currency_service
 
 _PL_TO_EN_TYPE = {
@@ -174,10 +175,11 @@ def build_timeline(
             "_sortKey": _sort_key(date_str, time_str),
         })
 
-    # Accommodation check-ins / check-outs
+    # Accommodation check-ins / check-outs — prefer the real arrival/departure
+    # (actualCheckIn/actualCheckOut) over the booked reservation when recorded.
     for acc in travel.get("accommodation", []):
-        check_in = acc.get("checkIn", "")
-        check_out = acc.get("checkOut", "")
+        check_in = effective_checkin(acc)
+        check_out = effective_checkout(acc)
         ci_date = check_in.split("T")[0] if "T" in check_in else check_in
         ci_time = check_in.split("T")[1][:5] if "T" in check_in else None
         co_date = check_out.split("T")[0] if "T" in check_out else check_out

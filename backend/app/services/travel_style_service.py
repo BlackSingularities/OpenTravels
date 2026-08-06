@@ -9,7 +9,7 @@ from collections import Counter, defaultdict
 from datetime import date
 from typing import Any, Optional
 
-from .canonical import provider_of, visited_cities
+from .canonical import effective_checkin, effective_checkout, provider_of, visited_cities
 from .data_service import get_data_service
 from .expense_aggregator import build_all_expenses
 
@@ -76,7 +76,7 @@ def build_style_profile(user_id: int) -> dict:
     accommodations = [acc for t in travels for acc in (t.get("accommodation") or [])]
     nights_per_stay = []
     for acc in accommodations:
-        check_in, check_out = _parse_date(acc.get("checkIn")), _parse_date(acc.get("checkOut"))
+        check_in, check_out = _parse_date(effective_checkin(acc)), _parse_date(effective_checkout(acc))
         if check_in and check_out and check_out > check_in:
             nights_per_stay.append((check_out - check_in).days)
 

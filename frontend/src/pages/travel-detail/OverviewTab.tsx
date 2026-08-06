@@ -16,6 +16,7 @@ import { useUIStore } from '../../stores/uiStore'
 import { imgUrl } from '../../utils/imageUrl'
 import { TRANSPORT_CONFIG } from '../../config/constants'
 import { formatDate, formatCurrency, formatPriceWithPln, formatDuration, formatDistance, pluralize } from '../../utils/formatters'
+import { accommodationNights, effectiveCheckIn, effectiveCheckOut } from '../../utils/accommodation'
 import type { Photo } from '../../types'
 
 interface Props { travel: any; travelId: string; onOpenPhotos?: () => void }
@@ -110,9 +111,9 @@ function AccommodationCard({ acc }: { acc: any }) {
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = '' }
   }, [fullscreen, photos.length])
 
-  const nights = (acc.checkIn && acc.checkOut)
-    ? Math.max(0, Math.round((new Date(acc.checkOut.slice(0, 10)).getTime() - new Date(acc.checkIn.slice(0, 10)).getTime()) / 86400000))
-    : null
+  const accCheckIn = effectiveCheckIn(acc)
+  const accCheckOut = effectiveCheckOut(acc)
+  const nights = (accCheckIn && accCheckOut) ? accommodationNights(acc) : null
   const perNight = (nights && acc.price && nights > 0) ? acc.price / nights : null
 
   const providerKey = (acc.provider ?? acc.usługodawca ?? '').toLowerCase()

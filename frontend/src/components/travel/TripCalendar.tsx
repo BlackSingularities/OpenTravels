@@ -6,6 +6,7 @@ import { imgUrl } from '../../utils/imageUrl'
 import type { Travel, Photo, Flight, CarTrip, OtherTransport, TimelineEvent } from '../../types'
 import { getFlagEmoji } from '../../utils/countryFlags'
 import { getActivityIcon } from '../../utils/activityIcons'
+import { effectiveCheckIn, effectiveCheckOut } from '../../utils/accommodation'
 
 // ─── transport icon helper ────────────────────────────────────────────────────
 
@@ -237,8 +238,8 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
   // ── accommodation by date ──
   const accByDate: Record<string, { city: string; country?: string }[]> = {}
   for (const acc of (travel.accommodation ?? [])) {
-    const ciDate = datePart(acc.checkIn)
-    const coDate = datePart(acc.checkOut)
+    const ciDate = datePart(effectiveCheckIn(acc))
+    const coDate = datePart(effectiveCheckOut(acc))
     if (!ciDate || !coDate || coDate < ciDate) continue
     // iterate calendar days by date string — no timezone drift
     for (let cur = ciDate, guard = 0; cur <= coDate && guard < 400; cur = addOneDay(cur), guard++) {

@@ -10,6 +10,7 @@ import type { Accommodation } from '../../types'
 import LocationPicker from '../../components/ui/LocationPicker'
 import EditorModal from '../../components/ui/EditorModal'
 import { imgUrl } from '../../utils/imageUrl'
+import { effectiveCheckIn, effectiveCheckOut } from '../../utils/accommodation'
 
 interface StepAccommodationProps {
   travelId: string
@@ -38,6 +39,8 @@ interface AccForm {
   coordinates: string
   checkIn: string
   checkOut: string
+  actualCheckIn: string
+  actualCheckOut: string
   price: string
   currency: string
   beds: string
@@ -62,6 +65,8 @@ const emptyForm = (): AccForm => ({
   coordinates: '',
   checkIn: '',
   checkOut: '',
+  actualCheckIn: '',
+  actualCheckOut: '',
   price: '',
   currency: 'EUR',
   beds: '',
@@ -136,6 +141,8 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
       coordinates: Array.isArray(item.coordinates) ? item.coordinates.join(',') : (item.coordinates ?? ''),
       checkIn: toDatetimeLocal(item.checkIn),
       checkOut: toDatetimeLocal(item.checkOut),
+      actualCheckIn: toDatetimeLocal(item.actualCheckIn),
+      actualCheckOut: toDatetimeLocal(item.actualCheckOut),
       price: item.price != null ? String(item.price) : '',
       currency: item.currency ?? 'EUR',
       beds: item.beds != null ? String(item.beds) : '',
@@ -202,6 +209,8 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
       coordinates: parseCoordInput(form.coordinates),
       checkIn: form.checkIn,
       checkOut: form.checkOut,
+      actualCheckIn: form.actualCheckIn,
+      actualCheckOut: form.actualCheckOut,
       price: form.price ? parseFloat(form.price) : 0,
       currency: form.currency,
       beds: form.beds ? parseInt(form.beds) : undefined,
@@ -243,7 +252,7 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
     e.stopPropagation()
     try {
       const { _id, id, ...rest } = item as any
-      await editorApi.createAccommodation(travelId, { ...rest, name: `${rest.name} (kopia)`, checkIn: '', checkOut: '' })
+      await editorApi.createAccommodation(travelId, { ...rest, name: `${rest.name} (kopia)`, checkIn: '', checkOut: '', actualCheckIn: '', actualCheckOut: '' })
       await loadItems()
       void queryClient.invalidateQueries({ queryKey: queryKeys.travels.accommodations(travelId) })
       void queryClient.invalidateQueries({ queryKey: queryKeys.travels.timeline(travelId) })
@@ -304,9 +313,10 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
                   <div className="item-row-title"><span className="item-row-title-text">{item.name}</span></div>
                   <div className="item-row-sub">
                     {item.city}
-                    {item.checkIn && item.checkOut
-                      ? ` · ${fmtDateTime(item.checkIn)} – ${fmtDateTime(item.checkOut)}`
+                    {effectiveCheckIn(item) && effectiveCheckOut(item)
+                      ? ` · ${fmtDateTime(effectiveCheckIn(item))} – ${fmtDateTime(effectiveCheckOut(item))}`
                       : ''}
+                    {(item.actualCheckIn || item.actualCheckOut) ? ' (rzeczywiste)' : ''}
                     {item.price ? ` · ${item.price} ${item.currency}` : ''}
                   </div>
                 </div>
@@ -364,12 +374,29 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
           <div className="editor-modal-section-label">Pobyt</div>
           <div className="form-row">
             <div className="field">
-              <label>Data i godz. zameldowania</label>
+              <label>Data i godz. zameldowania (rezerwacja)</label>
               <input type="datetime-local" value={form.checkIn} onChange={e => setField('checkIn', e.target.value)} />
             </div>
             <div className="field">
-              <label>Data i godz. wymeldowania</label>
+              <label>Data i godz. wymeldowania (rezerwacja)</label>
               <input type="datetime-local" value={form.checkOut} onChange={e => setField('checkOut', e.target.value)} />
+            </div>
+          </div>
+
+          <div className="form-row">
+            <div className="field">
+              <label>Rzeczywiste zameldowanie</label>
+              <input type="datetime-local" value={form.actualCheckIn} onChange={e => setField('actualCheckIn', e.target.value)} />
+              <small style={{ color: 'var(--text-muted)', display: 'block', marginTop: 4 }}>
+                Uzupełnij tylko, jeśli inne niż rezerwacja — wtedy to ono liczy się w aplikacji (np. w osi czasu).
+              </small>
+            </div>
+            <div className="field">
+              <label>Rzeczywiste wymeldowanie</label>
+              <input type="datetime-local" value={form.actualCheckOut} onChange={e => setField('actualCheckOut', e.target.value)} />
+              <small style={{ color: 'var(--text-muted)', display: 'block', marginTop: 4 }}>
+                Uzupełnij tylko, jeśli inne niż rezerwacja.
+              </small>
             </div>
           </div>
 

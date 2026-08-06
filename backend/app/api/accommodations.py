@@ -5,6 +5,7 @@ from ..dependencies import get_current_user
 from ..services.user_service import User
 from ..services.data_service import get_data_service
 from ..services.currency_service import currency_service
+from ..services.canonical import effective_checkin
 
 router = APIRouter(prefix="/api/accommodations", tags=["accommodations"])
 
@@ -15,7 +16,7 @@ def _with_pln(item: dict) -> dict:
     except (TypeError, ValueError):
         price = None
     currency = item.get("currency", "PLN")
-    date = (item.get("checkIn") or "")[:10] or None
+    date = (effective_checkin(item) or "")[:10] or None
     if price and currency and currency != "PLN":
         return {**item, "pricePln": currency_service.convert_to_pln(price, currency, date)}
     return {**item, "pricePln": price}

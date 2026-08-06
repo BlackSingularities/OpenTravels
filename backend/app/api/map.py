@@ -5,7 +5,7 @@ from ..dependencies import get_current_user
 from ..services.user_service import User
 from ..services.data_service import get_data_service
 from ..services.geocoding_service import geocoding_service
-from ..services.canonical import visited_cities
+from ..services.canonical import effective_checkin, effective_checkout, visited_cities
 from ..services.gpx_cache import parse_gpx_trackpoints, parse_fr24_csv_trackpoints
 from ..config import settings
 
@@ -190,7 +190,7 @@ def _build_acc_pins(accs):
         result.append({
             "name": acc.get("name"), "city": acc.get("city"), "coordinates": coords,
             "travelId": acc.get("travelId"), "travelName": acc.get("travelName"),
-            "checkIn": acc.get("checkIn"), "checkOut": acc.get("checkOut"),
+            "checkIn": effective_checkin(acc) or None, "checkOut": effective_checkout(acc) or None,
             "price": acc.get("price"), "currency": acc.get("currency"),
             "beds": acc.get("beds"), "wifi": acc.get("wifi"),
             "photos": (acc.get("photos") or [])[:3],

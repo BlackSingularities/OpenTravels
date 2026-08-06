@@ -39,6 +39,11 @@ export interface Accommodation {
   timezone?: string
   checkIn: string
   checkOut: string
+  /** Real arrival time, if it differed from the booked `checkIn`. When set, the
+   *  rest of the app (timeline, nights, statistics) treats it as the check-in. */
+  actualCheckIn?: string
+  /** Real departure time, if it differed from the booked `checkOut`. See `actualCheckIn`. */
+  actualCheckOut?: string
   price: number
   currency: string
   coordinates?: Coordinates

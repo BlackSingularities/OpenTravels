@@ -1,5 +1,6 @@
 from typing import List, Optional
 
+from .canonical import effective_checkin, effective_checkout
 from .currency_service import currency_service
 
 
@@ -73,7 +74,8 @@ def _determine_acc_type(name: str) -> str:
 
 
 def _accommodation_expense(acc: dict, travel_id: str) -> Optional[dict]:
-    if not acc.get("name") or not acc.get("checkIn"):
+    check_in = effective_checkin(acc)
+    if not acc.get("name") or not check_in:
         return None
     if _to_float(acc.get("price")) <= 0:
         return None
@@ -87,11 +89,11 @@ def _accommodation_expense(acc: dict, travel_id: str) -> Optional[dict]:
         "amount": acc.get("price", 0) or 0,
         "currency": acc.get("currency", "PLN"),
         "manualAmountPln": _manual_pln(acc.get("pricePln")),
-        "date": acc["checkIn"].split("T")[0] if "T" in acc["checkIn"] else acc["checkIn"],
+        "date": check_in.split("T")[0] if "T" in check_in else check_in,
         "location": acc.get("address", ""),
         "coordinates": acc.get("coordinates"),
         "paymentMethod": "karta",
-        "description": f"Pobyt: {acc.get('checkIn', '')} – {acc.get('checkOut', '')}",
+        "description": f"Pobyt: {check_in} – {effective_checkout(acc)}",
         "notes": acc.get("notes", ""),
         "_source": "accommodation",
     }

@@ -20,6 +20,7 @@ from datetime import datetime
 from typing import Optional
 
 from ..config import settings
+from .canonical import effective_checkin
 from .currency_service import currency_service
 
 # Optional heavy dependency — degrade gracefully when it is not installed so the
@@ -310,7 +311,7 @@ def compute_accommodation(data: dict) -> dict:
         tz = _tz_for(c)
         if tz:
             data["timezone"] = tz
-    pln = _price_pln(data.get("price"), data.get("currency"), data.get("checkIn"))
+    pln = _price_pln(data.get("price"), data.get("currency"), effective_checkin(data))
     if pln is not None:
         data["pricePln"] = pln
     return data

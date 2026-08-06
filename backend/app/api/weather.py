@@ -9,6 +9,7 @@ from ..dependencies import get_current_user
 from ..services.user_service import User
 from ..services.data_service import get_data_service
 from ..services.geocoding_service import geocoding_service
+from ..services.canonical import effective_checkin, effective_checkout
 
 router = APIRouter(prefix="/api/weather", tags=["weather"])
 
@@ -124,8 +125,8 @@ async def get_travel_weather(travel_id: str, current_user: User = Depends(get_cu
         coords = _get_coords(acc)
         if not coords:
             continue
-        check_in = (acc.get("checkIn") or "")[:10]
-        check_out = (acc.get("checkOut") or "")[:10]
+        check_in = (effective_checkin(acc) or "")[:10]
+        check_out = (effective_checkout(acc) or "")[:10]
         if not check_in or not check_out:
             continue
 

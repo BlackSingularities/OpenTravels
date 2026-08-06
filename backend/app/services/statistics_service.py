@@ -4,7 +4,7 @@ from datetime import date, timedelta
 
 from .currency_service import currency_service
 from .expense_aggregator import build_all_expenses
-from .canonical import visited_cities
+from .canonical import effective_checkin, effective_checkout, visited_cities
 
 
 MONTH_TO_SEASON = {
@@ -223,8 +223,8 @@ def calculate_statistics(
     for t in travels:
         for acc in t.get("accommodation", []):
             total_stays += 1
-            ci = (acc.get("checkIn") or "")[:10]
-            co = (acc.get("checkOut") or "")[:10]
+            ci = (effective_checkin(acc) or "")[:10]
+            co = (effective_checkout(acc) or "")[:10]
             nights = 0
             if ci and co:
                 try:
@@ -499,8 +499,8 @@ def calculate_statistics(
         # Build real nights-per-country from accommodation checkIn/checkOut dates
         nights_by_country: dict[str, float] = defaultdict(float)
         for acc in t.get("accommodation", []):
-            ci = _parse_date(acc.get("checkIn"))
-            co = _parse_date(acc.get("checkOut"))
+            ci = _parse_date(effective_checkin(acc))
+            co = _parse_date(effective_checkout(acc))
             country = acc.get("country") or ""
             if ci and co and co > ci and country:
                 nights_by_country[country] += (co - ci).days

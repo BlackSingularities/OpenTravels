@@ -11,6 +11,7 @@ import { queryKeys } from '../config/queryKeys'
 import { formatCurrency, formatPriceWithPln, pluralize } from '../utils/formatters'
 import { getFlagEmoji } from '../utils/countryFlags'
 import { imgUrl } from '../utils/imageUrl'
+import { accommodationNights, effectiveCheckIn, effectiveCheckOut } from '../utils/accommodation'
 import { withBase } from '../config/env'
 import ImageWithFallback from '../components/ui/ImageWithFallback'
 import EmptyState from '../components/ui/EmptyState'
@@ -24,11 +25,6 @@ const PROVIDER_LOGO: Record<string, string> = {
   hostelworld: withBase('/icons/platforms/hostelworld.svg'),
   vrbo: withBase('/icons/platforms/vrbo.svg'),
   agoda: withBase('/icons/platforms/agoda.svg'),
-}
-
-function nightsBetween(acc: any): number {
-  if (!acc.checkIn || !acc.checkOut) return 0
-  return Math.max(0, Math.round((new Date(acc.checkOut.slice(0, 10)).getTime() - new Date(acc.checkIn.slice(0, 10)).getTime()) / 86400000))
 }
 
 function providerLogo(provider?: string): string | null {
@@ -55,8 +51,8 @@ function formatDateWithTime(value?: string): string | null {
 }
 
 function stayDateRange(acc: any): string | null {
-  const checkIn = formatNumericDate(acc.checkIn)
-  const checkOut = formatNumericDate(acc.checkOut)
+  const checkIn = formatNumericDate(effectiveCheckIn(acc))
+  const checkOut = formatNumericDate(effectiveCheckOut(acc))
   if (checkIn && checkOut) return `${checkIn} — ${checkOut}`
   return checkIn || checkOut
 }
@@ -82,7 +78,7 @@ function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => void })
   const [photoIndex, setPhotoIndex] = useState(0)
   const [fullscreenPhoto, setFullscreenPhoto] = useState<string | null>(null)
   const photos: string[] = acc.photos ?? []
-  const nights = nightsBetween(acc)
+  const nights = accommodationNights(acc)
   const pricePerNight = pricePerNightPln(acc, nights)
   const flagEmoji = acc.country ? getFlagEmoji(acc.country) : ''
   const logo = providerLogo(acc.provider)
@@ -203,8 +199,8 @@ function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => void })
 
             <div className="expense-modal-section">
               <div className="expense-modal-grid">
-                {field('Zameldowanie', formatDateWithTime(acc.checkIn), <LogIn size={12} />)}
-                {field('Wymeldowanie', formatDateWithTime(acc.checkOut), <LogOut size={12} />)}
+                {field('Zameldowanie', formatDateWithTime(effectiveCheckIn(acc)), <LogIn size={12} />)}
+                {field('Wymeldowanie', formatDateWithTime(effectiveCheckOut(acc)), <LogOut size={12} />)}
                 {field('Noce', nights > 0 ? pluralize(nights, 'noc', 'noce', 'nocy') : null, <Moon size={12} />)}
                 {field('Łóżka', acc.beds ? `${acc.beds} ${acc.beds === 1 ? 'łóżko' : 'łóżka'}` : null, <Bed size={12} />)}
                 {field('Piętro', acc.floor != null && acc.floor !== '' ? (Number(acc.floor) === 0 ? 'Parter' : `Piętro ${acc.floor}`) : null, <Building2 size={12} />)}
@@ -293,13 +289,13 @@ function AccommodationsTable({ items, onRowClick }: { items: any[]; onRowClick: 
         </thead>
         <tbody>
           {items.map((acc: any, i: number) => {
-            const nights = nightsBetween(acc)
+            const nights = accommodationNights(acc)
             return (
               <tr key={acc.id ?? `${acc.travelId}-${i}`} onClick={() => onRowClick(acc)} style={{ cursor: 'pointer' }}>
                 <td style={{ fontWeight: 500 }}>{acc.name}</td>
                 <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{accommodationAddress(acc)}</td>
-                <td style={{ whiteSpace: 'nowrap' }}>{formatNumericDate(acc.checkIn) ?? '—'}</td>
-                <td style={{ whiteSpace: 'nowrap' }}>{formatNumericDate(acc.checkOut) ?? '—'}</td>
+                <td style={{ whiteSpace: 'nowrap' }}>{formatNumericDate(effectiveCheckIn(acc)) ?? '—'}</td>
+                <td style={{ whiteSpace: 'nowrap' }}>{formatNumericDate(effectiveCheckOut(acc)) ?? '—'}</td>
                 <td>{nights > 0 ? nights : '—'}</td>
                 <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                   {acc.price ? formatPriceWithPln(acc.price, acc.currency || 'PLN', acc.pricePln) : '—'}
@@ -341,8 +337,10 @@ export default function AccommodationsPage() {
       return true
     })
     .sort((a: any, b: any) => {
-      const aTime = a.checkIn ? new Date(a.checkIn).getTime() : Number.MAX_SAFE_INTEGER
-      const bTime = b.checkIn ? new Date(b.checkIn).getTime() : Number.MAX_SAFE_INTEGER
+      const aCheckIn = effectiveCheckIn(a)
+      const bCheckIn = effectiveCheckIn(b)
+      const aTime = aCheckIn ? new Date(aCheckIn).getTime() : Number.MAX_SAFE_INTEGER
+      const bTime = bCheckIn ? new Date(bCheckIn).getTime() : Number.MAX_SAFE_INTEGER
       return bTime - aTime
     })
 
@@ -350,7 +348,7 @@ export default function AccommodationsPage() {
   const providers = [...new Set((accommodations as any[]).map((a: any) => a.provider).filter(Boolean))].sort() as string[]
 
   const stats = useMemo(() => {
-    const totalNights = filtered.reduce((sum, acc) => sum + nightsBetween(acc), 0)
+    const totalNights = filtered.reduce((sum, acc) => sum + accommodationNights(acc), 0)
     const totalCost = filtered.reduce((sum, acc) => sum + (Number(acc.pricePln ?? acc.price) || 0), 0)
     return {
       totalNights,
@@ -442,7 +440,7 @@ export default function AccommodationsPage() {
 function AccommodationCard({ acc, onClick }: { acc: any; onClick: () => void }) {
   const photos: string[] = acc.photos ?? []
   const firstPhoto = photos[0]
-  const nights = nightsBetween(acc)
+  const nights = accommodationNights(acc)
   const flagEmoji = acc.country ? getFlagEmoji(acc.country) : ''
   const logo = providerLogo(acc.provider)
   const dateRange = stayDateRange(acc)
