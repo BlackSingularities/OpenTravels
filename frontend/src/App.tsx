@@ -6,7 +6,7 @@ import AppLayout from './components/layout/AppLayout'
 import ErrorBoundary from './components/ui/ErrorBoundary'
 import CookieConsent from './components/ui/CookieConsent'
 import { BASE_PATH } from './config/env'
-import { useEffect, lazy, Suspense } from 'react'
+import { useEffect, useLayoutEffect, lazy, Suspense } from 'react'
 import PremiumGate from './components/premium/PremiumGate'
 import BrandLogo from './components/brand/BrandLogo'
 
@@ -89,11 +89,30 @@ function DemoInit() {
   return null
 }
 
+function ScrollToTop() {
+  const { pathname } = useLocation()
+
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+    document.documentElement.scrollTop = 0
+    document.body.scrollTop = 0
+  }, [pathname])
+
+  useEffect(() => {
+    const previous = window.history.scrollRestoration
+    window.history.scrollRestoration = 'manual'
+    return () => { window.history.scrollRestoration = previous }
+  }, [])
+
+  return null
+}
+
 export default function App() {
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <BrowserRouter basename={BASE_PATH === '/' ? undefined : BASE_PATH.replace(/\/$/, '')}>
+          <ScrollToTop />
           <DemoInit />
           <CookieConsent />
           <Suspense fallback={<LoadingSpinner />}>
