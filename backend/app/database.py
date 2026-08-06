@@ -105,6 +105,14 @@ CREATE TABLE IF NOT EXISTS expenses (
     PRIMARY KEY (id, user_id)
 );
 
+-- Responses from free third-party APIs (Open-Meteo, REST Countries, Wikipedia,
+-- Wikivoyage, Overpass). Shared across users; `fetched_at` drives per-source TTL.
+CREATE TABLE IF NOT EXISTS external_cache (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    fetched_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS share_tokens (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     token TEXT UNIQUE NOT NULL,

@@ -1,13 +1,12 @@
 import json
 import math
 import mimetypes
-import re
 import shutil
 import uuid
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
-from urllib import error, parse, request
+from urllib import parse, request
 from zoneinfo import ZoneInfo
 
 from ..config import settings
@@ -15,10 +14,18 @@ from ..database import db
 from . import editor_service
 from .canonical import visited_cities
 from .data_service import get_airports, get_data_service
+from .openrouter_client import (
+    OPENROUTER_API,
+    chat_completion as _chat_completion,
+    extract_json as _extract_json,
+    get_openrouter_config,
+    json_request as _json_request,
+    list_openrouter_models,
+    setting_float as _setting_float,
+)
 from .user_service import get_ai_settings
 
 
-OPENROUTER_API = "https://openrouter.ai/api/v1"
 MAX_AI_FILE_BYTES = 100 * 1024 * 1024
 AI_IMAGE_RESIZE_THRESHOLD = 5 * 1024 * 1024  # 5 MB
 AI_IMAGE_MAX_PX = 2048
@@ -36,50 +43,6 @@ SECTION_REQUIRED_FIELDS = {
     "souvenir": ("name", "type"),
     "photo": (),
 }
-
-
-def _json_request(url: str, api_key: Optional[str] = None, payload: Optional[dict] = None, method: str = "GET") -> dict:
-    headers = {
-        "Content-Type": "application/json",
-        "X-OpenRouter-Title": "Travels 2.0 AI Editor",
-    }
-    if api_key:
-        headers["Authorization"] = f"Bearer {api_key}"
-    data = json.dumps(payload).encode("utf-8") if payload is not None else None
-    req = request.Request(url, data=data, headers=headers, method=method)
-    try:
-        with request.urlopen(req, timeout=90) as resp:
-            return json.loads(resp.read().decode("utf-8"))
-    except error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"OpenRouter error {exc.code}: {detail}") from exc
-
-
-_AFFORDABLE_TOKENS_RE = re.compile(r"can only afford (\d+)")
-MIN_USABLE_MAX_TOKENS = 2000
-
-
-def _chat_completion(payload: dict, api_key: str) -> dict:
-    """Call OpenRouter chat completions, auto-shrinking max_tokens once if the
-    account's credit balance can't cover the requested amount — this is a
-    balance issue, not a "too much data" issue, so retrying smaller usually
-    still produces a usable (if shorter) draft instead of hard failing."""
-    url = f"{OPENROUTER_API}/chat/completions"
-    try:
-        return _json_request(url, api_key, payload, "POST")
-    except RuntimeError as exc:
-        detail = str(exc)
-        if "OpenRouter error 402" not in detail:
-            raise
-        match = _AFFORDABLE_TOKENS_RE.search(detail)
-        affordable = int(match.group(1)) if match else None
-        if not affordable or affordable < MIN_USABLE_MAX_TOKENS or affordable >= payload["max_tokens"]:
-            raise RuntimeError(
-                "Za mało środków na koncie OpenRouter, aby wygenerować podgląd — to nie kwestia ilości "
-                "danych, tylko limitu kredytów. Doładuj konto na https://openrouter.ai/settings/credits."
-            ) from exc
-        retry_payload = {**payload, "max_tokens": affordable - 200}
-        return _json_request(url, api_key, retry_payload, "POST")
 
 
 def _is_gpx(filename: str) -> bool:
@@ -116,41 +79,6 @@ def _resize_image_for_ai(file_bytes: bytes, max_px: int = AI_IMAGE_MAX_PX) -> by
     out = io.BytesIO()
     img.save(out, format="JPEG", quality=85, optimize=True)
     return out.getvalue()
-
-
-def _setting_float(value: Any, default: float) -> float:
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        return default
-
-
-def get_openrouter_config(mask_secret: bool = True) -> dict:
-    cfg = get_ai_settings(mask_secret=mask_secret)
-    return {
-        "apiKeyConfigured": bool(cfg.get("ai_openrouter_api_key") and cfg.get("ai_openrouter_api_key") != "***"),
-        "model": cfg.get("ai_openrouter_model") or "",
-        "temperature": _setting_float(cfg.get("ai_openrouter_temperature"), 0.2),
-    }
-
-
-def list_openrouter_models() -> list[dict]:
-    cfg = get_ai_settings(mask_secret=False)
-    data = _json_request(f"{OPENROUTER_API}/models", cfg.get("ai_openrouter_api_key") or None)
-    models = []
-    for item in data.get("data", []):
-        model_id = item.get("id")
-        if not model_id:
-            continue
-        models.append({
-            "id": model_id,
-            "name": item.get("name") or model_id,
-            "contextLength": item.get("context_length"),
-            "inputModalities": item.get("architecture", {}).get("input_modalities", []),
-            "outputModalities": item.get("architecture", {}).get("output_modalities", []),
-        })
-    models.sort(key=lambda m: m["id"])
-    return models
 
 
 def _safe_temp_path(user_id: int, session_id: str, filename: str) -> Path:
@@ -316,108 +244,6 @@ For edit mode:
 If auto mode is used, choose the most likely travelId from knownTravels based on dates, countries, or names mentioned.
 Dates must be ISO YYYY-MM-DD. Date-times as ISO strings (YYYY-MM-DDTHH:MM or YYYY-MM-DD HH:MM).
 """
-
-
-def _strip_code_fences(raw: str) -> str:
-    raw = (raw or "").strip()
-    if raw.startswith("```"):
-        raw = re.sub(r"^```[a-zA-Z0-9_-]*\s*", "", raw)
-        if raw.endswith("```"):
-            raw = raw[:-3]
-    return raw.strip()
-
-
-def _outermost_json_object(raw: str) -> Optional[str]:
-    """Span from the first '{' to its matching '}', honouring string literals.
-
-    When the object is truncated (model hit the token limit) no matching brace is
-    found, so we return everything from the first '{' onward for repair."""
-    start = raw.find("{")
-    if start < 0:
-        return None
-    depth = 0
-    in_str = False
-    escape = False
-    for i in range(start, len(raw)):
-        ch = raw[i]
-        if in_str:
-            if escape:
-                escape = False
-            elif ch == "\\":
-                escape = True
-            elif ch == '"':
-                in_str = False
-            continue
-        if ch == '"':
-            in_str = True
-        elif ch == "{":
-            depth += 1
-        elif ch == "}":
-            depth -= 1
-            if depth == 0:
-                return raw[start:i + 1]
-    return raw[start:]
-
-
-def _remove_trailing_commas(raw: str) -> str:
-    return re.sub(r",(\s*[}\]])", r"\1", raw)
-
-
-def _repair_truncated_json(raw: str) -> str:
-    """Best-effort close of a JSON object cut off mid-output: close a dangling
-    string, drop a trailing partial token, then close every open bracket/brace."""
-    in_str = False
-    escape = False
-    stack: list[str] = []
-    for ch in raw:
-        if in_str:
-            if escape:
-                escape = False
-            elif ch == "\\":
-                escape = True
-            elif ch == '"':
-                in_str = False
-            continue
-        if ch == '"':
-            in_str = True
-        elif ch in "{[":
-            stack.append(ch)
-        elif ch in "}]" and stack:
-            stack.pop()
-    result = raw
-    if in_str:
-        result += '"'
-    # Drop a trailing dangling key/comma such as  ... , "callsign":  or  ... ,
-    result = re.sub(r",\s*\"[^\"]*\"\s*:?\s*$", "", result)
-    result = re.sub(r",\s*$", "", result)
-    for opener in reversed(stack):
-        result += "}" if opener == "{" else "]"
-    return result
-
-
-def _extract_json(text: str) -> dict:
-    """Parse the model's JSON draft, tolerating code fences, prose wrappers,
-    trailing commas and truncation. A refusal to hard-crash on messy multi-change
-    output is the whole point — the previous version raised on the first hiccup."""
-    raw = _strip_code_fences(text)
-    candidate = _outermost_json_object(raw) or raw
-    attempts = (
-        candidate,
-        _remove_trailing_commas(candidate),
-        _remove_trailing_commas(_repair_truncated_json(candidate)),
-    )
-    last_error: Optional[Exception] = None
-    for attempt in attempts:
-        try:
-            parsed = json.loads(attempt)
-            if isinstance(parsed, dict):
-                return parsed
-        except json.JSONDecodeError as exc:
-            last_error = exc
-    raise ValueError(
-        "Model AI zwrócił niepoprawny JSON, którego nie udało się naprawić. "
-        "Spróbuj ponownie lub podziel polecenie na mniejsze części."
-    ) from last_error
 
 
 def _timezone_for_coordinates(coordinates: list) -> Optional[str]:
