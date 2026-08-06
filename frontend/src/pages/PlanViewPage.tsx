@@ -13,7 +13,7 @@ import { plannerApi } from '../api/planner'
 import { queryKeys } from '../config/queryKeys'
 import { axisStyle, chartTooltipStyle, useChartPalette } from '../config/chartTheme'
 import { formatCurrency, formatDate, formatDistance } from '../utils/formatters'
-import { getFlagEmoji } from '../utils/countryFlags'
+import CountryFlag from '../components/ui/CountryFlag'
 import MarkdownText from '../components/ui/MarkdownText'
 import OperationAlert from '../components/ui/OperationAlert'
 import PlanConvertModal from '../components/planner/PlanConvertModal'
@@ -244,7 +244,7 @@ export default function PlanViewPage() {
   }))
 
   return (
-    <div className="plan-view">
+    <div className="page-container plan-view">
       <header className="plan-hero">
         <div>
           <div className="plan-hero-eyebrow">
@@ -253,7 +253,7 @@ export default function PlanViewPage() {
           </div>
           <h1>{meta.title || 'Plan podróży'}</h1>
           <div className="summary-chips">
-            {meta.destination?.country && <span>{getFlagEmoji(meta.destination.country)} {meta.destination.country}</span>}
+            {meta.destination?.country && <span><CountryFlag country={meta.destination.country} /> {meta.destination.country}</span>}
             {!!meta.days && <span>{meta.days} dni</span>}
             {meta.startDate && <span>{formatDate(meta.startDate)}{meta.endDate && ` – ${formatDate(meta.endDate)}`}</span>}
             {!!meta.travelers && <span>{meta.travelers} os.</span>}

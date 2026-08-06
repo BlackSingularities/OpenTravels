@@ -14,7 +14,7 @@ import { queryKeys } from '../../config/queryKeys'
 import { axisStyle, chartTooltipStyle, useChartPalette } from '../../config/chartTheme'
 import { EXPENSE_CATEGORIES } from '../../config/constants'
 import { formatCurrency, formatDate, formatDistance } from '../../utils/formatters'
-import { getFlagEmoji } from '../../utils/countryFlags'
+import CountryFlag from '../../components/ui/CountryFlag'
 import MarkdownText from '../../components/ui/MarkdownText'
 import EmptyState from '../../components/ui/EmptyState'
 import type { Travel } from '../../types'
@@ -199,7 +199,7 @@ function PlaceCard({ place, activityIds }: { place: SummaryPlace; activityIds: M
     <article className="summary-place" id={slug(place.city)}>
       <header className="summary-place-head">
         <h3>
-          {place.country && <span className="summary-flag">{getFlagEmoji(place.country)}</span>}
+          <CountryFlag country={place.country} />
           {place.city}
         </h3>
         <div className="summary-place-meta">
@@ -333,7 +333,7 @@ export default function SummaryTab({ travel, travelId }: Props) {
             <span><CalendarDays size={13} /> {formatDate(travel.startDate)} – {formatDate(travel.endDate)}</span>
             {!!metrics?.days && <span>{metrics.days} dni</span>}
             {(travel.countries ?? []).map(country => (
-              <span key={country}>{getFlagEmoji(country)} {country}</span>
+              <span key={country}><CountryFlag country={country} /> {country}</span>
             ))}
             {!!metrics?.counts.cities && <span><MapPin size={13} /> {metrics.counts.cities} miast</span>}
             {!!travel.participants?.length && <span><Users size={13} /> {travel.participants.join(', ')}</span>}
@@ -375,7 +375,7 @@ export default function SummaryTab({ travel, travelId }: Props) {
             {summary.route!.map((leg, i) => (
               <li key={i}>
                 <a href={`#${slug(leg.city)}`} className="summary-route-city">
-                  {leg.country && <span className="summary-flag">{getFlagEmoji(leg.country)}</span>}
+                  <CountryFlag country={leg.country} />
                   {leg.city}
                 </a>
                 <div className="summary-route-meta">

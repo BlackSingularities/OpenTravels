@@ -9,7 +9,7 @@ import { plannerApi } from '../api/planner'
 import { queryKeys } from '../config/queryKeys'
 import { axisStyle, chartTooltipStyle, useChartPalette } from '../config/chartTheme'
 import { formatCurrency, formatDate } from '../utils/formatters'
-import { getFlagEmoji } from '../utils/countryFlags'
+import CountryFlag from '../components/ui/CountryFlag'
 import TagInput from '../components/ui/TagInput'
 import LocationPicker from '../components/ui/LocationPicker'
 import OperationAlert from '../components/ui/OperationAlert'
@@ -88,17 +88,7 @@ export default function PlannerPage() {
   const canGenerate = form.destination.trim().length > 1 && !generate.isPending
 
   return (
-    <div className="planner-page">
-      <header className="planner-header">
-        <div>
-          <h1><Wand2 size={22} /> Generator planów</h1>
-          <p>
-            Plan powstaje na podstawie Twojego zapytania i tego, jak podróżujesz — tempa, budżetu,
-            typów miejsc i długości pobytów wyliczonych z Twoich wcześniejszych wyjazdów.
-          </p>
-        </div>
-      </header>
-
+    <div className="page-container planner-page">
       <div className="planner-grid">
         {/* ── request ── */}
         <section className="planner-form info-section">
@@ -277,7 +267,7 @@ export default function PlannerPage() {
                   <h5>Byłeś już w</h5>
                   <div className="planner-chips">
                     {profile.geography.countriesVisited.slice(0, 12).map(entry => (
-                      <span key={entry.country}>{getFlagEmoji(entry.country)} {entry.country}</span>
+                      <span key={entry.country}><CountryFlag country={entry.country} /> {entry.country}</span>
                     ))}
                   </div>
                 </>
@@ -302,7 +292,7 @@ export default function PlannerPage() {
                   <strong>{plan.meta?.title || 'Plan bez tytułu'}</strong>
                   <div className="planner-plan-meta">
                     {plan.meta?.destination?.country && (
-                      <span>{getFlagEmoji(plan.meta.destination.country)} {plan.meta.destination.country}</span>
+                      <span><CountryFlag country={plan.meta.destination.country} /> {plan.meta.destination.country}</span>
                     )}
                     <span>{plan.dayCount} dni</span>
                     {plan.meta?.startDate && <span>{formatDate(plan.meta.startDate)}</span>}
