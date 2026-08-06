@@ -132,8 +132,8 @@ export default function Sidebar() {
         {isDemo && (
           <div style={{
             margin: '0 8px 4px', padding: '10px 12px', borderRadius: 'var(--radius-lg)',
-            background: 'linear-gradient(135deg, rgba(99,102,241,0.18), rgba(139,92,246,0.18))',
-            border: '1px solid rgba(99,102,241,0.3)', fontSize: '0.75rem',
+            background: 'linear-gradient(135deg, rgba(224,138,87,0.18), rgba(215,104,61,0.10))',
+            border: '1px solid rgba(224,138,87,0.3)', fontSize: '0.75rem',
             color: 'var(--text-secondary)', lineHeight: 1.4,
           }}>
             <div style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: 2 }}>Tryb demonstracyjny</div>
@@ -214,7 +214,7 @@ export default function Sidebar() {
                 style={{
                   display: 'flex', alignItems: 'center', gap: 10,
                   padding: '10px 12px', borderRadius: 'var(--radius-lg)',
-                  background: 'linear-gradient(135deg, #6366f1, #8b5cf6)',
+                  background: 'linear-gradient(135deg, #d76f3f, #e69a67)',
                   color: 'white', fontWeight: 600, fontSize: '0.875rem',
                   textDecoration: 'none',
                 }}

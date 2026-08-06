@@ -219,7 +219,7 @@ function cnt(key: LayerKey, d: MapData, byType: (t: string) => Transport[], gpsO
 const GROUPS = [
   { label: 'Transport',   keys: ['flights','carTrips','trains','buses','ferries','metros','trams','taxis','walks','others'] as LayerKey[] },
   { label: 'Miejsca',     keys: ['accommodations','activities','restaurants','attractions'] as LayerKey[] },
-  { label: 'Wspomnienia', keys: ['photos','souvenirs'] as LayerKey[] },
+  { label: 'Zapisy', keys: ['photos','souvenirs'] as LayerKey[] },
 ]
 
 // ─── Map instance bridge (for recenter) ─────────────────────────────────────────

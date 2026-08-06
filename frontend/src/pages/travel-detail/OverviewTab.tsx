@@ -5,7 +5,7 @@ import { travelsApi } from '../../api/travels'
 import { mapApi } from '../../api/index'
 import { queryKeys } from '../../config/queryKeys'
 import {
-  Building2, MapPin, Camera, Wallet, Route, Gift,
+  Building2, MapPin, Camera, Wallet, Route, Gift, Calendar, Clock, Calculator,
   Trophy, ChevronLeft, ChevronRight,
   LogIn, LogOut, Ruler, X, Plane, Car, Train, Bus, Ship,
   Utensils, ShoppingBag, Bed, Store, CreditCard, type LucideIcon,
@@ -475,21 +475,21 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
           {/* 3 stat cards */}
           <div className="global-stats" style={{ marginBottom: '1rem' }}>
             <div className="stat-card gradient-secondary">
-              <div className="stat-emoji"></div>
+              <div className="stat-emoji"><Wallet /></div>
               <div className="stat-content">
                 <div className="stat-value">{formatCurrency(totalPln)}</div>
                 <div className="stat-label">PLN wydano</div>
               </div>
             </div>
             <div className="stat-card gradient-primary">
-              <div className="stat-emoji"></div>
+              <div className="stat-emoji"><Calendar /></div>
               <div className="stat-content">
                 <div className="stat-value">{formatCurrency(avgPerDay)} × {durationDays}</div>
                 <div className="stat-label">Średnia dzienna × Dni</div>
               </div>
             </div>
             <div className="stat-card gradient-tertiary">
-              <div className="stat-emoji"></div>
+              <div className="stat-emoji"><CreditCard /></div>
               <div className="stat-content">
                 <div className="stat-value">{expenses.length}</div>
                 <div className="stat-label">Liczba wydatków</div>
@@ -617,7 +617,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
           <div className="global-stats" style={{ marginBottom: '1rem' }}>
             {totalKm > 0 && (
               <div className="stat-card gradient-primary">
-                <div className="stat-emoji"></div>
+                <div className="stat-emoji"><Ruler /></div>
                 <div className="stat-content">
                   <div className="stat-value">{formatDistance(totalKm)}</div>
                   <div className="stat-label">Kilometrów</div>
@@ -626,7 +626,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
             )}
             {totalMins > 0 && (
               <div className="stat-card gradient-secondary">
-                <div className="stat-emoji"></div>
+                <div className="stat-emoji"><Clock /></div>
                 <div className="stat-content">
                   <div className="stat-value">{formatDuration(totalMins)}</div>
                   <div className="stat-label">W drodze</div>
@@ -635,7 +635,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
             )}
             {totalTransportCost > 0 && (
               <div className="stat-card gradient-tertiary">
-                <div className="stat-emoji"></div>
+                <div className="stat-emoji"><CreditCard /></div>
                 <div className="stat-content">
                   <div className="stat-value">{formatCurrency(totalTransportCost)}</div>
                   <div className="stat-label">Koszt transportu</div>
@@ -643,7 +643,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
               </div>
             )}
             <div className="stat-card gradient-quaternary">
-              <div className="stat-emoji"></div>
+              <div className="stat-emoji"><Route /></div>
               <div className="stat-content">
                 <div className="stat-value">{allTransport.length}</div>
                 <div className="stat-label">Przejazdów</div>
@@ -719,14 +719,14 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
 
           <div className="global-stats" style={{ marginBottom: '1rem' }}>
             <div className="stat-card gradient-secondary">
-              <div className="stat-emoji"></div>
+              <div className="stat-emoji"><Gift /></div>
               <div className="stat-content">
                 <div className="stat-value">{formatCurrency(totalSouvenirPln)}</div>
                 <div className="stat-label">PLN wydano</div>
               </div>
             </div>
             <div className="stat-card gradient-tertiary">
-              <div className="stat-emoji"></div>
+              <div className="stat-emoji"><Calculator /></div>
               <div className="stat-content">
                 <div className="stat-value">{formatCurrency(avgSouvenirPln)}</div>
                 <div className="stat-label">PLN średnio</div>

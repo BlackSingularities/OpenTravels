@@ -5,6 +5,7 @@ import { useAuthStore } from '../stores/authStore'
 import { useNavigate } from 'react-router-dom'
 import MediaManager from './admin/MediaManager'
 import { subscriptionApi } from '../api/subscription'
+import { aiCreditsToUsd, usdToAiCredits } from '../utils/aiCredits'
 import {
   Users, CheckCircle, XCircle, Ban, Unlock,
   Copy, Mail, AlertCircle, Send, Trash2, Bot, RefreshCw,
@@ -150,7 +151,7 @@ export default function AdminPage() {
   })
   const updatePlan = useMutation({
     mutationFn: ({ id, tier, limit }: { id: number; tier: string; limit: string }) =>
-      subscriptionApi.updateUser(id, tier, limit === '' ? null : Number(limit)),
+      subscriptionApi.updateUser(id, tier, limit === '' ? null : aiCreditsToUsd(Number(limit))),
     onSuccess: (_, vars) => {
       setPlanDrafts(p => { const next = { ...p }; delete next[vars.id]; return next })
       qc.invalidateQueries({ queryKey: ['admin', 'subscriptions'] })
@@ -410,16 +411,16 @@ export default function AdminPage() {
                           const current = subscriptionByUser[user.id]
                           const draft = planDrafts[user.id] ?? {
                             tier: current?.isAdmin ? 'premium_max' : current?.tier ?? 'free',
-                            limit: current?.ai.limitUsd == null ? '' : String(current.ai.limitUsd),
+                            limit: current?.ai.limitUsd == null ? '' : String(usdToAiCredits(current.ai.limitUsd)),
                           }
                           return <div className="admin-link-row" style={{ minWidth: 220 }}>
                             <select className="admin-link-select" value={draft.tier} disabled={user.is_admin} onChange={e => setPlanDrafts(p => ({ ...p, [user.id]: { ...draft, tier: e.target.value } }))}>
                               <option value="free">Free</option>
-                              <option value="premium">24,99 / $3</option>
-                              <option value="premium_plus">40,99 / $5</option>
-                              <option value="premium_max">99,99 / $15</option>
+                              <option value="premium">24,99 / 300 kredytów</option>
+                              <option value="premium_plus">40,99 / 500 kredytów</option>
+                              <option value="premium_max">99,99 / 1500 kredytów</option>
                             </select>
-                            <input className="admin-link-select" style={{ width: 65 }} type="number" min="0" step="0.5" title="Własny limit USD" placeholder="USD" value={draft.limit} disabled={user.is_admin} onChange={e => setPlanDrafts(p => ({ ...p, [user.id]: { ...draft, limit: e.target.value } }))} />
+                            <input className="admin-link-select" style={{ width: 94 }} type="number" min="0" step="10" title="Własny limit kredytów AI" placeholder="kredyty" value={draft.limit} disabled={user.is_admin} onChange={e => setPlanDrafts(p => ({ ...p, [user.id]: { ...draft, limit: e.target.value } }))} />
                             {!user.is_admin && <button className="admin-icon-btn admin-icon-btn--blue" title="Zapisz plan" onClick={() => updatePlan.mutate({ id: user.id, ...draft })}><CheckCircle size={12} /></button>}
                           </div>
                         })()}

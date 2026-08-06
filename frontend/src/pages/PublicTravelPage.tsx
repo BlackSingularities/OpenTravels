@@ -21,7 +21,7 @@ class PublicPageErrorBoundary extends Component<{ children: ReactNode }, { error
     if (this.state.error) {
       return (
         <div style={{ minHeight: '100vh', background: '#0f172a', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 16, padding: 24 }}>
-          <img src={withBase('/brand-mark-64.png')} alt="Podróżownik" width={64} height={64} />
+          <img src={withBase('/brand-mark-64.png?v=20260806')} alt="Podróżownik" width={64} height={64} />
           <div style={{ fontSize: 48 }}></div>
           <div style={{ color: '#f1f5f9', fontSize: '1.1rem', fontWeight: 700 }}>Nie można wyświetlić podróży</div>
           <div style={{ color: '#94a3b8', fontSize: '0.85rem', textAlign: 'center', maxWidth: 400 }}>

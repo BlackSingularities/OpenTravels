@@ -14,10 +14,10 @@ export default function BrandLogo({ compact = false, inverted = false, className
     <span className={`brand-lockup${compact ? ' brand-lockup--compact' : ''}${inverted ? ' brand-lockup--inverted' : ''}${className ? ` ${className}` : ''}`}>
       <img
         className="brand-lockup__mark"
-        src={withBase(compact ? '/brand-mark-64.png' : '/brand-mark-128.png')}
+        src={withBase(compact ? '/brand-mark-64.png?v=20260806' : '/brand-mark-128.png?v=20260806')}
         srcSet={compact
-          ? `${withBase('/brand-mark-32.png')} 1x, ${withBase('/brand-mark-64.png')} 2x`
-          : `${withBase('/brand-mark-64.png')} 1x, ${withBase('/brand-mark-128.png')} 2x`}
+          ? `${withBase('/brand-mark-32.png?v=20260806')} 1x, ${withBase('/brand-mark-64.png?v=20260806')} 2x`
+          : `${withBase('/brand-mark-64.png?v=20260806')} 1x, ${withBase('/brand-mark-128.png?v=20260806')} 2x`}
         alt=""
         width={compact ? 64 : 128}
         height={compact ? 64 : 128}
