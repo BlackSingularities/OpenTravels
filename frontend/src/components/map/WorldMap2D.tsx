@@ -237,16 +237,16 @@ function computeBounds(data: MapData): L.LatLngBounds | null {
   return pts.length ? L.latLngBounds(pts) : null
 }
 
-function MapBridge({ data, onMap }: { data: MapData; onMap: (m: L.Map) => void }) {
+function MapBridge({ data, focusBounds, onMap }: { data: MapData; focusBounds?: [[number, number], [number, number]]; onMap: (m: L.Map) => void }) {
   const map = useMap()
   useEffect(() => { onMap(map) }, [map, onMap])
   useEffect(() => {
-    const b = computeBounds(data)
+    const b = focusBounds ? L.latLngBounds(focusBounds) : computeBounds(data)
     if (b) {
       const t = setTimeout(() => { try { map.fitBounds(b, { padding: [60, 60], maxZoom: 15 }) } catch {} }, 400)
       return () => clearTimeout(t)
     }
-  }, [map, data])
+  }, [map, data, focusBounds])
   return null
 }
 
@@ -431,6 +431,7 @@ function Switch({ on, label, hint, onToggle }: { on: boolean; label: string; hin
 interface Props {
   data?: MapData
   height?: string
+  focusBounds?: [[number, number], [number, number]]
   availableYears?: number[]
   availableTravels?: { id: string; name: string; startDate?: string }[]
   yearFilter?: number
@@ -444,6 +445,7 @@ interface Props {
 export default function WorldMap2D({
   data = {},
   height,
+  focusBounds,
   availableYears = [],
   availableTravels = [],
   yearFilter,
@@ -474,7 +476,7 @@ export default function WorldMap2D({
   }
 
   const recenter = () => {
-    const b = computeBounds(data)
+    const b = focusBounds ? L.latLngBounds(focusBounds) : computeBounds(data)
     if (b && mapRef.current) { try { mapRef.current.fitBounds(b, { padding: [60, 60], maxZoom: 15 }) } catch {} }
   }
 
@@ -582,7 +584,7 @@ export default function WorldMap2D({
       {/* ── Map ───────────────────────────────────────────── */}
       <MapContainer center={[30, 15]} zoom={2} style={{ height: '100%', width: '100%' }} attributionControl={false} worldCopyJump>
         <TileLayer key={provider} attribution={tileProvider.attribution} url={tileProvider.url} />
-        <MapBridge data={data} onMap={m => { mapRef.current = m }} />
+        <MapBridge data={data} focusBounds={focusBounds} onMap={m => { mapRef.current = m }} />
 
         {visible.flights && mapFlights.map(f => <FlightRoute key={f.id} f={f} showMarkers={showMarkers} gpsOnly={gpsOnly} />)}
         {visible.carTrips && data.carTrips?.map(c => <CarRoute key={c.id} c={c} showMarkers={showMarkers} gpsOnly={gpsOnly} />)}
