@@ -39,7 +39,7 @@ export default function ExpensesTab({ travelId }: Props) {
       name: EXPENSE_CATEGORIES[cat]?.label ?? cat,
       value: Math.round(val.total * 100) / 100,
       color: EXPENSE_CATEGORIES[cat]?.color ?? '#a0aec0',
-      icon: '💰',
+      icon: '',
       count: val.count,
       cat,
     }))

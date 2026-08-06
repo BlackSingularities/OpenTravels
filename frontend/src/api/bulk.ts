@@ -7,6 +7,8 @@ export const bulkApi = {
   carTrips: () => client.get('/bulk/car-trips').then(r => r.data),
   otherTransports: () => client.get('/bulk/other-transports').then(r => r.data),
   expenses: () => client.get('/bulk/expenses').then(r => r.data),
+  saveGrid: (entity: string, rows: Record<string, unknown>[]) =>
+    client.put(`/bulk/${entity}/save`, { rows }).then(r => r.data),
 
   // Bulk delete (flat: ids[], embedded: items[])
   deleteFlights: (ids: string[]) => client.delete('/bulk/flights', { data: { ids } }).then(r => r.data),

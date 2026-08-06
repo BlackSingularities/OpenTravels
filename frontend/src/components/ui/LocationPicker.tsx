@@ -7,6 +7,7 @@ import markerIcon from 'leaflet/dist/images/marker-icon.png'
 import markerShadow from 'leaflet/dist/images/marker-shadow.png'
 import { MAP_PROVIDERS, DEFAULT_MAP_PROVIDER } from '../../config/mapProviders'
 import client from '../../api/client'
+import { Map } from 'lucide-react'
 
 // Fix Leaflet marker icons in Vite/webpack builds
 delete (L.Icon.Default.prototype as unknown as Record<string, unknown>)._getIconUrl
@@ -246,7 +247,7 @@ export default function LocationPicker({
             onClick={() => setOpen(o => !o)}
             title="Pokaż mapę"
           >
-            🗺️
+            <Map size={17} />
           </button>
         </div>
 

@@ -26,7 +26,7 @@ import sqlite3
 from collections import Counter
 
 # ── canonical transport slugs ────────────────────────────────────────────────
-CANONICAL_TYPES = {"train", "bus", "ferry", "metro", "tram", "taxi", "walk", "other"}
+CANONICAL_TYPES = {"train", "bus", "ferry", "metro", "tram", "taxi", "walk", "bicycle", "scooter", "cable_car", "tuk-tuk", "mixed", "other"}
 
 TYPE_MAP = {
     # Polish → canonical
@@ -38,9 +38,8 @@ TYPE_MAP = {
     "pieszo": "walk",
     "inne": "other",
     # legacy English variants that are not canonical
-    "tuk-tuk": "other", "tuk_tuk": "other",
-    "cable_car": "other", "cablecar": "other",
-    "scooter": "other", "bicycle": "other", "bike": "other",
+    "tuk_tuk": "tuk-tuk", "cablecar": "cable_car", "bike": "bicycle",
+    "mieszany": "mixed", "mieszana": "mixed",
     "walking": "walk", "foot": "walk",
     # already-canonical map to themselves
     **{t: t for t in CANONICAL_TYPES},

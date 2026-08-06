@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { TriangleAlert } from 'lucide-react'
 
 interface Props {
   children: ReactNode
@@ -30,7 +31,7 @@ export default class ErrorBoundary extends Component<Props, State> {
           flexDirection: 'column', gap: '1rem', padding: '2rem', textAlign: 'center',
           background: 'var(--bg-primary, #0f172a)', color: 'var(--text-primary, #f1f5f9)',
         }}>
-          <div style={{ fontSize: '3rem' }}>⚠️</div>
+          <TriangleAlert size={48} aria-hidden="true" />
           <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700 }}>Coś poszło nie tak</h2>
           <p style={{ margin: 0, color: 'var(--text-secondary, #94a3b8)', maxWidth: 400, fontSize: '0.9rem' }}>
             Wystąpił nieoczekiwany błąd. Spróbuj odświeżyć stronę.

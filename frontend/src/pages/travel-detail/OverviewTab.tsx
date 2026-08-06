@@ -7,7 +7,8 @@ import { queryKeys } from '../../config/queryKeys'
 import {
   Building2, MapPin, Camera, Wallet, Route, Gift,
   Trophy, ChevronLeft, ChevronRight,
-  LogIn, LogOut, Ruler, X,
+  LogIn, LogOut, Ruler, X, Plane, Car, Train, Bus, Ship,
+  Utensils, ShoppingBag, Bed, Store, CreditCard, type LucideIcon,
 } from 'lucide-react'
 import ImageWithFallback from '../../components/ui/ImageWithFallback'
 import TripCalendar from '../../components/travel/TripCalendar'
@@ -23,24 +24,24 @@ interface Props { travel: any; travelId: string; onOpenPhotos?: () => void }
 
 // ─── category config ──────────────────────────────────────────────────────────
 
-const CATEGORY_CFG: Record<string, { emoji: string; color: string; label: string }> = {
-  transport:        { emoji: '✈️',  color: '#e53e3e', label: 'Transport' },
-  zakwaterowanie:   { emoji: '🏨',  color: '#805ad5', label: 'Zakwaterowanie' },
-  jedzenie:         { emoji: '🍽️',  color: '#dd6b20', label: 'Jedzenie' },
-  atrakcje:         { emoji: '🎟️',  color: '#38a169', label: 'Atrakcje' },
-  zakupy:           { emoji: '🛍️', color: '#3182ce', label: 'Zakupy' },
-  'pamiątki':       { emoji: '🛍️', color: '#3182ce', label: 'Zakupy' },
-  inne:             { emoji: '•',    color: '#718096', label: 'Inne' },
+const CATEGORY_CFG: Record<string, { icon: LucideIcon; color: string; label: string }> = {
+  transport:        { icon: Plane, color: '#e53e3e', label: 'Transport' },
+  zakwaterowanie:   { icon: Bed, color: '#805ad5', label: 'Zakwaterowanie' },
+  jedzenie:         { icon: Utensils, color: '#dd6b20', label: 'Jedzenie' },
+  atrakcje:         { icon: MapPin, color: '#38a169', label: 'Atrakcje' },
+  zakupy:           { icon: ShoppingBag, color: '#3182ce', label: 'Zakupy' },
+  'pamiątki':       { icon: Gift, color: '#3182ce', label: 'Zakupy' },
+  inne:             { icon: Store, color: '#718096', label: 'Inne' },
 }
-const TRANSPORT_CFG: Record<string, { emoji: string; label: string; color: string }> = {
-  flight:   { emoji: '✈️', label: 'Loty',      color: '#e53e3e' },
-  car:      { emoji: '🚗', label: 'Samochód',  color: '#3182ce' },
-  train:    { emoji: '🚆', label: 'Pociągi',   color: '#38a169' },
-  bus:      { emoji: '🚌', label: 'Autobusy',  color: '#dd6b20' },
-  ferry:    { emoji: '⛴️', label: 'Promy',     color: '#805ad5' },
-  taxi:     { emoji: '🚕', label: 'Taxi',      color: '#f59e0b' },
-  'tuk-tuk':{ emoji: '🛺', label: 'Tuk-tuk',  color: '#f97316' },
-  scooter:  { emoji: '🛵', label: 'Skuter',    color: '#8b5cf6' },
+const TRANSPORT_CFG: Record<string, { icon: LucideIcon; label: string; color: string }> = {
+  flight:   { icon: Plane, label: 'Loty', color: '#e53e3e' },
+  car:      { icon: Car, label: 'Samochód', color: '#3182ce' },
+  train:    { icon: Train, label: 'Pociągi', color: '#38a169' },
+  bus:      { icon: Bus, label: 'Autobusy', color: '#dd6b20' },
+  ferry:    { icon: Ship, label: 'Promy', color: '#805ad5' },
+  taxi:     { icon: Car, label: 'Taxi', color: '#f59e0b' },
+  'tuk-tuk':{ icon: Car, label: 'Tuk-tuk', color: '#f97316' },
+  scooter:  { icon: Car, label: 'Skuter', color: '#8b5cf6' },
 }
 const PROVIDER_LOGO: Record<string, string> = {
   airbnb:  'https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/Airbnb_Logo_B%C3%A9lo.svg/120px-Airbnb_Logo_B%C3%A9lo.svg.png',
@@ -58,6 +59,10 @@ function parseDurationToMins(dur: string | number | undefined): number {
 
 function catCfg(cat: string) {
   return CATEGORY_CFG[cat] ?? CATEGORY_CFG['inne']
+}
+
+function MetricIcon({ icon: Icon, size = 15 }: { icon: LucideIcon; size?: number }) {
+  return <Icon size={size} aria-hidden="true" />
 }
 
 // ─── sub-components ───────────────────────────────────────────────────────────
@@ -120,14 +125,14 @@ function AccommodationCard({ acc }: { acc: any }) {
   const providerLogo = Object.entries(PROVIDER_LOGO).find(([k]) => providerKey.includes(k))?.[1]
 
   const amenities = [
-    acc.beds      && `🛏️ ${acc.beds} ${acc.beds === 1 ? 'łóżko' : acc.beds < 5 ? 'łóżka' : 'łóżek'}`,
-    acc.kitchen   && '🍳 Kuchnia',
-    acc.wifi      && '📶 WiFi',
-    acc.airConditioning && '❄️ Klimatyzacja',
-    acc.washingMachine  && '🫧 Pralka',
-    acc.balcony   && '🏡 Balkon',
-    acc.elevator  && '🛗 Winda',
-    acc.checkInType && `🔑 ${acc.checkInType}`,
+    acc.beds      && `${acc.beds} ${acc.beds === 1 ? 'łóżko' : acc.beds < 5 ? 'łóżka' : 'łóżek'}`,
+    acc.kitchen   && 'Kuchnia',
+    acc.wifi      && 'WiFi',
+    acc.airConditioning && 'Klimatyzacja',
+    acc.washingMachine  && 'Pralka',
+    acc.balcony   && 'Balkon',
+    acc.elevator  && 'Winda',
+    acc.checkInType && `${acc.checkInType}`,
     acc.floor != null && acc.floor !== '' && `${acc.floor === 0 ? 'Parter' : `${acc.floor} piętro`}`,
   ].filter(Boolean) as string[]
 
@@ -187,7 +192,7 @@ function AccommodationCard({ acc }: { acc: any }) {
             )}
             {photos.length > 1 && (
               <div className="accommodation-photo-counter">
-                📷 {currentPhoto + 1} / {photos.length}
+                {currentPhoto + 1} / {photos.length}
               </div>
             )}
             <div className="accommodation-image-title">
@@ -470,21 +475,21 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
           {/* 3 stat cards */}
           <div className="global-stats" style={{ marginBottom: '1rem' }}>
             <div className="stat-card gradient-secondary">
-              <div className="stat-emoji">🧾</div>
+              <div className="stat-emoji"></div>
               <div className="stat-content">
                 <div className="stat-value">{formatCurrency(totalPln)}</div>
                 <div className="stat-label">PLN wydano</div>
               </div>
             </div>
             <div className="stat-card gradient-primary">
-              <div className="stat-emoji">📊</div>
+              <div className="stat-emoji"></div>
               <div className="stat-content">
                 <div className="stat-value">{formatCurrency(avgPerDay)} × {durationDays}</div>
                 <div className="stat-label">Średnia dzienna × Dni</div>
               </div>
             </div>
             <div className="stat-card gradient-tertiary">
-              <div className="stat-emoji">🛒</div>
+              <div className="stat-emoji"></div>
               <div className="stat-content">
                 <div className="stat-value">{expenses.length}</div>
                 <div className="stat-label">Liczba wydatków</div>
@@ -506,7 +511,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
                     return (
                       <div key={exp.id ?? idx} className="budget-expense-item">
                         <div className="budget-expense-rank">#{idx + 1}</div>
-                        <div className="budget-expense-icon" style={{ color: cfg.color }}>{cfg.emoji}</div>
+                        <div className="budget-expense-icon" style={{ color: cfg.color }}><MetricIcon icon={cfg.icon} /></div>
                         <div className="budget-expense-details">
                           <div className="budget-expense-name">{exp.name}</div>
                           <div className="budget-expense-meta">
@@ -542,7 +547,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
                       <div key={cat} className="budget-legend-item">
                         <div className="budget-legend-color" style={{ background: cfg.color }} />
                         <div className="budget-legend-content">
-                          <div className="budget-legend-label">{cfg.emoji} {cfg.label}</div>
+                          <div className="budget-legend-label"><MetricIcon icon={cfg.icon} size={12} /> {cfg.label}</div>
                           <div className="budget-legend-value">
                             {formatCurrency(amount)}
                             <span className="budget-legend-percent"> ({pct}%)</span>
@@ -612,7 +617,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
           <div className="global-stats" style={{ marginBottom: '1rem' }}>
             {totalKm > 0 && (
               <div className="stat-card gradient-primary">
-                <div className="stat-emoji">🛣️</div>
+                <div className="stat-emoji"></div>
                 <div className="stat-content">
                   <div className="stat-value">{formatDistance(totalKm)}</div>
                   <div className="stat-label">Kilometrów</div>
@@ -621,7 +626,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
             )}
             {totalMins > 0 && (
               <div className="stat-card gradient-secondary">
-                <div className="stat-emoji">⏱️</div>
+                <div className="stat-emoji"></div>
                 <div className="stat-content">
                   <div className="stat-value">{formatDuration(totalMins)}</div>
                   <div className="stat-label">W drodze</div>
@@ -630,7 +635,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
             )}
             {totalTransportCost > 0 && (
               <div className="stat-card gradient-tertiary">
-                <div className="stat-emoji">💸</div>
+                <div className="stat-emoji"></div>
                 <div className="stat-content">
                   <div className="stat-value">{formatCurrency(totalTransportCost)}</div>
                   <div className="stat-label">Koszt transportu</div>
@@ -638,7 +643,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
               </div>
             )}
             <div className="stat-card gradient-quaternary">
-              <div className="stat-emoji">🔄</div>
+              <div className="stat-emoji"></div>
               <div className="stat-content">
                 <div className="stat-value">{allTransport.length}</div>
                 <div className="stat-label">Przejazdów</div>
@@ -650,14 +655,14 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
             <div className="transport-types-section">
               <div className="transport-types-grid">
                 {topTransportTypes.map(([type, items]) => {
-                  const cfg = TRANSPORT_CFG[type] ?? { emoji: '🚌', label: type, color: '#718096' }
+                  const cfg = TRANSPORT_CFG[type] ?? { icon: Route, label: type, color: '#718096' }
                   const typeKm = items.reduce((s: number, t: any) => s + (t.distance ?? 0), 0)
                   const typeCost = items.reduce((s: number, t: any) => s + (t.pricePln ?? t.price ?? t.rentalCost ?? 0), 0)
                   return (
                     <div key={type} className="transport-type-card">
                       <div className="transport-type-header">
                         <div className="transport-type-icon-wrapper" style={{ background: cfg.color }}>
-                          <span style={{ fontSize: '1.1rem' }}>{cfg.emoji}</span>
+                          <MetricIcon icon={cfg.icon} size={16} />
                         </div>
                         <div className="transport-type-info">
                           <div className="transport-type-name">{cfg.label}</div>
@@ -672,7 +677,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
                         )}
                         {typeCost > 0 && (
                           <div className="transport-type-stat">
-                            <span>💸</span> <span>{formatCurrency(typeCost)}</span>
+                            <CreditCard size={11} /> <span>{formatCurrency(typeCost)}</span>
                           </div>
                         )}
                       </div>
@@ -714,14 +719,14 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
 
           <div className="global-stats" style={{ marginBottom: '1rem' }}>
             <div className="stat-card gradient-secondary">
-              <div className="stat-emoji">💰</div>
+              <div className="stat-emoji"></div>
               <div className="stat-content">
                 <div className="stat-value">{formatCurrency(totalSouvenirPln)}</div>
                 <div className="stat-label">PLN wydano</div>
               </div>
             </div>
             <div className="stat-card gradient-tertiary">
-              <div className="stat-emoji">📊</div>
+              <div className="stat-emoji"></div>
               <div className="stat-content">
                 <div className="stat-value">{formatCurrency(avgSouvenirPln)}</div>
                 <div className="stat-label">PLN średnio</div>

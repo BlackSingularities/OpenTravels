@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { Compass } from 'lucide-react'
 
 export default function NotFoundPage() {
   return (
@@ -6,7 +7,7 @@ export default function NotFoundPage() {
       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
       minHeight: '60vh', gap: '1rem', padding: '2rem', textAlign: 'center',
     }}>
-      <div style={{ fontSize: '4rem' }}>🗺️</div>
+      <Compass size={64} aria-hidden="true" />
       <h1 style={{ margin: 0, fontSize: '2rem', fontWeight: 700, color: 'var(--text-primary)' }}>404</h1>
       <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '1rem', maxWidth: 360 }}>
         Tej strony nie ma na mapie. Może wróć na główną?

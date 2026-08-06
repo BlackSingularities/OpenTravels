@@ -7,6 +7,8 @@ import { MAP_PROVIDERS, DEFAULT_MAP_PROVIDER } from '../../../config/mapProvider
 import { withBase } from '../../../config/env'
 import RouteEditor from '../../../components/map/RouteEditor'
 import type { GpxStats } from '../../../types'
+import { ChevronDown, ChevronUp, Clock, Crown, Loader2, LockKeyhole, MapPin, Pencil, RefreshCw, Route, Ruler, Trash2, TrendingUp, Upload } from 'lucide-react'
+import { useSubscription } from '../../../components/premium/PremiumGate'
 
 // ── GPX map: parse .gpx URL → polyline ───────────────────────────────────────
 
@@ -50,7 +52,7 @@ function GpxMapPreview({ gpxUrl }: { gpxUrl: string }) {
 
   if (loading) return (
     <div style={{ height: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-secondary)', borderRadius: 8, fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-      Ładowanie trasy...
+      <Loader2 className="app-spin" /> Ładowanie trasy...
     </div>
   )
   if (coords.length < 2) return (
@@ -77,23 +79,25 @@ function GpxMapPreview({ gpxUrl }: { gpxUrl: string }) {
 
 function GpxStatsBadges({ stats }: { stats: GpxStats }) {
   const items = [
-    stats.distanceKm ? `📏 ${stats.distanceKm} km` : null,
-    stats.durationMin != null ? `⏱ ${Math.floor(stats.durationMin / 60)}h ${stats.durationMin % 60}min` : null,
-    stats.pointCount ? `📍 ${stats.pointCount} pkt` : null,
-    stats.elevationGainM ? `↑ ${stats.elevationGainM} m` : null,
-    stats.elevationLossM ? `↓ ${stats.elevationLossM} m` : null,
+    stats.distanceKm ? { label: `${stats.distanceKm} km`, icon: Ruler } : null,
+    stats.durationMin != null ? { label: `${Math.floor(stats.durationMin / 60)}h ${stats.durationMin % 60}min`, icon: Clock } : null,
+    stats.pointCount ? { label: `${stats.pointCount} pkt`, icon: MapPin } : null,
+    stats.elevationGainM ? { label: `+${stats.elevationGainM} m`, icon: TrendingUp } : null,
+    stats.elevationLossM ? { label: `-${stats.elevationLossM} m`, icon: TrendingUp } : null,
   ].filter(Boolean)
 
   if (!items.length) return null
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginTop: '0.4rem' }}>
-      {items.map((item, i) => (
+      {items.map((item, i) => {
+        const Icon = item!.icon
+        return (
         <span key={i} style={{
           fontSize: '0.75rem', padding: '2px 8px', borderRadius: 20,
           background: 'rgba(99,102,241,0.12)', color: 'var(--accent-primary)',
           fontWeight: 600,
-        }}>{item}</span>
-      ))}
+        }}><Icon size={11} /> {item!.label}</span>
+      )})}
     </div>
   )
 }
@@ -117,6 +121,7 @@ export default function GpxSection({
   endCoord?: string
   onChanged: (url: string | null, stats: GpxStats | null, startCoord?: string, endCoord?: string) => void
 }) {
+  const { data: subscription } = useSubscription()
   const [uploading, setUploading] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -129,6 +134,13 @@ export default function GpxSection({
   useEffect(() => {
     if (currentUrl) setShowMap(true)
   }, [currentUrl])
+
+  if (subscription && !subscription.features.gpx_editor) return (
+    <div className="gpx-premium-lock">
+      <div><LockKeyhole /><span><strong>Zaawansowane trasy GPX</strong><small>Importowanie, rysowanie i edycja śladów są dostępne w Premium.</small></span></div>
+      <a href="/account"><Crown /> Zobacz plany</a>
+    </div>
+  )
 
   const handleUpload = async (file: File) => {
     if (!itemId) return
@@ -177,22 +189,22 @@ export default function GpxSection({
       {/* Header row */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
         <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
-          🗺️ Trasa GPX
+          <Route size={14} /> Trasa GPX
         </span>
 
         {filename && (
           <>
             <button type="button" onClick={() => setShowMap(v => !v)}
               style={{ fontSize: '0.78rem', padding: '2px 8px', borderRadius: 5, border: '1px solid var(--border-color)', background: 'transparent', cursor: 'pointer', color: 'var(--text-primary)' }}>
-              {showMap ? '▲ Ukryj mapę' : '▼ Pokaż mapę'}
+              {showMap ? <><ChevronUp size={11} /> Ukryj mapę</> : <><ChevronDown size={11} /> Pokaż mapę</>}
             </button>
             <a href={withBase(currentUrl!)} download
               style={{ fontSize: '0.78rem', color: 'var(--accent-primary)', textDecoration: 'none', padding: '2px 8px', border: '1px solid var(--accent-primary)', borderRadius: 5 }}>
-              ⬇ {filename}
+              {filename}
             </a>
             <button type="button" disabled={deleting} onClick={handleDelete}
               style={{ fontSize: '0.75rem', color: '#ef4444', padding: '2px 8px', border: '1px solid #ef4444', borderRadius: 5, background: 'transparent', cursor: 'pointer' }}>
-              {deleting ? '...' : '🗑 Usuń'}
+              {deleting ? <Loader2 className="app-spin" size={11} /> : <><Trash2 size={11} /> Usuń</>}
             </button>
           </>
         )}
@@ -203,7 +215,7 @@ export default function GpxSection({
           </span>
         ) : (
           <label style={{ fontSize: '0.8rem', cursor: 'pointer', padding: '2px 10px', borderRadius: 5, border: '1px dashed var(--border-color)', color: 'var(--text-secondary)' }}>
-            {uploading ? 'Wgrywanie...' : currentUrl ? '↺ Zastąp GPX' : '+ Wybierz plik .gpx'}
+            {uploading ? <><Loader2 className="app-spin" size={11} /> Wgrywanie...</> : currentUrl ? <><RefreshCw size={11} /> Zastąp GPX</> : <><Upload size={11} /> Wybierz plik .gpx</>}
             <input ref={inputRef} type="file" accept=".gpx,application/gpx+xml" hidden disabled={uploading}
               onChange={e => { const f = e.target.files?.[0]; if (f) handleUpload(f) }} />
           </label>
@@ -212,7 +224,7 @@ export default function GpxSection({
         {itemId && (
           <button type="button" onClick={() => setShowEditor(true)}
             style={{ fontSize: '0.8rem', cursor: 'pointer', padding: '2px 10px', borderRadius: 5, border: '1px solid var(--accent-primary)', color: 'var(--accent-primary)', background: 'transparent' }}>
-            🖊️ {currentUrl ? 'Edytuj trasę' : 'Narysuj trasę'}
+            <Pencil size={11} /> {currentUrl ? 'Edytuj trasę' : 'Narysuj trasę'}
           </button>
         )}
       </div>

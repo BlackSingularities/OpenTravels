@@ -15,10 +15,10 @@ export default function StepTransport({ travelId }: StepTransportProps) {
     <div>
       <div className="tabs">
         <button className={`tab-btn${activeTab === 'flights' ? ' active' : ''}`} type="button" onClick={() => setActiveTab('flights')}>
-          ✈️ Loty
+          Loty
         </button>
         <button className={`tab-btn${activeTab === 'cars' ? ' active' : ''}`} type="button" onClick={() => setActiveTab('cars')}>
-          🚗 Przejazdy samochodem
+          Przejazdy samochodem
         </button>
         {OTHER_TYPES.map(type => (
           <button

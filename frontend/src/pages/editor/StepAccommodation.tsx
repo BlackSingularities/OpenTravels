@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Pencil, Copy, Trash2, Building2 } from 'lucide-react'
+import { Pencil, Copy, Trash2, Building2, X } from 'lucide-react'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
 import { parseCoordInput } from '../../config/constants'
@@ -307,7 +307,7 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
                 onKeyDown={e => { if (e.key === 'Enter') openEdit(item) }}
               >
                 <div className="item-row-icon">
-                  {item.photos?.[0] ? <img src={imgUrl(item.photos[0])} alt="" /> : '🏨'}
+                  {item.photos?.[0] ? <img src={imgUrl(item.photos[0])} alt="" /> : ''}
                 </div>
                 <div className="item-row-body">
                   <div className="item-row-title"><span className="item-row-title-text">{item.name}</span></div>
@@ -468,7 +468,7 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
                     type="button"
                     onClick={() => removePhoto(url)}
                     style={{ position: 'absolute', top: 2, right: 2, width: 18, height: 18, borderRadius: '50%', background: 'var(--color-danger)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}
-                  >×</button>
+                  ><X size={12} /></button>
                 </div>
               ))}
             </div>

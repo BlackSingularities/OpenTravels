@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react'
+import { X } from 'lucide-react'
 
 export default function TagInput({
   label,
@@ -38,7 +39,7 @@ export default function TagInput({
         {values.map(tag => (
           <span key={tag} className="tag-item">
             {tag}
-            <button type="button" onClick={() => onChange(values.filter(v => v !== tag))}>×</button>
+            <button type="button" onClick={() => onChange(values.filter(v => v !== tag))}><X size={11} /></button>
           </span>
         ))}
         <input

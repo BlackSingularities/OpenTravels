@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Pencil, Copy, Trash2, Route } from 'lucide-react'
+import { Pencil, Copy, Trash2, Route, X } from 'lucide-react'
 import { travelsApi } from '../../../api/travels'
 import { editorApi } from '../../../api/editor'
 import { queryKeys } from '../../../config/queryKeys'
@@ -45,6 +45,7 @@ interface OtherForm {
   departureDate: string; departureTime: string
   arrivalDate: string; arrivalTime: string
   duration: string; distance: string; operator: string; price: string; currency: string; notes: string
+  segmentsText: string
   ticketFiles: File[]
   existingTicketUrls: string[]
   gpxUrl?: string; gpxStats?: GpxStats
@@ -55,7 +56,7 @@ const emptyOther = (type = 'train'): OtherForm => ({
   fromCoordinates: '', toCoordinates: '', timezone: '',
   departureDate: '', departureTime: '',
   arrivalDate: '', arrivalTime: '',
-  duration: '', distance: '', operator: '', price: '', currency: 'PLN', notes: '',
+  duration: '', distance: '', operator: '', price: '', currency: 'PLN', notes: '', segmentsText: '',
   ticketFiles: [], existingTicketUrls: [],
 })
 
@@ -110,6 +111,7 @@ export default function OtherTransportTab({ travelId, typeFilter }: { travelId: 
       operator: item.operator ?? '',
       price: item.price != null ? String(item.price) : '',
       currency: item.currency ?? 'PLN', notes: item.notes ?? '',
+      segmentsText: Array.isArray((item as any).segments) ? (item as any).segments.map((s: any) => `${s.mode ?? 'other'} | ${s.from ?? ''} | ${s.to ?? ''}`).join('\n') : '',
       ticketFiles: [],
       existingTicketUrls: [...((item as any).ticketFile ?? []), ...((item as any).ticketUrls ?? [])],
       gpxUrl: (item as OtherTransport & { gpxUrl?: string }).gpxUrl,
@@ -167,6 +169,10 @@ export default function OtherTransportTab({ travelId, typeFilter }: { travelId: 
       operator: form.operator,
       price: form.price ? parseFloat(form.price) : 0,
       currency: form.currency, notes: form.notes,
+      segments: form.segmentsText.split(/\r?\n/).map(line => {
+        const [mode, from, to] = line.split('|').map(value => value.trim())
+        return { mode: mode || 'other', from, to }
+      }).filter(segment => segment.from || segment.to),
       ticketUrls,
       ...(form.gpxUrl ? { gpxUrl: form.gpxUrl, gpxStats: form.gpxStats } : {}),
     }
@@ -296,6 +302,11 @@ export default function OtherTransportTab({ travelId, typeFilter }: { travelId: 
             <div className="field"><label>Skąd *</label><input type="text" value={form.from} onChange={e => setF('from', e.target.value)} placeholder="np. Kraków" required /></div>
             <div className="field"><label>Dokąd *</label><input type="text" value={form.to} onChange={e => setF('to', e.target.value)} placeholder="np. Warszawa" required /></div>
           </div>
+          {(form.type === 'mixed' || form.type === 'other') && <div className="field">
+            <label>Odcinki trasy niestandardowej</label>
+            <textarea rows={4} value={form.segmentsText} onChange={e => setF('segmentsText', e.target.value)} placeholder={'bus | Pętla autobusowa Krowodrza | Dworzec Główny\ntrain | Kraków Główny | Katowice\nwalk | Katowice | Hotel'} />
+            <small style={{ color: 'var(--text-muted)' }}>Jeden odcinek w wierszu: środek transportu | skąd | dokąd. Możesz łączyć autobus, kolej, spacer, prom i własne etapy.</small>
+          </div>}
           <LocationPicker
             label="Lokalizacja startowa (lat,lng)"
             coordinates={form.fromCoordinates}
@@ -334,14 +345,14 @@ export default function OtherTransportTab({ travelId, typeFilter }: { travelId: 
                 return (
                   <span key={`existing-${i}`} style={{ fontSize: '0.8rem', background: 'var(--bg-secondary)', padding: '2px 8px', borderRadius: 4, display: 'flex', alignItems: 'center', gap: 4 }}>
                     <a href={mediaUrl(url) ?? url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-primary)', textDecoration: 'none', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{filename}</a>
-                    <button type="button" onClick={() => setF('existingTicketUrls', form.existingTicketUrls.filter((_, j) => j !== i))} style={{ cursor: 'pointer', background: 'none', border: 'none', color: 'var(--color-danger)', padding: 0, lineHeight: 1 }}>×</button>
+                    <button type="button" onClick={() => setF('existingTicketUrls', form.existingTicketUrls.filter((_, j) => j !== i))} style={{ cursor: 'pointer', background: 'none', border: 'none', color: 'var(--color-danger)', padding: 0, lineHeight: 1 }}><X size={11} /></button>
                   </span>
                 )
               })}
               {form.ticketFiles.map((f, i) => (
                 <span key={`new-${i}`} style={{ fontSize: '0.8rem', background: 'var(--bg-secondary)', padding: '2px 8px', borderRadius: 4 }}>
                   {f.name}
-                  <button type="button" onClick={() => setF('ticketFiles', form.ticketFiles.filter((_, j) => j !== i))} style={{ marginLeft: 4, cursor: 'pointer', background: 'none', border: 'none', color: 'var(--color-danger)' }}>×</button>
+                  <button type="button" onClick={() => setF('ticketFiles', form.ticketFiles.filter((_, j) => j !== i))} style={{ marginLeft: 4, cursor: 'pointer', background: 'none', border: 'none', color: 'var(--color-danger)' }}><X size={11} /></button>
                 </span>
               ))}
             </div>

@@ -197,7 +197,7 @@ export default function TransportTab({ travelId }: Props) {
       {/* ── Statistics ── */}
       <div className="global-stats">
         <div className="stat-card gradient-secondary">
-          <div className="stat-emoji">🔄</div>
+          <div className="stat-emoji"></div>
           <div className="stat-content">
             <div className="stat-value">{totalTrips}</div>
             <div className="stat-label">Przejazdów</div>
@@ -205,7 +205,7 @@ export default function TransportTab({ travelId }: Props) {
         </div>
         {totalDistance > 0 && (
           <div className="stat-card gradient-primary">
-            <div className="stat-emoji">🛣️</div>
+            <div className="stat-emoji"></div>
             <div className="stat-content">
               <div className="stat-value">{formatDistance(totalDistance)}</div>
               <div className="stat-label">Łączny dystans</div>
@@ -214,7 +214,7 @@ export default function TransportTab({ travelId }: Props) {
         )}
         {totalFlightMins > 0 && (
           <div className="stat-card gradient-quaternary">
-            <div className="stat-emoji">⏱️</div>
+            <div className="stat-emoji"></div>
             <div className="stat-content">
               <div className="stat-value">{formatDuration(totalFlightMins)}</div>
               <div className="stat-label">Czas lotów</div>
@@ -223,7 +223,7 @@ export default function TransportTab({ travelId }: Props) {
         )}
         {totalCost > 0 && (
           <div className="stat-card gradient-tertiary">
-            <div className="stat-emoji">💸</div>
+            <div className="stat-emoji"></div>
             <div className="stat-content">
               <div className="stat-value">{formatCurrency(totalCost)}</div>
               <div className="stat-label">Łączny koszt</div>

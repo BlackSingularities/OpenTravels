@@ -19,6 +19,7 @@ export const TRANSPORT_CONFIG: Record<string, { label: string; color: string }> 
   'tuk-tuk': { label: 'Tuk-tuk', color: '#c026d3' },
   scooter: { label: 'Skuter', color: '#e11d48' },
   cable_car: { label: 'Kolejka', color: '#44403c' },
+  mixed: { label: 'Trasa mieszana', color: '#b45309' },
   other: { label: 'Inne', color: '#78716c' },
   none: { label: '-', color: '#94a3b8' },
 }
@@ -27,21 +28,18 @@ export const TRANSPORT_CONFIG: Record<string, { label: string; color: string }> 
 // The DB stores transport types as English slugs; Polish labels live only here.
 // Order defines the tab order for "other" transports in the editor.
 export const CANONICAL_TRANSPORT_TYPES = [
-  'train', 'bus', 'ferry', 'metro', 'tram', 'taxi', 'walk', 'other',
+  'train', 'bus', 'ferry', 'metro', 'tram', 'taxi', 'walk', 'bicycle', 'scooter', 'cable_car', 'tuk-tuk', 'mixed', 'other',
 ] as const
 export type CanonicalTransportType = (typeof CANONICAL_TRANSPORT_TYPES)[number]
 
 export const TRANSPORT_TYPE_LABELS: Record<string, string> = {
   flight: 'Lot', car: 'Samochód',
   train: 'Pociąg', bus: 'Autobus', ferry: 'Prom', metro: 'Metro',
-  tram: 'Tramwaj', taxi: 'Taksówka', walk: 'Pieszo', other: 'Inne',
+  tram: 'Tramwaj', taxi: 'Taksówka', walk: 'Pieszo', bicycle: 'Rower', scooter: 'Skuter',
+  cable_car: 'Kolejka', 'tuk-tuk': 'Tuk-tuk', mixed: 'Trasa mieszana', other: 'Inne',
 }
 
-export const TRANSPORT_TYPE_ICONS: Record<string, string> = {
-  flight: '✈️', car: '🚗',
-  train: '🚆', bus: '🚌', ferry: '⛴️', metro: '🚇',
-  tram: '🚊', taxi: '🚕', walk: '🚶', other: '🧭',
-}
+export const TRANSPORT_TYPE_ICONS: Record<string, string> = {}
 
 // Legacy (Polish / non-canonical English) → canonical slug. Kept only so the UI
 // stays correct while any un-migrated record is still around; new writes are
@@ -49,8 +47,8 @@ export const TRANSPORT_TYPE_ICONS: Record<string, string> = {
 const LEGACY_TRANSPORT_TYPE_MAP: Record<string, string> = {
   'pociąg': 'train', 'pociag': 'train', 'autobus': 'bus', 'prom': 'ferry',
   'tramwaj': 'tram', 'taksówka': 'taxi', 'taksowka': 'taxi', 'pieszo': 'walk',
-  'inne': 'other', 'tuk-tuk': 'other', 'tuk_tuk': 'other', 'cable_car': 'other',
-  'cablecar': 'other', 'scooter': 'other', 'bicycle': 'other', 'bike': 'other',
+  'inne': 'other', 'tuk_tuk': 'tuk-tuk', 'cablecar': 'cable_car', 'bike': 'bicycle',
+  'mieszany': 'mixed', 'mieszana': 'mixed',
   'walking': 'walk', 'foot': 'walk',
 }
 
@@ -70,7 +68,7 @@ export function transportTypeLabel(t?: string | null): string {
 
 export function transportTypeIcon(t?: string | null): string {
   const slug = normalizeTransportType(t)
-  return TRANSPORT_TYPE_ICONS[slug] ?? '🧭'
+  return TRANSPORT_TYPE_ICONS[slug] ?? ''
 }
 
 /** Editor input string "lat,lng" → canonical [lat, lng] array; undefined if empty/invalid. */

@@ -12,10 +12,12 @@ import { useAuthStore } from '../../stores/authStore'
 import { queryKeys } from '../../config/queryKeys'
 import ShareModal from '../travel/ShareModal'
 import { formatCurrency, formatDateRange, formatDistance, pluralize } from '../../utils/formatters'
+import { getTransportIcon } from '../../utils/transportIcons'
 
 const pageTitles: Record<string, string> = {
   '/admin': 'Panel administratora',
   '/dashboard': 'Dashboard',
+  '/account': 'Plan i limit AI',
   '/gallery': 'Galeria',
   '/map': 'Mapa świata',
   '/transport': 'Transport',
@@ -200,16 +202,6 @@ export default function TopBar() {
     acc[type] = (acc[type] ?? 0) + 1
     return acc
   }, {})
-  const transportIcon = (type: string) => ({
-    pociąg: '🚆',
-    autobus: '🚌',
-    prom: '⛴️',
-    metro: '🚇',
-    tramwaj: '🚊',
-    taksówka: '🚕',
-    inne: '🧭',
-  }[type] ?? '🧭')
-
   return (
     <>
       <header className={isTravelDetail ? 'top-bar top-bar-travel-detail' : 'top-bar'}>
@@ -240,10 +232,11 @@ export default function TopBar() {
               {travelDetail.countries?.length > 0 && <span title={travelDetail.countries.join(', ')}><Globe size={12} /> {travelDetail.countries.length}</span>}
               {(travelDetail.visitedCities?.length ?? travelDetail.odwiedzone_miasta?.length ?? 0) > 0 && <span title="Odwiedzone miasta"><Building2 size={12} /> {travelDetail.visitedCities?.length ?? travelDetail.odwiedzone_miasta?.length}</span>}
               {flightsCount > 0 && <span title={`${flightsCount} lotów`}><Plane size={12} /> {flightsCount}</span>}
-              {carTripsCount > 0 && <span title={`${carTripsCount} przejazdów samochodem`}><span>🚗</span> {carTripsCount}</span>}
-              {Object.entries(otherTransportCounts).map(([type, count]) => (
-                <span key={type} className="optional" title={`${type}: ${Number(count)}`}><span>{transportIcon(type)}</span> {Number(count)}</span>
-              ))}
+              {carTripsCount > 0 && <span title={`${carTripsCount} przejazdów samochodem`}>{(() => { const Icon = getTransportIcon('car'); return <Icon size={12} /> })()} {carTripsCount}</span>}
+              {Object.entries(otherTransportCounts).map(([type, count]) => {
+                const Icon = getTransportIcon(type)
+                return <span key={type} className="optional" title={`${type}: ${Number(count)}`}><Icon size={12} /> {Number(count)}</span>
+              })}
               {totalTransportKm > 0 && <span className="wide" title="Łączny dystans transportu"><MapPin size={12} /> {formatDistance(totalTransportKm)}</span>}
               {travelDetail.accommodation?.length > 0 && <span className="optional" title="Noclegi"><Hotel size={12} /> {travelDetail.accommodation.length}</span>}
               {(travelPhotos as any[]).length > 0 && <span title="Zdjęcia"><Camera size={12} /> {(travelPhotos as any[]).length}</span>}

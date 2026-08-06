@@ -193,28 +193,28 @@ export default function CountriesPage() {
       {/* ── Global stats ── */}
       <div className="global-stats" style={{ marginBottom: '1.5rem' }}>
         <div className="stat-card gradient-primary">
-          <div className="stat-emoji">🌍</div>
+          <div className="stat-emoji"><Globe /></div>
           <div className="stat-content">
             <div className="stat-value">{allCountries.length}</div>
             <div className="stat-label">Krajów</div>
           </div>
         </div>
         <div className="stat-card gradient-secondary">
-          <div className="stat-emoji">📅</div>
+          <div className="stat-emoji"><Calendar /></div>
           <div className="stat-content">
             <div className="stat-value">{totalDays}</div>
             <div className="stat-label">Dni</div>
           </div>
         </div>
         <div className="stat-card gradient-tertiary">
-          <div className="stat-emoji">🏙️</div>
+          <div className="stat-emoji"><Building2 /></div>
           <div className="stat-content">
             <div className="stat-value">{totalCities}</div>
             <div className="stat-label">Miast</div>
           </div>
         </div>
         <div className="stat-card gradient-quaternary">
-          <div className="stat-emoji">🌐</div>
+          <div className="stat-emoji"><Globe /></div>
           <div className="stat-content">
             <div className="stat-value">{continents.length}</div>
             <div className="stat-label">Kontynentów</div>
@@ -245,7 +245,7 @@ export default function CountriesPage() {
           </select>
           {(search || continent !== 'all') && (
             <button className="filter-clear-btn" onClick={() => { setSearch(''); setContinent('all') }}>
-              ✕ Wyczyść
+              Wyczyść
             </button>
           )}
         </div>
@@ -280,7 +280,7 @@ function CountryCard({ country, onClick }: { country: CountryData; onClick: () =
         {flagUrl ? (
           <img src={flagUrl} alt={country.name} style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.5s ease' }} loading="lazy" />
         ) : (
-          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, #2b6cb0, #1a365d)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '4rem', opacity: 0.4 }}>🌍</div>
+          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, #2b6cb0, #1a365d)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '4rem', opacity: 0.4 }}><Globe size={56} /></div>
         )}
 
         {/* Continent badge — top right */}
@@ -299,16 +299,16 @@ function CountryCard({ country, onClick }: { country: CountryData; onClick: () =
             <h3 className="travel-card-title" style={{ fontSize: '1.4rem' }}>{country.name}</h3>
             <div className="travel-card-stats">
               <div className="card-stat" title="Wizyty">
-                <span className="card-stat-icon">✈️</span>
+                <span className="card-stat-icon"><Plane size={12} /></span>
                 <span className="card-stat-value">{country.visits}</span>
               </div>
               <div className="card-stat" title="Łączne dni">
-                <span className="card-stat-icon">📅</span>
+                <span className="card-stat-icon"><Calendar size={12} /></span>
                 <span className="card-stat-value">{country.totalDays}d</span>
               </div>
               {country.citiesCount > 0 && (
                 <div className="card-stat" title="Odwiedzone miasta">
-                  <span className="card-stat-icon">🏙️</span>
+                  <span className="card-stat-icon"><Building2 size={12} /></span>
                   <span className="card-stat-value">{country.citiesCount}</span>
                 </div>
               )}

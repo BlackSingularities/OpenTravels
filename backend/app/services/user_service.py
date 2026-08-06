@@ -25,6 +25,9 @@ class User:
     activated_at: Optional[str]
     activation_token: Optional[str]
     approval_token: Optional[str]
+    plan_tier: str
+    ai_limit_override_usd: Optional[float]
+    subscription_started_at: Optional[str]
 
 
 def _row_to_user(row) -> User:
@@ -38,6 +41,9 @@ def _row_to_user(row) -> User:
         created_at=row["created_at"],
         approved_at=row["approved_at"], activated_at=row["activated_at"],
         activation_token=row["activation_token"], approval_token=row["approval_token"],
+        plan_tier=row["plan_tier"] if "plan_tier" in row.keys() else "free",
+        ai_limit_override_usd=row["ai_limit_override_usd"] if "ai_limit_override_usd" in row.keys() else None,
+        subscription_started_at=row["subscription_started_at"] if "subscription_started_at" in row.keys() else None,
     )
 
 
@@ -169,6 +175,7 @@ def activate_user(user_id: int) -> None:
 
 def reject_user(user_id: int) -> None:
     with db() as conn:
+        conn.execute("DELETE FROM ai_usage WHERE user_id=?", (user_id,))
         conn.execute("DELETE FROM users WHERE id=? AND is_active=0", (user_id,))
 
 
@@ -185,6 +192,7 @@ def unblock_user(user_id: int) -> None:
 def delete_user(user_id: int) -> None:
     with db() as conn:
         conn.execute("UPDATE users SET data_owner_user_id=NULL WHERE data_owner_user_id=?", (user_id,))
+        conn.execute("DELETE FROM ai_usage WHERE user_id=?", (user_id,))
         conn.execute("DELETE FROM travels WHERE user_id=?", (user_id,))
         conn.execute("DELETE FROM flights WHERE user_id=?", (user_id,))
         conn.execute("DELETE FROM car_trips WHERE user_id=?", (user_id,))

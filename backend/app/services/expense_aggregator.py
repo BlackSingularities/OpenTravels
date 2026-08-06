@@ -224,6 +224,11 @@ def _purchase_expense(s: dict) -> Optional[dict]:
         "paymentMethod": "karta",
         "description": s.get("description", ""),
         "notes": s.get("notes", ""),
+        # Preserve freshly signed media URLs from DataService. The expenses API
+        # used to drop these fields while flattening purchases, leaving both the
+        # expenses page and its detail modal without an image to render.
+        "imagePath": s.get("imagePath"),
+        "thumbnailPath": s.get("thumbnailPath"),
         "_source": "purchase",
     }
 
@@ -247,6 +252,8 @@ def _activity_expense(entry: dict) -> Optional[dict]:
         "paymentMethod": entry.get("paymentMethod", "karta"),
         "description": entry.get("description", ""),
         "notes": entry.get("notes", ""),
+        "imagePath": entry.get("imagePath"),
+        "thumbnailPath": entry.get("thumbnailPath"),
         "_source": "activity",
     }
 

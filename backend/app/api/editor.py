@@ -5,7 +5,7 @@ from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, Request
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
-from ..dependencies import get_writable_user
+from ..dependencies import get_writable_user, get_gpx_user, get_ai_summary_user
 from ..services.user_service import User, get_effective_user_id
 from ..services import editor_service as svc
 from ..services import travel_summary_service as summary_svc
@@ -92,7 +92,7 @@ async def generate_travel_summary(
     request: Request,
     travel_id: str,
     body: Dict[str, Any] = Body(default={}),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_ai_summary_user),
 ):
     """Generate a summary (or one section) and return it **without saving**, so a
     bad generation can never overwrite hand-written text."""
@@ -273,7 +273,7 @@ async def upload_gpx(
     transport_type: str,
     item_id: str,
     file: UploadFile = File(...),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_gpx_user),
 ):
     if transport_type not in ("flight", "car_trip", "other_transport"):
         raise HTTPException(400, "Nieprawidłowy typ transportu")
@@ -290,7 +290,7 @@ async def upload_gpx(
 async def delete_gpx(
     transport_type: str,
     item_id: str,
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_gpx_user),
 ):
     if transport_type not in ("flight", "car_trip", "other_transport"):
         raise HTTPException(400, "Nieprawidłowy typ transportu")

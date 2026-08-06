@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, TrendingUp, Plane, Route, Train, Car, Building2 } from 'lucide-react'
+import { ArrowRight, TrendingUp, Plane, Route, Train, Car, Building2, CreditCard, MapPin } from 'lucide-react'
 import { statisticsApi } from '../api/index'
 import { queryKeys } from '../config/queryKeys'
 import { formatCurrency, formatDistance } from '../utils/formatters'
@@ -19,9 +19,14 @@ function formatMinutes(min: number) {
 function StatCard({ emoji, value, label, sub, idx = 0 }: {
   emoji: string; value: string | number; label: string; sub?: string; idx?: number
 }) {
+  const Icon = label.includes('Lot') || label.includes('powietrzu') || label.includes('Linii') ? Plane
+    : label.includes('Lotnisk') ? MapPin
+      : label.includes('aut') ? Car
+        : label.includes('Koszt') ? CreditCard
+          : label.includes('Innych') ? Train : Route
   return (
     <div className={`stat-card ${GRADIENT_CYCLE[idx % 6]}`}>
-      <div className="stat-emoji">{emoji}</div>
+      <div className="stat-emoji" data-legacy-icon={emoji || undefined}><Icon /></div>
       <div className="stat-content">
         <div className="stat-value">{value}</div>
         <div className="stat-label">{label}</div>
@@ -96,16 +101,16 @@ export default function TransportStatisticsPage() {
   const maxAircraftCount = topAircraft[0]?.count ?? 1
 
   const statCards = [
-    data.totalFlights > 0 && { emoji: '✈️', value: data.totalFlights, label: 'Lotów', sub: data.totalFlightMinutes > 0 ? formatMinutes(data.totalFlightMinutes) + ' w powietrzu' : undefined },
-    data.totalFlightKm > 0 && { emoji: '🌍', value: formatDistance(data.totalFlightKm), label: 'Km w powietrzu', sub: data.avgFlightKm > 0 ? `śr. ${formatDistance(data.avgFlightKm)} km/lot` : undefined },
-    airports.length > 0 && { emoji: '🛬', value: airports.length, label: 'Lotnisk odwiedzonych', sub: topAirport ? `Najczęstsze: ${topAirport.code}` : undefined },
-    connections.length > 0 && { emoji: '🔀', value: connections.length, label: 'Unikalnych połączeń', sub: undefined },
-    topAirlines.length > 0 && { emoji: '🏷️', value: topAirlines.length, label: 'Linii lotniczych', sub: topAirlines[0] ? topAirlines[0].name : undefined },
-    { emoji: '🚗', value: data.totalCarRentals ?? 0, label: 'Wynajmów aut', sub: data.totalCarKm > 0 ? formatDistance(data.totalCarKm) + ' km' : undefined },
-    { emoji: '🚌', value: data.totalOther ?? 0, label: 'Innych transportów', sub: data.totalOtherKm > 0 ? formatDistance(data.totalOtherKm) + ' km' : undefined },
-    { emoji: '🛣️', value: formatDistance(data.totalKm ?? 0), label: 'Km łącznie', sub: `${data.totalTransports ?? 0} transportów` },
-    data.totalFlightCost > 0 && { emoji: '💸', value: formatCurrency(data.totalFlightCost), label: 'Koszt lotów', sub: data.avgFlightCost > 0 ? `śr. ${formatCurrency(data.avgFlightCost)}/lot` : undefined },
-    data.totalCarCost > 0 && { emoji: '🅿️', value: formatCurrency(data.totalCarCost), label: 'Koszt wynajmów aut', sub: undefined },
+    data.totalFlights > 0 && { emoji: '', value: data.totalFlights, label: 'Lotów', sub: data.totalFlightMinutes > 0 ? formatMinutes(data.totalFlightMinutes) + ' w powietrzu' : undefined },
+    data.totalFlightKm > 0 && { emoji: '', value: formatDistance(data.totalFlightKm), label: 'Km w powietrzu', sub: data.avgFlightKm > 0 ? `śr. ${formatDistance(data.avgFlightKm)} km/lot` : undefined },
+    airports.length > 0 && { emoji: '', value: airports.length, label: 'Lotnisk odwiedzonych', sub: topAirport ? `Najczęstsze: ${topAirport.code}` : undefined },
+    connections.length > 0 && { emoji: '', value: connections.length, label: 'Unikalnych połączeń', sub: undefined },
+    topAirlines.length > 0 && { emoji: '', value: topAirlines.length, label: 'Linii lotniczych', sub: topAirlines[0] ? topAirlines[0].name : undefined },
+    { emoji: '', value: data.totalCarRentals ?? 0, label: 'Wynajmów aut', sub: data.totalCarKm > 0 ? formatDistance(data.totalCarKm) + ' km' : undefined },
+    { emoji: '', value: data.totalOther ?? 0, label: 'Innych transportów', sub: data.totalOtherKm > 0 ? formatDistance(data.totalOtherKm) + ' km' : undefined },
+    { emoji: '', value: formatDistance(data.totalKm ?? 0), label: 'Km łącznie', sub: `${data.totalTransports ?? 0} transportów` },
+    data.totalFlightCost > 0 && { emoji: '', value: formatCurrency(data.totalFlightCost), label: 'Koszt lotów', sub: data.avgFlightCost > 0 ? `śr. ${formatCurrency(data.avgFlightCost)}/lot` : undefined },
+    data.totalCarCost > 0 && { emoji: '', value: formatCurrency(data.totalCarCost), label: 'Koszt wynajmów aut', sub: undefined },
   ].filter(Boolean) as { emoji: string; value: string | number; label: string; sub?: string }[]
 
   return (
@@ -244,7 +249,7 @@ export default function TransportStatisticsPage() {
               {formatDistance(data.longestFlight.distance)} km
             </div>
             {data.longestFlight.route && <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{data.longestFlight.route}</div>}
-            {data.longestFlight.duration > 0 && <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>⏱ {formatMinutes(data.longestFlight.duration)}</div>}
+            {data.longestFlight.duration > 0 && <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>{formatMinutes(data.longestFlight.duration)}</div>}
           </div>
         )}
 

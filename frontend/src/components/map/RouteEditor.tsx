@@ -8,15 +8,16 @@ import { editorApi } from '../../api/editor'
 import client from '../../api/client'
 import { withBase } from '../../config/env'
 import type { GpxStats } from '../../types'
+import { FileUp, Link2, Loader2, Pencil, Redo2, RefreshCw, Route, Ruler, Save, Trash2, Undo2, X } from 'lucide-react'
 
 type LatLng = [number, number]
 type Profile = 'driving' | 'walking' | 'cycling' | 'straight'
 
 const PROFILE_LABELS: Record<Profile, string> = {
-  driving: '🚗 Drogami (auto)',
-  walking: '🚶 Pieszo',
-  cycling: '🚲 Rowerem',
-  straight: '📏 Linia prosta',
+  driving: 'Drogami (auto)',
+  walking: 'Pieszo',
+  cycling: 'Rowerem',
+  straight: 'Linia prosta',
 }
 
 // ── geometry helpers ──────────────────────────────────────────────────────────
@@ -352,28 +353,28 @@ export default function RouteEditor({ transportType, itemId, initialGpxUrl, init
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 4000, background: 'var(--bg-primary)', display: 'flex', flexDirection: 'column' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', padding: '10px 14px', borderBottom: '1px solid var(--border-color)' }}>
-        <strong style={{ marginRight: 8 }}>🖊️ Edytor trasy GPX</strong>
+        <strong style={{ marginRight: 8 }}><Route size={14} /> Edytor trasy GPX</strong>
         <select value={profile} onChange={e => setProfile(e.target.value as Profile)} style={btn}>
           {(Object.keys(PROFILE_LABELS) as Profile[]).map(p => <option key={p} value={p}>{PROFILE_LABELS[p]}</option>)}
         </select>
         {canConnect && (
           <button type="button" style={btn} onClick={connectStartEnd} title="Połącz współrzędne start i meta z formularza">
-            🔗 Start→Meta
+            <Link2 size={12} /> Start→Meta
           </button>
         )}
-        <button type="button" style={btn} onClick={undo} disabled={!history.length}>↶ Cofnij</button>
-        <button type="button" style={btn} onClick={redo} disabled={!future.length}>↷ Ponów</button>
-        <button type="button" style={btn} onClick={reverse} disabled={waypoints.length < 2}>⇄ Odwróć</button>
-        <button type="button" style={btn} onClick={simplifyTrack} disabled={(geometry.length || waypoints.length) < 3}>➘ Uprość</button>
-        <button type="button" style={btn} onClick={clearAll} disabled={!waypoints.length}>🗑 Wyczyść</button>
+        <button type="button" style={btn} onClick={undo} disabled={!history.length}><Undo2 size={12} /> Cofnij</button>
+        <button type="button" style={btn} onClick={redo} disabled={!future.length}><Redo2 size={12} /> Ponów</button>
+        <button type="button" style={btn} onClick={reverse} disabled={waypoints.length < 2}><RefreshCw size={12} /> Odwróć</button>
+        <button type="button" style={btn} onClick={simplifyTrack} disabled={(geometry.length || waypoints.length) < 3}><Pencil size={12} /> Uprość</button>
+        <button type="button" style={btn} onClick={clearAll} disabled={!waypoints.length}><Trash2 size={12} /> Wyczyść</button>
         <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginLeft: 'auto' }}>
-          {routing ? 'Wyznaczanie…' : `📏 ${distanceKm} km · ${waypoints.length} pkt`}
+          {routing ? <><Loader2 className="app-spin" size={12} /> Wyznaczanie…</> : <><Ruler size={12} /> {distanceKm} km · {waypoints.length} pkt</>}
         </span>
-        <button type="button" style={btn} onClick={handleExport} disabled={(geometry.length || waypoints.length) < 2}>⬇ Eksport</button>
+        <button type="button" style={btn} onClick={handleExport} disabled={(geometry.length || waypoints.length) < 2}><FileUp size={12} /> Eksport</button>
         <button type="button" style={{ ...btn, background: 'var(--accent-primary)', color: '#fff' }} onClick={handleSave} disabled={saving || (geometry.length || waypoints.length) < 2}>
-          {saving ? 'Zapis…' : '💾 Zapisz trasę'}
+          {saving ? <><Loader2 className="app-spin" size={12} /> Zapis…</> : <><Save size={12} /> Zapisz trasę</>}
         </button>
-        <button type="button" style={btn} onClick={onClose}>✕ Zamknij</button>
+        <button type="button" style={btn} onClick={onClose}><X size={12} /> Zamknij</button>
       </div>
       {info && <div style={{ padding: '4px 14px', fontSize: '0.8rem', color: 'var(--color-warning, #f59e0b)' }}>{info}</div>}
       <div style={{ padding: '4px 14px', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
@@ -386,7 +387,7 @@ export default function RouteEditor({ transportType, itemId, initialGpxUrl, init
           type="text"
           value={search}
           onChange={e => handleSearchChange(e.target.value)}
-          placeholder="🔍 Szukaj miejsca / adresu (dodaje punkt)…"
+          placeholder="Szukaj miejsca / adresu (dodaje punkt)…"
           autoComplete="off"
           style={{
             width: '100%', padding: '6px 10px', fontSize: '0.85rem', borderRadius: 6,

@@ -214,6 +214,8 @@ def complete_json(
     *,
     max_tokens: int = 32000,
     temperature: Optional[float] = None,
+    usage_user_id: Optional[int] = None,
+    usage_operation: str = "ai",
 ) -> tuple[dict, str]:
     """Ask the configured model for one JSON object. Returns (parsed, model_id)."""
     api_key, model, default_temperature = require_credentials()
@@ -228,5 +230,8 @@ def complete_json(
         ],
     }
     response = chat_completion(payload, api_key)
+    if usage_user_id is not None:
+        from .subscription_service import record_usage, response_cost
+        record_usage(usage_user_id, response_cost(response), usage_operation, {"model": model})
     content = (response.get("choices") or [{}])[0].get("message", {}).get("content") or ""
     return extract_json(content), model

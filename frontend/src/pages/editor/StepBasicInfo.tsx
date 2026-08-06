@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Pencil, Trash2 } from 'lucide-react'
+import { Image as ImageIcon, MapPin, Pencil, Trash2 } from 'lucide-react'
 import { editorApi } from '../../api/editor'
 import type { OdwiedzoneMiasto, VisitedCity } from '../../types'
 import { imgUrl } from '../../utils/imageUrl'
@@ -233,7 +233,7 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
                   onClick={() => openEditCity(idx)}
                   onKeyDown={e => { if (e.key === 'Enter') openEditCity(idx) }}
                 >
-                  <div className="item-row-icon">🏙️</div>
+                  <div className="item-row-icon"><MapPin size={15} /></div>
                   <div className="item-row-body">
                     <div className="item-row-title"><span className="item-row-title-text">{m.miasto}, {m.kraj}</span></div>
                     {m.daty.length > 0 && (
@@ -260,7 +260,7 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
             {coverUrl ? (
               <img src={imgUrl(coverUrl)} alt="okładka" className="cover-preview" />
             ) : (
-              <div className="cover-placeholder">🖼️</div>
+              <div className="cover-placeholder"><ImageIcon size={24} /></div>
             )}
             <label className="btn-upload">
               {coverUploading ? 'Wgrywanie...' : 'Wybierz zdjęcie'}
@@ -311,7 +311,7 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
       {showCityForm && (
         <EditorModal
           title={editCityIdx !== null ? `Edytuj: ${odwiedzoneMiasta[editCityIdx].miasto}` : 'Nowe miasto'}
-          icon={<span style={{ fontSize: 22 }}>🏙️</span>}
+          icon={<MapPin size={22} />}
           onClose={handleCityCancel}
           onSubmit={e => { e.preventDefault(); handleCitySave() }}
           saveLabel="Zapisz"

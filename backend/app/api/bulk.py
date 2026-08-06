@@ -2,7 +2,7 @@
 from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Body, Depends, HTTPException
 
-from ..dependencies import get_writable_user
+from ..dependencies import get_premium_writable_user as get_writable_user
 from ..services.user_service import User, get_effective_user_id
 from ..services.data_service import DataService, get_data_service
 from ..services import editor_service as svc
@@ -81,6 +81,34 @@ async def list_expense_items(current_user: User = Depends(get_writable_user)):
     ds = get_data_service(uid)
     names = _travel_name_map(ds)
     return [{**e, "travelName": names.get(e.get("travelId", ""), "")} for e in ds.expense_items]
+
+
+@router.put("/{entity}/save")
+async def save_grid(
+    entity: str,
+    rows: List[Dict[str, Any]] = Body(..., embed=True),
+    current_user: User = Depends(get_writable_user),
+):
+    """Persist many spreadsheet-edited rows in one request."""
+    uid = get_effective_user_id(current_user.id)
+    handlers = {
+        "flights": lambda row: svc.update_flight(uid, str(row["id"]), row),
+        "car-trips": lambda row: svc.update_car_trip(uid, str(row["id"]), row),
+        "other-transports": lambda row: svc.update_other_transport(uid, str(row["id"]), row),
+        "expenses": lambda row: svc.update_expense_item(uid, str(row["id"]), row),
+        "accommodations": lambda row: svc.update_accommodation(uid, str(row["travelId"]), str(row["id"]), row),
+    }
+    handler = handlers.get(entity)
+    if not handler:
+        raise HTTPException(400, "Nieprawidłowy typ danych")
+    saved = 0
+    for row in rows:
+        if not row.get("id"):
+            continue
+        clean = {k: v for k, v in row.items() if k not in {"travelName"}}
+        if handler(clean):
+            saved += 1
+    return {"saved": saved, "requested": len(rows)}
 
 
 # ── Bulk delete ───────────────────────────────────────────────────────────────

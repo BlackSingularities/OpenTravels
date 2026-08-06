@@ -4,6 +4,7 @@ import { adminApi } from '../api/auth'
 import { useAuthStore } from '../stores/authStore'
 import { useNavigate } from 'react-router-dom'
 import MediaManager from './admin/MediaManager'
+import { subscriptionApi } from '../api/subscription'
 import {
   Users, CheckCircle, XCircle, Ban, Unlock,
   Copy, Mail, AlertCircle, Send, Trash2, Bot, RefreshCw,
@@ -70,6 +71,7 @@ export default function AdminPage() {
   const [copied, setCopied] = useState<number | null>(null)
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null)
   const [linkTargets, setLinkTargets] = useState<Record<number, string>>({})
+  const [planDrafts, setPlanDrafts] = useState<Record<number, { tier: string; limit: string }>>({})
   const [userSearch, setUserSearch] = useState('')
   const [ping, setPing] = useState<number | null>(null)
   const [pingStatus, setPingStatus] = useState<'ok' | 'slow' | 'error' | 'checking'>('checking')
@@ -117,6 +119,12 @@ export default function AdminPage() {
     queryFn: adminApi.users,
     enabled: tab === 'users',
   })
+  const { data: subscriptions = [] } = useQuery<any[]>({
+    queryKey: ['admin', 'subscriptions'],
+    queryFn: subscriptionApi.adminUsers,
+    enabled: tab === 'users',
+  })
+  const subscriptionByUser = Object.fromEntries(subscriptions.map(item => [item.userId, item]))
 
   const approve = useMutation({
     mutationFn: (id: number) => adminApi.approve(id),
@@ -139,6 +147,14 @@ export default function AdminPage() {
   const unlinkAccount = useMutation({
     mutationFn: (id: number) => adminApi.unlinkAccount(id),
     onSuccess: (_, id) => { setLinkTargets(p => { const n = { ...p }; delete n[id]; return n }); qc.invalidateQueries({ queryKey: ['admin', 'users'] }) },
+  })
+  const updatePlan = useMutation({
+    mutationFn: ({ id, tier, limit }: { id: number; tier: string; limit: string }) =>
+      subscriptionApi.updateUser(id, tier, limit === '' ? null : Number(limit)),
+    onSuccess: (_, vars) => {
+      setPlanDrafts(p => { const next = { ...p }; delete next[vars.id]; return next })
+      qc.invalidateQueries({ queryKey: ['admin', 'subscriptions'] })
+    },
   })
 
   const copyLink = (id: number, link: string) => {
@@ -367,7 +383,7 @@ export default function AdminPage() {
                 <thead>
                   <tr>
                     <th>Użytkownik</th><th>Email</th><th>Status</th>
-                    <th>Rejestracja</th><th>Wspólne dane</th><th style={{ textAlign: 'right' }}>Akcje</th>
+                    <th>Rejestracja</th><th>Plan / AI</th><th>Wspólne dane</th><th style={{ textAlign: 'right' }}>Akcje</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -389,6 +405,25 @@ export default function AdminPage() {
                             : <span className="admin-badge admin-badge--green">aktywne</span>}
                       </td>
                       <td className="admin-table-date">{fmtDate(user.created_at)}</td>
+                      <td>
+                        {(() => {
+                          const current = subscriptionByUser[user.id]
+                          const draft = planDrafts[user.id] ?? {
+                            tier: current?.isAdmin ? 'premium_max' : current?.tier ?? 'free',
+                            limit: current?.ai.limitUsd == null ? '' : String(current.ai.limitUsd),
+                          }
+                          return <div className="admin-link-row" style={{ minWidth: 220 }}>
+                            <select className="admin-link-select" value={draft.tier} disabled={user.is_admin} onChange={e => setPlanDrafts(p => ({ ...p, [user.id]: { ...draft, tier: e.target.value } }))}>
+                              <option value="free">Free</option>
+                              <option value="premium">24,99 / $3</option>
+                              <option value="premium_plus">40,99 / $5</option>
+                              <option value="premium_max">99,99 / $15</option>
+                            </select>
+                            <input className="admin-link-select" style={{ width: 65 }} type="number" min="0" step="0.5" title="Własny limit USD" placeholder="USD" value={draft.limit} disabled={user.is_admin} onChange={e => setPlanDrafts(p => ({ ...p, [user.id]: { ...draft, limit: e.target.value } }))} />
+                            {!user.is_admin && <button className="admin-icon-btn admin-icon-btn--blue" title="Zapisz plan" onClick={() => updatePlan.mutate({ id: user.id, ...draft })}><CheckCircle size={12} /></button>}
+                          </div>
+                        })()}
+                      </td>
                       <td className="admin-table-link">
                         <div className="admin-link-row">
                           <select value={linkTargets[user.id] ?? user.data_owner_user_id ?? ''}
@@ -431,7 +466,7 @@ export default function AdminPage() {
                     </tr>
                   ))}
                   {filteredUsers.length === 0 && (
-                    <tr><td colSpan={6} className="admin-table-empty">Brak wyników dla „{userSearch}"</td></tr>
+                    <tr><td colSpan={7} className="admin-table-empty">Brak wyników dla „{userSearch}"</td></tr>
                   )}
                 </tbody>
               </table>
