@@ -570,6 +570,8 @@
   linear-gradient(180deg,rgba(7,9,13,.26),transparent 25%,transparent 68%,#080a0e 99%),
   linear-gradient(90deg,rgba(8,10,14,.35),transparent 22%,transparent 78%,rgba(8,10,14,.35)); }
 .landing-hero-v2 .landing-hero-copy { z-index: 8; padding-top: 0; transform: translateY(-3vh); }
+.landing-hero-v2 .landing-hero-copy > .landing-kicker { position:relative;z-index:2;padding:8px 13px;border:1px solid rgba(238,150,103,.2);border-radius:999px;color:#f0aa7e;background:rgba(8,12,17,.72);box-shadow:0 14px 36px rgba(0,0,0,.24);backdrop-filter:blur(14px); }
+.landing-hero-v2 .landing-hero-copy h1 em { display:block;margin-top:.14em;color:#ed8b58;text-shadow:0 5px 32px rgba(0,0,0,.56),0 0 38px rgba(223,117,66,.12); }
 .landing-hero-v2 .landing-hero-copy > p { text-shadow: 0 3px 22px #080b10,0 3px 42px #080b10; }
 .landing-hero-v2 .landing-scroll-cue { z-index: 9; }
 .landing-hero-scene { position: absolute; inset: 72px 0 0; z-index: 1; overflow: hidden; pointer-events: none; perspective: 1200px; }
@@ -699,8 +701,12 @@
   .landing-motion-ribbon { height: 48px; }
   .landing-compass-rings { width: 78vw; right: -32vw; top: 17%; }
   .landing-page .brand-lockup__copy small { display: none; }
-  .landing-hero-v2 { min-height: 104svh; }
-  .landing-hero-v2 .landing-hero-copy { transform: translateY(-2vh); }
+  .landing-hero-v2 { min-height:max(100svh,720px); }
+  .landing-hero-v2 .landing-hero-copy { transform:none; }
+  .landing-hero-v2 .landing-hero-copy > .landing-kicker { margin-bottom:30px;padding:7px 10px;font-size:9px;letter-spacing:.14em;white-space:nowrap; }
+  .landing-hero-v2 .landing-hero-copy h1 { font-size:clamp(46px,13vw,62px);line-height:.92;letter-spacing:-.065em; }
+  .landing-hero-v2 .landing-hero-copy h1 em { margin-top:.2em;font-size:.94em;line-height:.96; }
+  .landing-hero-v2 .landing-hero-copy > p { margin-top:40px;color:rgba(210,225,224,.76); }
   .landing-hero-data-card { display: none; }
   .landing-hero-world { width:205vw;top:21%;opacity:.58; }
   .landing-map-ring { width:220vw;height:82vw;top:50%; }
