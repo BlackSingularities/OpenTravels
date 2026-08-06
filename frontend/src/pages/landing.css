@@ -310,6 +310,9 @@
 .landing-cursor-field.light::before { background:radial-gradient(300px circle at var(--field-x) var(--field-y),rgba(222,117,66,.14),rgba(125,192,186,.08) 42%,transparent 73%); }
 .landing-cursor-field.light::after { opacity:.11;background-image:linear-gradient(rgba(102,70,50,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(102,70,50,.16) 1px,transparent 1px); }
 .landing-cursor-field.copper::before { background:radial-gradient(340px circle at var(--field-x) var(--field-y),rgba(238,132,75,.24),rgba(125,192,186,.08) 45%,transparent 74%); }
+.landing-cursor-field.plan::before,.landing-cursor-field.plan-copper::before { inset:-12%;opacity:.46;background:linear-gradient(118deg,rgba(72,145,143,.13),rgba(255,255,255,.015) 38%,rgba(191,104,63,.07) 72%,rgba(55,110,116,.1));transform:translate3d(var(--field-dx),var(--field-dy),0) scale(1.08);transition:transform .18s ease-out; }
+.landing-cursor-field.plan-copper::before { background:linear-gradient(118deg,rgba(190,103,63,.13),rgba(255,255,255,.02) 42%,rgba(222,145,99,.11) 74%,rgba(76,126,124,.07)); }
+.landing-cursor-field.plan::after,.landing-cursor-field.plan-copper::after { display:none; }
 .landing-cursor-field i { position:absolute;left:var(--node-x);top:var(--node-y);width:5px;height:5px;border:1px solid rgba(125,192,186,.62);border-radius:50%;background:rgba(125,192,186,.15);box-shadow:0 0 14px rgba(125,192,186,.35);transform:translate(calc(var(--field-dx) * var(--node-depth)),calc(var(--field-dy) * var(--node-depth)));transition:transform .16s ease-out;animation:landing-node-pulse 3.4s ease-in-out infinite;animation-delay:var(--node-delay); }
 .landing-cursor-field i:nth-child(3n+1) { border-color:rgba(232,137,82,.7);background:rgba(232,137,82,.18);box-shadow:0 0 15px rgba(232,137,82,.4); }
 .landing-cursor-field i:nth-child(3n+2) { width:3px;height:3px;opacity:.66; }
@@ -555,9 +558,6 @@
 @keyframes landing-result-route{to{stroke-dashoffset:-120}}
 .landing-access-card { transition: transform .45s cubic-bezier(.16,1,.3,1), box-shadow .45s ease; }
 .landing-access-card:hover { transform: translateY(-8px); box-shadow: 0 30px 80px rgba(45,36,28,.17); }
-.landing-plan-card { transition: transform .45s cubic-bezier(.16,1,.3,1),border-color .3s,background .3s; }
-.landing-plan-card:hover { transform: translateY(-9px); border-color: rgba(125,192,186,.42); background: rgba(255,255,255,.065); }
-.landing-plan-card.featured:hover { transform: translateY(-20px); }
 
 /* Hero v5 — live travel network with real Natural Earth vector contours */
 .landing-hero-v2 { min-height: 112svh; overflow: hidden; background:
