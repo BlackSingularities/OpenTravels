@@ -10051,16 +10051,33 @@ body {
 }
 .continent-mark {
   --continent-color: #176bff;
-  width: 46px;
-  height: 46px;
+  width: 48px;
+  height: 48px;
   display: grid;
   place-items: center;
-  border-radius: 15px;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb,var(--continent-color) 64%,#fff);
+  border-radius: 16px;
   color: #fff;
   background:
-    radial-gradient(circle at 28% 22%, rgba(255,255,255,.34), transparent 32%),
-    var(--continent-color);
-  box-shadow: 0 9px 22px color-mix(in srgb,var(--continent-color) 28%,transparent);
+    radial-gradient(circle at 26% 18%,rgba(255,255,255,.42),transparent 34%),
+    linear-gradient(145deg,color-mix(in srgb,var(--continent-color) 78%,#fff),var(--continent-color) 58%,color-mix(in srgb,var(--continent-color) 78%,#071a33));
+  box-shadow: 0 10px 24px color-mix(in srgb,var(--continent-color) 25%,transparent),inset 0 1px rgba(255,255,255,.32);
+}
+.continent-mark::after {
+  content: '';
+  position: absolute;
+  inset: auto -20% -45% 18%;
+  height: 72%;
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: 50%;
+  transform: rotate(-18deg);
+}
+.continent-mark svg {
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 2px 2px rgba(3,18,43,.24));
 }
 
 /* Travel cards — map on the left, facts and actions on the right. */
