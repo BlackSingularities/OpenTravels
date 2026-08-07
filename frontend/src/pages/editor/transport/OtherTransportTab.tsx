@@ -14,9 +14,9 @@ import type { GpxStats } from '../../../types'
 import {
   CANONICAL_TRANSPORT_TYPES,
   normalizeTransportType,
-  transportTypeIcon,
   transportTypeLabel,
 } from '../../../config/constants'
+import { getTransportIcon } from '../../../utils/transportIcons'
 
 const CURRENCIES = ['PLN', 'EUR', 'USD', 'GBP', 'NOK', 'SEK', 'DKK', 'CZK', 'CHF', 'HUF', 'RON']
 // Canonical English slugs stored in the DB; Polish labels/icons come from constants.
@@ -130,7 +130,10 @@ export default function OtherTransportTab({ travelId, typeFilter }: { travelId: 
     load()
   }
 
-  const typeIcon = (type: string) => transportTypeIcon(type)
+  const typeIcon = (type: string, size = 18) => {
+    const TypeIcon = getTransportIcon(type)
+    return <TypeIcon size={size} aria-hidden="true" />
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()

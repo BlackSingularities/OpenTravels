@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { transportTypeIcon, transportTypeLabel } from '../../config/constants'
+import { transportTypeLabel } from '../../config/constants'
+import { getTransportIcon } from '../../utils/transportIcons'
 import FlightsTab from './transport/FlightsTab'
 import CarTripsTab from './transport/CarTripsTab'
 import OtherTransportTab, { OTHER_TYPES } from './transport/OtherTransportTab'
@@ -20,16 +21,19 @@ export default function StepTransport({ travelId }: StepTransportProps) {
         <button className={`tab-btn${activeTab === 'cars' ? ' active' : ''}`} type="button" onClick={() => setActiveTab('cars')}>
           Przejazdy samochodem
         </button>
-        {OTHER_TYPES.map(type => (
-          <button
-            key={type}
-            className={`tab-btn${activeTab === `other:${type}` ? ' active' : ''}`}
-            type="button"
-            onClick={() => setActiveTab(`other:${type}`)}
-          >
-            {transportTypeIcon(type)} {transportTypeLabel(type)}
-          </button>
-        ))}
+        {OTHER_TYPES.map(type => {
+          const TypeIcon = getTransportIcon(type)
+          return (
+            <button
+              key={type}
+              className={`tab-btn${activeTab === `other:${type}` ? ' active' : ''}`}
+              type="button"
+              onClick={() => setActiveTab(`other:${type}`)}
+            >
+              <TypeIcon size={16} aria-hidden="true" /> {transportTypeLabel(type)}
+            </button>
+          )
+        })}
       </div>
 
       {activeTab === 'flights' && <FlightsTab travelId={travelId} />}

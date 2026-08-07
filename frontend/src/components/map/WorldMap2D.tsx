@@ -7,6 +7,7 @@ import { getMapProvider, MAP_PROVIDERS, type MapProviderKey } from '../../config
 import { imgUrl } from '../../utils/imageUrl'
 import { TRANSPORT_CONFIG } from '../../config/constants'
 import AppIcon, { type AppIconName } from '../icons/AppIcon'
+import { TRANSPORT_ICON_MARKUP } from '../icons/transportIconGlyphs'
 
 delete (L.Icon.Default.prototype as any)._getIconUrl
 L.Icon.Default.mergeOptions({
@@ -78,28 +79,22 @@ export interface MapData {
 const TC: Record<string, string> = Object.fromEntries(
   Object.entries(TRANSPORT_CONFIG).map(([type, cfg]) => [type, cfg.color])
 )
-// One FontAwesome icon per transport type — the map uses FA exclusively, no emoji.
+// Product-owned SVG glyphs shared with the rest of the application.
 const TFA: Record<string, AppIconName> = {
   flight: 'plane', car: 'car', train: 'train', bus: 'bus', ferry: 'ferry',
-  taxi: 'taxi', metro: 'metro', tram: 'tram', walk: 'walk', other: 'compass',
+  taxi: 'taxi', metro: 'metro', tram: 'tram', walk: 'walk', bicycle: 'bicycle',
+  scooter: 'scooter', cable_car: 'cable-car', 'tuk-tuk': 'tuk-tuk', mixed: 'mixed',
+  motorcycle: 'motorcycle', helicopter: 'helicopter', other: 'compass',
 }
 const TYPE_LABEL: Record<string, string> = {
   flight: 'Lot', car: 'Auto', train: 'Pociąg', bus: 'Autobus', ferry: 'Prom',
   taxi: 'Taxi', metro: 'Metro', tram: 'Tramwaj', walk: 'Spacer', other: 'Inne',
 }
 
-// Renders a FontAwesome icon to a raw SVG string for embedding in a Leaflet
-// divIcon (which needs HTML, not a React tree).
+// Leaflet divIcon needs raw markup, so transport glyphs come from the same
+// source used by AppIcon instead of maintaining a second visual set.
 const LEAFLET_GLYPHS: Partial<Record<AppIconName, string>> = {
-  plane: '<path d="M3.1 13.6 10 11l2.1-7.1c.2-.7.9-1.2 1.6-1.1.8.1 1.3.8 1.2 1.6l-.8 6 5.3-1.4c.9-.2 1.7.4 1.8 1.3.1.7-.4 1.4-1.1 1.6l-6.2 1.9-2.7 6.5-1.8.5.6-6.2-4.4 1.2z"/>',
-  car: '<path d="m4.1 10.6 1.7-4.1h12.4l1.7 4.1 1.1 1.3v5.5H3v-5.5zM6 17.4v2.1M18 17.4v2.1M7 13.6h.1M16.9 13.6h.1M7.6 10.6h8.8"/>',
-  train: '<rect x="5" y="2.8" width="14" height="15.5" rx="3"/><path d="M8 6.1h8M7.4 10.1h9.2M8.2 18.4 5.8 21M15.8 18.4l2.4 2.6M8.4 14.3h.1M15.6 14.3h.1"/>',
-  bus: '<rect x="4.2" y="3" width="15.6" height="16" rx="2.8"/><path d="M7 6.4h10M6.8 10.8h10.4M7 19v2M17 19v2M7.1 15h.1M16.9 15h.1"/>',
-  ferry: '<path d="m4 12 2-5h4V3h4v4h4l2 5-3.2 7H7.2zM2.8 20c1.6-1.1 3.2-1.1 4.8 0s3.2 1.1 4.8 0 3.2-1.1 4.8 0 3.2 1.1 4.8 0M6 12h12"/>',
-  taxi: '<path d="M8 6.5 9 3h6l1 3.5M4.2 11l1.6-4h12.4l1.6 4 1.2 1.3v5.2H3v-5.2zM6 17.5v2M18 17.5v2M7 13.8h.1M17 13.8h.1"/>',
-  metro: '<rect x="4.5" y="3" width="15" height="16" rx="4"/><path d="M7.5 7h9M7 11.3h10M8 19l-2 2M16 19l2 2M8.2 15h.1M15.8 15h.1"/>',
-  tram: '<path d="M7 3h10l2 4v11H5V7zM8 3 6 1.8M16 3l2-1.2M7 8h10M8 12.5h.1M16 12.5h.1M8 18l-2 3M16 18l2 3"/>',
-  walk: '<circle cx="13" cy="4.2" r="2"/><path d="m10.5 21 1-6-2.8-2.8 2-4.2 3.4 3 3.4 1M12 14.7l4.6 5.3M9.8 8.2 6 11"/>',
+  ...TRANSPORT_ICON_MARKUP,
   compass: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.1 4.9-4.9 2.1 2.1-4.9z"/>',
   hotel: '<path d="M3.3 20.5V5.2h17.4v15.3M6.5 8.4h2.2M11 8.4h2.2M15.5 8.4h2.2M6.5 12.4h2.2M15.5 12.4h2.2M9.8 20.5v-4.8h4.4v4.8"/>',
   camera: '<path d="M4.2 7.2h3l1.3-2.3h7l1.3 2.3h3A1.8 1.8 0 0 1 20.6 9v9.2a1.8 1.8 0 0 1-1.8 1.8H4.2a1.8 1.8 0 0 1-1.8-1.8V9a1.8 1.8 0 0 1 1.8-1.8Z"/><circle cx="12" cy="13.5" r="3.5"/>',
@@ -111,7 +106,7 @@ const LEAFLET_GLYPHS: Partial<Record<AppIconName, string>> = {
 
 function appSvg(name: AppIconName, px: number, color = '#fff'): string {
   const glyph = LEAFLET_GLYPHS[name] ?? LEAFLET_GLYPHS.compass
-  return `<svg viewBox="0 0 24 24" width="${px}" height="${px}" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${glyph}</svg>`
+  return `<svg viewBox="0 0 24 24" width="${px}" height="${px}" fill="none" color="${color}" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${glyph}</svg>`
 }
 
 function mkIcon(name: AppIconName, bg: string, sz = 30) {

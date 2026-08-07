@@ -25,8 +25,13 @@ export const Search = make('search'); export const Eye = make('eye'); export con
 export const Globe = make('countries'); export const Globe2 = Globe; export const Map = make('map')
 export const MapPin = make('pin'); export const Pin = make('pin'); export const Compass = make('compass'); export const Navigation = make('compass')
 export const Route = make('route'); export const Plane = make('plane'); export const Car = make('car')
-export const Train = make('train'); export const Bus = make('bus'); export const Ship = make('ferry')
-export const Bike = make('bicycle'); export const Footprints = make('walk'); export const Satellite = make('route')
+export const PlaneTakeoff = Plane; export const PlaneLanding = Plane
+export const Train = make('train'); export const TrainFront = Train; export const TrainFrontTunnel = make('metro')
+export const Bus = make('bus'); export const BusFront = Bus
+export const Ship = make('ferry'); export const ShipWheel = Ship
+export const CableCar = make('cable-car'); export const TramFront = make('tram'); export const CarTaxiFront = make('taxi')
+export const Bike = make('bicycle'); export const Scooter = make('scooter'); export const Footprints = make('walk')
+export const Waypoints = make('mixed'); export const Shuffle = make('mixed'); export const Satellite = make('route')
 export const Building = make('city'); export const Building2 = Building; export const Hotel = make('hotel')
 export const Bed = make('bed'); export const BedDouble = Bed; export const Landmark = make('city'); export const Store = make('store')
 export const Trees = make('tree'); export const AirVent = make('route'); export const WashingMachine = make('settings')

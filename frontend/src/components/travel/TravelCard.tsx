@@ -12,7 +12,8 @@ const TravelMiniMap = lazy(() => import('./TravelMiniMap'))
 const TRANSPORT_ICONS: Record<string, AppIconName> = {
   flight: 'plane', car: 'car', train: 'train', bus: 'bus', ferry: 'ferry',
   metro: 'metro', tram: 'tram', taxi: 'taxi', bicycle: 'bicycle', walk: 'walk',
-  scooter: 'taxi', cable_car: 'train', mixed: 'route', other: 'compass',
+  scooter: 'scooter', cable_car: 'cable-car', 'tuk-tuk': 'tuk-tuk', mixed: 'mixed',
+  motorcycle: 'motorcycle', helicopter: 'helicopter', other: 'compass',
 }
 
 interface TravelCardProps {

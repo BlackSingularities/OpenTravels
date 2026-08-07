@@ -1911,7 +1911,7 @@ body {
 .leaflet-container a.leaflet-popup-close-button { color: var(--text-muted) !important; padding: 7px 7px 0 0 !important; }
 .leaflet-container a.leaflet-popup-close-button:hover { color: var(--text-primary) !important; background: transparent !important; }
 
-/* Uniform FontAwesome icon sizing — glyphs have different intrinsic aspect
+/* Uniform product-icon sizing — glyphs have different intrinsic aspect
    ratios, so pin every map icon to a fixed box instead of relying on em-width. */
 .map-chip svg, .map-legend__group-label svg { width: 11px; height: 11px; flex-shrink: 0; }
 .map-icon-btn svg { width: 16px; height: 16px; }
