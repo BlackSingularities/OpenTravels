@@ -2570,14 +2570,23 @@ body {
 .trip-calendar-day-weather {
   color: var(--text-secondary);
   text-align: left;
-  padding: var(--spacing-xs) var(--spacing-sm);
-  border-radius: var(--radius-sm);
+  padding: 3px 8px 3px 4px;
+  border-radius: 999px;
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: var(--spacing-xs);
+  gap: 6px;
   font-size: .85rem;
   font-weight: 600;
+  background: color-mix(in srgb, var(--accent-primary) 7%, var(--bg-secondary));
+  border: 1px solid color-mix(in srgb, var(--accent-primary) 13%, var(--border-color));
+}
+.trip-calendar-day-weather .weather-icon {
+  width: 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 25px;
 }
 .trip-calendar-day-weather-placeholder,
 .trip-calendar-day-flags-placeholder { min-width: 20px; min-height: 20px; }
@@ -2905,14 +2914,28 @@ body {
   min-width: 280px; position: relative;
 }
 .timeline-weather-chip {
-  display: flex; align-items: center; gap: 5px;
-  padding: 3px 10px; border-radius: 99px; margin-bottom: 6px;
-  background: var(--bg-secondary); border: 1px solid var(--glass-border);
-  font-size: 0.72rem; color: var(--text-secondary); white-space: nowrap;
+  display: flex; align-items: center; gap: 7px;
+  padding: 4px 11px 4px 5px; border-radius: 99px; margin-bottom: 7px;
+  background: color-mix(in srgb, var(--accent-primary) 7%, var(--bg-secondary));
+  border: 1px solid color-mix(in srgb, var(--accent-primary) 14%, var(--glass-border));
+  box-shadow: 0 5px 14px rgba(16, 76, 145, .08);
+  font-size: 0.75rem; color: var(--text-secondary); white-space: nowrap;
 }
-.timeline-weather-icon { font-size: 0.9rem; }
+.timeline-weather-icon {
+  width: 29px;
+  height: 29px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 29px;
+}
 .timeline-weather-temp { font-weight: 700; color: var(--text-primary); }
 .timeline-weather-desc { color: var(--text-muted); }
+
+.weather-symbol {
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 1px 1px rgba(24, 74, 118, .14));
+}
 
 .timeline-day-marker {
   position: absolute; top: -80px;
@@ -10092,8 +10115,13 @@ body {
   color: #fff;
   background: rgba(255,255,255,.14);
   border-color: rgba(255,255,255,.2);
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
 }
-.stat-card .stat-emoji svg { width: 21px; height: 21px; }
+.stat-card .stat-emoji svg { width: 25px; height: 25px; }
 
 .btn-primary {
   background: linear-gradient(110deg,#176bff,#3b8dff);

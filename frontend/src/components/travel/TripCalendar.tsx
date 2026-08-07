@@ -341,7 +341,7 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
                       {weather ? (
                         <div className="trip-calendar-day-weather">
                           <span className="weather-icon" title={`${weather.description} (${weather.tempMin}° – ${weather.tempMax}°)`}>
-                            <WeatherIcon code={weather.icon} size={17} />
+                            <WeatherIcon code={weather.icon} size={21} />
                           </span>
                           <span className="weather-temp">{weather.tempMax}° / {weather.tempMin}°</span>
                         </div>

@@ -4,7 +4,7 @@ import { TRANSPORT_ICON_MARKUP, type TransportIconName } from './transportIconGl
 export type AppIconName =
   | 'home' | 'dashboard' | 'gallery' | 'map' | 'plane' | 'car' | 'train' | 'bus'
   | 'ferry' | 'metro' | 'tram' | 'taxi' | 'bicycle' | 'walk' | 'hotel' | 'expense'
-  | 'food' | 'attraction' | 'camera' | 'countries' | 'planner' | 'ai' | 'route'
+  | 'food' | 'attraction' | 'camera' | 'countries' | 'trips' | 'planner' | 'ai' | 'route'
   | 'cable-car' | 'scooter' | 'tuk-tuk' | 'mixed'
   | 'statistics' | 'settings' | 'search' | 'chevron-down' | 'close' | 'moon' | 'sun'
   | 'logout' | 'shield' | 'user-plus' | 'login' | 'folder' | 'bot' | 'wand'
@@ -45,10 +45,11 @@ const glyphs: Record<AppIconName, ReactNode> = {
   attraction: <><path d="m12 2.8 2.5 5.1 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></>,
   camera: <><path d="M4.2 7.2h3l1.3-2.3h7l1.3 2.3h3A1.8 1.8 0 0 1 20.6 9v9.2a1.8 1.8 0 0 1-1.8 1.8H4.2a1.8 1.8 0 0 1-1.8-1.8V9a1.8 1.8 0 0 1 1.8-1.8Z"/><circle cx="12" cy="13.5" r="3.5"/></>,
   countries: <><circle cx="12" cy="12" r="9"/><path d="M3.3 12h17.4M12 3c2.4 2.5 3.7 5.5 3.7 9s-1.3 6.5-3.7 9c-2.4-2.5-3.7-5.5-3.7-9S9.6 5.5 12 3"/></>,
-  planner: <><path d="m4 18 9.3-9.3M12.5 4.5l1.1-2.3 1.1 2.3 2.3 1.1-2.3 1.1-1.1 2.3-1.1-2.3-2.3-1.1zM17 13.5l.8-1.7.8 1.7 1.7.8-1.7.8-.8 1.7-.8-1.7-1.7-.8zM3.7 12.5l.8-1.7.8 1.7 1.7.8-1.7.8-.8 1.7-.8-1.7-1.7-.8z"/></>,
+  trips: <><rect x="3.5" y="7" width="17" height="13.5" rx="3"/><path d="M8.5 7V5.2c0-1 .8-1.7 1.7-1.7h3.6c.9 0 1.7.7 1.7 1.7V7M7.3 12.2h.1M16.8 15.8h.1"/><path d="M7.8 12.3c2.3-2.1 5.2-2 6.3.1 1 1.8.1 3-1.8 3.5" strokeDasharray="1.2 2"/><path d="M3.5 11h17M8 20.5v-2M16 20.5v-2"/></>,
+  planner: <><path d="m3.5 5.7 5.3-2.4 6.4 2.4 5.3-2.4v15l-5.3 2.4-6.4-2.4-5.3 2.4z"/><path d="M8.8 3.3v15M15.2 5.7v15"/><path d="M6 14.8c1.6-3.2 4-1.5 5.4-4.1 1.1-2 3.1-2.6 5.4-1.7" strokeDasharray="1.1 2"/><circle cx="6" cy="14.8" r="1.2" fill="currentColor" stroke="none"/><path d="m18.5 6.7.6-1.3.6 1.3 1.3.6-1.3.6-.6 1.3-.6-1.3-1.3-.6z"/></>,
   ai: <><path d="M8 5.5h8A3.5 3.5 0 0 1 19.5 9v6A3.5 3.5 0 0 1 16 18.5H8A3.5 3.5 0 0 1 4.5 15V9A3.5 3.5 0 0 1 8 5.5ZM12 2v3.5M2 11h2.5M19.5 11H22"/><circle cx="9" cy="11" r="1"/><circle cx="15" cy="11" r="1"/><path d="M8.5 15c2.3 1.4 4.7 1.4 7 0"/></>,
   route: transportGlyph('route'),
-  statistics: <><path d="M4 20V11h4v9M10 20V4h4v16M16 20v-7h4v7M3 20.5h18"/></>,
+  statistics: <><path d="M3.5 3.5v17h17"/><path d="M6.5 17v-4h3v4M11 17V9.5h3V17M15.5 17v-6h3v6"/><path d="m6.5 10 4-3.4 3.4 1.5 4.4-4.1"/><circle cx="6.5" cy="10" r=".8" fill="currentColor" stroke="none"/><circle cx="10.5" cy="6.6" r=".8" fill="currentColor" stroke="none"/><circle cx="13.9" cy="8.1" r=".8" fill="currentColor" stroke="none"/><circle cx="18.3" cy="4" r=".8" fill="currentColor" stroke="none"/></>,
   settings: <><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6 1.7 1.7 0 0 0 10 3V2.8h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z"/></>,
   search: <><circle cx="10.5" cy="10.5" r="6.8"/><path d="m15.5 15.5 5 5"/></>,
   'chevron-down': <path d="m5 9 7 7 7-7"/>,
@@ -80,7 +81,7 @@ const glyphs: Record<AppIconName, ReactNode> = {
   photo: <><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8" cy="9" r="1.3"/><path d="m4.5 17 5-5 3.3 3.3 2.1-2.1 4.6 3.8"/></>,
   ticket: <path d="M4 5h16v4a3 3 0 0 0 0 6v4H4v-4a3 3 0 0 0 0-6zM12 7v2M12 11v2M12 15v2"/>,
   bed: <><path d="M3 20V8M21 20v-7H3M7 13V8h6a3 3 0 0 1 3 3v2M3 17h18"/></>,
-  distance: <><path d="M4 18h16M5 15l-2 3 2 3M19 15l2 3-2 3M6 5h12M8 2 6 5l2 3M16 2l2 3-2 3"/></>,
+  distance: <><path d="M6.2 20.5s3.2-2.8 3.2-6.1a3.2 3.2 0 1 0-6.4 0c0 3.3 3.2 6.1 3.2 6.1Z"/><circle cx="6.2" cy="14.3" r="1"/><path d="M17.8 11.2S21 8.4 21 5.1a3.2 3.2 0 1 0-6.4 0c0 3.3 3.2 6.1 3.2 6.1Z"/><circle cx="17.8" cy="5" r="1"/><path d="M8.7 15.2c4.8-.1 3.9-6.3 7.1-6.5" strokeDasharray="1.3 2"/></>,
   layers: <><path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></>,
   filter: <path d="M3 5h18l-7 8v6l-4 2v-8z"/>,
   helicopter: transportGlyph('helicopter'),
