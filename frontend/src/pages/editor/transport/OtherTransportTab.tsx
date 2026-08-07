@@ -1,13 +1,13 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Pencil, Copy, Trash2, Route, X } from 'lucide-react'
+import { Pencil, Copy, Trash2, Route } from '../../../components/icons/appIconAdapter'
 import { travelsApi } from '../../../api/travels'
 import { editorApi } from '../../../api/editor'
 import { queryKeys } from '../../../config/queryKeys'
-import { mediaUrl } from '../../../config/env'
 import type { OtherTransport } from '../../../types'
 import LocationPicker from '../../../components/ui/LocationPicker'
 import EditorModal from '../../../components/ui/EditorModal'
+import TicketAttachmentsField from '../../../components/ui/TicketAttachmentsField'
 import { confirm } from '../../../components/ui/confirm'
 import GpxSection from './GpxSection'
 import type { GpxStats } from '../../../types'
@@ -71,7 +71,6 @@ export default function OtherTransportTab({ travelId, typeFilter }: { travelId: 
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const otherTicketInputRef = useRef<HTMLInputElement>(null)
 
   const load = useCallback(async () => {
     try {
@@ -340,40 +339,12 @@ export default function OtherTransportTab({ travelId, typeFilter }: { travelId: 
             <div className="field"><label>Waluta</label><select value={form.currency} onChange={e => setF('currency', e.target.value)}>{CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
             <div className="field"><label>Notatki</label><input type="text" value={form.notes} onChange={e => setF('notes', e.target.value)} /></div>
           </div>
-          <div className="field">
-            <label>Bilet (PDF lub obraz)</label>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>
-              {form.existingTicketUrls.map((url, i) => {
-                const filename = url.split('/').pop() ?? `bilet-${i + 1}`
-                return (
-                  <span key={`existing-${i}`} style={{ fontSize: '0.8rem', background: 'var(--bg-secondary)', padding: '2px 8px', borderRadius: 4, display: 'flex', alignItems: 'center', gap: 4 }}>
-                    <a href={mediaUrl(url) ?? url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-primary)', textDecoration: 'none', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{filename}</a>
-                    <button type="button" onClick={() => setF('existingTicketUrls', form.existingTicketUrls.filter((_, j) => j !== i))} style={{ cursor: 'pointer', background: 'none', border: 'none', color: 'var(--color-danger)', padding: 0, lineHeight: 1 }}><X size={11} /></button>
-                  </span>
-                )
-              })}
-              {form.ticketFiles.map((f, i) => (
-                <span key={`new-${i}`} style={{ fontSize: '0.8rem', background: 'var(--bg-secondary)', padding: '2px 8px', borderRadius: 4 }}>
-                  {f.name}
-                  <button type="button" onClick={() => setF('ticketFiles', form.ticketFiles.filter((_, j) => j !== i))} style={{ marginLeft: 4, cursor: 'pointer', background: 'none', border: 'none', color: 'var(--color-danger)' }}><X size={11} /></button>
-                </span>
-              ))}
-            </div>
-            <label className="btn-upload">
-              + Dodaj bilet
-              <input
-                ref={otherTicketInputRef}
-                type="file"
-                accept="image/*,.pdf"
-                hidden
-                onChange={e => {
-                  const file = e.target.files?.[0]
-                  if (file) { setF('ticketFiles', [...form.ticketFiles, file]) }
-                  if (otherTicketInputRef.current) otherTicketInputRef.current.value = ''
-                }}
-              />
-            </label>
-          </div>
+          <TicketAttachmentsField
+            existingUrls={form.existingTicketUrls}
+            files={form.ticketFiles}
+            onExistingChange={urls => setF('existingTicketUrls', urls)}
+            onFilesChange={files => setF('ticketFiles', files)}
+          />
           <GpxSection
             transportType="other_transport"
             itemId={editId}

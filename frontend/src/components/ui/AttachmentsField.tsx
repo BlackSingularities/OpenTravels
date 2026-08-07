@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
-import { FileText, Upload, X } from 'lucide-react'
+import { Upload } from '../icons/appIconAdapter'
 import { editorApi } from '../../api/editor'
-import { mediaUrl } from '../../config/env'
+import AttachmentPreview from './AttachmentPreview'
 
 const DOC_ACCEPT = 'image/*,.pdf,.txt'
 
@@ -13,13 +13,6 @@ interface AttachmentsFieldProps {
   subfolder?: 'attachments' | 'tickets' | 'souvenirs' | 'timeline'
   label?: string
   hint?: string
-}
-
-function fileNameFromUrl(url: string): string {
-  const raw = url.split('?')[0].split('/').pop() ?? 'załącznik'
-  // Uploaded names are prefixed with a random hex + underscore — strip it for display.
-  const match = raw.match(/^[0-9a-f]{12}_(.+)$/i)
-  return decodeURIComponent(match ? match[1] : raw)
 }
 
 /**
@@ -57,19 +50,10 @@ export default function AttachmentsField({
     <div className="field">
       <label>{label}</label>
       {value.length > 0 && (
-        <div className="attachment-chips">
-          {value.map((url, i) => {
-            const resolved = mediaUrl(url) ?? url
-            return (
-              <span key={`${url}-${i}`} className="attachment-chip">
-                <FileText size={13} />
-                <a href={resolved} target="_blank" rel="noopener noreferrer">{fileNameFromUrl(url)}</a>
-                <button type="button" title="Usuń załącznik" onClick={() => onChange(value.filter((_, j) => j !== i))}>
-                  <X size={13} />
-                </button>
-              </span>
-            )
-          })}
+        <div className="attachment-preview-grid">
+          {value.map((url, i) => (
+            <AttachmentPreview key={`${url}-${i}`} url={url} onRemove={() => onChange(value.filter((_, j) => j !== i))} />
+          ))}
         </div>
       )}
       <label className="btn-upload">

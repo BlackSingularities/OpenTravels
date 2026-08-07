@@ -39,6 +39,8 @@ def _rewrite_travel(travel: dict) -> dict:
     # one, so it has to be signed too or the editor list thumbnails get a 403.
     if travel.get("coverThumbnail"):
         travel["coverThumbnail"] = rewrite_path(travel["coverThumbnail"])
+    if travel.get("attachments"):
+        travel["attachments"] = [sign_media_url(str(url)) for url in travel["attachments"]]
     for acc in travel.get("accommodation", []):
         acc["photos"] = rewrite_paths(acc.get("photos", []))
         if acc.get("attachments"):
@@ -59,6 +61,8 @@ def _rewrite_photo(photo: dict) -> dict:
     # any consumer still reading that field doesn't hit an expired signature.
     if photo.get("url"):
         photo["url"] = photo["imagePath"]
+    if photo.get("attachments"):
+        photo["attachments"] = [sign_media_url(str(url)) for url in photo["attachments"]]
     if not photo.get("filename") and raw_image:
         photo["filename"] = raw_image.split("/")[-1]
     return photo

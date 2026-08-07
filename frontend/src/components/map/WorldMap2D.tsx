@@ -8,6 +8,7 @@ import { imgUrl } from '../../utils/imageUrl'
 import { TRANSPORT_CONFIG } from '../../config/constants'
 import AppIcon, { type AppIconName } from '../icons/AppIcon'
 import { TRANSPORT_ICON_MARKUP } from '../icons/transportIconGlyphs'
+import MarkerSpiderfy from './MarkerSpiderfy'
 
 delete (L.Icon.Default.prototype as any)._getIconUrl
 L.Icon.Default.mergeOptions({
@@ -679,6 +680,7 @@ export default function WorldMap2D({
             </Marker>
           )
         })}
+        <MarkerSpiderfy />
       </MapContainer>
 
       {/* ── Stats pill (top-center) ────────────────────────── */}

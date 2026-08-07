@@ -2,7 +2,9 @@ import { mediaUrl } from '../config/env'
 
 export function imgUrl(path?: string | null | unknown): string | undefined {
   if (!path || typeof path !== 'string') return undefined
-  if (path.startsWith('/api/images/')) return mediaUrl(path)
+  // Legacy ticket images are served from a separate protected static mount.
+  // Both routes need the application base prefix in production (/travels).
+  if (path.startsWith('/api/images/') || path.startsWith('/api/tickets/')) return mediaUrl(path)
   const normalized = path.replace(/\\/g, '/')
   const prefix = normalized.indexOf('assets/images/')
   if (prefix !== -1) {

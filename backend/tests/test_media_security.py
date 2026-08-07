@@ -6,6 +6,7 @@ from app.services.media_security import (
     strip_media_signatures_deep,
     verify_media_signature,
 )
+from app.services.data_service import _rewrite_photo, _rewrite_travel
 
 
 def test_signed_media_url_is_accepted():
@@ -64,3 +65,32 @@ def test_deep_strip_walks_nested_structures():
     assert cleaned["accommodation"][0]["attachments"] == [PATH]
     assert cleaned["accommodation"][0]["name"] == "Hotel"
     assert cleaned["count"] == 3
+
+
+def _assert_fresh_signed_url(value: str, expected_path: str) -> None:
+    parts = urlsplit(value)
+    query = parse_qs(parts.query)
+
+    assert parts.path == expected_path
+    assert verify_media_signature(parts.path, query["expires"][0], query["sig"][0])
+
+
+def test_travel_level_attachments_receive_fresh_access_signature():
+    attachment = "/api/images/uploads/7/attachments/boarding-pass.jpg"
+    rewritten = _rewrite_travel({
+        "id": "trip-1",
+        "attachments": [f"{attachment}?expires=1&sig=expired"],
+        "accommodation": [],
+    })
+
+    _assert_fresh_signed_url(rewritten["attachments"][0], attachment)
+
+
+def test_photo_attachments_receive_fresh_access_signature():
+    attachment = "/api/images/uploads/7/attachments/receipt.png"
+    rewritten = _rewrite_photo({
+        "id": "photo-1",
+        "attachments": [attachment],
+    })
+
+    _assert_fresh_signed_url(rewritten["attachments"][0], attachment)
