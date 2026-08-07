@@ -142,17 +142,29 @@ export default AppIcon
 
 // Uproszczone kontury oparte na geometrii Natural Earth. Są celowo wypełnione,
 // dzięki czemu zachowują czytelny kształt także w małym rozmiarze na dashboardzie.
-const CONTINENT_PATHS: Record<string, string> = {
-  europe: 'M16.1 44.7 15.6 40.8 22.2 40 19.5 36.2 29.9 32.2 30.3 29.3 31.9 28.8 32.2 31.8 39.3 31.5 40.9 29.1 43 29.4 42.3 27.6 47 26.9 40.7 26.4 40.9 24.3 44 22.8 42.8 22 37.9 24.7 38.6 26.9 36.2 30.1 33.9 30.7 31.7 27.4 27.9 28.1 27.4 25.3 35.3 20.6 46.3 17.8 56.8 20.9 50.4 21.5 53.5 23.8 59.1 22 60 20.1 60 41.1 53.2 39 55.2 37.3 50.9 39.7 48.4 37.9 46.1 41.6 41.7 43 42.9 45.2 41.6 46.2 39.2 41.9 34 38.6 33.6 39.9 38.4 43.1 36.4 44.9 30.5 39.7 25.8 40.7 21.5 46Z M20.9 31.8 18.6 28.7 20.8 28.1 24.5 34 18.6 35Z M4.7 23.7 4 21.8 12.2 22.8 8.1 24.1Z',
-  northAmerica: 'M9.7 19 39.9 21 40.8 20.1 39.7 19.6 40.3 18.7 44.3 21 45.2 19.7 46.6 19.8 47.2 21.1 45 21.4 42.6 22.8 40.6 25.2 46.8 27.1 48 29 48 27.3 49.6 26.4 48.9 23.5 51 23.4 54.1 25.5 55.6 24.5 60 28 57.9 29.5 54.7 29.5 52.4 31.2 55.4 30 55.7 31.5 56.3 31.7 57.1 31.7 58 31.7 55.2 32.8 54.3 32 49.9 36 50 36.8 47.3 38.9 47.7 42 44.7 39.4 39.3 40.9 40 45.2 44.4 43.8 43.5 46.6 46.2 46.9 46.2 49.4 48.9 49.9 49.2 50.7 47.5 50.9 44.2 47.9 36.2 45.4 30.6 38.7 33.2 43 31.9 42.2 25.8 34.4 25.6 30.5 26.7 31.1 26.6 30.1 21 25.6 14.5 24.2 12.2 25.1 12.7 24 8.8 26.6 5.6 27.3 9.5 25.2 5.4 24.4 7.7 22.2 4 21.8 7.2 21.6 4.9 20.2Z M53.9 19.6 53.5 20.3 57 21.2 55.9 22.1 53.9 21.5 55.6 22.9 53.5 22.8 54.8 23.7 48.6 22.4 50.9 21.9 51.3 20.6 42.8 18.5 46.8 17.8 47.5 18.6Z M42.1 13.7 51.5 13.1 57 13.4 49.5 15 50.2 15.4 47.6 16.6 43.2 16.4 45.4 15.9 43.9 15.5 45.4 15 44.5 14.5 47 14.4Z M36.9 20.1 31.3 20.4 29.3 19.7 31.8 19.5 28.3 18.9 34.2 18Z',
-  southAmerica: 'M22.1 60 17.4 60 16.8 56.9 21.4 30.6 16.5 27.4 11.8 18.9 15.2 7.4 20.2 4 20.2 6.9 21.7 4.2 28.7 5.5 35.6 9.8 35.1 12.8 37.8 11.1 38.6 14.8 52.2 21.1 46.8 33.7 41 36.3 35.7 44.5 31.7 44.1 33.1 46.7 25.9 50.3 27.3 51.6Z',
-  asia: 'M16.2 38.3 10.3 41.8 7.1 36.2 7.6 33 4 32 9.1 30.5 14.1 32.9 12.8 30.1 13.8 29.3 11.4 28.8 16.9 27.7 16.5 20.9 19.4 21.6 18.8 20.5 20.9 19.9 20.8 22.3 21.7 19.9 32.5 18.1 42.3 20.6 60 21.3 59.7 23.7 54 24.6 51.6 27.8 51.2 25.7 54.3 23.6 43.7 26.5 45.9 27.4 40.9 31.9 41.5 33.6 38.8 31.5 37.4 32.1 39 32.7 37.8 33.7 38.8 36.1 33 39.2 34.3 41.5 32.8 43.2 30.9 41.5 32.4 45.9 27.8 38.1 23.7 40.6 22.7 43.5 20.9 38.6 12.3 35.3 13.3 37.6 15 36.8Z',
-  africa: 'M10 27.6 5.2 21.4 6.5 14.4 14.3 5.1 23.8 4 27.5 4 27 6.6 33.8 9.3 35.7 7.3 45.6 8.6 44.4 10.5 52.2 23.8 58.8 23.8 49.5 36.5 50.7 44.3 46 48.3 46.6 51.7 40.9 58.4 34.6 60 28.1 47 29.6 41.3 26.3 30Z M57.3 42.3 55.6 52.3 53.2 52.4 53.6 45.5Z',
-  oceania: 'M24.8 39.3 5.1 40.5 4 30.3 20.1 20.5 23.7 21.1 22.8 23.9 26.9 26.2 28.9 20.1 38.1 33.4 35.3 43.3 32.2 44.6 27.3 43.8 24 41.4Z M27.6 13.1 33.3 16.2 35.9 20 30.8 17.5 27.6 18.8Z M57 46.7 56.7 43.2 54.9 40.7 60 43.5Z M49.8 50.9 56.3 46.6 55.3 48.8Z',
-  antarctica: 'M4 33.3 9.7 33.3 7.6 32.7 9.2 32.6 7.4 32 21.3 31.4 21.5 30.5 23 29.9 21.8 30.6 22.5 31.5 19.9 32.4 22.9 33 27.6 32.6 26.4 32.3 30.9 31.1 40.5 30.3 42.7 30.6 42.9 31.3 45.7 30.4 53 30.2 58.6 31.2 56.9 32.7 60 33.3 60 34.1 4 34.1Z',
+// Miniaturowa mapa świata zachowuje położenie geograficzne. Dzięki temu nawet
+// mała Europa nie wygląda jak przypadkowa plama, a cały zestaw ma jeden język.
+const CONTINENT_WORLD_PATHS = {
+  northAmerica: 'M5 15 8 10 14 8 18 10 23 9 27 13 25 18 22 20 20 25 16 28 13 25 9 24 7 20 4 19Z',
+  southAmerica: 'M17 28 22 27 26 31 27 36 24 42 23 48 20 55 18 50 18 44 15 39 13 33Z',
+  europe: 'M30 16 33 13 37 14 39 17 37 20 39 23 35 24 33 21 29 22 28 19Z',
+  africa: 'M30 24 37 23 43 27 44 33 41 39 39 46 35 52 32 48 31 42 28 37 27 30Z',
+  asia: 'M38 14 44 10 52 11 59 15 61 20 57 24 59 28 54 31 50 35 45 33 42 29 38 27 35 23 39 20Z',
+  oceania: 'M48 38 53 36 57 39 61 40 60 45 56 49 51 47 48 44 44 42Z M58 50 61 48 63 51 60 54Z',
+  antarctica: 'M9 56 18 55 26 57 34 55 43 57 53 55 59 58 52 61 42 60 34 62 25 60 16 61Z',
+} as const
+
+const CONTINENT_FOCUS: Record<keyof typeof CONTINENT_WORLD_PATHS, { x: number; y: number; r: number }> = {
+  northAmerica: { x: 15, y: 18, r: 9 },
+  southAmerica: { x: 21, y: 39, r: 8 },
+  europe: { x: 34, y: 19, r: 6 },
+  africa: { x: 35, y: 35, r: 8 },
+  asia: { x: 49, y: 21, r: 10 },
+  oceania: { x: 54, y: 43, r: 7 },
+  antarctica: { x: 34, y: 58, r: 8 },
 }
 
-const continentMeta: Record<string, { key: keyof typeof CONTINENT_PATHS; color: string }> = {
+const continentMeta: Record<string, { key: keyof typeof CONTINENT_WORLD_PATHS; color: string }> = {
   europa: { key: 'europe', color: '#176BFF' }, europe: { key: 'europe', color: '#176BFF' },
   'ameryka polnocna': { key: 'northAmerica', color: '#FF6B3D' }, 'north america': { key: 'northAmerica', color: '#FF6B3D' },
   'ameryka poludniowa': { key: 'southAmerica', color: '#16A66A' }, 'south america': { key: 'southAmerica', color: '#16A66A' },
@@ -165,10 +177,24 @@ const continentMeta: Record<string, { key: keyof typeof CONTINENT_PATHS; color: 
 export function ContinentIcon({ name, size = 44 }: { name: string; size?: number }) {
   const normalized = name.toLocaleLowerCase('pl-PL').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   const meta = continentMeta[normalized] ?? { key: 'europe' as const, color: '#176BFF' }
+  const focus = CONTINENT_FOCUS[meta.key]
   return (
     <span className="continent-mark" style={{ '--continent-color': meta.color } as CSSProperties} aria-hidden="true">
-      <svg viewBox="0 0 64 64" width={size * .7} height={size * .7} fill="currentColor" aria-hidden="true">
-        <path d={CONTINENT_PATHS[meta.key]} />
+      <svg viewBox="0 0 64 64" width={size * .84} height={size * .84} aria-hidden="true">
+        <circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" strokeOpacity=".13" strokeWidth="1.4" />
+        <circle cx={focus.x} cy={focus.y} r={focus.r} fill="currentColor" opacity=".09" />
+        {Object.entries(CONTINENT_WORLD_PATHS).map(([key, path]) => (
+          <path
+            key={key}
+            d={path}
+            fill="currentColor"
+            opacity={key === meta.key ? .98 : .13}
+            stroke={key === meta.key ? 'currentColor' : 'none'}
+            strokeWidth={key === meta.key ? 1.1 : 0}
+            strokeLinejoin="round"
+          />
+        ))}
+        <circle cx={focus.x} cy={focus.y} r="1.6" fill="#fff" stroke="currentColor" strokeWidth="1.4" />
       </svg>
     </span>
   )
