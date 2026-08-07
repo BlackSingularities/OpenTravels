@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Globe } from 'lucide-react'
+import { Globe } from '../components/icons/appIconAdapter'
 import { travelsApi } from '../api/travels'
 import { statisticsApi } from '../api/index'
 import { queryKeys } from '../config/queryKeys'
@@ -71,7 +71,7 @@ export default function DashboardPage() {
       {stats && (
         <div className="global-stats">
           <div className="stat-card gradient-primary">
-            <div className="stat-emoji"><AppIcon name="planner" /></div>
+            <div className="stat-emoji"><AppIcon name="trips" /></div>
             <div className="stat-content">
               <div className="stat-value">{stats.general.totalTravels}</div>
               <div className="stat-label">Podróży</div>

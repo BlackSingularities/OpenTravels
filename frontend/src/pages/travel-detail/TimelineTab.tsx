@@ -307,7 +307,7 @@ export default function TimelineTab({ travelId, startDate, endDate }: Props) {
                   const w = weatherByDate.get(date)
                   return (
                     <div className="timeline-weather-chip">
-                      <span className="timeline-weather-icon"><WeatherIcon code={w.icon} size={18} /></span>
+                      <span className="timeline-weather-icon"><WeatherIcon code={w.icon} size={24} /></span>
                       {w.tempMax != null && (
                         <span className="timeline-weather-temp">
                           {w.tempMax}° / {w.tempMin}°

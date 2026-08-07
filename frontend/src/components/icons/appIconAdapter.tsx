@@ -23,6 +23,7 @@ export const Trash2 = make('trash'); export const Pencil = make('edit'); export 
 export const RefreshCw = make('refresh'); export const Undo2 = make('undo'); export const Redo2 = make('redo'); export const Save = make('save')
 export const Search = make('search'); export const Eye = make('eye'); export const EyeOff = make('eye-off')
 export const Globe = make('countries'); export const Globe2 = Globe; export const Map = make('map')
+export const Luggage = make('trips')
 export const MapPin = make('pin'); export const Pin = make('pin'); export const Compass = make('compass'); export const Navigation = make('compass')
 export const Route = make('route'); export const Plane = make('plane'); export const Car = make('car')
 export const PlaneTakeoff = Plane; export const PlaneLanding = Plane
