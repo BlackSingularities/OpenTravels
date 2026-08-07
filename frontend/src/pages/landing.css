@@ -559,6 +559,116 @@
 .landing-access-card { transition: transform .45s cubic-bezier(.16,1,.3,1), box-shadow .45s ease; }
 .landing-access-card:hover { transform: translateY(-8px); box-shadow: 0 30px 80px rgba(45,36,28,.17); }
 
+/* Product palette v6 — the promo now uses the same blue system as the app. */
+.landing-page {
+  --landing-ink: #071a33;
+  --landing-paper: #f4f8ff;
+  --landing-copper: #176bff;
+  --landing-teal: #20b8b1;
+  --landing-warm: #ff6b3d;
+  --landing-line: rgba(150,188,235,.2);
+  background: var(--landing-paper);
+  color: #102646;
+}
+.landing-progress {
+  background: linear-gradient(90deg,#176bff 0%,#20b8b1 72%,#ff6b3d 100%);
+  box-shadow: 0 0 20px rgba(23,107,255,.46);
+}
+.landing-nav {
+  border-bottom-color: rgba(137,184,239,.18);
+  background: rgba(6,24,48,.78);
+  box-shadow: 0 12px 42px rgba(1,16,38,.14);
+}
+.landing-pill { border-color:rgba(118,167,255,.42);background:rgba(23,107,255,.12); }
+.landing-pill:hover { color:#fff;background:#176bff;border-color:#176bff;box-shadow:0 12px 30px rgba(23,107,255,.28); }
+.landing-hero-v2 {
+  background:
+    radial-gradient(circle at 50% 67%,rgba(32,184,177,.24),transparent 29%),
+    radial-gradient(circle at 20% 22%,rgba(23,107,255,.28),transparent 28%),
+    radial-gradient(circle at 84% 24%,rgba(255,107,61,.08),transparent 20%),
+    linear-gradient(180deg,#071a33 0%,#0a2447 54%,#06162d 100%);
+}
+.landing-hero-v2 .landing-hero-shade {
+  background: linear-gradient(180deg,rgba(4,17,38,.18),transparent 26%,transparent 68%,#06162d 99%),linear-gradient(90deg,rgba(4,17,38,.28),transparent 22%,transparent 78%,rgba(4,17,38,.28));
+}
+.landing-hero-v2 .landing-hero-copy > .landing-kicker { color:#a9c7ff;border-color:rgba(105,157,255,.34);background:rgba(7,31,63,.7); }
+.landing-hero-v2 .landing-hero-copy h1 em { color:#6da6ff;text-shadow:0 5px 32px rgba(0,0,0,.42),0 0 38px rgba(23,107,255,.2); }
+.landing-hero-aura { background:rgba(32,184,177,.18); }
+.landing-world-routes path { stroke:#4f94ff;filter:drop-shadow(0 0 7px rgba(79,148,255,.7)); }
+.landing-world-routes path:nth-child(2){stroke:#20b8b1}.landing-world-routes path:nth-child(3){stroke:#ff855f}
+.landing-world-pin,.landing-hero-node i { background:#ff6b3d;box-shadow:0 0 0 5px rgba(255,107,61,.11),0 0 18px rgba(255,107,61,.72); }
+.world-nyc,.world-tyo,.node-newyork i,.node-tokyo i { background:#20b8b1;box-shadow:0 0 0 5px rgba(32,184,177,.12),0 0 18px rgba(32,184,177,.76); }
+.landing-route-vehicle.vehicle-plane,.landing-route-vehicle.vehicle-plane-alt,.landing-route-vehicle.vehicle-plane-west { color:#72a9ff; }
+.landing-route-vehicle.vehicle-train,.landing-route-vehicle.vehicle-ship,.landing-route-vehicle.vehicle-bicycle { color:#42d0c7; }
+.landing-route-vehicle.vehicle-bus,.landing-route-vehicle.vehicle-helicopter,.landing-route-vehicle.vehicle-motorcycle { color:#ff8b66; }
+.landing-hero-data-card,.landing-hero-mini-chip,.landing-hero-itinerary { border-color:rgba(128,175,231,.2);background:linear-gradient(135deg,rgba(10,38,74,.9),rgba(5,24,49,.78)); }
+.hero-data-icon.orange { color:#72a9ff;background:rgba(23,107,255,.17); }
+.hero-data-icon.teal { color:#42d0c7;background:rgba(32,184,177,.15); }
+.hero-data-icon.violet { color:#ff916e;background:rgba(255,107,61,.13); }
+.hero-data-spark span { background:#20b8b1; }
+
+.landing-pattern-type,.landing-memory,.landing-real-product,.landing-access,.landing-quote { background:#eaf2ff; }
+.landing-memory { background:linear-gradient(135deg,#edf5ff,#e8f5f6 68%,#f5f8ff); }
+.landing-real-product { background:linear-gradient(180deg,#e7f0fc,#f5f8ff); }
+.landing-features { background:#f7faff; }
+.landing-access { background:linear-gradient(145deg,#edf5ff,#e5effd); }
+.landing-quote { background:linear-gradient(135deg,#e7f0ff,#eef9f8); }
+.landing-pattern-type { border-color:#d3e2f5; }
+.landing-memory-copy p,.landing-real-product-copy p,.landing-access-card p { color:#506681; }
+.landing-memory-card { border-color:#d7e5f6;box-shadow:0 25px 60px rgba(31,78,139,.16); }
+.landing-memory-card.memory-expense .transport-card-header { background:linear-gradient(135deg,#20a678,#37c294)!important; }
+.landing-memory-card.memory-transport .transport-card-header { background:linear-gradient(135deg,#176bff,#4f94ff)!important; }
+.landing-memory-card.memory-photos .transport-card-header { background:linear-gradient(135deg,#2789dc,#4aa5ef)!important; }
+.landing-memory-card.memory-gpx .transport-card-header { background:linear-gradient(135deg,#20a8a2,#42cdc3)!important; }
+.landing-memory-card.memory-flight .transport-card-header { background:linear-gradient(135deg,#176bff,#6b9fff)!important; }
+.landing-memory-card.memory-stay .transport-card-header { background:linear-gradient(135deg,#4f73d9,#7895ed)!important; }
+.landing-memory-card.memory-attraction .transport-card-header { background:linear-gradient(135deg,#ff6b3d,#ff9470)!important; }
+.landing-memory-card.memory-card-ticket .transport-card-header { background:linear-gradient(135deg,#008faa,#28b7c5)!important; }
+
+.landing-product-stage,.landing-story,.landing-workbench,.landing-ai,.landing-pricing,.landing-final,.landing-footer {
+  background-color:#071a33;
+  background-image:radial-gradient(circle at 82% 12%,rgba(23,107,255,.13),transparent 25%),linear-gradient(180deg,#071a33,#06162d);
+}
+.landing-manifest-v2 {
+  background:radial-gradient(circle at 18% 25%,rgba(23,107,255,.2),transparent 28%),radial-gradient(circle at 82% 72%,rgba(32,184,177,.15),transparent 28%),linear-gradient(180deg,#071a33,#06162d)!important;
+}
+.landing-manifest-v2 .landing-section-no,.landing-story-copy article>span,.landing-story-view-link,.landing-tool-list>div>svg { color:#75aaff; }
+.landing-manifest-v2 .landing-reveal>p strong { color:#69a2ff;text-shadow:0 12px 44px rgba(23,107,255,.24); }
+.landing-manifest-line::before { background:linear-gradient(90deg,transparent,#176bff 25%,#20b8b1 72%,transparent); }
+.landing-manifest-line i { background:#5c9cff;box-shadow:0 0 18px #176bff; }
+.landing-manifest-connections path { stroke:rgba(72,150,255,.46); }.landing-manifest-connections path:nth-child(2){stroke:rgba(32,184,177,.42)}.landing-manifest-connections path:nth-child(3){stroke:rgba(255,107,61,.3)}
+.landing-manifest-flow article { border-color:rgba(105,159,226,.18);background:rgba(8,31,61,.88); }
+.landing-manifest-flow article:hover { border-color:rgba(69,145,255,.52);background:rgba(11,42,80,.96); }
+.landing-manifest-flow article>span { color:#6fa7ff;background:#0b274c;border-color:rgba(117,170,255,.25); }
+.landing-manifest-flow article:nth-of-type(even)>span { color:#41d0c7; }
+.landing-manifest-map-shell { border-color:rgba(102,163,235,.25);background:rgba(5,24,49,.82);box-shadow:0 40px 100px rgba(0,17,44,.4),0 0 70px rgba(23,107,255,.1); }
+.landing-manifest-map-heading>span svg { color:#4e93ff; }
+.landing-manifest-map-loading span { border-top-color:#176bff; }
+.landing-manifest-metrics strong { color:#72a9ff; }
+
+.landing-product-glow,.landing-ai-halo,.landing-workbench-art::before { background:#176bff;opacity:.2; }
+.landing-product-window { background:rgba(8,31,61,.94);border-color:rgba(115,168,235,.2); }
+.landing-window-avatar,.landing-window-heading button { background:#176bff; }
+.landing-window-nav svg.active,.landing-mini-map .pin { color:#4f94ff; }
+.landing-window-stats svg,.landing-story-points svg,.landing-workbench-chip svg { color:#32c8bf; }
+.landing-feature-card { border-color:#d5e3f4;background:#eaf2fd; }
+.landing-feature-card.card-2,.landing-feature-card.card-4 { background:#0b2a51; }
+.landing-feature-card.card-3 { background:#176bff; }
+.landing-access-card.free { background:#f8fbff;border:1px solid #d7e5f6; }
+.landing-access-card.premium { background:linear-gradient(145deg,#0b2d58,#071a33); }
+.landing-access-icons { color:#176bff; }.landing-access-icons>span { color:#176bff;border-color:rgba(23,107,255,.2);background:rgba(23,107,255,.08); }
+.landing-access-card.premium .landing-access-icons>span { color:#48d0c7;border-color:rgba(32,184,177,.25);background:rgba(32,184,177,.1); }
+.landing-plan-card { border-color:rgba(123,174,235,.2);background:rgba(20,61,108,.28); }
+.landing-plan-card.featured { border-color:rgba(89,151,255,.72);background:linear-gradient(180deg,rgba(23,107,255,.23),rgba(20,61,108,.3) 55%); }
+.landing-plan-badge,.landing-plan-card>p { color:#75aaff; }
+.landing-plan-card.featured>a { color:#fff;border-color:#176bff;background:#176bff;box-shadow:0 12px 32px rgba(23,107,255,.28); }
+.landing-plan-card li svg { color:#42d0c7; }
+.landing-payment-note>svg { color:#ff7c52; }
+.landing-cursor-field::before { background:radial-gradient(320px circle at var(--field-x) var(--field-y),rgba(23,107,255,.18),rgba(32,184,177,.08) 42%,transparent 73%); }
+.landing-cursor-field.light::before { background:radial-gradient(300px circle at var(--field-x) var(--field-y),rgba(23,107,255,.13),rgba(32,184,177,.07) 44%,transparent 74%); }
+.landing-pricing>.landing-cursor-field i { display:none; }
+.landing-final-plane { color:#4f94ff; }
+
 /* Hero v5 — live travel network with real Natural Earth vector contours */
 .landing-hero-v2 { min-height: 112svh; overflow: hidden; background:
   radial-gradient(circle at 50% 73%,rgba(53,91,96,.42),transparent 27%),
@@ -742,3 +852,42 @@
   .landing-cursor-field i,.landing-import-wires path,.import-scan-line,.import-core-orbit,.result-gpx-line,.landing-import-status i { animation:none!important; }
   .landing-cursor-field i,.landing-import-phone,.landing-import-receipt,.landing-import-file,.landing-import-boarding-pass,.landing-import-photo-stack figure,.landing-result-card,.landing-result-map,.landing-import-status,.import-core-icon { transition:none!important; }
 }
+
+/* Keep the product palette authoritative over the later scene-specific rules. */
+.landing-hero-v2 {
+  background:radial-gradient(circle at 50% 73%,rgba(32,184,177,.24),transparent 27%),radial-gradient(circle at 18% 22%,rgba(23,107,255,.28),transparent 24%),linear-gradient(180deg,#071a33 0%,#0a2447 56%,#06162d 100%);
+}
+.landing-hero-v2 .landing-hero-shade { background:linear-gradient(180deg,rgba(4,17,38,.2),transparent 25%,transparent 68%,#06162d 99%),linear-gradient(90deg,rgba(4,17,38,.32),transparent 22%,transparent 78%,rgba(4,17,38,.32)); }
+.landing-hero-v2 .landing-hero-copy>.landing-kicker { color:#a9c7ff;border-color:rgba(105,157,255,.34);background:rgba(7,31,63,.72); }
+.landing-hero-v2 .landing-hero-copy h1 em { color:#6da6ff;text-shadow:0 5px 32px rgba(0,0,0,.42),0 0 38px rgba(23,107,255,.2); }
+.landing-hero-world::before { background:radial-gradient(ellipse at 50% 45%,rgba(32,184,177,.27),transparent 62%); }
+.landing-hero-world::after { background-image:linear-gradient(rgba(91,153,232,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(91,153,232,.07) 1px,transparent 1px); }
+.landing-hero-world-vector { filter:drop-shadow(0 0 13px rgba(55,139,233,.35)); }
+.landing-world-routes path { stroke:#4f94ff;filter:drop-shadow(0 0 7px rgba(79,148,255,.7)); }
+.landing-world-routes path:nth-child(2){stroke:#20b8b1}.landing-world-routes path:nth-child(3){stroke:#ff855f}
+.landing-hero-route path { stroke:rgba(87,155,255,.72); }.landing-hero-route.route-secondary path{stroke:rgba(32,184,177,.72)}.landing-hero-route.route-tertiary path{stroke:rgba(255,107,61,.5)}
+.landing-world-pin,.landing-hero-node i { background:#ff6b3d;box-shadow:0 0 0 5px rgba(255,107,61,.11),0 0 18px rgba(255,107,61,.72); }
+.world-nyc,.world-tyo,.node-newyork i,.node-tokyo i { background:#20b8b1;box-shadow:0 0 0 5px rgba(32,184,177,.12),0 0 18px rgba(32,184,177,.76); }
+.landing-route-vehicle.vehicle-plane,.landing-route-vehicle.vehicle-plane-alt,.landing-route-vehicle.vehicle-plane-west { color:#72a9ff; }
+.landing-route-vehicle.vehicle-train,.landing-route-vehicle.vehicle-ship,.landing-route-vehicle.vehicle-bicycle { color:#42d0c7; }
+.landing-route-vehicle.vehicle-bus,.landing-route-vehicle.vehicle-helicopter,.landing-route-vehicle.vehicle-motorcycle { color:#ff8b66; }
+.landing-hero-data-card,.landing-hero-mini-chip,.landing-hero-itinerary { border-color:rgba(128,175,231,.2);background:linear-gradient(135deg,rgba(10,38,74,.9),rgba(5,24,49,.78)); }
+.hero-data-icon.orange { color:#72a9ff;background:rgba(23,107,255,.17); }.hero-data-icon.teal{color:#42d0c7;background:rgba(32,184,177,.15)}.hero-data-icon.violet{color:#ff916e;background:rgba(255,107,61,.13)}
+.hero-data-spark span { background:#20b8b1; }
+.landing-hero-mini-chip>svg,.landing-hero-itinerary small { color:#72a9ff; }.landing-hero-itinerary svg{color:#42d0c7}
+
+.landing-manifest-v2 { background:radial-gradient(circle at 18% 25%,rgba(23,107,255,.2),transparent 28%),radial-gradient(circle at 82% 72%,rgba(32,184,177,.15),transparent 28%),linear-gradient(180deg,#071a33,#06162d)!important; }
+.landing-manifest-v2 .landing-section-no { color:#78aaff; }.landing-manifest-v2 .landing-reveal>p strong{color:#69a2ff;text-shadow:0 12px 44px rgba(23,107,255,.24)}
+.landing-manifest-line::before{background:linear-gradient(90deg,transparent,#176bff 25%,#20b8b1 72%,transparent)}.landing-manifest-line i{background:#5c9cff;box-shadow:0 0 18px #176bff}
+.landing-manifest-connections path{stroke:rgba(72,150,255,.46)}.landing-manifest-connections path:nth-child(2){stroke:rgba(32,184,177,.42)}.landing-manifest-connections path:nth-child(3){stroke:rgba(255,107,61,.3)}
+.landing-manifest-flow article{border-color:rgba(105,159,226,.18);background:rgba(8,31,61,.88)}.landing-manifest-flow article:hover{border-color:rgba(69,145,255,.52);background:rgba(11,42,80,.96)}
+.landing-manifest-flow article>span{color:#6fa7ff;background:#0b274c;border-color:rgba(117,170,255,.25)}.landing-manifest-flow article:nth-of-type(even)>span{color:#41d0c7}
+.landing-manifest-map-shell{border-color:rgba(102,163,235,.25);background:rgba(5,24,49,.82);box-shadow:0 40px 100px rgba(0,17,44,.4),0 0 70px rgba(23,107,255,.1)}
+.landing-manifest-map-heading>span svg{color:#4e93ff}.landing-manifest-map-loading span{border-top-color:#176bff}.landing-manifest-metrics strong{color:#72a9ff}
+
+.landing-import-wires .wire-source{stroke:rgba(32,184,177,.68)}.landing-import-wires .wire-output{stroke:rgba(89,151,255,.72)}
+.import-phone-route i{border-color:#20b8b1;box-shadow:0 0 9px rgba(32,184,177,.52)}.import-phone-route.end i{border-color:#ff6b3d}
+.landing-import-file>svg:first-child,.landing-result-card>span,.result-map-head span{color:#42d0c7}.landing-import-file.ticket>svg:first-child,.landing-result-card.result-expense>span,.result-map-head strong{color:#72a9ff}
+.landing-result-card.result-flight>span{color:#ff8b66}.import-core-icon{color:#72a9ff;border-color:rgba(105,160,255,.62);background:linear-gradient(145deg,#123665,#071a33);box-shadow:0 0 0 8px rgba(23,107,255,.06),0 0 45px rgba(23,107,255,.34),inset 0 1px rgba(255,255,255,.12)}
+.import-core-orbit{border-color:rgba(32,184,177,.3)}.import-core-orbit.orbit-two{border-color:rgba(23,107,255,.25)}.import-core-orbit i{background:#4f94ff;box-shadow:0 0 14px #176bff}.orbit-two i{background:#20b8b1;box-shadow:0 0 14px #20b8b1}.orbit-three i{background:#ff7d55;box-shadow:0 0 14px #ff6b3d}
+.result-gpx-line{stroke:#35c9bf;filter:drop-shadow(0 0 5px rgba(32,184,177,.65))}.landing-result-map circle{fill:#176bff;filter:drop-shadow(0 0 5px #176bff)}
