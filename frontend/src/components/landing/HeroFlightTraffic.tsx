@@ -1,0 +1,160 @@
+import { useState } from 'react'
+import AppIcon from '../icons/AppIcon'
+
+type MapCity = {
+  code: string
+  name: string
+  latitude: number
+  longitude: number
+}
+
+type FlightRouteOption = {
+  from: keyof typeof LAND_CITIES
+  to: keyof typeof LAND_CITIES
+}
+
+type ActiveFlight = FlightRouteOption & {
+  id: string
+  path: string
+  duration: number
+  delay: number
+  color: number
+}
+
+const MAP_WIDTH = 1440
+const MAP_HEIGHT = 720
+const ACTIVE_FLIGHT_COUNT = 10
+
+// Every endpoint is a real city/airport located on land. Coordinates are
+// projected into the same Web Mercator view used by world-contours.svg.
+const LAND_CITIES = {
+  WAW: { code: 'WAW', name: 'Warszawa', latitude: 52.2297, longitude: 21.0122 },
+  LIS: { code: 'LIS', name: 'Lizbona', latitude: 38.7223, longitude: -9.1393 },
+  LHR: { code: 'LHR', name: 'Londyn', latitude: 51.5074, longitude: -0.1278 },
+  CDG: { code: 'CDG', name: 'Paryż', latitude: 48.8566, longitude: 2.3522 },
+  MAD: { code: 'MAD', name: 'Madryt', latitude: 40.4168, longitude: -3.7038 },
+  ROM: { code: 'ROM', name: 'Rzym', latitude: 41.9028, longitude: 12.4964 },
+  REK: { code: 'REK', name: 'Reykjavík', latitude: 64.1466, longitude: -21.9426 },
+  IST: { code: 'IST', name: 'Stambuł', latitude: 41.0082, longitude: 28.9784 },
+  CAI: { code: 'CAI', name: 'Kair', latitude: 30.0444, longitude: 31.2357 },
+  DKR: { code: 'DKR', name: 'Dakar', latitude: 14.7167, longitude: -17.4677 },
+  NBO: { code: 'NBO', name: 'Nairobi', latitude: -1.2921, longitude: 36.8219 },
+  CPT: { code: 'CPT', name: 'Kapsztad', latitude: -33.9249, longitude: 18.4241 },
+  DXB: { code: 'DXB', name: 'Dubaj', latitude: 25.2048, longitude: 55.2708 },
+  DEL: { code: 'DEL', name: 'Delhi', latitude: 28.6139, longitude: 77.209 },
+  BOM: { code: 'BOM', name: 'Mumbaj', latitude: 19.076, longitude: 72.8777 },
+  BKK: { code: 'BKK', name: 'Bangkok', latitude: 13.7563, longitude: 100.5018 },
+  SIN: { code: 'SIN', name: 'Singapur', latitude: 1.3521, longitude: 103.8198 },
+  SEL: { code: 'SEL', name: 'Seul', latitude: 37.5665, longitude: 126.978 },
+  TYO: { code: 'TYO', name: 'Tokio', latitude: 35.6762, longitude: 139.6503 },
+  SYD: { code: 'SYD', name: 'Sydney', latitude: -33.8688, longitude: 151.2093 },
+  AKL: { code: 'AKL', name: 'Auckland', latitude: -36.8509, longitude: 174.7645 },
+  YUL: { code: 'YUL', name: 'Montreal', latitude: 45.5019, longitude: -73.5674 },
+  NYC: { code: 'NYC', name: 'Nowy Jork', latitude: 40.7128, longitude: -74.006 },
+  MIA: { code: 'MIA', name: 'Miami', latitude: 25.7617, longitude: -80.1918 },
+  MEX: { code: 'MEX', name: 'Meksyk', latitude: 19.4326, longitude: -99.1332 },
+  BOG: { code: 'BOG', name: 'Bogota', latitude: 4.711, longitude: -74.0721 },
+  LIM: { code: 'LIM', name: 'Lima', latitude: -12.0464, longitude: -77.0428 },
+  SCL: { code: 'SCL', name: 'Santiago', latitude: -33.4489, longitude: -70.6693 },
+  GRU: { code: 'GRU', name: 'São Paulo', latitude: -23.5505, longitude: -46.6333 },
+} satisfies Record<string, MapCity>
+
+// The animation randomly selects ten entries from this fixed set of 40
+// land-to-land routes on every visit.
+export const HERO_FLIGHT_ROUTE_OPTIONS: readonly FlightRouteOption[] = [
+  { from: 'WAW', to: 'LIS' }, { from: 'WAW', to: 'LHR' },
+  { from: 'WAW', to: 'CDG' }, { from: 'WAW', to: 'ROM' },
+  { from: 'WAW', to: 'IST' }, { from: 'WAW', to: 'DXB' },
+  { from: 'WAW', to: 'TYO' }, { from: 'WAW', to: 'NYC' },
+  { from: 'LIS', to: 'NYC' }, { from: 'LHR', to: 'NYC' },
+  { from: 'CDG', to: 'YUL' }, { from: 'MAD', to: 'MEX' },
+  { from: 'ROM', to: 'CAI' }, { from: 'IST', to: 'DXB' },
+  { from: 'DXB', to: 'BOM' }, { from: 'BOM', to: 'SIN' },
+  { from: 'SIN', to: 'TYO' }, { from: 'TYO', to: 'SEL' },
+  { from: 'SEL', to: 'BKK' }, { from: 'BKK', to: 'SIN' },
+  { from: 'SIN', to: 'SYD' }, { from: 'DXB', to: 'CPT' },
+  { from: 'CAI', to: 'NBO' }, { from: 'NBO', to: 'CPT' },
+  { from: 'CPT', to: 'GRU' }, { from: 'GRU', to: 'SCL' },
+  { from: 'SCL', to: 'LIM' }, { from: 'LIM', to: 'MEX' },
+  { from: 'MEX', to: 'NYC' }, { from: 'NYC', to: 'MIA' },
+  { from: 'MIA', to: 'BOG' }, { from: 'BOG', to: 'GRU' },
+  { from: 'YUL', to: 'REK' }, { from: 'REK', to: 'LHR' },
+  { from: 'LHR', to: 'CPT' }, { from: 'CDG', to: 'DKR' },
+  { from: 'DKR', to: 'GRU' }, { from: 'IST', to: 'DEL' },
+  { from: 'DEL', to: 'BKK' }, { from: 'SYD', to: 'AKL' },
+] as const
+
+function projectToMap(city: MapCity) {
+  const latitude = Math.max(-85, Math.min(85, city.latitude)) * Math.PI / 180
+  return {
+    x: (city.longitude + 180) / 360 * MAP_WIDTH,
+    y: (1 - Math.asinh(Math.tan(latitude)) / Math.PI) / 2 * MAP_HEIGHT,
+  }
+}
+
+function createPath(route: FlightRouteOption, optionIndex: number) {
+  const start = projectToMap(LAND_CITIES[route.from])
+  const end = projectToMap(LAND_CITIES[route.to])
+  const dx = end.x - start.x
+  const dy = end.y - start.y
+  const distance = Math.max(1, Math.hypot(dx, dy))
+  const bend = Math.min(112, Math.max(24, distance * .16))
+  const direction = optionIndex % 3 === 0 ? 1 : -1
+  const controlX = (start.x + end.x) / 2 - dy / distance * bend * direction
+  const controlY = (start.y + end.y) / 2 + dx / distance * bend * direction
+  return `M ${start.x.toFixed(1)} ${start.y.toFixed(1)} Q ${controlX.toFixed(1)} ${controlY.toFixed(1)} ${end.x.toFixed(1)} ${end.y.toFixed(1)}`
+}
+
+function createActiveFlights(): ActiveFlight[] {
+  const shuffled = HERO_FLIGHT_ROUTE_OPTIONS
+    .map((route, optionIndex) => ({ route, optionIndex, sort: Math.random() }))
+    .sort((a, b) => a.sort - b.sort)
+    .slice(0, ACTIVE_FLIGHT_COUNT)
+
+  return shuffled.map(({ route, optionIndex }, index) => {
+    const duration = 16 + Math.random() * 15
+    return {
+      ...route,
+      id: `${route.from}-${route.to}`,
+      path: createPath(route, optionIndex),
+      duration,
+      delay: -(Math.random() * duration),
+      color: index % 3,
+    }
+  })
+}
+
+export default function HeroFlightTraffic() {
+  const [flights] = useState(createActiveFlights)
+
+  return (
+    <svg className="landing-world-flight-traffic" viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`} preserveAspectRatio="none">
+      {flights.map(flight => {
+        const from = LAND_CITIES[flight.from]
+        const to = LAND_CITIES[flight.to]
+        const start = projectToMap(from)
+        const end = projectToMap(to)
+        return (
+          <g key={flight.id} className={`landing-world-flight flight-color-${flight.color}`}>
+            <title>{`${from.name} (${from.code}) – ${to.name} (${to.code})`}</title>
+            <path className="landing-world-flight-route" d={flight.path} />
+            <circle className="landing-world-flight-endpoint" cx={start.x} cy={start.y} r="3.2" />
+            <circle className="landing-world-flight-endpoint" cx={end.x} cy={end.y} r="3.2" />
+            <g className="landing-world-flight-plane">
+              <g transform="rotate(90)">
+                <AppIcon name="plane" x={-12} y={-12} width={24} height={24} />
+              </g>
+              <animateMotion
+                path={flight.path}
+                dur={`${flight.duration.toFixed(2)}s`}
+                begin={`${flight.delay.toFixed(2)}s`}
+                rotate="auto"
+                repeatCount="indefinite"
+              />
+            </g>
+          </g>
+        )
+      })}
+    </svg>
+  )
+}
