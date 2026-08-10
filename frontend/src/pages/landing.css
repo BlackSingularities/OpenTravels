@@ -698,12 +698,17 @@
 .landing-world-flight-endpoint { fill:#f7fbff;stroke:#4f94ff;stroke-width:1.4;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 6px currentColor); }
 .landing-world-flight-plane { color:#8ab7ff;filter:drop-shadow(0 0 7px currentColor); }
 .landing-world-flight-plane>g>svg { overflow:visible;stroke-width:2.1; }
+.landing-flight-destination-cluster { color:#8ab7ff;opacity:0;animation:landing-destination-arrival var(--flight-duration) linear var(--arrival-delay) infinite backwards; }
+.landing-flight-destination-cluster circle { fill:rgba(7,26,51,.92);stroke:currentColor;stroke-width:1.2;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 7px currentColor); }
+.landing-flight-destination-cluster svg { color:currentColor;stroke-width:2.1;overflow:visible; }
 .landing-world-flight.flight-color-1 .landing-world-flight-route { stroke:#20b8b1;animation-direction:reverse;animation-duration:18s; }
 .landing-world-flight.flight-color-1 .landing-world-flight-endpoint { stroke:#20b8b1; }
 .landing-world-flight.flight-color-1 .landing-world-flight-plane { color:#5ee0d7; }
+.landing-world-flight.flight-color-1 .landing-flight-destination-cluster { color:#5ee0d7; }
 .landing-world-flight.flight-color-2 .landing-world-flight-route { stroke:#ff855f;animation-duration:21s; }
 .landing-world-flight.flight-color-2 .landing-world-flight-endpoint { stroke:#ff855f; }
 .landing-world-flight.flight-color-2 .landing-world-flight-plane { color:#ffab91; }
+.landing-world-flight.flight-color-2 .landing-flight-destination-cluster { color:#ffab91; }
 .landing-world-pin { position:absolute;z-index:4;width:7px;height:7px;border:1px solid rgba(255,255,255,.85);border-radius:50%;background:#e98a58;box-shadow:0 0 0 5px rgba(233,138,88,.12),0 0 18px rgba(233,138,88,.85);animation:landing-node-pulse 3s ease-in-out infinite; }
 .world-nyc{left:28.2%;top:37.2%}.world-lis{left:47.2%;top:40.5%}.world-waw{left:54.6%;top:32.3%}.world-tyo{left:84.5%;top:39.5%}.world-syd{left:87%;top:72.5%}.world-cpt{left:57.4%;top:70%}.world-rek{left:45%;top:23%}.world-scl{left:29%;top:72%}
 .world-nyc,.world-tyo{background:#7dc0ba;box-shadow:0 0 0 5px rgba(125,192,186,.12),0 0 18px rgba(125,192,186,.85)}
@@ -778,6 +783,7 @@
 
 @keyframes landing-route-dash { to { stroke-dashoffset: -300; } }
 @keyframes landing-route-travel { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+@keyframes landing-destination-arrival { 0%{opacity:0} 3%,72%{opacity:1} 86%,100%{opacity:0} }
 @keyframes landing-compass-spin { to { transform: rotate(360deg); } }
 @keyframes landing-ribbon { to { transform: translateX(-50%); } }
 @keyframes landing-pattern-track { to { transform: translateX(-50%); } }
@@ -812,8 +818,6 @@
   .landing-float-shot { width: 180px; opacity: .17; }
   .landing-float-shot.float-shot-a { left: -30%; top: 24%; }
   .landing-float-shot.float-shot-b { right: -34%; top: 17%; }
-  .landing-route-vehicle:not(.vehicle-plane) { display: none; }
-  .landing-route-vehicle.vehicle-plane,.landing-route-vehicle.vehicle-plane-alt { display: grid; }
   .landing-world-flight:nth-child(n+7) { display:none; }
   .landing-motion-ribbon { height: 48px; }
   .landing-compass-rings { width: 78vw; right: -32vw; top: 17%; }
@@ -858,6 +862,7 @@
 @media (prefers-reduced-motion: reduce) {
   .landing-hero-route path, .landing-route-vehicle, .landing-motion-ribbon > div, .landing-pattern-type > div, .landing-pattern-type span, .landing-compass-rings svg, .landing-compass-rings i, .landing-screen-shell::after, .landing-workbench-track i, .landing-workbench-chip, .landing-hero-stars, .landing-map-ring, .landing-hero-data-card, .hero-data-spark span, .landing-hero-radar::before, .landing-hero-live i, .landing-hero-world-vector, .landing-world-flight-route, .landing-manifest-connections path, .landing-hero-mini-chip, .landing-hero-itinerary { animation: none !important; }
   .landing-world-flight-plane { display:none; }
+  .landing-flight-destination-cluster { animation:none!important;opacity:.72; }
   .landing-screen-shell, .landing-hero-art-v2 { transform: none !important; }
   .landing-cursor-field i,.landing-import-wires path,.import-scan-line,.import-core-orbit,.result-gpx-line,.landing-import-status i { animation:none!important; }
   .landing-cursor-field i,.landing-import-phone,.landing-import-receipt,.landing-import-file,.landing-import-boarding-pass,.landing-import-photo-stack figure,.landing-result-card,.landing-result-map,.landing-import-status,.import-core-icon { transition:none!important; }

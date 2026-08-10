@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import AppIcon from '../icons/AppIcon'
+import { useState, type CSSProperties } from 'react'
+import AppIcon, { type AppIconName } from '../icons/AppIcon'
 
 type MapCity = {
   code: string
@@ -19,11 +19,14 @@ type ActiveFlight = FlightRouteOption & {
   duration: number
   delay: number
   color: number
+  destinationIcons: AppIconName[]
 }
 
 const MAP_WIDTH = 1440
 const MAP_HEIGHT = 720
 const ACTIVE_FLIGHT_COUNT = 10
+const DESTINATION_ICON_POOL: AppIconName[] = ['bus', 'train', 'metro', 'taxi', 'car', 'bicycle', 'walk', 'hotel']
+const DESTINATION_ICON_OFFSETS = [[-25, 18], [0, 26], [25, 18]] as const
 
 // Every endpoint is a real city/airport located on land. Coordinates are
 // projected into the same Web Mercator view used by world-contours.svg.
@@ -32,6 +35,7 @@ const LAND_CITIES = {
   LIS: { code: 'LIS', name: 'Lizbona', latitude: 38.7223, longitude: -9.1393 },
   LHR: { code: 'LHR', name: 'Londyn', latitude: 51.5074, longitude: -0.1278 },
   CDG: { code: 'CDG', name: 'Paryż', latitude: 48.8566, longitude: 2.3522 },
+  FRA: { code: 'FRA', name: 'Frankfurt', latitude: 50.1109, longitude: 8.6821 },
   MAD: { code: 'MAD', name: 'Madryt', latitude: 40.4168, longitude: -3.7038 },
   ROM: { code: 'ROM', name: 'Rzym', latitude: 41.9028, longitude: 12.4964 },
   REK: { code: 'REK', name: 'Reykjavík', latitude: 64.1466, longitude: -21.9426 },
@@ -48,9 +52,9 @@ const LAND_CITIES = {
   SEL: { code: 'SEL', name: 'Seul', latitude: 37.5665, longitude: 126.978 },
   TYO: { code: 'TYO', name: 'Tokio', latitude: 35.6762, longitude: 139.6503 },
   SYD: { code: 'SYD', name: 'Sydney', latitude: -33.8688, longitude: 151.2093 },
-  AKL: { code: 'AKL', name: 'Auckland', latitude: -36.8509, longitude: 174.7645 },
   YUL: { code: 'YUL', name: 'Montreal', latitude: 45.5019, longitude: -73.5674 },
-  NYC: { code: 'NYC', name: 'Nowy Jork', latitude: 40.7128, longitude: -74.006 },
+  NYC: { code: 'JFK', name: 'Nowy Jork', latitude: 40.6413, longitude: -73.7781 },
+  LAX: { code: 'LAX', name: 'Los Angeles', latitude: 33.9416, longitude: -118.4085 },
   MIA: { code: 'MIA', name: 'Miami', latitude: 25.7617, longitude: -80.1918 },
   MEX: { code: 'MEX', name: 'Meksyk', latitude: 19.4326, longitude: -99.1332 },
   BOG: { code: 'BOG', name: 'Bogota', latitude: 4.711, longitude: -74.0721 },
@@ -62,26 +66,26 @@ const LAND_CITIES = {
 // The animation randomly selects ten entries from this fixed set of 40
 // land-to-land routes on every visit.
 export const HERO_FLIGHT_ROUTE_OPTIONS: readonly FlightRouteOption[] = [
-  { from: 'WAW', to: 'LIS' }, { from: 'WAW', to: 'LHR' },
-  { from: 'WAW', to: 'CDG' }, { from: 'WAW', to: 'ROM' },
-  { from: 'WAW', to: 'IST' }, { from: 'WAW', to: 'DXB' },
-  { from: 'WAW', to: 'TYO' }, { from: 'WAW', to: 'NYC' },
-  { from: 'LIS', to: 'NYC' }, { from: 'LHR', to: 'NYC' },
-  { from: 'CDG', to: 'YUL' }, { from: 'MAD', to: 'MEX' },
-  { from: 'ROM', to: 'CAI' }, { from: 'IST', to: 'DXB' },
-  { from: 'DXB', to: 'BOM' }, { from: 'BOM', to: 'SIN' },
-  { from: 'SIN', to: 'TYO' }, { from: 'TYO', to: 'SEL' },
-  { from: 'SEL', to: 'BKK' }, { from: 'BKK', to: 'SIN' },
-  { from: 'SIN', to: 'SYD' }, { from: 'DXB', to: 'CPT' },
-  { from: 'CAI', to: 'NBO' }, { from: 'NBO', to: 'CPT' },
-  { from: 'CPT', to: 'GRU' }, { from: 'GRU', to: 'SCL' },
-  { from: 'SCL', to: 'LIM' }, { from: 'LIM', to: 'MEX' },
-  { from: 'MEX', to: 'NYC' }, { from: 'NYC', to: 'MIA' },
-  { from: 'MIA', to: 'BOG' }, { from: 'BOG', to: 'GRU' },
-  { from: 'YUL', to: 'REK' }, { from: 'REK', to: 'LHR' },
-  { from: 'LHR', to: 'CPT' }, { from: 'CDG', to: 'DKR' },
-  { from: 'DKR', to: 'GRU' }, { from: 'IST', to: 'DEL' },
-  { from: 'DEL', to: 'BKK' }, { from: 'SYD', to: 'AKL' },
+  { from: 'WAW', to: 'LHR' }, { from: 'WAW', to: 'CDG' },
+  { from: 'WAW', to: 'ROM' }, { from: 'WAW', to: 'IST' },
+  { from: 'WAW', to: 'DXB' }, { from: 'LHR', to: 'NYC' },
+  { from: 'LHR', to: 'LAX' }, { from: 'LHR', to: 'MIA' },
+  { from: 'LHR', to: 'DXB' }, { from: 'LHR', to: 'SIN' },
+  { from: 'CDG', to: 'NYC' }, { from: 'CDG', to: 'LAX' },
+  { from: 'CDG', to: 'YUL' }, { from: 'CDG', to: 'DXB' },
+  { from: 'CDG', to: 'TYO' }, { from: 'FRA', to: 'NYC' },
+  { from: 'FRA', to: 'LAX' }, { from: 'FRA', to: 'DXB' },
+  { from: 'FRA', to: 'BKK' }, { from: 'FRA', to: 'SIN' },
+  { from: 'DXB', to: 'NYC' }, { from: 'DXB', to: 'LAX' },
+  { from: 'DXB', to: 'SYD' }, { from: 'DXB', to: 'SIN' },
+  { from: 'DXB', to: 'CPT' }, { from: 'NYC', to: 'LAX' },
+  { from: 'NYC', to: 'MIA' }, { from: 'NYC', to: 'MEX' },
+  { from: 'NYC', to: 'GRU' }, { from: 'NYC', to: 'YUL' },
+  { from: 'LAX', to: 'MEX' }, { from: 'MAD', to: 'NYC' },
+  { from: 'MAD', to: 'MEX' }, { from: 'IST', to: 'NYC' },
+  { from: 'LAX', to: 'YUL' }, { from: 'SIN', to: 'SYD' },
+  { from: 'SIN', to: 'TYO' }, { from: 'SIN', to: 'BKK' },
+  { from: 'TYO', to: 'SYD' }, { from: 'GRU', to: 'SCL' },
 ] as const
 
 function projectToMap(city: MapCity) {
@@ -112,7 +116,11 @@ function createActiveFlights(): ActiveFlight[] {
     .slice(0, ACTIVE_FLIGHT_COUNT)
 
   return shuffled.map(({ route, optionIndex }, index) => {
-    const duration = 16 + Math.random() * 15
+    const duration = 9 + Math.random() * 6
+    const iconCount = 2 + Math.floor(Math.random() * 2)
+    const destinationIcons = [...DESTINATION_ICON_POOL]
+      .sort(() => Math.random() - .5)
+      .slice(0, iconCount)
     return {
       ...route,
       id: `${route.from}-${route.to}`,
@@ -120,6 +128,7 @@ function createActiveFlights(): ActiveFlight[] {
       duration,
       delay: -(Math.random() * duration),
       color: index % 3,
+      destinationIcons,
     }
   })
 }
@@ -151,6 +160,24 @@ export default function HeroFlightTraffic() {
                 rotate="auto"
                 repeatCount="indefinite"
               />
+            </g>
+            <g
+              className="landing-flight-destination-cluster"
+              transform={`translate(${end.x.toFixed(1)} ${end.y.toFixed(1)})`}
+              style={{
+                '--arrival-delay': `${(flight.duration + flight.delay).toFixed(2)}s`,
+                '--flight-duration': `${flight.duration.toFixed(2)}s`,
+              } as CSSProperties}
+            >
+              {flight.destinationIcons.map((icon, index) => {
+                const [x, y] = DESTINATION_ICON_OFFSETS[index]
+                return (
+                  <g key={`${icon}-${index}`} transform={`translate(${x} ${y})`}>
+                    <circle r="10.5" />
+                    <AppIcon name={icon} x={-6.5} y={-6.5} width={13} height={13} />
+                  </g>
+                )
+              })}
             </g>
           </g>
         )
