@@ -9472,11 +9472,11 @@ body {
 
 .view-container, .page-container { padding: 26px; }
 .dashboard-view { gap: 16px; padding: 26px; }
-.card, .dashboard-panel, .stats-section, .account-hero, .premium-gate-card {
+.card, .dashboard-panel, .account-hero, .premium-gate-card {
   border-color: rgba(59,52,44,.11); background: rgba(250,248,244,.82);
   box-shadow: 0 16px 44px rgba(46,39,31,.07); backdrop-filter: blur(18px);
 }
-.dark .card, .dark .dashboard-panel, .dark .stats-section { border-color: rgba(255,255,255,.09); background: rgba(20,27,33,.82); }
+.dark .card, .dark .dashboard-panel { border-color: rgba(255,255,255,.09); background: rgba(20,27,33,.82); }
 .card:hover, .dashboard-panel:hover { box-shadow: 0 22px 54px rgba(46,39,31,.12); }
 .dashboard-panel { border-radius: 18px; }
 .panel-header h3, .section-title { letter-spacing: -.025em; }
@@ -10158,12 +10158,12 @@ body {
   .top-bar { height: 68px; min-height: 68px; margin: 0; top: 0; border-radius: 0; }
 }
 
-.card, .dashboard-panel, .stats-section, .account-hero, .premium-gate-card {
+.card, .dashboard-panel, .account-hero, .premium-gate-card {
   border-color: var(--border-color);
   background: rgba(255,255,255,.9);
   box-shadow: var(--shadow-md);
 }
-.dark .card, .dark .dashboard-panel, .dark .stats-section { background: rgba(17,29,51,.9); }
+.dark .card, .dark .dashboard-panel { background: rgba(17,29,51,.9); }
 .dashboard-panel:hover, .card:hover { box-shadow: var(--shadow-lg); }
 
 .stat-card {
@@ -10382,4 +10382,76 @@ body {
   .travel-card-metrics { grid-template-columns: 1fr 1fr; gap: 10px; }
   .travel-card-footer > span { display: none; }
   .travel-card-footer { justify-content: flex-end; }
+}
+
+/* Flat analytical layout ---------------------------------------------------
+   Section wrappers only organise content. Charts and rankings sit directly
+   on the page instead of creating nested, outlined cards. */
+.stats-section {
+  margin-bottom: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.dark .stats-section {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.charts-grid,
+.stats-row,
+.airport-layout,
+.stats-charts-grid {
+  column-gap: clamp(1.75rem,3vw,3.25rem);
+  row-gap: 2.25rem;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.stats-card {
+  min-width: 0;
+  padding: .35rem .4rem .75rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.dark .stats-card {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.stats-card-title,
+.stats-card .stats-section-title {
+  margin-bottom: 1rem;
+  padding-bottom: 0;
+  border-bottom: 0;
+  color: var(--text-secondary);
+}
+.chart-card {
+  min-height: 300px;
+}
+.expenses-chart-grid > .info-section {
+  padding: .35rem .4rem .75rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.expenses-chart-grid > .info-section:hover {
+  box-shadow: none;
+}
+
+@media (max-width: 900px) {
+  .charts-grid,
+  .stats-row,
+  .airport-layout,
+  .stats-charts-grid {
+    row-gap: 1.75rem;
+  }
 }
