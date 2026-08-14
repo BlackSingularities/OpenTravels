@@ -25,14 +25,16 @@ type ActiveFlight = FlightRouteOption & {
 const MAP_WIDTH = 1440
 const MAP_HEIGHT = 720
 const ACTIVE_FLIGHT_COUNT = 10
+const HERO_PLANE_SPEED_PX_PER_SECOND = 68
+const HERO_PLANE_SPEED_VARIANCE = .05
 const DESTINATION_ICON_POOL: AppIconName[] = ['bus', 'train', 'metro', 'taxi', 'car', 'bicycle', 'walk', 'hotel']
 const DESTINATION_ICON_OFFSETS = [[-25, 18], [0, 26], [25, 18]] as const
 
 // Every endpoint is a real city/airport located on land. Coordinates are
 // projected into the same Web Mercator view used by world-contours.svg.
 const LAND_CITIES = {
-  WAW: { code: 'WAW', name: 'Warszawa', latitude: 52.2297, longitude: 21.0122 },
-  LIS: { code: 'LIS', name: 'Lizbona', latitude: 38.7223, longitude: -9.1393 },
+  WAW: { code: 'WAW', name: 'Lotnisko Chopina', latitude: 52.1657, longitude: 20.9671 },
+  LIS: { code: 'LIS', name: 'Humberto Delgado', latitude: 38.7742, longitude: -9.1342 },
   LHR: { code: 'LHR', name: 'Londyn', latitude: 51.5074, longitude: -0.1278 },
   CDG: { code: 'CDG', name: 'Paryż', latitude: 48.8566, longitude: 2.3522 },
   FRA: { code: 'FRA', name: 'Frankfurt', latitude: 50.1109, longitude: 8.6821 },
@@ -43,15 +45,15 @@ const LAND_CITIES = {
   CAI: { code: 'CAI', name: 'Kair', latitude: 30.0444, longitude: 31.2357 },
   DKR: { code: 'DKR', name: 'Dakar', latitude: 14.7167, longitude: -17.4677 },
   NBO: { code: 'NBO', name: 'Nairobi', latitude: -1.2921, longitude: 36.8219 },
-  CPT: { code: 'CPT', name: 'Kapsztad', latitude: -33.9249, longitude: 18.4241 },
+  CPT: { code: 'CPT', name: 'Cape Town International', latitude: -33.9715, longitude: 18.6021 },
   DXB: { code: 'DXB', name: 'Dubaj', latitude: 25.2048, longitude: 55.2708 },
   DEL: { code: 'DEL', name: 'Delhi', latitude: 28.6139, longitude: 77.209 },
   BOM: { code: 'BOM', name: 'Mumbaj', latitude: 19.076, longitude: 72.8777 },
   BKK: { code: 'BKK', name: 'Bangkok', latitude: 13.7563, longitude: 100.5018 },
   SIN: { code: 'SIN', name: 'Singapur', latitude: 1.3521, longitude: 103.8198 },
   SEL: { code: 'SEL', name: 'Seul', latitude: 37.5665, longitude: 126.978 },
-  TYO: { code: 'TYO', name: 'Tokio', latitude: 35.6762, longitude: 139.6503 },
-  SYD: { code: 'SYD', name: 'Sydney', latitude: -33.8688, longitude: 151.2093 },
+  TYO: { code: 'HND', name: 'Tokyo Haneda', latitude: 35.5494, longitude: 139.7798 },
+  SYD: { code: 'SYD', name: 'Kingsford Smith', latitude: -33.9399, longitude: 151.1753 },
   YUL: { code: 'YUL', name: 'Montreal', latitude: 45.5019, longitude: -73.5674 },
   NYC: { code: 'JFK', name: 'Nowy Jork', latitude: 40.6413, longitude: -73.7781 },
   LAX: { code: 'LAX', name: 'Los Angeles', latitude: 33.9416, longitude: -118.4085 },
@@ -62,6 +64,15 @@ const LAND_CITIES = {
   SCL: { code: 'SCL', name: 'Santiago', latitude: -33.4489, longitude: -70.6693 },
   GRU: { code: 'GRU', name: 'São Paulo', latitude: -23.5505, longitude: -46.6333 },
 } satisfies Record<string, MapCity>
+
+const HERO_AIRPORT_LABELS = [
+  { city: 'LIS', label: 'HUMBERTO DELGADO', align: 'east' },
+  { city: 'NYC', label: 'JOHN F. KENNEDY', align: 'east' },
+  { city: 'WAW', label: 'LOTNISKO CHOPINA', align: 'east' },
+  { city: 'TYO', label: 'TOKYO HANEDA', align: 'west' },
+  { city: 'SYD', label: 'KINGSFORD SMITH', align: 'west' },
+  { city: 'CPT', label: 'CAPE TOWN INTL', align: 'east' },
+] as const
 
 // The animation randomly selects ten entries from this fixed set of 40
 // land-to-land routes on every visit.
@@ -96,7 +107,7 @@ function projectToMap(city: MapCity) {
   }
 }
 
-function createPath(route: FlightRouteOption, optionIndex: number) {
+function createFlightGeometry(route: FlightRouteOption, optionIndex: number) {
   const start = projectToMap(LAND_CITIES[route.from])
   const end = projectToMap(LAND_CITIES[route.to])
   const dx = end.x - start.x
@@ -106,17 +117,70 @@ function createPath(route: FlightRouteOption, optionIndex: number) {
   const direction = optionIndex % 3 === 0 ? 1 : -1
   const controlX = (start.x + end.x) / 2 - dy / distance * bend * direction
   const controlY = (start.y + end.y) / 2 + dx / distance * bend * direction
-  return `M ${start.x.toFixed(1)} ${start.y.toFixed(1)} Q ${controlX.toFixed(1)} ${controlY.toFixed(1)} ${end.x.toFixed(1)} ${end.y.toFixed(1)}`
+  const path = `M ${start.x.toFixed(1)} ${start.y.toFixed(1)} Q ${controlX.toFixed(1)} ${controlY.toFixed(1)} ${end.x.toFixed(1)} ${end.y.toFixed(1)}`
+
+  // Approximate the curve length so every plane covers the same number of
+  // on-screen pixels per second, regardless of how long its route is.
+  let pathLength = 0
+  let previous = start
+  for (let step = 1; step <= 24; step += 1) {
+    const t = step / 24
+    const inverse = 1 - t
+    const point = {
+      x: inverse * inverse * start.x + 2 * inverse * t * controlX + t * t * end.x,
+      y: inverse * inverse * start.y + 2 * inverse * t * controlY + t * t * end.y,
+    }
+    pathLength += Math.hypot(point.x - previous.x, point.y - previous.y)
+    previous = point
+  }
+
+  return { path, pathLength }
+}
+
+function formatCoordinate(value: number, positive: string, negative: string) {
+  return `${Math.abs(value).toFixed(4)}° ${value >= 0 ? positive : negative}`
+}
+
+export function HeroAirportLabels() {
+  return (
+    <>
+      {HERO_AIRPORT_LABELS.map(({ city, label, align }) => {
+        const airport = LAND_CITIES[city]
+        const point = projectToMap(airport)
+        return (
+          <div
+            key={airport.code}
+            className={`landing-hero-node${align === 'west' ? ' align-west' : ''}`}
+            style={{ left: `${point.x / MAP_WIDTH * 100}%`, top: `${point.y / MAP_HEIGHT * 100}%` }}
+          >
+            <i />
+            <div>
+              <span>{airport.code} · {label}</span>
+              <small>{formatCoordinate(airport.latitude, 'N', 'S')} · {formatCoordinate(airport.longitude, 'E', 'W')}</small>
+            </div>
+          </div>
+        )
+      })}
+    </>
+  )
 }
 
 function createActiveFlights(): ActiveFlight[] {
   const shuffled = HERO_FLIGHT_ROUTE_OPTIONS
     .map((route, optionIndex) => ({ route, optionIndex, sort: Math.random() }))
     .sort((a, b) => a.sort - b.sort)
-    .slice(0, ACTIVE_FLIGHT_COUNT)
 
-  return shuffled.map(({ route, optionIndex }, index) => {
-    const duration = 9 + Math.random() * 6
+  const destinations = new Set<keyof typeof LAND_CITIES>()
+  const diversified = shuffled.filter(({ route }) => {
+    if (destinations.has(route.to)) return false
+    destinations.add(route.to)
+    return true
+  }).slice(0, ACTIVE_FLIGHT_COUNT)
+
+  return diversified.map(({ route, optionIndex }, index) => {
+    const { path, pathLength } = createFlightGeometry(route, optionIndex)
+    const speedVariance = 1 - HERO_PLANE_SPEED_VARIANCE + Math.random() * HERO_PLANE_SPEED_VARIANCE * 2
+    const duration = pathLength / (HERO_PLANE_SPEED_PX_PER_SECOND * speedVariance)
     const iconCount = 2 + Math.floor(Math.random() * 2)
     const destinationIcons = [...DESTINATION_ICON_POOL]
       .sort(() => Math.random() - .5)
@@ -124,7 +188,7 @@ function createActiveFlights(): ActiveFlight[] {
     return {
       ...route,
       id: `${route.from}-${route.to}`,
-      path: createPath(route, optionIndex),
+      path,
       duration,
       delay: -(Math.random() * duration),
       color: index % 3,
