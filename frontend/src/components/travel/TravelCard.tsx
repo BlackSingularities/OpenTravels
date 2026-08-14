@@ -55,22 +55,6 @@ export default function TravelCard({ travel, expensePln }: TravelCardProps) {
           </div>
         )}
 
-        {travel.countries.length > 0 && (
-          <div className="travel-card-flags" aria-label={`Kraje: ${travel.countries.join(', ')}`}>
-            {travel.countries.slice(0, 5).map(country => {
-              const flagClass = getFlagEmoji(country)
-              return (
-                <span key={country} className="travel-card-flag-slot" title={country}>
-                  {flagClass
-                    ? <span className={`travel-card-flag-emoji ${flagClass}`} />
-                    : <span className="travel-card-flag-badge">{country.slice(0, 2).toUpperCase()}</span>}
-                </span>
-              )
-            })}
-            {travel.countries.length > 5 && <span className="travel-card-flag-more">+{travel.countries.length - 5}</span>}
-          </div>
-        )}
-
         <span className="travel-card-transport-icon" title={travel.mainTransportMode ?? 'Trasa'}>
           <AppIcon name={transportIcon} size={18} />
         </span>
@@ -102,7 +86,6 @@ export default function TravelCard({ travel, expensePln }: TravelCardProps) {
               <strong>{days} {days === 1 ? 'dzień' : 'dni'}</strong>
             </div>
           </div>
-          <span className="travel-card-more" aria-hidden="true"><AppIcon name="more" size={19} /></span>
         </div>
 
         {tags.length > 0 && (
@@ -131,8 +114,21 @@ export default function TravelCard({ travel, expensePln }: TravelCardProps) {
         </div>
 
         <div className="travel-card-footer">
-          <span>{travel.citiesCount ?? 0} {travel.citiesCount === 1 ? 'miasto' : 'miast'} na trasie</span>
-          <strong>Zobacz podróż <AppIcon name="arrow-right" size={15} /></strong>
+          {travel.countries.length > 0 && (
+            <div className="travel-card-flags" aria-label={`Kraje: ${travel.countries.join(', ')}`}>
+              {travel.countries.slice(0, 5).map(country => {
+                const flagClass = getFlagEmoji(country)
+                return (
+                  <span key={country} className="travel-card-flag-slot" title={country}>
+                    {flagClass
+                      ? <span className={`travel-card-flag-emoji ${flagClass}`} />
+                      : <span className="travel-card-flag-badge">{country.slice(0, 2).toUpperCase()}</span>}
+                  </span>
+                )
+              })}
+              {travel.countries.length > 5 && <span className="travel-card-flag-more">+{travel.countries.length - 5}</span>}
+            </div>
+          )}
         </div>
       </div>
     </Link>
