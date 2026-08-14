@@ -55,10 +55,6 @@ export default function TravelCard({ travel, expensePln }: TravelCardProps) {
           </div>
         )}
 
-        <span className="travel-card-transport-icon" title={travel.mainTransportMode ?? 'Trasa'}>
-          <AppIcon name={transportIcon} size={18} />
-        </span>
-
         {!isDemo && (
           <button
             className="travel-card-edit-btn"
@@ -78,7 +74,12 @@ export default function TravelCard({ travel, expensePln }: TravelCardProps) {
       <div className="travel-card-content">
         <div className="travel-card-heading">
           <div>
-            <h3 className="travel-card-title">{travel.name}</h3>
+            <h3 className="travel-card-title">
+              <span className="travel-card-transport-icon" title={travel.mainTransportMode ?? 'Trasa'}>
+                <AppIcon name={transportIcon} size={17} />
+              </span>
+              {travel.name}
+            </h3>
             <div className="travel-card-dates">
               <AppIcon name="calendar" size={14} />
               <span>{dateRange || 'Termin do ustalenia'}</span>
