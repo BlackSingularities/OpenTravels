@@ -59,6 +59,13 @@ def _add_pln(item: dict, amount_key: str = "price", date_key: str = "departureTi
 router = APIRouter(prefix="/api/travels", tags=["travels"])
 
 
+def _num(value) -> float:
+    try:
+        return float(value or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
 def _parse_coords(c) -> list | None:
     if not c:
         return None
@@ -142,14 +149,17 @@ def _travel_summary(
         "metro": "metro", "tram": "tram", "bicycle": "bicycle",
     }
     km_by_mode: dict[str, float] = {}
+    travel_minutes = 0.0
     for f in flights:
         km = float(f.get("distance") or 0)
         km_by_mode["flight"] = km_by_mode.get("flight", 0) + km
+        travel_minutes += _num(f.get("duration") or (f.get("gpxStats") or {}).get("durationMin"))
     for tr in (other_transports or []):
         raw_type = tr.get("type") or "other"
         mode = _TYPE_MAP.get(raw_type, "other")
         km = float(tr.get("distance") or (tr.get("gpxStats") or {}).get("distanceKm") or 0)
         km_by_mode[mode] = km_by_mode.get(mode, 0) + km
+        travel_minutes += _num(tr.get("duration") or (tr.get("gpxStats") or {}).get("durationMin"))
     main_mode: str | None = None
     if km_by_mode:
         if max(km_by_mode.values()) > 0:
@@ -173,6 +183,9 @@ def _travel_summary(
         "timelineCount": activity_count, "citiesCount": len(t.get("visitedCities") or t.get("odwiedzone_miasta") or []),
         "tags": t.get("tags", []), "flightCount": len(flights), "photoCount": photo_count,
         "expenseCount": expense_count,
+        "totalDistanceKm": round(sum(km_by_mode.values()), 1),
+        "transportCount": len(flights) + len(other_transports or []),
+        "travelTimeMinutes": int(round(travel_minutes)),
         "mapArcs": map_arcs, "mainTransportMode": main_mode,
     }
 

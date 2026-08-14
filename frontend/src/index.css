@@ -10302,10 +10302,11 @@ body {
   position: static;
   display: inline-flex;
   flex: 0 0 auto;
-  width: 30px; height: 30px; margin-right: 9px;
-  vertical-align: -.36em;
-  border-radius: 9px; color: #fff; background: var(--accent-primary); box-shadow: 0 5px 14px rgba(23,107,255,.26);
+  width: 1em; height: 1em; margin-right: .3em;
+  vertical-align: -.1em;
+  border-radius: 0; color: inherit; background: none; box-shadow: none;
 }
+.travel-card-v2 .travel-card-transport-icon svg { width: 1em; height: 1em; }
 .travel-card-v2 .travel-card-edit-btn {
   top: 14px; left: auto; right: 14px; bottom: auto; width: 34px; height: 34px; z-index: 7;
   opacity: 0; color: var(--accent-primary); background: rgba(255,255,255,.9); border: 1px solid rgba(255,255,255,.8); border-radius: 10px;
@@ -10360,6 +10361,10 @@ body {
 .travel-card-metric:nth-child(3) > svg { background: #fff0ea; }
 .travel-card-metric:nth-child(4) { color: #8b5cf6; }
 .travel-card-metric:nth-child(4) > svg { background: #f0eaff; }
+.travel-card-metric:nth-child(5) { color: #c2860b; }
+.travel-card-metric:nth-child(5) > svg { background: #fdf3dd; }
+.travel-card-metric:nth-child(6) { color: #0e7f9c; }
+.travel-card-metric:nth-child(6) > svg { background: #e2f5fb; }
 .travel-card-metric span { min-width: 0; display: grid; line-height: 1.12; }
 .travel-card-metric small { color: var(--text-muted); font-size: .59rem; font-weight: 650; }
 .travel-card-metric strong { overflow: hidden; color: var(--text-primary); font-size: .75rem; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }

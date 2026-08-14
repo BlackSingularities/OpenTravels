@@ -26,6 +26,22 @@ function formatMoney(value?: number) {
   return `${Math.round(value).toLocaleString('pl-PL')} PLN`
 }
 
+function formatDistance(km?: number) {
+  if (!km || km <= 0) return '—'
+  return `${Math.round(km).toLocaleString('pl-PL')} km`
+}
+
+function formatTravelTime(minutes?: number) {
+  if (!minutes || minutes <= 0) return '—'
+  const hours = Math.floor(minutes / 60)
+  const rest = Math.round(minutes % 60)
+  if (hours >= 24) {
+    const days = Math.floor(hours / 24)
+    return `${days} d ${hours % 24} h`
+  }
+  return hours > 0 ? `${hours} h ${rest} min` : `${rest} min`
+}
+
 export default function TravelCard({ travel, expensePln }: TravelCardProps) {
   const navigate = useNavigate()
   const { isDemo } = useAuthStore()
@@ -101,16 +117,24 @@ export default function TravelCard({ travel, expensePln }: TravelCardProps) {
             <span><small>Łączne wydatki</small><strong>{formatMoney(expensePln)}</strong></span>
           </div>
           <div className="travel-card-metric">
+            <AppIcon name="route" size={19} />
+            <span><small>Pokonany dystans</small><strong>{formatDistance(travel.totalDistanceKm)}</strong></span>
+          </div>
+          <div className="travel-card-metric">
             <AppIcon name="bed" size={19} />
             <span><small>Noclegi</small><strong>{travel.accommodationCount ?? 0}</strong></span>
           </div>
           <div className="travel-card-metric">
-            <AppIcon name="expense" size={19} />
-            <span><small>Wydatki</small><strong>{travel.expenseCount ?? 0}</strong></span>
+            <AppIcon name={transportIcon} size={19} />
+            <span><small>Środki transportu</small><strong>{travel.transportCount ?? 0}</strong></span>
           </div>
           <div className="travel-card-metric">
-            <AppIcon name="camera" size={19} />
-            <span><small>Zdjęcia</small><strong>{travel.photoCount ?? 0}</strong></span>
+            <AppIcon name="clock" size={19} />
+            <span><small>Czas w drodze</small><strong>{formatTravelTime(travel.travelTimeMinutes)}</strong></span>
+          </div>
+          <div className="travel-card-metric">
+            <AppIcon name="map" size={19} />
+            <span><small>Miasta na trasie</small><strong>{travel.citiesCount ?? 0}</strong></span>
           </div>
         </div>
 

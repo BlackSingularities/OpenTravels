@@ -29,6 +29,9 @@ export interface TravelSummary {
   flightCount?: number
   photoCount?: number
   expenseCount?: number
+  totalDistanceKm?: number
+  transportCount?: number
+  travelTimeMinutes?: number
   mapArcs?: Array<{ from: [number, number]; to: [number, number]; gpsPoints?: [number, number][]; type?: string }>
   mainTransportMode?: string
 }
