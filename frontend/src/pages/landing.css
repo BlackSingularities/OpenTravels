@@ -301,8 +301,14 @@
 .landing-pricing-head { max-width: 950px; margin: 0 auto 74px; text-align: center; }
 .landing-pricing-head > p { max-width: 690px; margin: 28px auto 0; color: rgba(255,255,255,.5); line-height: 1.7; }
 .landing-pricing-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; max-width: 1440px; margin: 0 auto; align-items: stretch; }
-.landing-plan-card { position:relative;min-height:530px;display:flex;flex-direction:column;overflow:hidden;isolation:isolate;padding:30px 27px 28px;border:1px solid rgba(255,255,255,.11);border-radius:22px;background:rgba(255,255,255,.035); }
+.landing-plan-card { --plan-accent:#9aa7b8; --plan-accent-soft:color-mix(in srgb, var(--plan-accent) 16%, transparent); position:relative;min-height:540px;display:flex;flex-direction:column;overflow:hidden;isolation:isolate;padding:34px 27px 28px;border:1px solid rgba(255,255,255,.11);border-radius:22px;background:rgba(255,255,255,.035);transition:transform .35s ease,border-color .35s ease,box-shadow .35s ease; }
+.landing-plan-card::after { content:''; position:absolute; inset:0 0 auto; height:3px; background:linear-gradient(90deg,transparent,var(--plan-accent),transparent); }
+.landing-plan-card:hover { transform:translateY(-6px); border-color:var(--plan-accent-soft); box-shadow:0 30px 70px rgba(0,0,0,.35),0 0 40px var(--plan-accent-soft); }
 .landing-plan-card>*:not(.landing-cursor-field) { position:relative;z-index:2; }
+.landing-plan-card.accent-slate { --plan-accent:#9aa7b8; }
+.landing-plan-card.accent-copper { --plan-accent:var(--landing-copper); }
+.landing-plan-card.accent-teal { --plan-accent:var(--landing-teal); }
+.landing-plan-card.accent-gold { --plan-accent:#e8c07d; }
 
 .landing-cursor-field { --field-x:50%;--field-y:50%;--field-dx:0px;--field-dy:0px;position:absolute!important;z-index:0!important;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none; }
 .landing-cursor-field::before { content:'';position:absolute;inset:0;opacity:.8;background:radial-gradient(320px circle at var(--field-x) var(--field-y),rgba(94,184,180,.16),rgba(224,123,69,.07) 35%,transparent 72%);transition:opacity .25s; }
@@ -317,26 +323,30 @@
 .landing-cursor-field i:nth-child(3n+1) { border-color:rgba(232,137,82,.7);background:rgba(232,137,82,.18);box-shadow:0 0 15px rgba(232,137,82,.4); }
 .landing-cursor-field i:nth-child(3n+2) { width:3px;height:3px;opacity:.66; }
 .landing-cursor-field.light i { border-color:rgba(161,104,73,.42);box-shadow:0 0 12px rgba(161,104,73,.2); }
-.landing-plan-card.featured { border-color: rgba(229,163,119,.6); background: linear-gradient(180deg,rgba(229,163,119,.15),rgba(255,255,255,.035) 48%); transform: translateY(-12px); }
-.landing-plan-badge { display: flex; align-items: center; gap: 7px; position: absolute; inset: 13px 16px auto auto; color: #e5a377; font-size: 8px; text-transform: uppercase; letter-spacing: .08em; }
-.landing-plan-badge svg { width: 10px; }
-.landing-plan-head { display: flex; align-items: flex-start; gap: 12px; margin-top: 14px; }
-.landing-plan-icon { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 11px; color: var(--landing-copper); background: rgba(255,255,255,.06); }
-.landing-plan-icon svg { width: 17px; }
-.landing-plan-head h3 { margin: 0; font-size: 17px; }
-.landing-plan-head small { display: block; margin-top: 4px; color: rgba(255,255,255,.4); font-size: 10.5px; }
-.landing-plan-price { display: flex; align-items: baseline; gap: 6px; margin-top: 24px; }
+.landing-plan-card.featured { border-color: var(--plan-accent); background: linear-gradient(180deg,var(--plan-accent-soft),rgba(255,255,255,.035) 55%); transform: translateY(-14px); box-shadow: 0 30px 80px rgba(0,0,0,.4), 0 0 50px var(--plan-accent-soft); }
+.landing-plan-card.featured:hover { transform: translateY(-18px); }
+.landing-plan-badge { display: flex; align-items: center; justify-content: center; gap: 6px; margin: -34px -27px 22px; padding: 11px 16px; background: var(--plan-accent); color: #14100c; font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .09em; }
+.landing-plan-badge svg { width: 11px; }
+.landing-plan-icon { display: grid; place-items: center; width: 44px; height: 44px; margin-top: 4px; flex: none; border-radius: 13px; color: var(--plan-accent); background: var(--plan-accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--plan-accent) 30%, transparent); }
+.landing-plan-icon svg { width: 19px; }
+.landing-plan-card h3 { margin: 16px 0 0; font-size: 19px; font-weight: 760; }
+.landing-plan-tagline { display: block; margin-top: 4px; color: rgba(255,255,255,.42); font-size: 11px; }
+.landing-plan-price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 9px; margin-top: 26px; }
 .landing-plan-price strong { font-size: clamp(43px,4vw,65px); line-height: .9; letter-spacing: -.06em; }
 .landing-plan-price span { color: rgba(255,255,255,.48); font-size: 17px; font-weight: 650; }
-.landing-plan-period { display: block; margin-top: 5px; color: rgba(255,255,255,.34); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; }
-.landing-plan-card > p { min-height: 17px; margin: 14px 0 0; color: #e5a377; font-size: 11px; }
-.landing-plan-credit-bar { height: 4px; margin: 10px 0 0; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }
-.landing-plan-credit-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg,var(--landing-copper),var(--landing-teal)); }
-.landing-plan-card ul { display: grid; gap: 13px; padding: 20px 0 24px; margin: 14px 0 0; border-top: 1px solid rgba(255,255,255,.1); list-style: none; }
-.landing-plan-card li { display: flex; align-items: center; gap: 9px; color: rgba(255,255,255,.58); font-size: 11px; line-height: 1.45; }
-.landing-plan-card li svg { width: 11px; color: #80bdaf; }
-.landing-plan-card > a { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding: 13px 15px; border: 1px solid rgba(255,255,255,.15); border-radius: 999px; color: #fff; font-size: 10px; font-weight: 700; text-decoration: none; text-transform: uppercase; letter-spacing: .07em; }
-.landing-plan-card.featured > a { border-color: #e5a377; background: #e5a377; color: #18120f; }
+.landing-plan-period { color: rgba(255,255,255,.32); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; align-self: center; }
+.landing-plan-credit { margin-top: 18px; }
+.landing-plan-credit-bar { height: 5px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }
+.landing-plan-credit-bar i { display: block; height: 100%; border-radius: inherit; background: var(--plan-accent); transition: width .5s ease; }
+.landing-plan-credit > span { display: block; margin-top: 8px; color: rgba(255,255,255,.46); font-size: 11px; }
+.landing-plan-card ul { display: grid; gap: 12px; padding: 22px 0 26px; margin: 20px 0 0; border-top: 1px solid rgba(255,255,255,.1); list-style: none; }
+.landing-plan-card li { display: flex; align-items: center; gap: 10px; color: rgba(255,255,255,.62); font-size: 12px; line-height: 1.4; }
+.landing-plan-card li > span { display: grid; place-items: center; width: 18px; height: 18px; flex: none; border-radius: 50%; color: var(--plan-accent); background: var(--plan-accent-soft); }
+.landing-plan-card li svg { width: 10px; }
+.landing-plan-card > a { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding: 14px 17px; border: 1px solid rgba(255,255,255,.16); border-radius: 999px; color: #fff; font-size: 10.5px; font-weight: 750; text-decoration: none; text-transform: uppercase; letter-spacing: .07em; transition: border-color .25s, background .25s, transform .25s; }
+.landing-plan-card > a:hover { border-color: var(--plan-accent); transform: translateY(-2px); }
+.landing-plan-card.featured > a { border-color: var(--plan-accent); background: var(--plan-accent); color: #14100c; }
+.landing-plan-card.featured > a:hover { filter: brightness(1.08); }
 .landing-plan-card > a svg { width: 12px; }
 .landing-payment-note { max-width: 760px; display: flex; align-items: center; gap: 15px; margin: 55px auto 0; padding: 18px 22px; border: 1px solid rgba(255,255,255,.09); border-radius: 16px; color: rgba(255,255,255,.43); font-size: 11px; line-height: 1.55; }
 .landing-payment-note > svg { flex: 0 0 18px; color: #e5a377; }
@@ -390,7 +400,7 @@
   .landing-access-card { min-height: 390px; }
   .landing-pricing { padding: 90px 18px; }
   .landing-pricing-grid { grid-template-columns: 1fr; }
-  .landing-plan-card { min-height: 490px; }
+  .landing-plan-card { min-height: 500px; }
 }
 
 /* Motion layer v3 — depth, route movement and pointer response */
@@ -668,11 +678,6 @@
 .landing-access-card.premium { background:linear-gradient(145deg,#0b2d58,#071a33); }
 .landing-access-icons { color:#176bff; }.landing-access-icons>span { color:#176bff;border-color:rgba(23,107,255,.2);background:rgba(23,107,255,.08); }
 .landing-access-card.premium .landing-access-icons>span { color:#48d0c7;border-color:rgba(32,184,177,.25);background:rgba(32,184,177,.1); }
-.landing-plan-card { border-color:rgba(123,174,235,.2);background:rgba(20,61,108,.28); }
-.landing-plan-card.featured { border-color:rgba(89,151,255,.72);background:linear-gradient(180deg,rgba(23,107,255,.23),rgba(20,61,108,.3) 55%); }
-.landing-plan-badge,.landing-plan-card>p { color:#75aaff; }
-.landing-plan-card.featured>a { color:#fff;border-color:#176bff;background:#176bff;box-shadow:0 12px 32px rgba(23,107,255,.28); }
-.landing-plan-card li svg { color:#42d0c7; }
 .landing-payment-note>svg { color:#ff7c52; }
 .landing-cursor-field::before { background:radial-gradient(320px circle at var(--field-x) var(--field-y),rgba(23,107,255,.18),rgba(32,184,177,.08) 42%,transparent 73%); }
 .landing-cursor-field.light::before { background:radial-gradient(300px circle at var(--field-x) var(--field-y),rgba(23,107,255,.13),rgba(32,184,177,.07) 44%,transparent 74%); }
