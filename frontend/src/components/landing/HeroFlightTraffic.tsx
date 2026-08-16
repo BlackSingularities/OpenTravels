@@ -102,17 +102,28 @@ export const HERO_FLIGHT_ROUTE_OPTIONS: readonly FlightRouteOption[] = [
   { from: 'TYO', to: 'SYD' }, { from: 'GRU', to: 'SCL' },
 ] as const
 
-function projectToMap(city: MapCity) {
+// world-contours.svg is a stylized illustration, not a precise coastline
+// trace — a couple of small/detailed regions (Japan's islands, the Sydney
+// coast) land slightly off their true Mercator position. These nudge only
+// the on-screen dot for those cities; displayed coordinates stay real.
+const MAP_POSITION_CORRECTIONS: Partial<Record<keyof typeof LAND_CITIES, { dx: number; dy: number }>> = {
+  TYO: { dx: -58, dy: 36 },
+  SYD: { dx: -16, dy: 18 },
+}
+
+function projectToMap(cityKey: keyof typeof LAND_CITIES) {
+  const city = LAND_CITIES[cityKey]
   const latitude = Math.max(-85, Math.min(85, city.latitude)) * Math.PI / 180
+  const correction = MAP_POSITION_CORRECTIONS[cityKey]
   return {
-    x: (city.longitude + 180) / 360 * MAP_WIDTH,
-    y: (1 - Math.asinh(Math.tan(latitude)) / Math.PI) / 2 * MAP_HEIGHT,
+    x: (city.longitude + 180) / 360 * MAP_WIDTH + (correction?.dx ?? 0),
+    y: (1 - Math.asinh(Math.tan(latitude)) / Math.PI) / 2 * MAP_HEIGHT + (correction?.dy ?? 0),
   }
 }
 
 function createFlightGeometry(route: FlightRouteOption, optionIndex: number) {
-  const start = projectToMap(LAND_CITIES[route.from])
-  const end = projectToMap(LAND_CITIES[route.to])
+  const start = projectToMap(route.from)
+  const end = projectToMap(route.to)
   const dx = end.x - start.x
   const dy = end.y - start.y
   const distance = Math.max(1, Math.hypot(dx, dy))
@@ -149,7 +160,7 @@ export function HeroAirportLabels() {
     <>
       {HERO_AIRPORT_LABELS.map(({ city, label, align }) => {
         const airport = LAND_CITIES[city]
-        const point = projectToMap(airport)
+        const point = projectToMap(city)
         return (
           <div
             key={airport.code}
@@ -183,7 +194,7 @@ function createActiveFlights(): ActiveFlight[] {
 
   const destinationPoints: Array<{ x: number; y: number }> = []
   const diversified = shuffled.filter(({ route }) => {
-    const destination = projectToMap(LAND_CITIES[route.to])
+    const destination = projectToMap(route.to)
     const overlapsAnotherDestination = destinationPoints.some(point => (
       Math.hypot(destination.x - point.x, destination.y - point.y) < MIN_DESTINATION_SEPARATION
     ))
@@ -222,8 +233,8 @@ export default function HeroFlightTraffic() {
       {flights.map(flight => {
         const from = LAND_CITIES[flight.from]
         const to = LAND_CITIES[flight.to]
-        const start = projectToMap(from)
-        const end = projectToMap(to)
+        const start = projectToMap(flight.from)
+        const end = projectToMap(flight.to)
         return (
           <g key={flight.id} className={`landing-world-flight flight-color-${flight.color}`}>
             <title>{`${from.name} (${from.code}) – ${to.name} (${to.code})`}</title>
