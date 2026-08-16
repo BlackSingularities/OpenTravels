@@ -140,14 +140,16 @@ function PhotoMetaModal({
     time: photo.time ?? '',
     location: photo.location ?? '',
     coordinates: (photo as Photo & { coordinates?: string }).coordinates ?? '',
-    tags: photo.tags ?? [],
+    // Legacy/imported records have occasionally stored these as a single
+    // string instead of an array — TagInput.map() would crash on render.
+    tags: Array.isArray(photo.tags) ? photo.tags : [],
     camera: photo.camera ?? '',
     lens: photo.lens ?? '',
     focalLength: photo.focalLength ?? '',
     aperture: photo.aperture ?? '',
     shutterSpeed: photo.shutterSpeed ?? '',
     iso: photo.iso != null ? String(photo.iso) : '',
-    people: photo.people ?? [],
+    people: Array.isArray(photo.people) ? photo.people : [],
   })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
