@@ -719,6 +719,28 @@ def upload_image(
     return sign_media_url(f"/api/images/uploads/{user_id}/{subfolder}/{unique_name}")
 
 
+def upload_video(
+    user_id: int,
+    travel_id: str,
+    file_bytes: bytes,
+    filename: str,
+    subfolder: str = "videos",
+) -> str:
+    """Like upload_image but skips thumbnail generation — PIL can't read video
+    frames, and the previous fallback (copying the raw file as "<name>.webp")
+    would silently double storage with a mislabelled, unplayable "thumbnail".
+    The gallery renders the video element itself in place of a thumbnail."""
+    safe_name = Path(filename).name
+    unique_name = f"{uuid.uuid4().hex[:12]}_{safe_name}"
+
+    dest_dir = settings.images_path / "uploads" / str(user_id) / subfolder
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    dest_file = dest_dir / unique_name
+    dest_file.write_bytes(file_bytes)
+
+    return sign_media_url(f"/api/images/uploads/{user_id}/{subfolder}/{unique_name}")
+
+
 def upload_document(
     user_id: int,
     travel_id: str,

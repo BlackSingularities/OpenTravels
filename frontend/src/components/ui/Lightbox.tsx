@@ -130,15 +130,25 @@ export default function Lightbox() {
         {photo && (
           <>
             <div className="photo-lightbox-stage">
-              <img
-                src={imgUrl(photo.imagePath)}
-                alt={photo.description || photo.filename}
-                className="photo-lightbox-image"
-              />
+              {photo.mediaType === 'video' ? (
+                <video
+                  src={imgUrl(photo.imagePath)}
+                  className="photo-lightbox-image"
+                  controls
+                  autoPlay
+                  playsInline
+                />
+              ) : (
+                <img
+                  src={imgUrl(photo.imagePath)}
+                  alt={photo.description || photo.filename}
+                  className="photo-lightbox-image"
+                />
+              )}
             </div>
             <aside className="photo-lightbox-sidebar">
               <div className="photo-lightbox-sidebar-header">
-                <span className="photo-lightbox-sidebar-kicker">Zdjęcie</span>
+                <span className="photo-lightbox-sidebar-kicker">{photo.mediaType === 'video' ? 'Wideo' : 'Zdjęcie'}</span>
                 <strong>{currentIndex >= 0 ? `${currentIndex + 1} / ${lightboxPhotoIds.length}` : photo.filename}</strong>
               </div>
 

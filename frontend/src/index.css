@@ -5277,7 +5277,8 @@ body {
 .photo-masonry-grid-compact .photo-masonry-item {
   border-radius: var(--radius-sm);
 }
-.photo-masonry-item img {
+.photo-masonry-item img,
+.photo-masonry-item video {
   display: block;
   width: 100%;
   height: auto;
@@ -5285,9 +5286,24 @@ body {
   object-fit: cover;
   transition: transform 0.35s ease, filter 0.35s ease;
 }
-.photo-masonry-item:hover img {
+.photo-masonry-item:hover img,
+.photo-masonry-item:hover video {
   transform: scale(1.035);
   filter: saturate(1.04);
+}
+.photo-masonry-video-badge {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  background: rgba(15,23,42,0.6);
+  backdrop-filter: blur(8px);
 }
 .photo-masonry-shade {
   position: absolute;
@@ -6200,11 +6216,17 @@ body {
   aspect-ratio: 4/3;
   background: var(--bg-secondary);
 }
-.photo-thumb img {
+.photo-thumb img,
+.photo-thumb video {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+}
+.video-drop-zone {
+  padding: 1.25rem 2.5rem;
+  border-color: var(--accent-primary);
+  opacity: 0.85;
 }
 .photo-thumb-delete {
   position: absolute;

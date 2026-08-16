@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Camera, MapPin, ZoomIn } from 'lucide-react'
+import { Camera, MapPin, Play, ZoomIn } from 'lucide-react'
 import { clsx } from 'clsx'
 import type { Photo } from '../../types'
 import { imgUrl } from '../../utils/imageUrl'
@@ -86,13 +86,18 @@ export default function PhotoMasonryGrid({
                 type="button"
                 onClick={() => onOpenPhoto(photo.id, photoIds)}
               >
-                <img
-                  src={imgUrl(photo.thumbnailPath ?? photo.imagePath)}
-                  alt={photo.description || photo.filename}
-                  loading="lazy"
-                />
+                {photo.mediaType === 'video' ? (
+                  <video src={imgUrl(photo.thumbnailPath ?? photo.imagePath)} muted playsInline preload="metadata" />
+                ) : (
+                  <img
+                    src={imgUrl(photo.thumbnailPath ?? photo.imagePath)}
+                    alt={photo.description || photo.filename}
+                    loading="lazy"
+                  />
+                )}
                 <span className="photo-masonry-shade" />
-                <span className="photo-masonry-zoom"><ZoomIn size={18} /></span>
+                <span className="photo-masonry-zoom">{photo.mediaType === 'video' ? <Play size={18} /> : <ZoomIn size={18} />}</span>
+                {photo.mediaType === 'video' && <span className="photo-masonry-video-badge"><Play size={11} /></span>}
                 {(photo.location || photo.description) && (
                   <span className="photo-masonry-caption">
                     {photo.location && <MapPin size={11} />}

@@ -70,6 +70,15 @@ export const editorApi = {
   deletePhoto: (id: string) =>
     client.delete(`/editor/photos/${id}`).then(r => r.data),
 
+  // Videos (admin-only upload — share the same "photos" table/gallery)
+  uploadVideo: (travelId: string, file: File, metadata?: Record<string, unknown>) => {
+    const form = new FormData()
+    form.append('file', file)
+    form.append('travel_id', travelId)
+    if (metadata) form.append('metadata', JSON.stringify(metadata))
+    return client.post('/editor/photos/upload-video', form).then(r => r.data)
+  },
+
   // 3D model for purchases (expenses.kind === "purchase")
   uploadModel3d: (itemId: string, file: File) => {
     const form = new FormData()

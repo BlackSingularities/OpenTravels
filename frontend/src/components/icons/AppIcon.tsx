@@ -14,7 +14,7 @@ export type AppIconName =
   | 'helicopter' | 'motorcycle' | 'plus' | 'chevron-up' | 'chevron-left'
   | 'chevron-right' | 'arrow-left' | 'trash' | 'copy' | 'refresh' | 'undo'
   | 'redo' | 'save' | 'eye' | 'eye-off' | 'info' | 'alert' | 'upload'
-  | 'file' | 'mail' | 'share' | 'link' | 'wifi' | 'tree'
+  | 'file' | 'mail' | 'share' | 'link' | 'wifi' | 'tree' | 'video' | 'play'
 
 const transportGlyph = (name: TransportIconName): ReactNode => (
   <g dangerouslySetInnerHTML={{ __html: TRANSPORT_ICON_MARKUP[name] }} />
@@ -108,6 +108,8 @@ const glyphs: Record<AppIconName, ReactNode> = {
   link: <><path d="m9.5 14.5-1 1a4 4 0 1 1-5.7-5.7l3-3a4 4 0 0 1 5.7 0"/><path d="m14.5 9.5 1-1a4 4 0 1 1 5.7 5.7l-3 3a4 4 0 0 1-5.7 0M8.5 15.5l7-7"/></>,
   wifi: <><path d="M3 9c5-4 13-4 18 0M6.5 12.5c3-2.4 8-2.4 11 0M10 16c1.2-.9 2.8-.9 4 0"/><circle cx="12" cy="19" r=".8" fill="currentColor" stroke="none"/></>,
   tree: <><path d="M12 3 7 10h3l-5 7h14l-5-7h3zM12 17v4"/></>,
+  video: <><rect x="3" y="6" width="12" height="12" rx="2.2"/><path d="m15 10.2 5.2-3v9.6l-5.2-3Z"/></>,
+  play: <><circle cx="12" cy="12" r="9"/><path d="M10 8.3v7.4l6.2-3.7z" fill="currentColor" stroke="none"/></>,
 }
 
 export interface AppIconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {

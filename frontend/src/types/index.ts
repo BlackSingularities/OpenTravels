@@ -269,6 +269,8 @@ export interface Photo {
   filename: string
   imagePath: string
   thumbnailPath: string
+  /** Absent/'photo' for regular photos; 'video' for admin-uploaded clips sharing this same table. */
+  mediaType?: 'photo' | 'video'
   location?: string
   coordinates?: Coordinates
   date?: string

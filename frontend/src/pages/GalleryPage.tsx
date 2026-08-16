@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
-import { Images, Camera, MapPin, Calendar } from 'lucide-react'
+import { Images, Camera, MapPin, Calendar, Play } from 'lucide-react'
 import { photosApi } from '../api/index'
 import { queryKeys } from '../config/queryKeys'
 import { useUIStore } from '../stores/uiStore'
@@ -18,14 +18,15 @@ export default function GalleryPage() {
   const camera = searchParams.get('camera') ?? undefined
   const year = searchParams.get('year') ? Number(searchParams.get('year')) : undefined
   const search = searchParams.get('search') ?? undefined
+  const mediaType = searchParams.get('type') ?? undefined
   const perPage = layout === 'list' ? 50 : 72
 
   const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useInfiniteQuery<PaginatedResponse<Photo>>({
-      queryKey: queryKeys.photos.all({ travelId, tag, camera, year, search, perPage }),
+      queryKey: queryKeys.photos.all({ travelId, tag, camera, year, search, mediaType, perPage }),
       queryFn: ({ pageParam }) => photosApi.list({
         page: pageParam, per_page: perPage,
-        travel_id: travelId, tag, camera, year, search,
+        travel_id: travelId, tag, camera, year, search, type: mediaType,
       }),
       initialPageParam: 1,
       getNextPageParam: (lastPage) =>
@@ -71,10 +72,15 @@ export default function GalleryPage() {
             {meta.tags.map((t: string) => <option key={t} value={t}>{t}</option>)}
           </select>
         )}
-        {(search || camera || year || tag) && (
+        <select value={mediaType ?? ''} onChange={e => setFilter('type', e.target.value)} className="filter-select">
+          <option value="">Zdjęcia i wideo</option>
+          <option value="photo">Tylko zdjęcia</option>
+          <option value="video">Tylko wideo</option>
+        </select>
+        {(search || camera || year || tag || mediaType) && (
           <button className="filter-clear-btn" onClick={() => {
             setFilter('search', ''); setFilter('camera', '')
-            setFilter('year', ''); setFilter('tag', '')
+            setFilter('year', ''); setFilter('tag', ''); setFilter('type', '')
           }} type="button">Wyczyść</button>
         )}
       </div>
@@ -133,16 +139,38 @@ function PhotoListView({ photos, hasMore, isFetchingMore, onLoadMore, onOpen }: 
           onMouseEnter={e => (e.currentTarget.style.background = 'var(--glass-bg-light)')}
           onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
         >
-          <img
-            src={imgUrl(photo.thumbnailPath || photo.imagePath)}
-            alt={photo.filename}
-            style={{
-              width: 56, height: 56, objectFit: 'cover',
-              borderRadius: 'var(--radius-md)', flexShrink: 0,
-              background: 'var(--bg-secondary)',
-            }}
-            loading="lazy"
-          />
+          <div style={{ position: 'relative', flexShrink: 0 }}>
+            {photo.mediaType === 'video' ? (
+              <video
+                src={imgUrl(photo.thumbnailPath || photo.imagePath)}
+                muted playsInline preload="metadata"
+                style={{
+                  width: 56, height: 56, objectFit: 'cover',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'var(--bg-secondary)',
+                }}
+              />
+            ) : (
+              <img
+                src={imgUrl(photo.thumbnailPath || photo.imagePath)}
+                alt={photo.filename}
+                style={{
+                  width: 56, height: 56, objectFit: 'cover',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'var(--bg-secondary)',
+                }}
+                loading="lazy"
+              />
+            )}
+            {photo.mediaType === 'video' && (
+              <span style={{
+                position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                color: 'white', textShadow: '0 1px 6px rgba(0,0,0,0.6)', pointerEvents: 'none',
+              }}>
+                <Play size={16} fill="white" />
+              </span>
+            )}
+          </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{
               fontSize: '0.875rem', fontWeight: 500, color: 'var(--text-primary)',

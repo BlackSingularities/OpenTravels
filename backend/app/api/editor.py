@@ -5,7 +5,7 @@ from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, Request
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
-from ..dependencies import get_writable_user, get_gpx_user, get_ai_summary_user
+from ..dependencies import get_writable_user, get_gpx_user, get_ai_summary_user, get_admin_user
 from ..services.user_service import User, get_effective_user_id
 from ..services import editor_service as svc
 from ..services import travel_summary_service as summary_svc
@@ -18,7 +18,9 @@ limiter = Limiter(key_func=get_remote_address)
 _MAX_IMAGE_SIZE = 30 * 1024 * 1024  # 30 MB
 _MAX_MODEL_SIZE = 50 * 1024 * 1024  # 50 MB
 _MAX_DOCUMENT_SIZE = 30 * 1024 * 1024  # 30 MB
+_MAX_VIDEO_SIZE = 100 * 1024 * 1024  # 100 MB
 _ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif"}
+_ALLOWED_VIDEO_TYPES = {"video/mp4", "video/webm", "video/quicktime", "video/x-m4v"}
 # Documents (receipts, tickets, PDFs) attachable to activities / expenses / transport.
 _ALLOWED_DOCUMENT_TYPES = _ALLOWED_IMAGE_TYPES | {
     "application/pdf",
@@ -33,6 +35,14 @@ def _check_image(file: UploadFile, data: bytes) -> None:
         raise HTTPException(413, f"Plik za duży (max {_MAX_IMAGE_SIZE // 1024 // 1024} MB)")
     content_type = (file.content_type or "").split(";")[0].strip().lower()
     if content_type and content_type not in _ALLOWED_IMAGE_TYPES:
+        raise HTTPException(415, f"Niedozwolony typ pliku: {content_type}")
+
+
+def _check_video(file: UploadFile, data: bytes) -> None:
+    if len(data) > _MAX_VIDEO_SIZE:
+        raise HTTPException(413, f"Plik za duży (max {_MAX_VIDEO_SIZE // 1024 // 1024} MB)")
+    content_type = (file.content_type or "").split(";")[0].strip().lower()
+    if content_type and content_type not in _ALLOWED_VIDEO_TYPES:
         raise HTTPException(415, f"Niedozwolony typ pliku: {content_type}")
 
 
@@ -420,6 +430,47 @@ async def upload_photo(
     new_id = svc.create_photo(get_effective_user_id(current_user.id), travel_id, photo_data)
     photo_data["id"] = new_id
     return photo_data
+
+
+@router.post("/photos/upload-video")
+async def upload_video(
+    file: UploadFile = File(...),
+    travel_id: str = Form(...),
+    metadata: Optional[str] = Form(default=None),
+    current_user: User = Depends(get_admin_user),
+):
+    """Videos share the "photos" table/gallery — only the admin can add them
+    (storage + bandwidth cost), everyone with access to the travel can view."""
+    meta: dict = {}
+    if metadata:
+        try:
+            meta = json.loads(metadata)
+        except Exception:
+            raise HTTPException(400, "Invalid metadata JSON")
+
+    file_bytes = await file.read()
+    _check_video(file, file_bytes)
+    url = svc.upload_video(
+        user_id=get_effective_user_id(current_user.id),
+        travel_id=travel_id,
+        file_bytes=file_bytes,
+        filename=file.filename or "video.mp4",
+        subfolder="videos",
+    )
+
+    video_data: dict = {
+        "travelId": travel_id,
+        "url": strip_media_signature(url),
+        "mediaType": "video",
+        "date": meta.get("date"),
+        "location": meta.get("location"),
+        "description": meta.get("description"),
+        "tags": meta.get("tags") or [],
+        **{k: v for k, v in meta.items() if k not in ("date", "location", "description", "tags")},
+    }
+    new_id = svc.create_photo(get_effective_user_id(current_user.id), travel_id, video_data)
+    video_data["id"] = new_id
+    return video_data
 
 
 @router.put("/photos/{photo_id}")

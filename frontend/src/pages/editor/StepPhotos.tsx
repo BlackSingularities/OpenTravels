@@ -1,11 +1,12 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Image as ImageIcon, X } from 'lucide-react'
+import { Image as ImageIcon, Play, Video, X } from 'lucide-react'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
 import { parseCoordInput } from '../../config/constants'
 import { confirm } from '../../components/ui/confirm'
 import { queryKeys } from '../../config/queryKeys'
+import { useAuthStore } from '../../stores/authStore'
 import type { Photo } from '../../types'
 import LocationPicker from '../../components/ui/LocationPicker'
 import EditorModal from '../../components/ui/EditorModal'
@@ -25,6 +26,7 @@ interface UploadingPhoto {
   name: string
   preview: string
   status: 'uploading' | 'done' | 'error'
+  kind: 'photo' | 'video'
 }
 
 interface PhotoMetaForm {
@@ -157,6 +159,7 @@ function PhotoMetaModal({
   const set = <K extends keyof PhotoMetaForm>(k: K, v: PhotoMetaForm[K]) =>
     setForm(p => ({ ...p, [k]: v }))
 
+  const isVideo = photo.mediaType === 'video'
   const imgSrc = photoSrc(photo)
 
   const handleSave = async (e: React.FormEvent) => {
@@ -193,9 +196,11 @@ function PhotoMetaModal({
 
   return (
     <EditorModal
-      title="Metadane zdjęcia"
+      title={isVideo ? 'Metadane wideo' : 'Metadane zdjęcia'}
       subtitle={photo.filename || photo.id}
-      icon={imgSrc ? <MediaImage sources={[photo.thumbnailPath, photo.imagePath, (photo as Photo & { url?: string }).url]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} fallback={<ImageIcon size={22} />} /> : <ImageIcon size={22} />}
+      icon={isVideo
+        ? <Video size={22} />
+        : (imgSrc ? <MediaImage sources={[photo.thumbnailPath, photo.imagePath, (photo as Photo & { url?: string }).url]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} fallback={<ImageIcon size={22} />} /> : <ImageIcon size={22} />)}
       maxWidth={760}
       onClose={onClose}
       onSubmit={handleSave}
@@ -214,7 +219,7 @@ function PhotoMetaModal({
               value={form.description}
               onChange={e => set('description', e.target.value)}
               rows={3}
-              placeholder="Co widać na zdjęciu..."
+              placeholder={isVideo ? 'Co widać na nagraniu...' : 'Co widać na zdjęciu...'}
             />
           </div>
 
@@ -230,7 +235,7 @@ function PhotoMetaModal({
           </div>
 
           <LocationPicker
-            label="Lokalizacja zdjęcia"
+            label={isVideo ? 'Lokalizacja nagrania' : 'Lokalizacja zdjęcia'}
             coordinates={form.coordinates}
             address={form.location}
             onChange={(coords, addr) => {
@@ -240,45 +245,47 @@ function PhotoMetaModal({
           />
 
           <TagInput label="Tagi" values={form.tags} onChange={v => set('tags', v)} placeholder="np. zachód słońca, góry..." />
-          <TagInput label="Osoby na zdjęciu" values={form.people} onChange={v => set('people', v)} placeholder="np. Adam, Kasia..." />
+          <TagInput label={isVideo ? 'Osoby na nagraniu' : 'Osoby na zdjęciu'} values={form.people} onChange={v => set('people', v)} placeholder="np. Adam, Kasia..." />
         </div>
 
-        {/* Right column — EXIF */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-          <div className="editor-modal-section-label">Dane techniczne (EXIF)</div>
+        {/* Right column — EXIF (photos only; meaningless for video files) */}
+        {!isVideo && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+            <div className="editor-modal-section-label">Dane techniczne (EXIF)</div>
 
-          <div className="field">
-            <label>Aparat</label>
-            <input type="text" value={form.camera} onChange={e => set('camera', e.target.value)} placeholder="np. Sony A7 IV" />
-          </div>
+            <div className="field">
+              <label>Aparat</label>
+              <input type="text" value={form.camera} onChange={e => set('camera', e.target.value)} placeholder="np. Sony A7 IV" />
+            </div>
 
-          <div className="field">
-            <label>Obiektyw</label>
-            <input type="text" value={form.lens} onChange={e => set('lens', e.target.value)} placeholder="np. FE 35mm f/1.8" />
-          </div>
+            <div className="field">
+              <label>Obiektyw</label>
+              <input type="text" value={form.lens} onChange={e => set('lens', e.target.value)} placeholder="np. FE 35mm f/1.8" />
+            </div>
 
-          <div className="form-row" style={{ gap: '0.75rem' }}>
-            <div className="field">
-              <label>Ogniskowa</label>
-              <input type="text" value={form.focalLength} onChange={e => set('focalLength', e.target.value)} placeholder="35mm" />
+            <div className="form-row" style={{ gap: '0.75rem' }}>
+              <div className="field">
+                <label>Ogniskowa</label>
+                <input type="text" value={form.focalLength} onChange={e => set('focalLength', e.target.value)} placeholder="35mm" />
+              </div>
+              <div className="field">
+                <label>Przysłona</label>
+                <input type="text" value={form.aperture} onChange={e => set('aperture', e.target.value)} placeholder="f/2.8" />
+              </div>
             </div>
-            <div className="field">
-              <label>Przysłona</label>
-              <input type="text" value={form.aperture} onChange={e => set('aperture', e.target.value)} placeholder="f/2.8" />
-            </div>
-          </div>
 
-          <div className="form-row" style={{ gap: '0.75rem' }}>
-            <div className="field">
-              <label>Czas naświetlania</label>
-              <input type="text" value={form.shutterSpeed} onChange={e => set('shutterSpeed', e.target.value)} placeholder="1/250" />
-            </div>
-            <div className="field">
-              <label>ISO</label>
-              <input type="number" min="0" value={form.iso} onChange={e => set('iso', e.target.value)} placeholder="400" />
+            <div className="form-row" style={{ gap: '0.75rem' }}>
+              <div className="field">
+                <label>Czas naświetlania</label>
+                <input type="text" value={form.shutterSpeed} onChange={e => set('shutterSpeed', e.target.value)} placeholder="1/250" />
+              </div>
+              <div className="field">
+                <label>ISO</label>
+                <input type="number" min="0" value={form.iso} onChange={e => set('iso', e.target.value)} placeholder="400" />
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
     </EditorModal>
   )
@@ -287,13 +294,16 @@ function PhotoMetaModal({
 // --- Main component ---
 export default function StepPhotos({ travelId }: StepPhotosProps) {
   const queryClient = useQueryClient()
+  const { isAdmin } = useAuthStore()
   const [photos, setPhotos] = useState<Photo[]>([])
   const [uploading, setUploading] = useState<UploadingPhoto[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [dragOver, setDragOver] = useState(false)
+  const [videoDragOver, setVideoDragOver] = useState(false)
   const [editingPhotoId, setEditingPhotoId] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const videoInputRef = useRef<HTMLInputElement>(null)
 
   const loadPhotos = useCallback(async () => {
     try {
@@ -308,8 +318,8 @@ export default function StepPhotos({ travelId }: StepPhotosProps) {
 
   useEffect(() => { loadPhotos() }, [loadPhotos])
 
-  const uploadFiles = async (files: FileList | File[]) => {
-    const fileArray = Array.from(files).filter(f => f.type.startsWith('image/'))
+  const uploadFiles = async (files: FileList | File[], kind: 'photo' | 'video' = 'photo') => {
+    const fileArray = Array.from(files).filter(f => f.type.startsWith(kind === 'video' ? 'video/' : 'image/'))
     if (fileArray.length === 0) return
 
     const newUploading: UploadingPhoto[] = fileArray.map((f, i) => ({
@@ -317,6 +327,7 @@ export default function StepPhotos({ travelId }: StepPhotosProps) {
       name: f.name,
       preview: URL.createObjectURL(f),
       status: 'uploading' as const,
+      kind,
     }))
 
     setUploading(prev => [...prev, ...newUploading])
@@ -326,9 +337,13 @@ export default function StepPhotos({ travelId }: StepPhotosProps) {
       fileArray.map(async (file, i) => {
         const uid = newUploading[i].id
         try {
-          // Extract EXIF before upload
-          const exif = await extractExif(file)
-          await editorApi.uploadPhoto(travelId, file, exif as Record<string, unknown>)
+          if (kind === 'video') {
+            await editorApi.uploadVideo(travelId, file)
+          } else {
+            // Extract EXIF before upload
+            const exif = await extractExif(file)
+            await editorApi.uploadPhoto(travelId, file, exif as Record<string, unknown>)
+          }
           setUploading(prev => prev.map(p => p.id === uid ? { ...p, status: 'done' as const } : p))
         } catch {
           setUploading(prev => prev.map(p => p.id === uid ? { ...p, status: 'error' as const } : p))
@@ -345,18 +360,31 @@ export default function StepPhotos({ travelId }: StepPhotosProps) {
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault()
     setDragOver(false)
-    if (e.dataTransfer.files.length > 0) uploadFiles(e.dataTransfer.files)
+    if (e.dataTransfer.files.length > 0) uploadFiles(e.dataTransfer.files, 'photo')
   }
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
-      uploadFiles(e.target.files)
+      uploadFiles(e.target.files, 'photo')
+      e.target.value = ''
+    }
+  }
+
+  const handleVideoDrop = (e: React.DragEvent) => {
+    e.preventDefault()
+    setVideoDragOver(false)
+    if (e.dataTransfer.files.length > 0) uploadFiles(e.dataTransfer.files, 'video')
+  }
+
+  const handleVideoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      uploadFiles(e.target.files, 'video')
       e.target.value = ''
     }
   }
 
   const handleDelete = async (photo: Photo) => {
-    if (!(await confirm('Usunąć to zdjęcie?'))) return
+    if (!(await confirm(photo.mediaType === 'video' ? 'Usunąć to wideo?' : 'Usunąć to zdjęcie?'))) return
     try {
       await editorApi.deletePhoto(photo.id)
       setPhotos(prev => prev.filter(p => p.id !== photo.id))
@@ -394,6 +422,23 @@ export default function StepPhotos({ travelId }: StepPhotosProps) {
         <input ref={fileInputRef} type="file" multiple accept="image/*" hidden onChange={handleFileChange} />
       </div>
 
+      {isAdmin && (
+        <div
+          className={`photo-drop-zone video-drop-zone${videoDragOver ? ' drag-over' : ''}`}
+          onDrop={handleVideoDrop}
+          onDragOver={e => { e.preventDefault(); setVideoDragOver(true) }}
+          onDragLeave={() => setVideoDragOver(false)}
+          onClick={() => videoInputRef.current?.click()}
+          style={{ cursor: 'pointer', marginTop: '0.75rem' }}
+        >
+          <Video size={20} style={{ marginBottom: '0.35rem' }} />
+          {' '}Przeciągnij wideo (max 100 MB) tutaj lub{' '}
+          <span style={{ color: 'var(--accent-primary)', textDecoration: 'underline' }}>kliknij aby wybrać</span>
+          <small style={{ display: 'block', marginTop: '0.25rem', color: 'var(--text-tertiary)' }}>Widoczne tylko dla administratora — dodawanie wideo jest ograniczone do Twojego konta</small>
+          <input ref={videoInputRef} type="file" multiple accept="video/*" hidden onChange={handleVideoFileChange} />
+        </div>
+      )}
+
       {uploadingCount > 0 && (
         <div className="upload-progress">
           Wgrywanie {uploading.length - uploadingCount}/{uploading.length}...
@@ -408,7 +453,9 @@ export default function StepPhotos({ travelId }: StepPhotosProps) {
           {/* Uploading placeholders */}
           {uploading.map(u => (
             <div key={u.id} className="photo-thumb">
-              <img src={u.preview} alt={u.name} />
+              {u.kind === 'video'
+                ? <video src={u.preview} muted playsInline preload="metadata" />
+                : <img src={u.preview} alt={u.name} />}
               <div className="photo-thumb-status">
                 {u.status === 'uploading' && (
                   <div style={{ width: 24, height: 24, border: '3px solid rgba(255,255,255,0.4)', borderTopColor: '#fff', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
@@ -419,8 +466,9 @@ export default function StepPhotos({ travelId }: StepPhotosProps) {
             </div>
           ))}
 
-          {/* Saved photos */}
+          {/* Saved photos & videos */}
           {photos.map(photo => {
+            const isVideo = photo.mediaType === 'video'
             return (
               <div
                 key={photo.id}
@@ -430,14 +478,33 @@ export default function StepPhotos({ travelId }: StepPhotosProps) {
                 onClick={() => setEditingPhotoId(photo.id)}
                 onKeyDown={e => { if (e.key === 'Enter') setEditingPhotoId(photo.id) }}
                 style={{ cursor: 'pointer' }}
-                title="Kliknij, aby edytować metadane"
+                title={isVideo ? 'Kliknij, aby edytować metadane wideo' : 'Kliknij, aby edytować metadane'}
               >
-                <MediaImage
-                  sources={[photo.thumbnailPath, photo.imagePath, (photo as Photo & { url?: string }).url]}
-                  alt={photo.filename}
-                  loading="lazy"
-                  fallback={<div className="photo-thumb-missing"><ImageIcon size={24} /></div>}
-                />
+                {isVideo ? (
+                  <video
+                    src={photoSrc(photo)}
+                    muted
+                    playsInline
+                    preload="metadata"
+                  />
+                ) : (
+                  <MediaImage
+                    sources={[photo.thumbnailPath, photo.imagePath, (photo as Photo & { url?: string }).url]}
+                    alt={photo.filename}
+                    loading="lazy"
+                    fallback={<div className="photo-thumb-missing"><ImageIcon size={24} /></div>}
+                  />
+                )}
+
+                {/* Video badge */}
+                {isVideo && (
+                  <div style={{
+                    position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    color: '#fff', textShadow: '0 1px 6px rgba(0,0,0,0.6)', pointerEvents: 'none',
+                  }}>
+                    <Play size={22} fill="white" />
+                  </div>
+                )}
 
                 {/* Delete button */}
                 <button
@@ -448,7 +515,7 @@ export default function StepPhotos({ travelId }: StepPhotosProps) {
                 ><X size={12} /></button>
 
                 {/* EXIF badge */}
-                {photo.camera && (
+                {!isVideo && photo.camera && (
                   <div style={{
                     position: 'absolute', top: 4, left: 4,
                     background: 'rgba(0,0,0,0.6)', color: '#fff',

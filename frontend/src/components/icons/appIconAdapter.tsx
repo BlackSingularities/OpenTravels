@@ -71,3 +71,4 @@ export const List = make('layers'); export const Table2 = make('dashboard'); exp
 export const PanelLeftOpen = make('layers'); export const PanelLeftClose = make('layers')
 export const Maximize2 = make('more'); export const Minimize2 = make('more'); export const Square = make('more')
 export const CheckSquare = make('check'); export const Calculator = make('statistics'); export const Hash = make('more')
+export const Video = make('video'); export const VideoOff = make('close'); export const Play = make('play'); export const PlayCircle = Play; export const Film = Video

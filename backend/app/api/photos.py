@@ -15,6 +15,7 @@ async def list_photos(
     camera: Optional[str] = Query(None),
     year: Optional[int] = Query(None),
     search: Optional[str] = Query(None),
+    type: Optional[str] = Query(None, description="'photo' or 'video'; omit for both"),
     page: int = Query(1, ge=1),
     per_page: int = Query(50, ge=1, le=200),
     current_user: User = Depends(get_current_user),
@@ -22,6 +23,8 @@ async def list_photos(
     ds = get_data_service(current_user.id)
     photos = ds.photos
 
+    if type in ("photo", "video"):
+        photos = [p for p in photos if (p.get("mediaType") or "photo") == type]
     if travel_id:
         photos = [p for p in photos if p.get("travelId") == travel_id]
     if tag:
