@@ -13,6 +13,7 @@ import { queryKeys } from '../../config/queryKeys'
 import ShareModal from '../travel/ShareModal'
 import { formatCurrency, formatDateRange, formatDistance, pluralize } from '../../utils/formatters'
 import { getTransportIcon } from '../../utils/transportIcons'
+import CountryFlag from '../ui/CountryFlag'
 
 const pageTitles: Record<string, string> = {
   '/admin': 'Panel administratora',
@@ -211,11 +212,21 @@ export default function TopBar() {
           </button>
           <div className="top-bar-title-stack">
             <h1 className="top-bar-title">{title}</h1>
+            {isTravelDetail && travelDetail?.countries?.length > 0 && (
+              <div
+                className="top-bar-title-flags"
+                title={travelDetail.countries.join(', ')}
+                aria-label={`Kraje podróży: ${travelDetail.countries.join(', ')}`}
+              >
+                {travelDetail.countries.map((country: string) => (
+                  <CountryFlag key={country} country={country} className="top-bar-title-flag" />
+                ))}
+              </div>
+            )}
             {isTravelDetail && travelDetail && (
               <div className="top-bar-travel-meta">
                 <span><Calendar size={13} /> {formatDateRange(travelDetail.startDate, travelDetail.endDate)}</span>
                 {durationDays > 0 && <span><Clock size={13} /> {pluralize(durationDays, 'dzień', 'dni', 'dni')}</span>}
-                {travelDetail.countries?.length > 0 && <span><MapPin size={13} /> {travelDetail.countries.join(' · ')}</span>}
               </div>
             )}
             {isGallery && photoMeta?.total > 0 && (

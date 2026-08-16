@@ -75,10 +75,12 @@ function TransportCard({ t, onClick }: { t: any; onClick: () => void }) {
   const cfg = TRANSPORT_CONFIG[t.type] || { label: t.type || 'Inne', color: '#718096' }
   const route = getRoute(t)
   const dateStr = formatDate(getDate(t))
-  const priceRaw = t.pricePln ?? t.price ?? t.rentalCost ?? 0
+  const priceRaw = t.price ?? t.tripCost ?? t.rentalCost ?? 0
   const price = typeof priceRaw === 'string' ? parseFloat(priceRaw) || 0 : (Number(priceRaw) || 0)
-  const currency = t.currency || 'PLN'
-  const displayPrice = transportDisplayPrice(price, currency, t.pricePln, t)
+  const currency = t.currency || t.tripCurrency || 'PLN'
+  const displayPrice = t.type === 'car' && t.pricePln != null
+    ? { text: formatCurrency(Number(t.pricePln), 'PLN'), fromAttraction: false }
+    : transportDisplayPrice(price, currency, t.pricePln, t)
 
   let timeStr = ''
   if (t.departureTime) {
@@ -273,9 +275,11 @@ export default function TransportTab({ travelId }: Props) {
                 const cfg = TRANSPORT_CONFIG[t.type] || { label: t.type || 'Inne', color: '#718096' }
                 const route = getRoute(t)
                 const dateStr = formatDate(getDate(t))
-                const priceRaw = t.pricePln ?? t.price ?? t.rentalCost ?? 0
+                const priceRaw = t.price ?? t.tripCost ?? t.rentalCost ?? 0
                 const price = typeof priceRaw === 'string' ? parseFloat(priceRaw) || 0 : (Number(priceRaw) || 0)
-                const displayPrice = transportDisplayPrice(price, t.currency, t.pricePln, t)
+                const displayPrice = t.type === 'car' && t.pricePln != null
+                  ? { text: formatCurrency(Number(t.pricePln), 'PLN'), fromAttraction: false }
+                  : transportDisplayPrice(price, t.currency || t.tripCurrency, t.pricePln, t)
                 return (
                   <tr key={t.id ?? i} onClick={() => setSelected(t)} style={{ cursor: 'pointer' }}>
                     <td style={{ whiteSpace: 'nowrap' }}>{dateStr || '—'}</td>

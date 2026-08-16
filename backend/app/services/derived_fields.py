@@ -111,14 +111,94 @@ def _to_float_or_zero(value) -> float:
         return 0.0
 
 
-def _price_pln(price, currency, date) -> Optional[float]:
+def _transaction_date(value) -> Optional[str]:
+    return str(value or "")[:10] or None
+
+
+def _same_number(left, right) -> bool:
+    try:
+        return abs(float(left) - float(right)) < 1e-9
+    except (TypeError, ValueError):
+        return False
+
+
+def _conversion_matches(conversion, amount: float, currency: str, transaction_date: Optional[str]) -> bool:
+    return bool(
+        isinstance(conversion, dict)
+        and _same_number(conversion.get("inputAmount"), amount)
+        and str(conversion.get("currency") or "").upper() == currency
+        and conversion.get("transactionDate") == transaction_date
+        and conversion.get("amountPln") is not None
+        and conversion.get("rate") is not None
+    )
+
+
+def _apply_price_conversion(data: dict, price, currency, transaction_date) -> None:
+    """Persist a stable PLN amount and the exact quote used to calculate it."""
     try:
         amount = float(price)
     except (TypeError, ValueError):
-        return None
+        data.pop("pricePln", None)
+        data.pop("currencyConversion", None)
+        return
     if amount <= 0:
-        return None
-    return currency_service.convert_to_pln(amount, currency or "PLN", (date or "")[:10] or None)
+        data.pop("pricePln", None)
+        data.pop("currencyConversion", None)
+        return
+
+    code = str(currency or "PLN").upper().strip()
+    date_key = _transaction_date(transaction_date)
+    existing = data.get("currencyConversion")
+    if _conversion_matches(existing, amount, code, date_key):
+        data["pricePln"] = round(float(existing["amountPln"]), 2)
+        return
+
+    conversion = currency_service.convert(amount, code, date_key)
+    if conversion is None:
+        # Never leave a known-stale conversion attached after price/currency/date
+        # changed. A legacy pricePln without metadata is retained as an offline
+        # fallback and will be verified by the next successful backfill.
+        if isinstance(existing, dict):
+            data.pop("pricePln", None)
+        data.pop("currencyConversion", None)
+        return
+    data["pricePln"] = conversion["amountPln"]
+    data["currencyConversion"] = conversion
+
+
+def _apply_car_conversions(data: dict) -> None:
+    date_key = _transaction_date(data.get("date") or data.get("departureTime"))
+    trip_cost = _to_float_or_zero(data.get("tripCost") or data.get("rentalCost"))
+    fuel_cost = _to_float_or_zero(data.get("fuelCost"))
+    trip_currency = str(data.get("tripCurrency") or data.get("currency") or "PLN").upper().strip()
+    fuel_currency = str(data.get("fuelCurrency") or "PLN").upper().strip()
+
+    if not trip_cost and not fuel_cost:
+        data.pop("pricePln", None)
+        data.pop("currencyConversions", None)
+        return
+
+    existing = data.get("currencyConversions") if isinstance(data.get("currencyConversions"), dict) else {}
+    specs = {
+        "tripCost": (trip_cost, trip_currency),
+        "fuelCost": (fuel_cost, fuel_currency),
+    }
+    conversions: dict[str, dict] = {}
+    for key, (amount, code) in specs.items():
+        saved = existing.get(key)
+        if _conversion_matches(saved, amount, code, date_key):
+            conversions[key] = saved
+            continue
+        converted = currency_service.convert(amount, code, date_key)
+        if converted is None:
+            data.pop("currencyConversions", None)
+            if existing:
+                data.pop("pricePln", None)
+            return
+        conversions[key] = converted
+
+    data["currencyConversions"] = conversions
+    data["pricePln"] = round(sum(float(item["amountPln"]) for item in conversions.values()), 2)
 
 
 def _apply_gpx_rule(data: dict, set_from, set_to) -> None:
@@ -224,9 +304,7 @@ def compute_flight(data: dict) -> dict:
     if dur is not None:
         data["duration"] = dur
 
-    pln = _price_pln(data.get("price"), data.get("currency"), data.get("departureTime"))
-    if pln is not None:
-        data["pricePln"] = pln
+    _apply_price_conversion(data, data.get("price"), data.get("currency"), data.get("departureTime"))
     return data
 
 
@@ -252,20 +330,8 @@ def compute_car_trip(data: dict) -> dict:
         if dist is not None:
             data["distance"] = dist
 
-    # Car trips split cost into trip + fuel, each with its own currency —
-    # unlike other transport kinds this was never computed here at all, so a
-    # bad/AI-guessed pricePln could never self-correct on a later edit.
-    trip_cost = _to_float_or_zero(data.get("tripCost") or data.get("rentalCost"))
-    fuel_cost = _to_float_or_zero(data.get("fuelCost"))
-    if trip_cost or fuel_cost:
-        date = (data.get("date") or data.get("departureTime") or "")[:10] or None
-        trip_currency = data.get("tripCurrency") or data.get("currency") or "PLN"
-        fuel_currency = data.get("fuelCurrency") or "PLN"
-        data["pricePln"] = round(
-            currency_service.convert_to_pln(trip_cost, trip_currency, date)
-            + currency_service.convert_to_pln(fuel_cost, fuel_currency, date),
-            2,
-        )
+    # A car journey has two independently quoted costs (trip/rental and fuel).
+    _apply_car_conversions(data)
     return data
 
 
@@ -296,9 +362,7 @@ def compute_other_transport(data: dict) -> dict:
     if dur is not None:
         data["duration"] = dur
 
-    pln = _price_pln(data.get("price"), data.get("currency"), data.get("departureTime"))
-    if pln is not None:
-        data["pricePln"] = pln
+    _apply_price_conversion(data, data.get("price"), data.get("currency"), data.get("departureTime"))
     return data
 
 
@@ -311,17 +375,13 @@ def compute_accommodation(data: dict) -> dict:
         tz = _tz_for(c)
         if tz:
             data["timezone"] = tz
-    pln = _price_pln(data.get("price"), data.get("currency"), effective_checkin(data))
-    if pln is not None:
-        data["pricePln"] = pln
+    _apply_price_conversion(data, data.get("price"), data.get("currency"), effective_checkin(data))
     return data
 
 
 def compute_expense_item(data: dict) -> dict:
     """Activities and purchases (unified ``expenses`` table, ``kind`` field)."""
-    pln = _price_pln(data.get("price"), data.get("currency"), data.get("date"))
-    if pln is not None:
-        data["pricePln"] = pln
+    _apply_price_conversion(data, data.get("price"), data.get("currency"), data.get("date"))
     return data
 
 
@@ -337,3 +397,18 @@ def compute_derived(kind: str, data: dict) -> dict:
     """Apply computed fields for a transport ``kind`` (table name). No-op otherwise."""
     fn = _KIND_DISPATCH.get(kind)
     return fn(data) if fn else data
+
+
+def compute_money_fields(kind: str, data: dict) -> dict:
+    """Refresh only persisted currency fields, without touching other derived data."""
+    if kind == "flights":
+        _apply_price_conversion(data, data.get("price"), data.get("currency"), data.get("departureTime"))
+    elif kind == "car_trips":
+        _apply_car_conversions(data)
+    elif kind == "other_transports":
+        _apply_price_conversion(data, data.get("price"), data.get("currency"), data.get("departureTime"))
+    elif kind in ("expenses", "souvenirs"):
+        _apply_price_conversion(data, data.get("price"), data.get("currency"), data.get("date"))
+    elif kind == "accommodation":
+        _apply_price_conversion(data, data.get("price"), data.get("currency"), effective_checkin(data))
+    return data

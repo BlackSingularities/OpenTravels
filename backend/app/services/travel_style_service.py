@@ -98,7 +98,10 @@ def build_style_profile(user_id: int) -> dict:
     countries = Counter(c for t in travels for c in (t.get("countries") or []))
     cities = Counter(entry["city"] for t in travels for entry in visited_cities(t) if entry.get("city"))
     party_sizes = [len(t.get("participants") or []) for t in travels if t.get("participants")]
-    accommodation_prices = [_num(acc.get("pricePln") or acc.get("price")) for acc in accommodations if acc.get("price")]
+    accommodation_prices = [
+        _num(acc.get("pricePln") or (acc.get("price") if str(acc.get("currency") or "PLN").upper() == "PLN" else 0))
+        for acc in accommodations if acc.get("price")
+    ]
 
     profile = {
         "travelCount": len(travels),

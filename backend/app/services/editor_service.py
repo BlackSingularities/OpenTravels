@@ -28,6 +28,14 @@ def _sanitize(data: dict) -> dict:
     return strip_media_signatures_deep(data)
 
 
+def _strip_client_currency_fields(data: dict) -> dict:
+    """Server-derived PLN values and exchange quotes are never client-owned."""
+    data.pop("pricePln", None)
+    data.pop("currencyConversion", None)
+    data.pop("currencyConversions", None)
+    return data
+
+
 # ---------------------------------------------------------------------------
 # Travels
 # ---------------------------------------------------------------------------
@@ -87,7 +95,7 @@ def delete_travel(user_id: int, item_id: str) -> bool:
 
 def create_flight(user_id: int, travel_id: str, data: dict) -> str:
     new_id = generate_id()
-    data = _sanitize(data)
+    data = _strip_client_currency_fields(_sanitize(data))
     data["id"] = new_id
     compute_derived("flights", data)
     with db() as conn:
@@ -117,7 +125,7 @@ def delete_flight(user_id: int, item_id: str) -> bool:
 
 def create_car_trip(user_id: int, travel_id: str, data: dict) -> str:
     new_id = generate_id()
-    data = _sanitize(data)
+    data = _strip_client_currency_fields(_sanitize(data))
     data["id"] = new_id
     compute_derived("car_trips", data)
     with db() as conn:
@@ -147,7 +155,7 @@ def delete_car_trip(user_id: int, item_id: str) -> bool:
 
 def create_other_transport(user_id: int, travel_id: str, data: dict) -> str:
     new_id = generate_id()
-    data = _sanitize(data)
+    data = _strip_client_currency_fields(_sanitize(data))
     data["id"] = new_id
     compute_derived("other_transports", data)
     with db() as conn:
@@ -184,7 +192,7 @@ def _update_flat_record(table: str, user_id: int, item_id: str, data: dict) -> b
         row = conn.execute(f"SELECT data FROM {table} WHERE id=? AND user_id=?", (item_id, user_id)).fetchone()
         if not row:
             return False
-        merged = _merge_preserve(json.loads(row[0]), _sanitize(data))
+        merged = _merge_preserve(json.loads(row[0]), _strip_client_currency_fields(_sanitize(data)))
         merged["id"] = item_id
         compute_derived(table, merged)
         cur = conn.execute(
@@ -527,7 +535,7 @@ def _delete_gpx_file(url: str) -> None:
 
 def create_expense_item(user_id: int, travel_id: str, data: dict) -> str:
     new_id = generate_id()
-    data = _sanitize(data)
+    data = _strip_client_currency_fields(_sanitize(data))
     data["id"] = new_id
     compute_derived("expenses", data)
     with db() as conn:
@@ -614,7 +622,7 @@ def _save_travel_data(conn, user_id: int, travel_id: str, data: dict) -> None:
 
 def add_accommodation(user_id: int, travel_id: str, data: dict) -> str:
     new_id = generate_id()
-    data = _sanitize(data)
+    data = _strip_client_currency_fields(_sanitize(data))
     data["id"] = new_id
     compute_accommodation(data)
     with db() as conn:
@@ -637,7 +645,7 @@ def update_accommodation(user_id: int, travel_id: str, acc_id: str, data: dict) 
         updated = False
         for i, item in enumerate(accommodations):
             if item.get("id") == acc_id:
-                merged = _merge_preserve(item, _sanitize(data))
+                merged = _merge_preserve(item, _strip_client_currency_fields(_sanitize(data)))
                 merged["id"] = acc_id
                 compute_accommodation(merged)
                 accommodations[i] = merged

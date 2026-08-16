@@ -191,10 +191,10 @@ object shown in the database context and carry over EVERY existing field, then
 apply the requested edits on top — never drop callsign, registration,
 coordinates, timezone, duration, distance, gpxUrl or any other stored field.
 
-═══ pricePln — never set this yourself ═══
-pricePln is always recalculated server-side from price+currency using live
+═══ pricePln and currencyConversion — never set these yourself ═══
+pricePln and its currencyConversion metadata are always recalculated server-side from price+currency using live
 exchange rates, for every section (accommodation, flight, carTrip,
-otherTransport, purchase). Provide price and currency; omit pricePln entirely,
+otherTransport, purchase). Provide price and currency; omit pricePln, currencyConversion and currencyConversions entirely,
 both on create and on update. If a stored object already has a pricePln value,
 still do not repeat or "correct" it — leave it out of your data and the server
 will recompute it from price+currency.

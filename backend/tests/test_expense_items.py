@@ -74,6 +74,40 @@ def test_create_purchase_expense_item(client: TestClient, admin_token: str):
     assert any(i["id"] == item_id for i in r.json()["items"])
 
 
+def test_foreign_expense_persists_pln_quote_and_reuses_it(client: TestClient, admin_token: str, monkeypatch):
+    from app.services.currency_service import currency_service
+
+    headers = {"Authorization": f"Bearer {admin_token}"}
+    currency_service.load([{
+        "currency": "USD", "date": "2026-02-03", "effectiveDate": "2026-02-03",
+        "rate": 4.0, "source": "NBP", "table": "A",
+    }])
+    travel_id = client.post(
+        "/api/editor/travels", json={"name": "Persisted currency test"}, headers=headers
+    ).json()["id"]
+    response = client.post(
+        f"/api/editor/travels/{travel_id}/expenses",
+        json={
+            "kind": "purchase", "name": "Gift", "date": "2026-02-03", "price": 25, "currency": "usd",
+            "pricePln": 1,
+            "currencyConversion": {"inputAmount": 25, "currency": "USD", "transactionDate": "2026-02-03", "rate": 0.04, "amountPln": 1},
+        },
+        headers=headers,
+    )
+    assert response.status_code == 200
+    item_id = response.json()["id"]
+
+    item = next(i for i in client.get(f"/api/travels/{travel_id}/expense-items", headers=headers).json() if i["id"] == item_id)
+    assert item["pricePln"] == 100
+    assert item["currencyConversion"]["rate"] == 4
+    assert item["currencyConversion"]["source"] == "NBP"
+
+    monkeypatch.setattr(currency_service, "convert", lambda *_: (_ for _ in ()).throw(AssertionError("recalculated on read")))
+    expenses = client.get(f"/api/travels/{travel_id}/expenses", headers=headers).json()
+    aggregated = next(expense for expense in expenses if expense["id"] == item_id)
+    assert aggregated["amountPln"] == 100
+
+
 def test_merge_activities_purchases_migration_is_idempotent(tmp_path):
     import importlib.util
 

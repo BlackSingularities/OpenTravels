@@ -61,6 +61,17 @@ function catCfg(cat: string) {
   return CATEGORY_CFG[cat] ?? CATEGORY_CFG['inne']
 }
 
+function storedPlnCost(item: any): number {
+  if (item?.pricePln != null && Number.isFinite(Number(item.pricePln))) return Number(item.pricePln)
+  if (item?.tripCost != null || item?.rentalCost != null || item?.fuelCost != null) {
+    const tripCurrency = String(item.tripCurrency || item.currency || 'PLN').toUpperCase()
+    const fuelCurrency = String(item.fuelCurrency || 'PLN').toUpperCase()
+    if (tripCurrency !== 'PLN' || fuelCurrency !== 'PLN') return 0
+    return Number(item.tripCost ?? item.rentalCost ?? 0) + Number(item.fuelCost ?? 0)
+  }
+  return String(item?.currency || 'PLN').toUpperCase() === 'PLN' ? Number(item?.price ?? 0) : 0
+}
+
 function MetricIcon({ icon: Icon, size = 15 }: { icon: LucideIcon; size?: number }) {
   return <Icon size={size} aria-hidden="true" />
 }
@@ -350,7 +361,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
 
   const totalKm   = allTransport.reduce((s, t) => s + (t.distance ?? 0), 0)
   const totalMins = allTransport.reduce((s, t) => s + parseDurationToMins(t.duration), 0)
-  const totalTransportCostFromItems = allTransport.reduce((s, t) => s + (t.pricePln ?? t.price ?? t.rentalCost ?? 0), 0)
+  const totalTransportCostFromItems = allTransport.reduce((s, t) => s + storedPlnCost(t), 0)
   const totalTransportCost = categoryTotals.transport ?? totalTransportCostFromItems
 
   const transportByType: Record<string, any[]> = {}
@@ -398,14 +409,14 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
 
   // Souvenirs (expenseItems.kind === "purchase")
   const souvenirsArr = (expenseItems as any[]).filter(e => e.kind === 'purchase')
-  const totalSouvenirPln = souvenirsArr.reduce((s, sv) => s + (sv.pricePln ?? sv.price ?? 0), 0)
+  const totalSouvenirPln = souvenirsArr.reduce((s, sv) => s + storedPlnCost(sv), 0)
   const avgSouvenirPln = souvenirsArr.length > 0 ? totalSouvenirPln / souvenirsArr.length : 0
   const souvenirByType: Record<string, { count: number; total: number }> = {}
   for (const sv of souvenirsArr) {
     const tp = sv.category || 'inne'
     if (!souvenirByType[tp]) souvenirByType[tp] = { count: 0, total: 0 }
     souvenirByType[tp].count++
-    souvenirByType[tp].total += sv.pricePln ?? sv.price ?? 0
+    souvenirByType[tp].total += storedPlnCost(sv)
   }
 
   // Accommodations
@@ -657,7 +668,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
                 {topTransportTypes.map(([type, items]) => {
                   const cfg = TRANSPORT_CFG[type] ?? { icon: Route, label: type, color: '#718096' }
                   const typeKm = items.reduce((s: number, t: any) => s + (t.distance ?? 0), 0)
-                  const typeCost = items.reduce((s: number, t: any) => s + (t.pricePln ?? t.price ?? t.rentalCost ?? 0), 0)
+                  const typeCost = items.reduce((s: number, t: any) => s + storedPlnCost(t), 0)
                   return (
                     <div key={type} className="transport-type-card">
                       <div className="transport-type-header">

@@ -349,7 +349,9 @@ export default function AccommodationsPage() {
 
   const stats = useMemo(() => {
     const totalNights = filtered.reduce((sum, acc) => sum + accommodationNights(acc), 0)
-    const totalCost = filtered.reduce((sum, acc) => sum + (Number(acc.pricePln ?? acc.price) || 0), 0)
+    const totalCost = filtered.reduce((sum, acc) => sum + (
+      Number(acc.pricePln ?? (String(acc.currency || 'PLN').toUpperCase() === 'PLN' ? acc.price : 0)) || 0
+    ), 0)
     return {
       totalNights,
       totalCost,

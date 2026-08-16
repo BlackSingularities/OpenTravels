@@ -11,6 +11,18 @@ export interface GpxStats {
   elevationMinM?: number
 }
 
+export interface CurrencyConversion {
+  inputAmount: number
+  currency: string
+  transactionDate?: string | null
+  rate: number
+  amountPln: number
+  requestedDate?: string | null
+  effectiveDate?: string | null
+  source: 'NBP' | 'PLN' | 'legacy-cache' | string
+  table?: 'A' | 'B' | string
+}
+
 export interface TravelSummary {
   id: string
   name: string
@@ -50,6 +62,8 @@ export interface Accommodation {
   actualCheckOut?: string
   price: number
   currency: string
+  pricePln?: number
+  currencyConversion?: CurrencyConversion
   coordinates?: Coordinates
   /** @deprecated legacy Polish key; migrated to provider */
   usługodawca?: string
@@ -182,6 +196,7 @@ export interface Flight {
   ticketFile?: string[]
   ticketUrls?: string[]
   pricePln?: number
+  currencyConversion?: CurrencyConversion
   // informational only — price of a linked activity (sharedCost), never counted in totals
   linkedAttractionPrice?: number
   linkedAttractionCurrency?: string
@@ -207,6 +222,11 @@ export interface CarTrip {
   tripCurrency?: string
   fuelCost?: number
   fuelCurrency?: string
+  pricePln?: number
+  currencyConversions?: {
+    tripCost: CurrencyConversion
+    fuelCost: CurrencyConversion
+  }
   notes?: string
   gpxUrl?: string
   gpxStats?: GpxStats
@@ -236,6 +256,7 @@ export interface OtherTransport {
   gpxUrl?: string
   gpxStats?: GpxStats
   pricePln?: number
+  currencyConversion?: CurrencyConversion
   // informational only — price of a linked activity (sharedCost), never counted in totals
   linkedAttractionPrice?: number
   linkedAttractionCurrency?: string
@@ -284,6 +305,7 @@ export interface ExpenseItem {
   price?: number
   currency?: string
   pricePln?: number
+  currencyConversion?: CurrencyConversion
   paymentMethod?: string
   // purchase-only
   shop?: string
@@ -309,6 +331,11 @@ export interface Expense {
   amount: number
   currency: string
   amountPln: number
+  currencyConversion?: CurrencyConversion
+  currencyConversions?: {
+    tripCost: CurrencyConversion
+    fuelCost: CurrencyConversion
+  }
   date: string
   location?: string
   coordinates?: string | [number, number]

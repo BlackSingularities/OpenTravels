@@ -141,6 +141,7 @@ const accommodationFields: FieldDef[] = [
   { key: 'notes', label: 'Notatki', kind: 'textarea', group: 'Media', rows: 3 },
   { key: 'timezone', label: 'Strefa czasowa', kind: 'text', derived: true },
   { key: 'pricePln', label: 'Cena w PLN', kind: 'number', derived: true },
+  { key: 'currencyConversion', label: 'Zapisany kurs waluty', kind: 'text', derived: true },
   { key: 'country', label: 'Kraj', kind: 'text', derived: true },
 ]
 
@@ -171,6 +172,7 @@ const flightFields: FieldDef[] = [
   { key: 'duration', label: 'Czas trwania (min)', kind: 'number', derived: true },
   { key: 'distance', label: 'Dystans (km)', kind: 'number', derived: true },
   { key: 'pricePln', label: 'Cena w PLN', kind: 'number', derived: true },
+  { key: 'currencyConversion', label: 'Zapisany kurs waluty', kind: 'text', derived: true },
   { key: 'gpxUrl', label: 'Ślad GPX', kind: 'text', derived: true },
   { key: 'gpxStats', label: 'Statystyki GPX', kind: 'text', derived: true },
   { key: 'csvFile', label: 'Plik FR24', kind: 'text', derived: true },
@@ -198,6 +200,7 @@ const carTripFields: FieldDef[] = [
   { key: 'gpxUrl', label: 'Ślad GPX', kind: 'text', derived: true },
   { key: 'gpxStats', label: 'Statystyki GPX', kind: 'text', derived: true },
   { key: 'pricePln', label: 'Koszt w PLN', kind: 'number', derived: true },
+  { key: 'currencyConversions', label: 'Zapisane kursy kosztów', kind: 'text', derived: true },
 ]
 
 const otherTransportFields: FieldDef[] = [
@@ -217,6 +220,7 @@ const otherTransportFields: FieldDef[] = [
   { key: 'timezone', label: 'Strefa czasowa', kind: 'text', derived: true },
   { key: 'duration', label: 'Czas trwania (min)', kind: 'number', derived: true },
   { key: 'pricePln', label: 'Cena w PLN', kind: 'number', derived: true },
+  { key: 'currencyConversion', label: 'Zapisany kurs waluty', kind: 'text', derived: true },
   { key: 'gpxUrl', label: 'Ślad GPX', kind: 'text', derived: true },
   { key: 'gpxStats', label: 'Statystyki GPX', kind: 'text', derived: true },
   { key: 'linkedAttractionPrice', label: 'Cena powiązanej aktywności', kind: 'number', derived: true },
@@ -248,6 +252,7 @@ const expenseCommonFields = (kind: 'activity' | 'purchase'): FieldDef[] => [
   { key: 'notes', label: 'Notatki', kind: 'textarea', group: 'Dodatkowe', rows: 3 },
   { key: 'attachments', label: 'Załączniki', kind: 'attachments', group: 'Dodatkowe' },
   { key: 'pricePln', label: 'Cena w PLN', kind: 'number', derived: true },
+  { key: 'currencyConversion', label: 'Zapisany kurs waluty', kind: 'text', derived: true },
   { key: 'thumbnailPath', label: 'Miniaturka', kind: 'text', derived: true },
   { key: 'kind', label: 'Rodzaj wpisu', kind: 'text', derived: true },
 ]

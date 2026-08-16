@@ -304,7 +304,9 @@ def calculate_statistics(
             souvenir_countries[s["country"]] += 1
         if s.get("recipient"):
             souvenir_recipients[s["recipient"]] += 1
-        souvenir_total_cost += s.get("pricePln") or s.get("price") or 0
+        souvenir_total_cost += s.get("pricePln") or (
+            s.get("price") or 0 if str(s.get("currency") or "PLN").upper() == "PLN" else 0
+        )
 
     top_souvenir_type = max(souvenir_types.items(), key=lambda x: x[1]) if souvenir_types else None
     top_souvenir_country = max(souvenir_countries.items(), key=lambda x: x[1]) if souvenir_countries else None

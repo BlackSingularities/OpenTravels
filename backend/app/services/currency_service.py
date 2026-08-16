@@ -1,6 +1,16 @@
+"""Historical currency conversion backed by the official NBP Web API.
+
+Rates are cached on disk and every conversion returns the quote metadata needed
+to persist the result on the domain object. Reading an expense therefore never
+needs to call NBP again once ``pricePln`` and ``currencyConversion`` were saved.
+"""
+from __future__ import annotations
+
 import json
 import logging
+import re
 from datetime import date, timedelta
+from pathlib import Path
 from threading import Lock
 from typing import List, Optional
 from urllib.error import HTTPError, URLError
@@ -10,132 +20,205 @@ from ..config import settings
 
 
 logger = logging.getLogger(__name__)
+_CURRENCY_CODE = re.compile(r"^[A-Z]{3}$")
+_VERIFIED_SOURCES = {"NBP", "NBP-cache", "PLN"}
 
 
 class CurrencyService:
-    def __init__(self):
+    def __init__(self, rates_path: Optional[Path] = None):
         self._rates: List[dict] = []
         self._lock = Lock()
-        self._rates_path = settings.data_path / "data" / "exchange-rates.json"
+        self._rates_path = rates_path or settings.data_path / "data" / "exchange-rates.json"
+
+    @staticmethod
+    def _normalise_rate(rate: dict) -> Optional[dict]:
+        try:
+            currency = str(rate.get("currency") or "").upper().strip()
+            requested_date = str(rate.get("date") or rate.get("requestedDate") or "")[:10]
+            value = float(rate["rate"])
+        except (KeyError, TypeError, ValueError):
+            return None
+        if not _CURRENCY_CODE.fullmatch(currency) or not requested_date or value <= 0:
+            return None
+        # The pre-existing cache was written exclusively by the former NBP
+        # client, which did not yet persist source/table metadata.
+        source = str(rate.get("source") or "NBP-cache")
+        return {
+            "currency": currency,
+            "date": requested_date,
+            "requestedDate": requested_date,
+            "effectiveDate": str(rate.get("effectiveDate") or requested_date)[:10],
+            "rate": value,
+            "source": source,
+            **({"table": str(rate["table"]).upper()} if rate.get("table") else {}),
+        }
 
     def load(self, rates: List[dict]) -> None:
-        self._rates = sorted(rates, key=lambda r: r.get("date", "")[:10])
+        normalised = [item for rate in rates if (item := self._normalise_rate(rate))]
+        # Last entry wins for duplicate currency/date pairs. This lets a verified
+        # NBP quote replace an older hand-maintained cache value.
+        unique = {(r["currency"], r["date"]): r for r in normalised}
+        self._rates = sorted(unique.values(), key=lambda r: (r["date"], r["currency"]))
+
+    def load_from_disk(self) -> None:
+        if not self._rates_path.exists():
+            return
+        try:
+            with open(self._rates_path, "r", encoding="utf-8") as handle:
+                self.load((json.load(handle) or {}).get("rates", []))
+        except (OSError, TypeError, ValueError) as exc:
+            logger.warning("Could not load exchange-rate cache: %s", exc)
 
     @property
     def rates(self) -> List[dict]:
-        return list(self._rates)
+        return [dict(rate) for rate in self._rates]
 
-    def _find_rate(self, currency: str, expense_date: Optional[str] = None) -> Optional[float]:
+    def _find_exact_rate(self, currency: str, requested_date: str, *, verified_only: bool = False) -> Optional[dict]:
         currency_upper = currency.upper()
-        matching = [r for r in self._rates if r.get("currency", "").upper() == currency_upper]
-        if not matching:
-            return None
-
-        if expense_date:
-            date_key = expense_date[:10]
-            before = [r for r in matching if r.get("date", "")[:10] <= date_key]
-            if before:
-                return float(before[-1]["rate"])
-            return float(matching[0]["rate"])
-
-        return float(matching[-1]["rate"])
-
-    def _find_exact_rate(self, currency: str, expense_date: str) -> Optional[float]:
-        currency_upper = currency.upper()
-        date_key = expense_date[:10]
-        for rate in self._rates:
-            if rate.get("currency", "").upper() == currency_upper and rate.get("date", "")[:10] == date_key:
-                return float(rate["rate"])
+        date_key = requested_date[:10]
+        for rate in reversed(self._rates):
+            if rate["currency"] != currency_upper or rate["date"] != date_key:
+                continue
+            if verified_only and rate.get("source") not in _VERIFIED_SOURCES:
+                continue
+            return dict(rate)
         return None
 
-    def _fetch_nbp_rate(self, currency: str, expense_date: str) -> Optional[dict]:
+    def _find_cached_fallback(self, currency: str, requested_date: str) -> Optional[dict]:
         currency_upper = currency.upper()
-        try:
-            target = date.fromisoformat(expense_date[:10])
-        except (TypeError, ValueError):
+        matching = [r for r in self._rates if r["currency"] == currency_upper and r["date"] <= requested_date]
+        if not matching:
             return None
-        if target > date.today():
-            return None
+        verified = [r for r in matching if r.get("source") in _VERIFIED_SOURCES]
+        return dict((verified or matching)[-1])
 
-        # NBP does not publish tables on weekends/holidays, so walk back to the
-        # most recent published table for the requested historical date.
-        for offset in range(0, 8):
-            lookup_date = target - timedelta(days=offset)
-            url = (
-                "https://api.nbp.pl/api/exchangerates/rates/a/"
-                f"{currency_upper}/{lookup_date.isoformat()}/?format=json"
-            )
+    @staticmethod
+    def _target_date(expense_date: Optional[str]) -> date:
+        if expense_date:
             try:
-                with urlopen(url, timeout=4) as response:
-                    payload = json.loads(response.read().decode("utf-8"))
-            except HTTPError as exc:
-                if exc.code == 404:
+                parsed = date.fromisoformat(str(expense_date)[:10])
+                return min(parsed, date.today())
+            except (TypeError, ValueError):
+                pass
+        return date.today()
+
+    def _fetch_nbp_rate(self, currency: str, requested_date: str) -> Optional[dict]:
+        """Fetch table A or B, walking back over weekends and Polish holidays."""
+        currency_upper = currency.upper()
+        target = date.fromisoformat(requested_date)
+        for offset in range(0, 11):
+            lookup_date = target - timedelta(days=offset)
+            for table in ("a", "b"):
+                url = (
+                    "https://api.nbp.pl/api/exchangerates/rates/"
+                    f"{table}/{currency_upper}/{lookup_date.isoformat()}/?format=json"
+                )
+                try:
+                    with urlopen(url, timeout=5) as response:
+                        payload = json.loads(response.read().decode("utf-8"))
+                except HTTPError as exc:
+                    if exc.code == 404:
+                        continue
+                    logger.warning("NBP rate fetch failed for %s %s: %s", currency_upper, lookup_date, exc)
+                    return None
+                except (URLError, TimeoutError, OSError, ValueError) as exc:
+                    logger.warning("NBP rate fetch failed for %s %s: %s", currency_upper, lookup_date, exc)
+                    return None
+
+                rates = payload.get("rates") or []
+                if not rates or rates[0].get("mid") is None:
                     continue
-                logger.warning("NBP rate fetch failed for %s %s: %s", currency_upper, lookup_date, exc)
-                return None
-            except (URLError, TimeoutError, ValueError) as exc:
-                logger.warning("NBP rate fetch failed for %s %s: %s", currency_upper, lookup_date, exc)
-                return None
-
-            rates = payload.get("rates") or []
-            if rates:
-                rate = rates[0].get("mid")
-                if rate is not None:
-                    return {
-                        "currency": currency_upper,
-                        "date": expense_date[:10],
-                        "rate": float(rate),
-                    }
-
+                quote = rates[0]
+                return {
+                    "currency": currency_upper,
+                    "date": requested_date,
+                    "requestedDate": requested_date,
+                    "effectiveDate": str(quote.get("effectiveDate") or lookup_date.isoformat())[:10],
+                    "rate": float(quote["mid"]),
+                    "source": "NBP",
+                    "table": str(payload.get("table") or table).upper(),
+                }
         return None
 
     def _save_rates(self) -> None:
         self._rates_path.parent.mkdir(parents=True, exist_ok=True)
-        data = {"rates": self._rates}
-        with open(self._rates_path, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
+        with open(self._rates_path, "w", encoding="utf-8") as handle:
+            json.dump({"rates": self._rates}, handle, ensure_ascii=False, indent=2)
 
-    def _ensure_rate(self, currency: str, expense_date: Optional[str]) -> Optional[float]:
-        if not expense_date:
-            return self._find_rate(currency, None)
+    def get_rate(self, currency: str, expense_date: Optional[str] = None) -> Optional[dict]:
+        currency_upper = str(currency or "PLN").upper().strip()
+        if currency_upper == "PLN":
+            transaction_date = str(expense_date or "")[:10] or None
+            return {
+                "currency": "PLN",
+                "date": transaction_date,
+                "requestedDate": transaction_date,
+                "effectiveDate": transaction_date,
+                "rate": 1.0,
+                "source": "PLN",
+            }
+        if not _CURRENCY_CODE.fullmatch(currency_upper):
+            logger.warning("Unsupported currency code: %r", currency)
+            return None
 
-        exact_rate = self._find_exact_rate(currency, expense_date)
-        if exact_rate is not None:
-            return exact_rate
+        requested_date = self._target_date(expense_date).isoformat()
+        exact = self._find_exact_rate(currency_upper, requested_date, verified_only=True)
+        if exact:
+            return exact
 
         with self._lock:
-            exact_rate = self._find_exact_rate(currency, expense_date)
-            if exact_rate is not None:
-                return exact_rate
-
-            fetched = self._fetch_nbp_rate(currency, expense_date)
+            exact = self._find_exact_rate(currency_upper, requested_date, verified_only=True)
+            if exact:
+                return exact
+            fetched = self._fetch_nbp_rate(currency_upper, requested_date)
             if fetched:
                 self._rates = [
-                    r for r in self._rates
-                    if not (
-                        r.get("currency", "").upper() == fetched["currency"]
-                        and r.get("date", "")[:10] == fetched["date"]
-                    )
+                    rate for rate in self._rates
+                    if not (rate["currency"] == currency_upper and rate["date"] == requested_date)
                 ]
                 self._rates.append(fetched)
                 self.load(self._rates)
                 try:
                     self._save_rates()
                 except OSError as exc:
-                    logger.warning("Could not save exchange rates cache: %s", exc)
-                return fetched["rate"]
+                    logger.warning("Could not save exchange-rate cache: %s", exc)
+                return dict(fetched)
 
-            return self._find_rate(currency, expense_date)
+        # Offline degradation: use the closest cached quote instead of making up
+        # a 1:1 conversion. The quote metadata remains explicit about its source.
+        return self._find_exact_rate(currency_upper, requested_date) or self._find_cached_fallback(
+            currency_upper, requested_date
+        )
+
+    def convert(self, amount: float, currency: str, expense_date: Optional[str] = None) -> Optional[dict]:
+        try:
+            numeric_amount = float(amount)
+        except (TypeError, ValueError):
+            return None
+        currency_upper = str(currency or "PLN").upper().strip()
+        quote = self.get_rate(currency_upper, expense_date)
+        if quote is None:
+            return None
+        transaction_date = str(expense_date or "")[:10] or None
+        return {
+            "inputAmount": numeric_amount,
+            "currency": currency_upper,
+            "transactionDate": transaction_date,
+            "rate": float(quote["rate"]),
+            "amountPln": round(numeric_amount * float(quote["rate"]), 2),
+            "requestedDate": quote.get("requestedDate"),
+            "effectiveDate": quote.get("effectiveDate"),
+            "source": quote.get("source"),
+            **({"table": quote["table"]} if quote.get("table") else {}),
+        }
 
     def convert_to_pln(self, amount: float, currency: str, expense_date: Optional[str] = None) -> float:
-        if not currency or currency.upper() == "PLN":
-            return amount
-
-        rate = self._ensure_rate(currency, expense_date)
-        if rate is None:
-            return amount
-
-        return round(amount * rate, 2)
+        """Backward-compatible numeric API; new write paths should use ``convert``."""
+        conversion = self.convert(amount, currency, expense_date)
+        if conversion is None:
+            logger.warning("No exchange rate for %s on %s", currency, expense_date)
+            return float(amount)
+        return float(conversion["amountPln"])
 
 
 currency_service = CurrencyService()

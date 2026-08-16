@@ -17,9 +17,17 @@ def _with_pln(item: dict) -> dict:
         price = None
     currency = item.get("currency", "PLN")
     date = (effective_checkin(item) or "")[:10] or None
-    if price and currency and currency != "PLN":
-        return {**item, "pricePln": currency_service.convert_to_pln(price, currency, date)}
-    return {**item, "pricePln": price}
+    if item.get("pricePln") is not None:
+        try:
+            return {**item, "pricePln": float(item["pricePln"])}
+        except (TypeError, ValueError):
+            return dict(item)
+    if not price or str(currency).upper() == "PLN":
+        return {**item, "pricePln": price}
+    # Legacy-only fallback. New and backfilled records already carry pricePln,
+    # so the normal read path performs no conversion and no network request.
+    conversion = currency_service.convert(price, currency, date)
+    return {**item, **({"pricePln": conversion["amountPln"]} if conversion else {})}
 
 
 def _provider(item: dict) -> str | None:

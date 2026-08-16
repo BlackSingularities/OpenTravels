@@ -173,10 +173,12 @@ app.include_router(subscription_router)
 # ---------------------------------------------------------------------------
 @app.on_event("startup")
 async def startup():
-    import json
     from .database import init_db
     settings.validate_secrets()
     from .services.currency_service import currency_service
+    # Load the persistent quote cache before migrations/backfills so existing
+    # records can be converted without unnecessary network calls.
+    currency_service.load_from_disk()
     init_db()
     from .services.user_service import encrypt_legacy_sensitive_settings
     encrypt_legacy_sensitive_settings()
@@ -208,14 +210,13 @@ async def startup():
         _mod2.run(str(settings.db_path), apply=True)
     except Exception as e:
         logger.warning("Activities/purchases merge migration warning: %s", e)
-    rates_path = settings.data_path / "data" / "exchange-rates.json"
-    if rates_path.exists():
-        try:
-            with open(rates_path, "r", encoding="utf-8") as f:
-                data = json.load(f)
-            currency_service.load(data.get("rates", []))
-        except Exception:
-            pass
+    # Persist amountPln + the exact NBP quote on legacy records once. Later
+    # reads and aggregations use those stored values and make no API request.
+    try:
+        from .services.currency_backfill import backfill_currency_conversions
+        backfill_currency_conversions()
+    except Exception as e:
+        logger.warning("Currency conversion backfill warning: %s", e)
     logger.info("Travels API started")
 
 
