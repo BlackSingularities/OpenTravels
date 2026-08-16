@@ -24,8 +24,11 @@ type ActiveFlight = FlightRouteOption & {
 
 const MAP_WIDTH = 1440
 const MAP_HEIGHT = 720
-const ACTIVE_FLIGHT_COUNT = 10
-const HERO_PLANE_SPEED_PX_PER_SECOND = 68
+const ACTIVE_FLIGHT_COUNT = 5
+const MIN_HERO_FLIGHT_PATH_LENGTH = 280
+const MIN_HERO_FLIGHT_DURATION_SECONDS = 12
+const MIN_DESTINATION_SEPARATION = 90
+const HERO_PLANE_SPEED_PX_PER_SECOND = 40
 const HERO_PLANE_SPEED_VARIANCE = .05
 const DESTINATION_ICON_POOL: AppIconName[] = ['bus', 'train', 'metro', 'taxi', 'car', 'bicycle', 'walk', 'hotel']
 const DESTINATION_ICON_OFFSETS = [[-25, 18], [0, 26], [25, 18]] as const
@@ -167,20 +170,34 @@ export function HeroAirportLabels() {
 
 function createActiveFlights(): ActiveFlight[] {
   const shuffled = HERO_FLIGHT_ROUTE_OPTIONS
-    .map((route, optionIndex) => ({ route, optionIndex, sort: Math.random() }))
+    .map((route, optionIndex) => ({
+      route,
+      optionIndex,
+      ...createFlightGeometry(route, optionIndex),
+      sort: Math.random(),
+    }))
+    // Short regional hops made a plane finish and restart every few seconds.
+    // The hero now shows only routes that read as full flights at this scale.
+    .filter(({ pathLength }) => pathLength >= MIN_HERO_FLIGHT_PATH_LENGTH)
     .sort((a, b) => a.sort - b.sort)
 
-  const destinations = new Set<keyof typeof LAND_CITIES>()
+  const destinationPoints: Array<{ x: number; y: number }> = []
   const diversified = shuffled.filter(({ route }) => {
-    if (destinations.has(route.to)) return false
-    destinations.add(route.to)
+    const destination = projectToMap(LAND_CITIES[route.to])
+    const overlapsAnotherDestination = destinationPoints.some(point => (
+      Math.hypot(destination.x - point.x, destination.y - point.y) < MIN_DESTINATION_SEPARATION
+    ))
+    if (overlapsAnotherDestination) return false
+    destinationPoints.push(destination)
     return true
   }).slice(0, ACTIVE_FLIGHT_COUNT)
 
-  return diversified.map(({ route, optionIndex }, index) => {
-    const { path, pathLength } = createFlightGeometry(route, optionIndex)
+  return diversified.map(({ route, path, pathLength }, index) => {
     const speedVariance = 1 - HERO_PLANE_SPEED_VARIANCE + Math.random() * HERO_PLANE_SPEED_VARIANCE * 2
-    const duration = pathLength / (HERO_PLANE_SPEED_PX_PER_SECOND * speedVariance)
+    const duration = Math.max(
+      MIN_HERO_FLIGHT_DURATION_SECONDS,
+      pathLength / (HERO_PLANE_SPEED_PX_PER_SECOND * speedVariance),
+    )
     const iconCount = 2 + Math.floor(Math.random() * 2)
     const destinationIcons = [...DESTINATION_ICON_POOL]
       .sort(() => Math.random() - .5)
