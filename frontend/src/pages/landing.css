@@ -225,7 +225,7 @@
 .landing-pattern-type > div { display: flex; flex: 0 0 auto; min-width: max-content; animation: landing-pattern-track 30s linear infinite; }
 .landing-pattern-type span { display: block; flex: 0 0 auto; padding: .035em .14em .035em 0; color: transparent; background-image: var(--travel-pattern); background-repeat: repeat; background-size: auto 290px; background-position: center center; background-attachment: fixed; -webkit-background-clip: text; background-clip: text; -webkit-text-stroke: 1px rgba(8,12,16,.08); filter: drop-shadow(0 11px 8px rgba(24,18,12,.24)); font-size: clamp(76px,12vw,190px); font-weight: 900; line-height: .84; letter-spacing: -.075em; }
 
-.landing-story { position: relative; padding: 140px clamp(24px,6vw,110px) 180px; background: #090c11; color: #fff; }
+.landing-story { position: relative; padding: 90px clamp(24px,6vw,110px) 180px; background: #090c11; color: #fff; }
 .landing-story-head { max-width: 1050px; margin: 0 auto 100px; text-align: center; }
 .landing-story-head h2, .landing-workbench h2, .landing-access h2, .landing-pricing h2 { margin: 0; font-size: clamp(48px,5.9vw,96px); line-height: .96; letter-spacing: -.06em; }
 .landing-story-head em, .landing-workbench em, .landing-access em, .landing-pricing em { font-weight: 400; }
