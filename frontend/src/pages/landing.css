@@ -1492,3 +1492,22 @@
   .landing-professional .landing-final-v2 { padding:110px 16px 44px; }
   .landing-professional .landing-final-console { border-radius:10px; }
 }
+
+/* Keep the less generic type system without applying the experimental layout. */
+.landing-typography,
+.landing-typography button,
+.landing-typography input,
+.landing-typography select,
+.landing-typography textarea,
+.landing-typography h1,
+.landing-typography h2,
+.landing-typography h3,
+.landing-typography em,
+.landing-typography strong,
+.landing-typography blockquote {
+  font-family:Aptos,"Segoe UI Variable Text","Segoe UI",Helvetica,Arial,sans-serif;
+}
+.landing-typography .landing-manifest>.landing-reveal>p strong,
+.landing-typography .landing-memory h2 em {
+  font-family:Aptos,"Segoe UI Variable Text","Segoe UI",Helvetica,Arial,sans-serif;
+}
