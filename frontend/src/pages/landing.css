@@ -301,7 +301,7 @@
 .landing-pricing-head { max-width: 950px; margin: 0 auto 74px; text-align: center; }
 .landing-pricing-head > p { max-width: 690px; margin: 28px auto 0; color: rgba(255,255,255,.5); line-height: 1.7; }
 .landing-pricing-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; max-width: 1440px; margin: 0 auto; align-items: stretch; }
-.landing-plan-card { position:relative;min-height:470px;display:flex;flex-direction:column;overflow:hidden;isolation:isolate;padding:32px 27px 28px;border:1px solid rgba(255,255,255,.11);border-radius:22px;background:rgba(255,255,255,.035); }
+.landing-plan-card { position:relative;min-height:530px;display:flex;flex-direction:column;overflow:hidden;isolation:isolate;padding:30px 27px 28px;border:1px solid rgba(255,255,255,.11);border-radius:22px;background:rgba(255,255,255,.035); }
 .landing-plan-card>*:not(.landing-cursor-field) { position:relative;z-index:2; }
 
 .landing-cursor-field { --field-x:50%;--field-y:50%;--field-dx:0px;--field-dy:0px;position:absolute!important;z-index:0!important;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none; }
@@ -320,12 +320,18 @@
 .landing-plan-card.featured { border-color: rgba(229,163,119,.6); background: linear-gradient(180deg,rgba(229,163,119,.15),rgba(255,255,255,.035) 48%); transform: translateY(-12px); }
 .landing-plan-badge { display: flex; align-items: center; gap: 7px; position: absolute; inset: 13px 16px auto auto; color: #e5a377; font-size: 8px; text-transform: uppercase; letter-spacing: .08em; }
 .landing-plan-badge svg { width: 10px; }
-.landing-plan-card h3 { margin: 16px 0 38px; font-size: 17px; }
-.landing-plan-price { display: flex; align-items: flex-end; gap: 9px; }
+.landing-plan-head { display: flex; align-items: flex-start; gap: 12px; margin-top: 14px; }
+.landing-plan-icon { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 11px; color: var(--landing-copper); background: rgba(255,255,255,.06); }
+.landing-plan-icon svg { width: 17px; }
+.landing-plan-head h3 { margin: 0; font-size: 17px; }
+.landing-plan-head small { display: block; margin-top: 4px; color: rgba(255,255,255,.4); font-size: 10.5px; }
+.landing-plan-price { display: flex; align-items: flex-end; gap: 9px; margin-top: 24px; }
 .landing-plan-price strong { font-size: clamp(43px,4vw,65px); line-height: .9; letter-spacing: -.06em; }
 .landing-plan-price span { color: rgba(255,255,255,.38); font-size: 9px; line-height: 1.35; }
-.landing-plan-card > p { min-height: 34px; margin: 20px 0; color: #e5a377; font-size: 11px; }
-.landing-plan-card ul { display: grid; gap: 13px; padding: 22px 0 28px; margin: 0; border-top: 1px solid rgba(255,255,255,.1); list-style: none; }
+.landing-plan-card > p { min-height: 17px; margin: 14px 0 0; color: #e5a377; font-size: 11px; }
+.landing-plan-credit-bar { height: 4px; margin: 10px 0 0; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }
+.landing-plan-credit-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg,var(--landing-copper),var(--landing-teal)); }
+.landing-plan-card ul { display: grid; gap: 13px; padding: 20px 0 24px; margin: 14px 0 0; border-top: 1px solid rgba(255,255,255,.1); list-style: none; }
 .landing-plan-card li { display: flex; align-items: center; gap: 9px; color: rgba(255,255,255,.58); font-size: 11px; line-height: 1.45; }
 .landing-plan-card li svg { width: 11px; color: #80bdaf; }
 .landing-plan-card > a { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding: 13px 15px; border: 1px solid rgba(255,255,255,.15); border-radius: 999px; color: #fff; font-size: 10px; font-weight: 700; text-decoration: none; text-transform: uppercase; letter-spacing: .07em; }
@@ -383,7 +389,7 @@
   .landing-access-card { min-height: 390px; }
   .landing-pricing { padding: 90px 18px; }
   .landing-pricing-grid { grid-template-columns: 1fr; }
-  .landing-plan-card { min-height: 430px; }
+  .landing-plan-card { min-height: 490px; }
 }
 
 /* Motion layer v3 — depth, route movement and pointer response */
