@@ -18,6 +18,7 @@ interface UIStore {
   accommodationsLayout: 'grid' | 'table'
   attractionsLayout: 'grid' | 'table'
   travelShareOpen: boolean
+  dashboardStatsCollapsed: boolean
   setSidebarOpen: (open: boolean) => void
   toggleSidebar: () => void
   toggleDarkMode: () => void
@@ -28,6 +29,7 @@ interface UIStore {
   setExpensesLayout: (l: 'grid' | 'table') => void
   setAccommodationsLayout: (l: 'grid' | 'table') => void
   setAttractionsLayout: (l: 'grid' | 'table') => void
+  toggleDashboardStatsCollapsed: () => void
   openLightbox: (photoId: string, photoIds?: string[]) => void
   showNextPhoto: () => void
   showPreviousPhoto: () => void
@@ -46,6 +48,7 @@ const savedTimelineLayout = (localStorage.getItem('timeline-layout') as 'grid' |
 const savedExpensesLayout = (localStorage.getItem('expenses-layout') as 'grid' | 'table') || 'grid'
 const savedAccommodationsLayout = (localStorage.getItem('accommodations-layout') as 'grid' | 'table') || 'grid'
 const savedAttractionsLayout = (localStorage.getItem('attractions-layout') as 'grid' | 'table') || 'grid'
+const savedDashboardStatsCollapsed = localStorage.getItem('dashboard-stats-collapsed') === 'true'
 const rawMapProvider = localStorage.getItem('map-provider')
 const savedMapProvider = isMapProviderKey(rawMapProvider) ? rawMapProvider : DEFAULT_MAP_PROVIDER
 
@@ -62,6 +65,7 @@ export const useUIStore = create<UIStore>((set) => ({
   accommodationsLayout: savedAccommodationsLayout,
   attractionsLayout: savedAttractionsLayout,
   travelShareOpen: false,
+  dashboardStatsCollapsed: savedDashboardStatsCollapsed,
   setSidebarOpen: (open) => set({ sidebarOpen: open }),
   toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
   toggleDarkMode: () =>
@@ -100,6 +104,12 @@ export const useUIStore = create<UIStore>((set) => ({
     set({ attractionsLayout: l })
   },
   setTravelShareOpen: (v) => set({ travelShareOpen: v }),
+  toggleDashboardStatsCollapsed: () =>
+    set((s) => {
+      const next = !s.dashboardStatsCollapsed
+      localStorage.setItem('dashboard-stats-collapsed', String(next))
+      return { dashboardStatsCollapsed: next }
+    }),
   openLightbox: (id, ids) => set({ lightboxPhotoId: id, lightboxPhotoIds: ids ?? [] }),
   showNextPhoto: () => set((s) => {
     if (!s.lightboxPhotoId || s.lightboxPhotoIds.length < 2) return s

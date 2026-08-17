@@ -1,6 +1,6 @@
 import {
   PanelLeftOpen, PanelLeftClose, LayoutGrid, Rows3, List, Table2,
-  Share2, ChevronLeft, ChevronRight, Calendar, Clock, MapPin, Globe,
+  Share2, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Calendar, Clock, MapPin, Globe,
   Building2, Plane, Camera, Hotel, Gift, TrendingUp,
 } from 'lucide-react'
 import { useUIStore } from '../../stores/uiStore'
@@ -109,10 +109,12 @@ export default function TopBar() {
     accommodationsLayout, setAccommodationsLayout,
     attractionsLayout, setAttractionsLayout,
     travelShareOpen, setTravelShareOpen,
+    dashboardStatsCollapsed, toggleDashboardStatsCollapsed,
   } = useUIStore()
   const { token } = useAuthStore()
   const location = useLocation()
 
+  const isDashboard = location.pathname === '/dashboard'
   const isGallery = location.pathname === '/gallery'
   const isTransport = location.pathname === '/transport'
   const isAccommodationsPage = location.pathname === '/accommodations'
@@ -260,6 +262,15 @@ export default function TopBar() {
           )}
 
           <div className="top-bar-actions-inline">
+            {isDashboard && (
+              <IconBtn
+                onClick={toggleDashboardStatsCollapsed}
+                title={dashboardStatsCollapsed ? 'Pokaż statystyki' : 'Zwiń statystyki'}
+              >
+                {dashboardStatsCollapsed ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
+              </IconBtn>
+            )}
+
             {isGallery && (
               <>
                 <ToggleBtn active={galleryLayout === 'thumbnails'} onClick={() => setGalleryLayout('thumbnails')} title="Miniatury">

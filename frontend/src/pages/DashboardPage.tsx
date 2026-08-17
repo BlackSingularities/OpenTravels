@@ -9,6 +9,7 @@ import EmptyState from '../components/ui/EmptyState'
 import type { TravelSummary } from '../types'
 import { withBase } from '../config/env'
 import AppIcon, { ContinentIcon } from '../components/icons/AppIcon'
+import { useUIStore } from '../stores/uiStore'
 
 function pluralizeDni(n: number) {
   if (n === 1) return 'dzień'
@@ -27,6 +28,7 @@ function pluralizePodrozy(n: number) {
 }
 
 export default function DashboardPage() {
+  const dashboardStatsCollapsed = useUIStore(s => s.dashboardStatsCollapsed)
   const [filterCountry, setFilterCountry] = useState('')
   const [filterYear, setFilterYear] = useState('')
   const [search, setSearch] = useState('')
@@ -68,7 +70,7 @@ export default function DashboardPage() {
     <div className="dashboard-view">
 
       {/* ── 6-column Global Stats ── */}
-      {stats && (
+      {stats && !dashboardStatsCollapsed && (
         <div className="global-stats">
           <div className="stat-card gradient-primary">
             <div className="stat-emoji"><AppIcon name="trips" /></div>
@@ -116,7 +118,7 @@ export default function DashboardPage() {
       )}
 
       {/* ── Dashboard Secondary Grid ── */}
-      {(topCountries.length > 0 || continentStats.length > 0 || longestTravels.length > 0) && (
+      {!dashboardStatsCollapsed && (topCountries.length > 0 || continentStats.length > 0 || longestTravels.length > 0) && (
         <div className="dashboard-secondary-grid">
 
           {/* Top Countries */}
