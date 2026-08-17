@@ -1,3 +1,4 @@
+import io
 import json
 import math
 import shutil
@@ -10,6 +11,14 @@ from ..config import settings
 from ..database import db
 from .derived_fields import compute_accommodation, compute_derived
 from .media_security import sign_media_url, strip_media_signature, strip_media_signatures_deep
+
+try:
+    import pillow_heif
+    pillow_heif.register_heif_opener()
+except ImportError:
+    pass
+
+_HEIC_EXTS = {".heic", ".heif"}
 
 
 def generate_id() -> str:
@@ -731,6 +740,25 @@ def upload_image(
     subfolder: str = "misc",
 ) -> str:
     safe_name = Path(filename).name
+
+    # HEIC/HEIF (iPhone photos) aren't renderable in an <img> tag by any browser
+    # but Safari, so convert to JPEG up front — both the stored "original" and
+    # the thumbnail derived from it need to be viewable everywhere.
+    if Path(safe_name).suffix.lower() in _HEIC_EXTS:
+        try:
+            from PIL import Image, ImageOps
+
+            with Image.open(io.BytesIO(file_bytes)) as img:
+                img = ImageOps.exif_transpose(img)
+                if img.mode not in ("RGB", "L"):
+                    img = img.convert("RGB")
+                buf = io.BytesIO()
+                img.save(buf, "JPEG", quality=92)
+                file_bytes = buf.getvalue()
+            safe_name = Path(safe_name).stem + ".jpg"
+        except Exception:
+            pass  # conversion failed — store the original bytes as a last resort
+
     unique_name = f"{uuid.uuid4().hex[:12]}_{safe_name}"
 
     dest_dir = settings.images_path / "uploads" / str(user_id) / subfolder
