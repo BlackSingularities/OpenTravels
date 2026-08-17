@@ -762,7 +762,7 @@ def upload_image(
                 if is_oversized:
                     img.thumbnail((_MAX_ORIGINAL_DIMENSION, _MAX_ORIGINAL_DIMENSION), Image.Resampling.LANCZOS)
                 buf = io.BytesIO()
-                img.save(buf, "JPEG", quality=10 if is_oversized else 92)
+                img.save(buf, "JPEG", quality=80 if is_oversized else 92)
                 file_bytes = buf.getvalue()
             safe_name = Path(safe_name).stem + ".jpg"
         except Exception:
