@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Image as ImageIcon, Play, Video, X } from 'lucide-react'
+import { Image as ImageIcon, Play, Video, X, AlertTriangle } from 'lucide-react'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
 import { parseCoordInput } from '../../config/constants'
@@ -28,6 +28,14 @@ interface UploadingPhoto {
   preview: string
   status: 'uploading' | 'done' | 'error'
   kind: 'photo' | 'video'
+  errorMessage?: string
+}
+
+function uploadErrorMessage(err: unknown): string {
+  const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail
+  if (typeof detail === 'string' && detail) return detail
+  const message = (err as { message?: string })?.message
+  return message || 'Nieznany błąd wgrywania'
 }
 
 interface PhotoMetaForm {
@@ -334,6 +342,7 @@ export default function StepPhotos({ travelId }: StepPhotosProps) {
     setUploading(prev => [...prev, ...newUploading])
     setError(null)
 
+    let failedCount = 0
     await Promise.all(
       fileArray.map(async (file, i) => {
         const uid = newUploading[i].id
@@ -346,8 +355,9 @@ export default function StepPhotos({ travelId }: StepPhotosProps) {
             await editorApi.uploadPhoto(travelId, file, exif as Record<string, unknown>)
           }
           setUploading(prev => prev.map(p => p.id === uid ? { ...p, status: 'done' as const } : p))
-        } catch {
-          setUploading(prev => prev.map(p => p.id === uid ? { ...p, status: 'error' as const } : p))
+        } catch (err) {
+          failedCount += 1
+          setUploading(prev => prev.map(p => p.id === uid ? { ...p, status: 'error' as const, errorMessage: uploadErrorMessage(err) } : p))
         }
       })
     )
@@ -355,7 +365,13 @@ export default function StepPhotos({ travelId }: StepPhotosProps) {
     await loadPhotos()
     void queryClient.invalidateQueries({ queryKey: queryKeys.travels.photos(travelId) })
     void queryClient.invalidateQueries({ queryKey: ['photos'] })
-    setUploading([])
+    // Drop only the successful placeholders — the real photo now renders from
+    // `photos` below. Failed ones stay visible (with their error) until the
+    // user dismisses them, instead of silently vanishing with no explanation.
+    setUploading(prev => prev.filter(p => p.status !== 'done'))
+    if (failedCount > 0) {
+      setError(`Nie udało się wgrać ${failedCount} z ${fileArray.length} ${fileArray.length === 1 ? 'pliku' : 'plików'} — najedź na czerwoną miniaturę, żeby zobaczyć powód.`)
+    }
   }
 
   const handleDrop = (e: React.DragEvent) => {
@@ -453,16 +469,32 @@ export default function StepPhotos({ travelId }: StepPhotosProps) {
         <div className="photos-upload-grid">
           {/* Uploading placeholders */}
           {uploading.map(u => (
-            <div key={u.id} className="photo-thumb">
+            <div key={u.id} className="photo-thumb" title={u.status === 'error' ? u.errorMessage : undefined}>
               {u.kind === 'video'
                 ? <video src={u.preview} muted playsInline preload="metadata" />
                 : <img src={u.preview} alt={u.name} />}
-              <div className="photo-thumb-status">
+              <div className="photo-thumb-status" style={u.status === 'error' ? { background: 'rgba(185,28,28,0.55)' } : undefined}>
                 {u.status === 'uploading' && (
                   <div style={{ width: 24, height: 24, border: '3px solid rgba(255,255,255,0.4)', borderTopColor: '#fff', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
                 )}
-                {u.status === 'done' && ''}
-                {u.status === 'error' && ''}
+                {u.status === 'error' && (
+                  <>
+                    <AlertTriangle size={22} color="#fff" />
+                    <button
+                      type="button"
+                      onClick={() => setUploading(prev => prev.filter(p => p.id !== u.id))}
+                      style={{
+                        position: 'absolute', top: 4, right: 4, width: 20, height: 20,
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        background: 'rgba(0,0,0,0.4)', border: 'none', borderRadius: '50%',
+                        color: '#fff', cursor: 'pointer',
+                      }}
+                      title="Odrzuć"
+                    >
+                      <X size={12} />
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           ))}
