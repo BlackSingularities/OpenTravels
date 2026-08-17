@@ -15,6 +15,7 @@ import { imgUrl } from '../../utils/imageUrl'
 import MediaImage from '../../components/ui/MediaImage'
 import { mediaUrl } from '../../config/env'
 import { getLinkedTransports, type LinkedTransportRef } from '../../utils/linkedTransports'
+import { isImageFile } from '../../utils/fileType'
 
 interface StepExpensesProps {
   travelId: string
@@ -253,7 +254,7 @@ export default function StepExpenses({ travelId }: StepExpensesProps) {
   }
 
   const handleUploadPhotos = async (files: FileList | null) => {
-    const imageFiles = Array.from(files ?? []).filter(file => file.type.startsWith('image/'))
+    const imageFiles = Array.from(files ?? []).filter(isImageFile)
     if (!imageFiles.length) return
     setUploadingPhotos(true)
     setError(null)

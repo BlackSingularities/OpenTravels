@@ -11,6 +11,7 @@ import OperationAlert from '../../components/ui/OperationAlert'
 import EntityFieldsForm from '../../components/forms/EntityFieldsForm'
 import { fieldLabel, visibleFieldsFor } from '../../config/entityFields'
 import { pluralize } from '../../utils/formatters'
+import { isImageFile } from '../../utils/fileType'
 
 const PHOTO_ACCEPT = 'image/*'
 const DOC_ACCEPT = '.pdf,.txt,.csv,.json,.gpx,.doc,.docx,.xls,.xlsx,.kml,.kmz'
@@ -190,7 +191,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
 
   const selectedCount = selected.size
   const hasInput = prompt.trim().length > 0 || files.length > 0
-  const bigImageCount = files.filter(e => e.file.type.startsWith('image/') && e.file.size > 5 * 1024 * 1024).length
+  const bigImageCount = files.filter(e => isImageFile(e.file) && e.file.size > 5 * 1024 * 1024).length
   const selectedTravel = travels.find(t => t.id === selectedTravelId)
   const hasCurrentTravelFallback = !!selectedTravelId && !selectedTravel
   const requiresTravel = mode === 'edit'
@@ -562,7 +563,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
                     <strong>{entry.file.name}</strong>
                     <small>
                       {entry.file.type || 'plik'} · {fileSize(entry.file.size)}
-                      {entry.file.size > 5 * 1024 * 1024 && entry.file.type.startsWith('image/') && (
+                      {entry.file.size > 5 * 1024 * 1024 && isImageFile(entry.file) && (
                         <span style={{ color: 'var(--accent-secondary)', marginLeft: 4 }}>↓ zmniejszone dla AI</span>
                       )}
                     </small>

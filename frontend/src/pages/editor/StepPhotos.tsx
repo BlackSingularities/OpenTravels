@@ -12,6 +12,7 @@ import LocationPicker from '../../components/ui/LocationPicker'
 import EditorModal from '../../components/ui/EditorModal'
 import { imgUrl } from '../../utils/imageUrl'
 import MediaImage from '../../components/ui/MediaImage'
+import { isImageFile } from '../../utils/fileType'
 
 interface StepPhotosProps {
   travelId: string
@@ -319,7 +320,7 @@ export default function StepPhotos({ travelId }: StepPhotosProps) {
   useEffect(() => { loadPhotos() }, [loadPhotos])
 
   const uploadFiles = async (files: FileList | File[], kind: 'photo' | 'video' = 'photo') => {
-    const fileArray = Array.from(files).filter(f => f.type.startsWith(kind === 'video' ? 'video/' : 'image/'))
+    const fileArray = Array.from(files).filter(f => kind === 'video' ? f.type.startsWith('video/') : isImageFile(f))
     if (fileArray.length === 0) return
 
     const newUploading: UploadingPhoto[] = fileArray.map((f, i) => ({

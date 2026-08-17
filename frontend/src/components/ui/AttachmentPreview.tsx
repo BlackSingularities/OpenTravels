@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { FileText, ImageOff, X } from '../icons/appIconAdapter'
 import { mediaUrl } from '../../config/env'
 import MediaImage from './MediaImage'
+import { isImageFile } from '../../utils/fileType'
 
 const IMAGE_EXTENSIONS = /\.(?:avif|bmp|gif|heic|heif|jpe?g|png|svg|webp)$/i
 
@@ -16,7 +17,7 @@ export function attachmentName(url: string): string {
 }
 
 function isImageAttachment(url?: string, file?: File): boolean {
-  if (file?.type) return file.type.startsWith('image/')
+  if (file) return isImageFile(file)
   return IMAGE_EXTENSIONS.test((url ?? '').split('?')[0])
 }
 
