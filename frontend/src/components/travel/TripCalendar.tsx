@@ -373,7 +373,7 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
 
                 {/* Content */}
                 <div className="trip-calendar-day-content">
-                  {timelineItems.length > 0 && (
+                  {(timelineItems.length > 0 || dayPhotos.length > 0) && (
                     <div className="trip-calendar-day-timeline">
                       {timelineItems.map((item, i) => {
                         const timeStr = item.timeLabel
@@ -420,24 +420,24 @@ export default function TripCalendar({ travel, photos, travelId }: Props) {
                           </div>
                         )
                       })}
-                    </div>
-                  )}
 
-                  {dayPhotos.length > 0 && (
-                    <div className="trip-calendar-day-photos">
-                      {dayPhotos.slice(0, dayPhotos.length > 9 ? 8 : 9).map(p => (
-                        <img
-                          key={p.id}
-                          src={imgUrl(p.thumbnailPath ?? p.imagePath) ?? ''}
-                          alt={p.description ?? p.location ?? ''}
-                          className="calendar-photo-thumbnail"
-                          data-photo-id={p.id}
-                        />
-                      ))}
-                      {dayPhotos.length > 9 && (
-                        <div className="calendar-photo-more" data-date={dateKey}>
-                          <span><Camera size={13} /></span>
-                          <span>+{dayPhotos.length - 8}</span>
+                      {dayPhotos.length > 0 && (
+                        <div className="trip-calendar-day-photos">
+                          {dayPhotos.slice(0, dayPhotos.length > 4 ? 3 : 4).map(p => (
+                            <img
+                              key={p.id}
+                              src={imgUrl(p.thumbnailPath ?? p.imagePath) ?? ''}
+                              alt={p.description ?? p.location ?? ''}
+                              className="calendar-photo-thumbnail"
+                              data-photo-id={p.id}
+                            />
+                          ))}
+                          {dayPhotos.length > 4 && (
+                            <div className="calendar-photo-more" data-date={dateKey}>
+                              <span><Camera size={13} /></span>
+                              <span>+{dayPhotos.length - 3}</span>
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>

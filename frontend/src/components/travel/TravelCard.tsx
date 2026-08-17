@@ -126,7 +126,7 @@ export default function TravelCard({ travel, expensePln }: TravelCardProps) {
           </div>
           <div className="travel-card-metric">
             <AppIcon name={transportIcon} size={19} />
-            <span><small>Środki transportu</small><strong>{travel.transportCount ?? 0}</strong></span>
+            <span><small>Przejazdy</small><strong>{travel.transportCount ?? 0}</strong></span>
           </div>
           <div className="travel-card-metric">
             <AppIcon name="clock" size={19} />
