@@ -85,8 +85,10 @@ async function extractExif(file: File): Promise<Partial<PhotoMetaForm> & { coord
       result.shutterSpeed = t < 1 ? `1/${Math.round(1 / t)}` : `${t}s`
     }
     if (exif.ISO) result.iso = String(exif.ISO)
-    if (exif.latitude != null && exif.longitude != null) {
-      result.coordinates = `${(exif.latitude as number).toFixed(6)},${(exif.longitude as number).toFixed(6)}`
+    const latitude = Number(exif.latitude)
+    const longitude = Number(exif.longitude)
+    if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
+      result.coordinates = `${latitude.toFixed(6)},${longitude.toFixed(6)}`
     }
 
     return result

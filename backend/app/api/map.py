@@ -1,3 +1,4 @@
+import math
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 
@@ -18,16 +19,18 @@ def _parse_coords(coords) -> list | None:
         return None
     if isinstance(coords, (list, tuple)) and len(coords) >= 2:
         try:
-            return [float(coords[0]), float(coords[1])]
+            parsed = [float(coords[0]), float(coords[1])]
         except (ValueError, TypeError):
             return None
+        return parsed if all(math.isfinite(value) for value in parsed) else None
     if isinstance(coords, str):
         parts = coords.split(",")
         if len(parts) >= 2:
             try:
-                return [float(parts[0].strip()), float(parts[1].strip())]
+                parsed = [float(parts[0].strip()), float(parts[1].strip())]
             except ValueError:
                 return None
+            return parsed if all(math.isfinite(value) for value in parsed) else None
     return None
 
 

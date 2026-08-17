@@ -75,7 +75,7 @@ export function transportTypeIcon(t?: string | null): string {
 export function parseCoordInput(s?: string | null): [number, number] | undefined {
   if (!s) return undefined
   const p = String(s).split(',').map(x => parseFloat(x.trim()))
-  return p.length === 2 && !isNaN(p[0]) && !isNaN(p[1]) ? [p[0], p[1]] : undefined
+  return p.length === 2 && p.every(Number.isFinite) ? [p[0], p[1]] : undefined
 }
 
 // ── Unified "Wydatki" (expenses) — activity + purchase, one shared model ──────
