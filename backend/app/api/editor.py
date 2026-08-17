@@ -20,6 +20,7 @@ _MAX_MODEL_SIZE = 50 * 1024 * 1024  # 50 MB
 _MAX_DOCUMENT_SIZE = 30 * 1024 * 1024  # 30 MB
 _MAX_VIDEO_SIZE = 100 * 1024 * 1024  # 100 MB
 _ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif"}
+_ALLOWED_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".heif"}
 _ALLOWED_VIDEO_TYPES = {"video/mp4", "video/webm", "video/quicktime", "video/x-m4v"}
 # Documents (receipts, tickets, PDFs) attachable to activities / expenses / transport.
 _ALLOWED_DOCUMENT_TYPES = _ALLOWED_IMAGE_TYPES | {
@@ -31,10 +32,16 @@ _ALLOWED_DOCUMENT_EXTS = {".pdf", ".jpg", ".jpeg", ".png", ".webp", ".gif", ".he
 
 
 def _check_image(file: UploadFile, data: bytes) -> None:
+    import os
+
     if len(data) > _MAX_IMAGE_SIZE:
         raise HTTPException(413, f"Plik za duży (max {_MAX_IMAGE_SIZE // 1024 // 1024} MB)")
     content_type = (file.content_type or "").split(";")[0].strip().lower()
-    if content_type and content_type not in _ALLOWED_IMAGE_TYPES:
+    ext = os.path.splitext(file.filename or "")[1].lower()
+    # Windows leaves HEIC/HEIF unregistered, so several browsers send a generic
+    # "application/octet-stream" (or nothing at all) instead of image/heic — fall
+    # back to the extension rather than rejecting a real photo outright.
+    if content_type and content_type not in _ALLOWED_IMAGE_TYPES and ext not in _ALLOWED_IMAGE_EXTS:
         raise HTTPException(415, f"Niedozwolony typ pliku: {content_type}")
 
 
