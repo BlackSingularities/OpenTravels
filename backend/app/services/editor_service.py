@@ -19,6 +19,8 @@ except ImportError:
     pass
 
 _HEIC_EXTS = {".heic", ".heif"}
+_MAX_ORIGINAL_SIZE = 1 * 1024 * 1024  # 1 MB
+_MAX_ORIGINAL_DIMENSION = 3000  # longest side, px
 
 
 def generate_id() -> str:
@@ -741,10 +743,15 @@ def upload_image(
 ) -> str:
     safe_name = Path(filename).name
 
-    # HEIC/HEIF (iPhone photos) aren't renderable in an <img> tag by any browser
-    # but Safari, so convert to JPEG up front — both the stored "original" and
-    # the thumbnail derived from it need to be viewable everywhere.
-    if Path(safe_name).suffix.lower() in _HEIC_EXTS:
+    # HEIC/HEIF (iPhone photos) aren't renderable in an <img> tag by any browser but
+    # Safari, so convert to JPEG up front. Separately, any image over 1 MB (regardless
+    # of format) gets downscaled to at most 3000px on its longest side and heavily
+    # recompressed — the stored "original" only needs to be good enough for the
+    # lightbox, not archival quality, and keeping multi-MB photos around bloats
+    # storage and slows every gallery load.
+    is_heic = Path(safe_name).suffix.lower() in _HEIC_EXTS
+    is_oversized = len(file_bytes) > _MAX_ORIGINAL_SIZE
+    if is_heic or is_oversized:
         try:
             from PIL import Image, ImageOps
 
@@ -752,8 +759,10 @@ def upload_image(
                 img = ImageOps.exif_transpose(img)
                 if img.mode not in ("RGB", "L"):
                     img = img.convert("RGB")
+                if is_oversized:
+                    img.thumbnail((_MAX_ORIGINAL_DIMENSION, _MAX_ORIGINAL_DIMENSION), Image.Resampling.LANCZOS)
                 buf = io.BytesIO()
-                img.save(buf, "JPEG", quality=92)
+                img.save(buf, "JPEG", quality=10 if is_oversized else 92)
                 file_bytes = buf.getvalue()
             safe_name = Path(safe_name).stem + ".jpg"
         except Exception:
