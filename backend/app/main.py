@@ -1,3 +1,4 @@
+import asyncio
 import logging
 
 from fastapi import FastAPI, Request
@@ -217,7 +218,34 @@ async def startup():
         backfill_currency_conversions()
     except Exception as e:
         logger.warning("Currency conversion backfill warning: %s", e)
+    asyncio.create_task(_media_cleanup_loop())
     logger.info("Travels API started")
+
+
+# Twice a day: sweep assets/images/uploads for files no longer referenced by
+# any record (photos removed from the gallery, replaced covers, etc.) plus
+# orphaned thumbnail-cache entries, so nobody has to run this from the admin
+# panel by hand. Deletion re-checks "still unreferenced" at the moment each
+# file is removed (see media_service.delete_unused), so this can't race a
+# fresh upload/edit into being wrongly deleted.
+_MEDIA_CLEANUP_INTERVAL_SECONDS = 12 * 60 * 60
+
+
+async def _media_cleanup_loop() -> None:
+    from .services import media_service
+    # Give the app a few minutes to finish booting/serving initial traffic
+    # before the first sweep, rather than competing with startup migrations.
+    await asyncio.sleep(300)
+    while True:
+        try:
+            result = media_service.run_scheduled_cleanup()
+            logger.info(
+                "Scheduled media cleanup: removed %d unused file(s), %d orphan thumbnail(s)",
+                len(result["unusedDeleted"]), len(result["orphanThumbnailsDeleted"]),
+            )
+        except Exception as e:
+            logger.warning("Scheduled media cleanup failed: %s", e)
+        await asyncio.sleep(_MEDIA_CLEANUP_INTERVAL_SECONDS)
 
 
 @app.get("/api/health")

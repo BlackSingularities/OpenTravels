@@ -599,6 +599,53 @@ def get_photo(user_id: int, item_id: str) -> Optional[dict]:
     return None
 
 
+def count_photos(user_id: int) -> int:
+    with db() as conn:
+        return conn.execute(
+            "SELECT COUNT(*) FROM photos WHERE user_id = ?", (user_id,)
+        ).fetchone()[0]
+
+
+def wipe_gallery(user_id: int) -> dict:
+    """Delete every row (and its file + thumbnail) from the "photos" table for
+    one user — the gallery only. Cover images, accommodation photos, souvenir
+    images and any other embedded media live in different tables/fields and
+    are never touched here."""
+    with db() as conn:
+        rows = conn.execute(
+            "SELECT id, data FROM photos WHERE user_id = ?", (user_id,)
+        ).fetchall()
+        deleted_ids: list[str] = []
+        for row in rows:
+            data = json.loads(row["data"])
+            url = data.get("url") or data.get("imagePath")
+            if url:
+                delete_image(url)
+                _delete_thumbnail_for(url)
+            deleted_ids.append(row["id"])
+        conn.execute("DELETE FROM photos WHERE user_id = ?", (user_id,))
+    return {"deletedCount": len(deleted_ids), "deletedIds": deleted_ids}
+
+
+def _delete_thumbnail_for(image_url: str) -> None:
+    """delete_image() only removes the original — the ".thumbnails/<stem>.webp"
+    companion made by upload_image() would otherwise become an orphan file
+    (harmless: the scheduled cleanup in main.py sweeps those too, but wipe_gallery
+    can just as easily leave nothing behind)."""
+    prefix = "/api/images/"
+    image_url = strip_media_signature(image_url) or ""
+    if not image_url.startswith(prefix):
+        return
+    rel = image_url[len(prefix):]
+    thumb = ((settings.images_path / rel).parent / ".thumbnails" / f"{Path(rel).stem}.webp").resolve()
+    try:
+        thumb.relative_to(settings.images_path.resolve())
+    except ValueError:
+        return
+    if thumb.exists() and thumb.is_file():
+        thumb.unlink()
+
+
 # ---------------------------------------------------------------------------
 # Accommodation (embedded in travel JSON)
 # ---------------------------------------------------------------------------

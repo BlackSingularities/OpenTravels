@@ -45,4 +45,6 @@ export const adminApi = {
     form.append('file', file)
     return client.post('/admin/media/replace', form, { headers: { 'Content-Type': 'multipart/form-data' } }).then(r => r.data)
   },
+  galleryPhotoCount: () => client.get('/admin/photos/gallery/count').then(r => r.data),
+  wipeGallery: () => client.delete('/admin/photos/gallery').then(r => r.data),
 }

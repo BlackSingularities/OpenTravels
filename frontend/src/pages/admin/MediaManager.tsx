@@ -6,6 +6,7 @@ import {
   Trash2, Crop, RefreshCw, Search, ImageOff, HardDrive,
   CheckSquare, Square, AlertTriangle, X, Check, Upload, Images,
 } from 'lucide-react'
+import GalleryDangerZone from './GalleryDangerZone'
 
 interface MediaItem {
   path: string
@@ -162,6 +163,8 @@ export default function MediaManager() {
         <MediaStat icon={<ImageOff size={17} />} label="Nieużywane" value={summary.unusedCount} sub={fmtBytes(summary.unusedSizeBytes)} color="red" />
         <MediaStat icon={<HardDrive size={17} />} label="Osierocone miniatury" value={summary.orphanThumbnailCount} sub={fmtBytes(summary.orphanThumbnailSizeBytes)} color="amber" />
       </div>
+
+      <GalleryDangerZone />
 
       {orphanThumbnails.length > 0 && (
         <div className="admin-card admin-media-orphan-card">

@@ -395,6 +395,30 @@ def delete_orphan_thumbnails(paths: list[str]) -> dict:
     return {"deleted": deleted, "skipped": skipped}
 
 
+def run_scheduled_cleanup() -> dict:
+    """Full unattended sweep: unreferenced upload files + orphaned thumbnail
+    cache entries. Reuses the exact same list/delete functions the admin
+    "Media Manager" panel calls by hand — deletion still re-checks that a file
+    is unreferenced at the moment it's removed, so a photo that started being
+    used between the scan and the delete is skipped, not destroyed.
+
+    Called on a timer (see main.py) so nobody has to remember to click the
+    button; every run's result is logged for an audit trail."""
+    listing = list_media()
+    unused_paths = [item["path"] for item in listing["items"] if not item["referenced"]]
+    unused_result = delete_unused(unused_paths) if unused_paths else {"deleted": [], "skipped": []}
+
+    orphan_paths = [item["path"] for item in listing["orphanThumbnails"]]
+    orphan_result = delete_orphan_thumbnails(orphan_paths) if orphan_paths else {"deleted": [], "skipped": []}
+
+    return {
+        "unusedDeleted": unused_result["deleted"],
+        "unusedSkipped": unused_result["skipped"],
+        "orphanThumbnailsDeleted": orphan_result["deleted"],
+        "orphanThumbnailsSkipped": orphan_result["skipped"],
+    }
+
+
 def _regenerate_thumbnail(image_path: Path) -> None:
     thumb_dir = image_path.parent / ".thumbnails"
     thumb_file = thumb_dir / f"{image_path.stem}.webp"

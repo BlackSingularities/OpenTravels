@@ -7,10 +7,11 @@ from ..dependencies import get_admin_user
 from ..services.user_service import (
     User, get_all_users, get_pending_users, approve_user,
     reject_user, block_user, unblock_user, delete_user, get_user_by_id, get_smtp_settings,
-    set_user_data_owner, clear_user_data_owner,
+    set_user_data_owner, clear_user_data_owner, get_effective_user_id,
 )
 from ..services.email_service import send_activation_email
 from ..services import media_service
+from ..services import editor_service
 from ..config import settings
 from ..database import db
 
@@ -322,6 +323,23 @@ async def media_delete_orphan_thumbnails(body: MediaPathsBody, _: User = Depends
     if not body.paths:
         raise HTTPException(400, "Brak plików do usunięcia")
     return media_service.delete_orphan_thumbnails(body.paths)
+
+
+@router.get("/photos/gallery/count")
+async def gallery_photo_count(current_user: User = Depends(get_admin_user)):
+    """How many rows are in the "photos" table for the admin's own account —
+    shown before the destructive wipe below so the confirmation isn't a blind
+    guess."""
+    return {"count": editor_service.count_photos(get_effective_user_id(current_user.id))}
+
+
+@router.delete("/photos/gallery")
+async def wipe_gallery(current_user: User = Depends(get_admin_user)):
+    """Deletes every row + file in the "photos" table for the admin's own
+    account — the gallery only. Cover images, accommodation photos, souvenir
+    images etc. live elsewhere and are untouched. Irreversible; the frontend
+    requires an explicit confirmation with the photo count before calling this."""
+    return editor_service.wipe_gallery(get_effective_user_id(current_user.id))
 
 
 @router.get("/media/dangling-refs")
