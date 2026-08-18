@@ -9,6 +9,7 @@ from ..services.expense_aggregator import build_all_expenses
 from ..services.currency_service import currency_service
 from ..services.media_security import sign_media_url
 from ..services.travel_summary_service import build_metrics as build_summary_metrics
+from ..services.geocoding_service import geocoding_service
 from .transport import _add_car_pln, _load_flight_gps, _load_transport_gps
 from .accommodations import _normalize_accommodation
 
@@ -137,6 +138,14 @@ def _travel_summary(
                     pass
             if not tc and len(gps) > 1:
                 tc = list(gps[-1])
+        # Still nothing — geocode the free-text "from"/"to" address so the trip
+        # still shows up (dashed, since there's no track) instead of vanishing
+        # from the dashboard/overview mini-maps. Cached on disk (see
+        # geocoding_service), so only the first view per address is slow.
+        if not fc and isinstance(tr.get("from"), str):
+            fc = geocoding_service.geocode(tr["from"])
+        if not tc and isinstance(tr.get("to"), str):
+            tc = geocoding_service.geocode(tr["to"])
         if fc and tc:
             arc = {"from": fc, "to": tc, "type": tr.get("type") or "other"}
             if len(gps) > 1:

@@ -148,6 +148,14 @@ def _build_car_trips(car_trips):
             fc = list(gps[0])
         if not tc and len(gps) > 1:
             tc = list(gps[-1])
+        # Still nothing — geocode the free-text "from"/"to" address so the trip
+        # still shows up (dashed, since there's no track), instead of vanishing
+        # from the map entirely. Cached on disk, so only the first view per
+        # address pays the Nominatim round-trip.
+        if not fc and isinstance(c.get("from"), str):
+            fc = geocoding_service.geocode(c["from"])
+        if not tc and isinstance(c.get("to"), str):
+            tc = geocoding_service.geocode(c["to"])
         if not fc or not tc:
             continue
         result.append({
@@ -170,6 +178,11 @@ def _build_transports(transports):
             fc = list(gps[0])
         if not tc and len(gps) > 1:
             tc = list(gps[-1])
+        # Same free-text geocoding fallback as car trips — see _build_car_trips.
+        if not fc and isinstance(t.get("from"), str):
+            fc = geocoding_service.geocode(t["from"])
+        if not tc and isinstance(t.get("to"), str):
+            tc = geocoding_service.geocode(t["to"])
         if not fc or not tc:
             continue
         result.append({
