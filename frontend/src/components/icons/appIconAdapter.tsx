@@ -25,6 +25,7 @@ export const Search = make('search'); export const Eye = make('eye'); export con
 export const Globe = make('countries'); export const Globe2 = Globe; export const Map = make('map')
 export const Luggage = make('trips')
 export const MapPin = make('pin'); export const Pin = make('pin'); export const Compass = make('compass'); export const Navigation = make('compass')
+export const MapPinOff = make('pin')
 export const Route = make('route'); export const Plane = make('plane'); export const Car = make('car')
 export const PlaneTakeoff = Plane; export const PlaneLanding = Plane
 export const Train = make('train'); export const TrainFront = Train; export const TrainFrontTunnel = make('metro')

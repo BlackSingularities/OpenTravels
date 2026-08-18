@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Image as ImageIcon, Play, Video, X, AlertTriangle } from 'lucide-react'
+import { Image as ImageIcon, Play, Video, X, AlertTriangle, MapPinOff } from 'lucide-react'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
 import { parseCoordInput } from '../../config/constants'
@@ -21,6 +21,11 @@ interface StepPhotosProps {
 /** Prefer the re-signed paths — the stored `url` may carry an expired signature. */
 const photoSrc = (photo: Photo & { url?: string }) =>
   imgUrl(photo.thumbnailPath || photo.imagePath || photo.url)
+
+// `coordinates` may be a "lat,lng" string or a [lat, lng] tuple (see types/index.ts
+// `Coordinates`) — either counts as "has a location" here.
+const hasCoordinates = (photo: Photo) =>
+  Array.isArray(photo.coordinates) ? photo.coordinates.length === 2 : Boolean(photo.coordinates)
 
 interface UploadingPhoto {
   id: string
@@ -562,6 +567,20 @@ export default function StepPhotos({ travelId }: StepPhotosProps) {
                     maxWidth: '80%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                   }}>
                     {photo.camera}
+                  </div>
+                )}
+
+                {/* No-GPS badge */}
+                {!isVideo && !hasCoordinates(photo) && (
+                  <div
+                    title="Brak współrzędnych GPS"
+                    style={{
+                      position: 'absolute', bottom: 4, left: 4,
+                      background: 'rgba(0,0,0,0.6)', color: '#fff',
+                      borderRadius: 4, padding: '2px 3px', display: 'flex',
+                    }}
+                  >
+                    <MapPinOff size={12} />
                   </div>
                 )}
               </div>
