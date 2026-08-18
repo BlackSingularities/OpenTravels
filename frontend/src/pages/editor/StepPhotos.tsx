@@ -152,7 +152,11 @@ function PhotoMetaModal({
     date: photo.date ?? '',
     time: photo.time ?? '',
     location: photo.location ?? '',
-    coordinates: (photo as Photo & { coordinates?: string }).coordinates ?? '',
+    // `coordinates` is stored as either a "lat,lng" string or a [lat, lng]
+    // tuple depending on how it was written (see types/index.ts `Coordinates`)
+    // — LocationPicker only accepts a string, so normalize here like
+    // StepAccommodation/EntityFieldsForm already do.
+    coordinates: Array.isArray(photo.coordinates) ? photo.coordinates.join(',') : (photo.coordinates ?? ''),
     // Legacy/imported records have occasionally stored these as a single
     // string instead of an array — TagInput.map() would crash on render.
     tags: Array.isArray(photo.tags) ? photo.tags : [],
