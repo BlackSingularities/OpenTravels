@@ -27,8 +27,27 @@ def generate_id() -> str:
     return uuid.uuid4().hex[:12]
 
 
+def _strip_non_finite_deep(value):
+    """Replace NaN/Infinity floats with None, recursively.
+
+    A NaN can slip in from bad EXIF GPS data (``Number("NaN").toFixed(6)`` used
+    to produce the literal string "NaN" client-side) or similar float parsing.
+    ``json.dumps``/``json.loads`` round-trip NaN fine, but Starlette's
+    JSONResponse uses ``allow_nan=False`` — one such value in a record makes
+    every future read of that row 500, permanently, until the data is fixed.
+    """
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    if isinstance(value, dict):
+        return {k: _strip_non_finite_deep(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_strip_non_finite_deep(v) for v in value]
+    return value
+
+
 def _sanitize(data: dict) -> dict:
-    """Strip short-lived media signatures before anything is persisted.
+    """Strip short-lived media signatures and non-JSON-compliant floats before
+    anything is persisted.
 
     Read endpoints hand out ``/api/images/...?expires=…&sig=…`` and several edit
     forms spread the whole GET response back into their save payload. Storing
@@ -36,7 +55,7 @@ def _sanitize(data: dict) -> dict:
     canonical (unsigned) path is what goes into the JSON blob — every read signs
     it again on the way out.
     """
-    return strip_media_signatures_deep(data)
+    return _strip_non_finite_deep(strip_media_signatures_deep(data))
 
 
 def _strip_client_currency_fields(data: dict) -> dict:
