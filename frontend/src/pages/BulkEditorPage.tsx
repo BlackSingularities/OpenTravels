@@ -18,13 +18,13 @@ const tabs = [
 const fields: Record<TabId, Field[]> = {
   accommodations: [
     { key: 'name', label: 'Nazwa', width: 210 }, { key: 'city', label: 'Miasto', width: 150 },
-    { key: 'checkIn', label: 'Zameldowanie', type: 'date', width: 145 }, { key: 'checkOut', label: 'Wymeldowanie', type: 'date', width: 145 },
+    { key: 'checkIn', label: 'Zameldowanie', type: 'datetime-local', width: 190 }, { key: 'checkOut', label: 'Wymeldowanie', type: 'datetime-local', width: 190 },
     { key: 'price', label: 'Cena', type: 'number', width: 105 }, { key: 'currency', label: 'Waluta', width: 85 },
   ],
   flights: [
     { key: 'airline', label: 'Linia', width: 150 }, { key: 'flightNumber', label: 'Numer', width: 100 },
     { key: 'fromCity', label: 'Z', width: 150 }, { key: 'toCity', label: 'Do', width: 150 },
-    { key: 'date', label: 'Data', type: 'date', width: 140 }, { key: 'distance', label: 'km', type: 'number', width: 95 },
+    { key: 'departureTime', label: 'Wylot', type: 'datetime-local', width: 190 }, { key: 'distance', label: 'km', type: 'number', width: 95 },
     { key: 'price', label: 'Cena', type: 'number', width: 100 }, { key: 'currency', label: 'Waluta', width: 85 },
   ],
   'car-trips': [
