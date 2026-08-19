@@ -1,9 +1,9 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { AlertTriangle, Check, Copy, Loader2, MapPin, MapPinOff, Play, Trash2, Upload, X } from 'lucide-react'
+import { AlertTriangle, Check, Copy, Info, Loader2, MapPin, MapPinOff, Play, Trash2, Upload, X } from 'lucide-react'
 import { photosApi } from '../api/index'
 import { travelsApi } from '../api/travels'
 import { editorApi } from '../api/editor'
@@ -14,6 +14,7 @@ import { MAP_PROVIDERS, DEFAULT_MAP_PROVIDER } from '../config/mapProviders'
 import { extractExif, type ExifData } from '../utils/exif'
 import { hasCoordinates, parseCoordinates } from '../utils/photoCoords'
 import MediaImage from '../components/ui/MediaImage'
+import PhotoMetaModal from '../components/photos/PhotoMetaModal'
 import { imgUrl } from '../utils/imageUrl'
 import { isImageFile } from '../utils/fileType'
 import type { Photo, PaginatedResponse, TravelSummary } from '../types'
@@ -68,24 +69,47 @@ export default function PhotoEditorPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [duplicateWarnings, setDuplicateWarnings] = useState<string[]>([])
   const [tagging, setTagging] = useState(false)
+  const [viewingPhoto, setViewingPhoto] = useState<Photo | null>(null)
   const { mapProvider } = useUIStore()
   const provider = MAP_PROVIDERS[mapProvider] ?? MAP_PROVIDERS[DEFAULT_MAP_PROVIDER]
+  const sentinelRef = useRef<HTMLDivElement>(null)
 
   const { data: travels = [] } = useQuery<TravelSummary[]>({
     queryKey: queryKeys.travels.all(),
     queryFn: () => travelsApi.list(),
   })
+  const travelNameById = useMemo(() => new Map(travels.map(t => [t.id, t.name])), [travels])
+
+  // Server-accurate — client only ever sees the pages it has fetched so far,
+  // which undercounts "missing" until every page has loaded.
+  const { data: meta } = useQuery({
+    queryKey: queryKeys.photos.meta(),
+    queryFn: photosApi.meta,
+  })
 
   const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useInfiniteQuery<PaginatedResponse<Photo>>({
-      queryKey: queryKeys.photos.all({ perPage: PER_PAGE, scope: 'photo-editor' }),
-      queryFn: ({ pageParam }) => photosApi.list({ page: pageParam, per_page: PER_PAGE }),
+      queryKey: queryKeys.photos.all({ perPage: PER_PAGE, scope: 'photo-editor', sort: 'missing_location' }),
+      queryFn: ({ pageParam }) => photosApi.list({ page: pageParam, per_page: PER_PAGE, sort: 'missing_location' }),
       initialPageParam: 1,
       getNextPageParam: lastPage => (lastPage.page < lastPage.totalPages ? lastPage.page + 1 : undefined),
     })
 
+  // True infinite scroll — fetch the next page as soon as the sentinel below
+  // the grid enters view, instead of waiting for a "load more" click.
+  useEffect(() => {
+    const el = sentinelRef.current
+    if (!el || !hasNextPage) return
+    const observer = new IntersectionObserver(
+      entries => { if (entries[0].isIntersecting && !isFetchingNextPage) fetchNextPage() },
+      { rootMargin: '600px' }
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage])
+
   const allPhotos = useMemo(() => data?.pages.flatMap(p => p.items) ?? [], [data])
-  const missingCount = useMemo(() => allPhotos.filter(p => !hasCoordinates(p)).length, [allPhotos])
+  const missingCount = meta?.missingLocation ?? 0
   const markers = useMemo(() => allPhotos.filter(hasCoordinates), [allPhotos])
 
   // Same original upload size ⇒ likely the same file uploaded twice. A cheap,
@@ -108,6 +132,7 @@ export default function PhotoEditorPage() {
     (!onlyMissing || !hasCoordinates(p)) && (!onlyDuplicates || duplicateIds.has(p.id))
   )
 
+  // Prefix match — also covers queryKeys.photos.meta() (['photos', 'meta']).
   const invalidatePhotos = () => void queryClient.invalidateQueries({ queryKey: ['photos'] })
 
   // ── bulk upload with EXIF-date → travel matching ──────────────────────────
@@ -314,17 +339,21 @@ export default function PhotoEditorPage() {
                   {isDuplicate && (
                     <div className="photo-editor-thumb-dup" title="Możliwy duplikat (ten sam rozmiar pliku)"><Copy size={11} /></div>
                   )}
+                  <button
+                    type="button"
+                    className="photo-editor-thumb-info"
+                    onClick={e => { e.stopPropagation(); setViewingPhoto(photo) }}
+                    title="Szczegóły"
+                  >
+                    <Info size={13} />
+                  </button>
                 </div>
               )
             })}
           </div>
-          {hasNextPage && (
-            <div style={{ textAlign: 'center', padding: '1rem' }}>
-              <button className="btn" disabled={isFetchingNextPage} onClick={() => fetchNextPage()}>
-                {isFetchingNextPage ? 'Ładowanie…' : 'Załaduj więcej'}
-              </button>
-            </div>
-          )}
+          <div ref={sentinelRef} style={{ textAlign: 'center', padding: '1rem' }}>
+            {isFetchingNextPage && <Loader2 className="app-spin" />}
+          </div>
         </>
       )}
 
@@ -354,6 +383,15 @@ export default function PhotoEditorPage() {
           </MapContainer>
         </div>
       </div>
+
+      {viewingPhoto && (
+        <PhotoMetaModal
+          photo={viewingPhoto}
+          travelName={travelNameById.get(viewingPhoto.travelId)}
+          onSaved={() => invalidatePhotos()}
+          onClose={() => setViewingPhoto(null)}
+        />
+      )}
     </div>
   )
 }

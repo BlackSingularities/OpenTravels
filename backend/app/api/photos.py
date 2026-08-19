@@ -16,6 +16,7 @@ async def list_photos(
     year: Optional[int] = Query(None),
     search: Optional[str] = Query(None),
     type: Optional[str] = Query(None, description="'photo' or 'video'; omit for both"),
+    sort: Optional[str] = Query(None, description="'missing_location' surfaces photos without coordinates first"),
     page: int = Query(1, ge=1),
     per_page: int = Query(50, ge=1, le=200),
     current_user: User = Depends(get_current_user),
@@ -41,6 +42,9 @@ async def list_photos(
             or q in (p.get("location") or "").lower()
             or any(q in t.lower() for t in (p.get("tags") or []))
         ]
+    if sort == "missing_location":
+        # Stable sort — items without coordinates first, original order preserved within each group.
+        photos = sorted(photos, key=lambda p: bool(p.get("coordinates")))
 
     total = len(photos)
     start = (page - 1) * per_page
@@ -57,7 +61,8 @@ async def photos_meta(current_user: User = Depends(get_current_user)):
     cameras = sorted({p.get("camera") for p in photos if p.get("camera")})
     tags = sorted({t for p in photos for t in (p.get("tags") or [])})
     years = sorted({(p.get("date") or "")[:4] for p in photos if p.get("date")}, reverse=True)
-    return {"total": len(photos), "cameras": cameras, "tags": tags, "years": years}
+    missing_location = sum(1 for p in photos if not p.get("coordinates"))
+    return {"total": len(photos), "cameras": cameras, "tags": tags, "years": years, "missingLocation": missing_location}
 
 
 @router.get("/{photo_id}")

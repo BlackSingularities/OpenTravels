@@ -1,0 +1,239 @@
+import { useRef, useState } from 'react'
+import { Image as ImageIcon, Video, X } from 'lucide-react'
+import { editorApi } from '../../api/editor'
+import { parseCoordInput } from '../../config/constants'
+import { imgUrl } from '../../utils/imageUrl'
+import { coordsToString } from '../../utils/photoCoords'
+import LocationPicker from '../ui/LocationPicker'
+import EditorModal from '../ui/EditorModal'
+import MediaImage from '../ui/MediaImage'
+import type { Photo } from '../../types'
+
+/** Prefer the re-signed paths — the stored `url` may carry an expired signature. */
+export const photoSrc = (photo: Photo & { url?: string }) =>
+  imgUrl(photo.thumbnailPath || photo.imagePath || photo.url)
+
+interface PhotoMetaForm {
+  description: string
+  date: string
+  time: string
+  location: string
+  coordinates: string
+  tags: string[]
+  camera: string
+  lens: string
+  focalLength: string
+  aperture: string
+  shutterSpeed: string
+  iso: string
+  people: string[]
+}
+
+// --- TagInput ---
+function TagInput({
+  label, values, onChange, placeholder,
+}: {
+  label: string; values: string[]; onChange: (v: string[]) => void; placeholder?: string
+}) {
+  const [input, setInput] = useState('')
+  const ref = useRef<HTMLInputElement>(null)
+  const add = (v: string) => {
+    const t = v.trim().replace(/,+$/, '').trim()
+    if (t && !values.includes(t)) onChange([...values, t])
+    setInput('')
+  }
+  return (
+    <div className="field">
+      <label>{label}</label>
+      <div className="tag-input-container" onClick={() => ref.current?.focus()}>
+        {values.map(tag => (
+          <span key={tag} className="tag-item">
+            {tag}
+            <button type="button" onClick={() => onChange(values.filter(v => v !== tag))}><X size={11} /></button>
+          </span>
+        ))}
+        <input
+          ref={ref}
+          className="tag-input-field"
+          value={input}
+          onChange={e => setInput(e.target.value)}
+          onKeyDown={e => {
+            if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); add(input) }
+            else if (e.key === 'Backspace' && input === '' && values.length > 0) onChange(values.slice(0, -1))
+          }}
+          onBlur={() => { if (input.trim()) add(input) }}
+          placeholder={values.length === 0 ? (placeholder ?? 'Wpisz i naciśnij Enter') : ''}
+        />
+      </div>
+    </div>
+  )
+}
+
+// --- Metadata editor modal ---
+export default function PhotoMetaModal({
+  photo,
+  travelName,
+  onSaved,
+  onClose,
+}: {
+  photo: Photo
+  /** Shown as a read-only line when set — the Photo Editor mixes photos from
+   *  every travel, so it's the only place a viewer can tell where one is from. */
+  travelName?: string
+  onSaved: (updated: Photo) => void
+  onClose: () => void
+}) {
+  const [form, setForm] = useState<PhotoMetaForm>({
+    description: photo.description ?? '',
+    date: photo.date ?? '',
+    time: photo.time ?? '',
+    location: photo.location ?? '',
+    coordinates: coordsToString(photo.coordinates),
+    // Legacy/imported records have occasionally stored these as a single
+    // string instead of an array — TagInput.map() would crash on render.
+    tags: Array.isArray(photo.tags) ? photo.tags : [],
+    camera: photo.camera ?? '',
+    lens: photo.lens ?? '',
+    focalLength: photo.focalLength ?? '',
+    aperture: photo.aperture ?? '',
+    shutterSpeed: photo.shutterSpeed ?? '',
+    iso: photo.iso != null ? String(photo.iso) : '',
+    people: Array.isArray(photo.people) ? photo.people : [],
+  })
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const set = <K extends keyof PhotoMetaForm>(k: K, v: PhotoMetaForm[K]) =>
+    setForm(p => ({ ...p, [k]: v }))
+
+  const isVideo = photo.mediaType === 'video'
+  const imgSrc = photoSrc(photo)
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setSaving(true)
+    setError(null)
+    // Only the edited metadata — spreading the whole GET-returned photo would
+    // push freshly signed imagePath/thumbnailPath values back into the blob.
+    const patch = {
+      description: form.description || undefined,
+      date: form.date || undefined,
+      time: form.time || undefined,
+      location: form.location || undefined,
+      coordinates: parseCoordInput(form.coordinates),
+      tags: form.tags.length ? form.tags : undefined,
+      camera: form.camera || undefined,
+      lens: form.lens || undefined,
+      focalLength: form.focalLength || undefined,
+      aperture: form.aperture || undefined,
+      shutterSpeed: form.shutterSpeed || undefined,
+      iso: form.iso ? parseInt(form.iso) : undefined,
+      people: form.people.length ? form.people : undefined,
+    }
+    try {
+      await editorApi.updatePhoto(photo.id, patch as Record<string, unknown>)
+      onSaved({ ...photo, ...patch } as Photo)
+      onClose()
+    } catch {
+      setError('Błąd zapisu.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <EditorModal
+      title={isVideo ? 'Metadane wideo' : 'Metadane zdjęcia'}
+      subtitle={travelName ? `${travelName} · ${photo.filename || photo.id}` : (photo.filename || photo.id)}
+      icon={isVideo
+        ? <Video size={22} />
+        : (imgSrc ? <MediaImage sources={[photo.thumbnailPath, photo.imagePath, (photo as Photo & { url?: string }).url]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} fallback={<ImageIcon size={22} />} /> : <ImageIcon size={22} />)}
+      maxWidth={760}
+      onClose={onClose}
+      onSubmit={handleSave}
+      saving={saving}
+      saveLabel="Zapisz metadane"
+      error={error}
+    >
+      <div className="form-row">
+
+        {/* Left column */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+          <div className="editor-modal-section-label">Opis i lokalizacja</div>
+          <div className="field">
+            <label>Opis</label>
+            <textarea
+              value={form.description}
+              onChange={e => set('description', e.target.value)}
+              rows={3}
+              placeholder={isVideo ? 'Co widać na nagraniu...' : 'Co widać na zdjęciu...'}
+            />
+          </div>
+
+          <div className="form-row" style={{ gap: '0.75rem' }}>
+            <div className="field">
+              <label>Data</label>
+              <input type="date" value={form.date} onChange={e => set('date', e.target.value)} />
+            </div>
+            <div className="field">
+              <label>Godzina</label>
+              <input type="time" value={form.time} onChange={e => set('time', e.target.value)} />
+            </div>
+          </div>
+
+          <LocationPicker
+            label={isVideo ? 'Lokalizacja nagrania' : 'Lokalizacja zdjęcia'}
+            coordinates={form.coordinates}
+            address={form.location}
+            onChange={(coords, addr) => {
+              set('coordinates', coords)
+              if (addr) set('location', addr)
+            }}
+          />
+
+          <TagInput label="Tagi" values={form.tags} onChange={v => set('tags', v)} placeholder="np. zachód słońca, góry..." />
+          <TagInput label={isVideo ? 'Osoby na nagraniu' : 'Osoby na zdjęciu'} values={form.people} onChange={v => set('people', v)} placeholder="np. Adam, Kasia..." />
+        </div>
+
+        {/* Right column — EXIF (photos only; meaningless for video files) */}
+        {!isVideo && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+            <div className="editor-modal-section-label">Dane techniczne (EXIF)</div>
+
+            <div className="field">
+              <label>Aparat</label>
+              <input type="text" value={form.camera} onChange={e => set('camera', e.target.value)} placeholder="np. Sony A7 IV" />
+            </div>
+
+            <div className="field">
+              <label>Obiektyw</label>
+              <input type="text" value={form.lens} onChange={e => set('lens', e.target.value)} placeholder="np. FE 35mm f/1.8" />
+            </div>
+
+            <div className="form-row" style={{ gap: '0.75rem' }}>
+              <div className="field">
+                <label>Ogniskowa</label>
+                <input type="text" value={form.focalLength} onChange={e => set('focalLength', e.target.value)} placeholder="35mm" />
+              </div>
+              <div className="field">
+                <label>Przysłona</label>
+                <input type="text" value={form.aperture} onChange={e => set('aperture', e.target.value)} placeholder="f/2.8" />
+              </div>
+            </div>
+
+            <div className="form-row" style={{ gap: '0.75rem' }}>
+              <div className="field">
+                <label>Czas naświetlania</label>
+                <input type="text" value={form.shutterSpeed} onChange={e => set('shutterSpeed', e.target.value)} placeholder="1/250" />
+              </div>
+              <div className="field">
+                <label>ISO</label>
+                <input type="number" min="0" value={form.iso} onChange={e => set('iso', e.target.value)} placeholder="400" />
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </EditorModal>
+  )
+}
