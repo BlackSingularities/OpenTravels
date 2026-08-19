@@ -201,14 +201,6 @@ export default function PhotoEditorPage() {
 
   return (
     <div className="page-container photo-editor-page">
-      <div className="photo-editor-head">
-        <div>
-          <span>EDYTOR ZDJĘĆ</span>
-          <h2>Masowy upload i lokalizacja na mapie.</h2>
-          <p>Wgraj zdjęcia bez wybierania podróży — dopasujemy je po dacie EXIF. Zaznacz zdjęcia bez lokalizacji i kliknij punkt na mapie, aby ustawić ją od razu wszystkim naraz.</p>
-        </div>
-      </div>
-
       <div
         className={`photo-drop-zone${dragOver ? ' drag-over' : ''}`}
         onDrop={handleDrop}

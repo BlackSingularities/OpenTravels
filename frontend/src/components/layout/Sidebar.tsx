@@ -301,6 +301,15 @@ export default function Sidebar() {
                       <span>Edytor zbiorczy</span>
                       {!subscription?.features?.bulk_editor && <span title="Premium"><AppIcon name="lock" size={13} className="nav-premium-lock" /></span>}
                     </NavLink>
+                    <NavLink
+                      to="/editor/photos"
+                      className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`}
+                      onClick={closeOnMobile}
+                    >
+                      <AppIcon name="photo" size={15} />
+                      <span>Edytor zdjęć</span>
+                      {!subscription?.features?.bulk_editor && <span title="Premium"><AppIcon name="lock" size={13} className="nav-premium-lock" /></span>}
+                    </NavLink>
                   </div>
                 </div>
               </div>

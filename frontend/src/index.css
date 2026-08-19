@@ -6260,10 +6260,6 @@ body {
 
 /* Photo editor (bulk upload + map location tagging) */
 .photo-editor-page { padding: 1.2rem; min-width: 0; }
-.photo-editor-head { margin-bottom: 1.25rem; }
-.photo-editor-head span { font-size: 0.67rem; font-weight: 800; letter-spacing: 0.16em; color: #a97218; }
-.photo-editor-head h2 { font-size: 2rem; letter-spacing: -0.05em; margin: 5px 0; }
-.photo-editor-head p { margin: 0; max-width: 640px; color: var(--text-secondary); }
 
 .photo-editor-staged {
   margin-top: var(--spacing-md);
