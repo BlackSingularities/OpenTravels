@@ -113,8 +113,7 @@ export default function BulkEditorPage() {
 
   return (
     <div className="sheet-editor-page">
-      <div className="sheet-editor-head">
-        <div><span>EDYTOR PREMIUM</span><h2>Edytuj jak w arkuszu.</h2><p>Kliknij dowolną komórkę, wklej dane z Excela i zapisz wszystkie zmiany razem.</p></div>
+      <div className="sheet-editor-head" style={{ justifyContent: 'flex-end' }}>
         <div className="sheet-editor-actions"><button onClick={() => refetch()}><RefreshCw /> Odśwież</button><button className="primary" disabled={!dirtyCount || save.isPending} onClick={() => save.mutate()}><Save /> {save.isPending ? 'Zapisywanie…' : `Zapisz zmiany (${dirtyCount})`}</button></div>
       </div>
       <div className="sheet-tabs">{tabs.map(({ id, label, icon: Icon }) => <button key={id} className={tab === id ? 'active' : ''} onClick={() => setTab(id)}><Icon /> {label}</button>)}</div>
