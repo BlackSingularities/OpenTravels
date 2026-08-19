@@ -5,13 +5,17 @@ import TopBar from './TopBar'
 import Lightbox from '../ui/Lightbox'
 
 const FULLWIDTH_ROUTES = ['/map']
+// Exact match only — the fixed-height "wizard panel" layout (internal
+// scrolling per pane, no page scroll) is specific to EditorIndexPage itself.
+// /editor/bulk, /editor/photos and /editor/ai are independent full pages
+// under the same URL prefix and need normal page scrolling like any other route.
 const PANEL_ROUTES = ['/editor']
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { sidebarOpen, setSidebarOpen } = useUIStore()
   const location = useLocation()
   const isFullWidth = FULLWIDTH_ROUTES.includes(location.pathname)
-  const isPanel = PANEL_ROUTES.some(r => location.pathname === r || location.pathname.startsWith(r + '/'))
+  const isPanel = PANEL_ROUTES.includes(location.pathname)
 
   return (
     <div className={`app-layout${sidebarOpen ? '' : ' sidebar-collapsed'}`}>
