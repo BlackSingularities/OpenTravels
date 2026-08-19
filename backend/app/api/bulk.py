@@ -141,6 +141,24 @@ async def bulk_delete_expenses(ids: List[str] = Body(..., embed=True), current_u
     return {"deleted": count}
 
 
+@router.put("/photos/coordinates")
+async def bulk_set_photo_coordinates(
+    ids: List[str] = Body(...),
+    coordinates: Optional[List[float]] = Body(None),
+    current_user: User = Depends(get_writable_user),
+):
+    uid = get_effective_user_id(current_user.id)
+    count = svc.bulk_set_photo_coordinates(uid, ids, coordinates)
+    return {"updated": count}
+
+
+@router.delete("/photos")
+async def bulk_delete_photos(ids: List[str] = Body(..., embed=True), current_user: User = Depends(get_writable_user)):
+    uid = get_effective_user_id(current_user.id)
+    count = svc.bulk_delete_flat(uid, "photos", ids)
+    return {"deleted": count}
+
+
 @router.delete("/accommodations")
 async def bulk_delete_accommodations(
     items: List[Dict[str, str]] = Body(..., embed=True),
@@ -181,6 +199,16 @@ async def reassign_other_transports(
 ):
     uid = get_effective_user_id(current_user.id)
     count = svc.reassign_flat(uid, "other_transports", body.get("ids", []), body["travel_id"])
+    return {"moved": count}
+
+
+@router.put("/photos/reassign")
+async def reassign_photos(
+    body: Dict[str, Any] = Body(...),
+    current_user: User = Depends(get_writable_user)
+):
+    uid = get_effective_user_id(current_user.id)
+    count = svc.reassign_flat(uid, "photos", body.get("ids", []), body["travel_id"])
     return {"moved": count}
 
 

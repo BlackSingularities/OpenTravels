@@ -12,7 +12,7 @@ import StepTransport from './editor/StepTransport'
 import StepExpenses from './editor/StepExpenses'
 import StepPhotos from './editor/StepPhotos'
 import StepTravelSummary from './editor/StepTravelSummary'
-import { Backpack, Bed, BookOpen, Bot, Camera, Check, Clipboard, CreditCard, Eye, Loader2, Plane, Plus, Table2, Trash2, type LucideIcon } from 'lucide-react'
+import { Backpack, Bed, BookOpen, Bot, Camera, Check, Clipboard, CreditCard, Eye, ImagePlus, Loader2, Plane, Plus, Table2, Trash2, type LucideIcon } from 'lucide-react'
 
 function formatDateShort(d: string) {
   if (!d) return ''
@@ -281,6 +281,12 @@ export default function EditorIndexPage() {
               style={{ display: 'block', textAlign: 'center', fontSize: '0.75rem', padding: '0.4rem', borderRadius: 6, background: 'var(--bg-secondary)', color: 'var(--text-secondary)', textDecoration: 'none', border: '1px solid var(--border-color)' }}
             >
               <Table2 size={12} /> Edytor zbiorczy
+            </Link>
+            <Link
+              to="/editor/photos"
+              style={{ display: 'block', textAlign: 'center', fontSize: '0.75rem', padding: '0.4rem', borderRadius: 6, background: 'var(--bg-secondary)', color: 'var(--text-secondary)', textDecoration: 'none', border: '1px solid var(--border-color)' }}
+            >
+              <ImagePlus size={12} /> Edytor zdjęć
             </Link>
             {confirmDelete ? (
               <div style={{ display: 'flex', gap: '0.3rem' }}>

@@ -1,0 +1,360 @@
+import { useMemo, useRef, useState } from 'react'
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
+import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet'
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
+import { AlertTriangle, Check, Copy, Loader2, MapPinOff, Trash2, Upload, X } from 'lucide-react'
+import { photosApi } from '../api/index'
+import { travelsApi } from '../api/travels'
+import { editorApi } from '../api/editor'
+import { bulkApi } from '../api/bulk'
+import { queryKeys } from '../config/queryKeys'
+import { useUIStore } from '../stores/uiStore'
+import { MAP_PROVIDERS, DEFAULT_MAP_PROVIDER } from '../config/mapProviders'
+import { extractExif, type ExifData } from '../utils/exif'
+import { hasCoordinates, parseCoordinates } from '../utils/photoCoords'
+import MediaImage from '../components/ui/MediaImage'
+import { isImageFile } from '../utils/fileType'
+import type { Photo, PaginatedResponse, TravelSummary } from '../types'
+
+const PER_PAGE = 60
+
+interface StagedFile {
+  id: string
+  file: File
+  preview: string
+  exif: ExifData
+  status: 'unmatched' | 'uploading' | 'error'
+  travelId?: string
+  errorMessage?: string
+}
+
+function uploadErrorMessage(err: unknown): string {
+  const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail
+  if (typeof detail === 'string' && detail) return detail
+  return (err as { message?: string })?.message || 'Nieznany błąd wgrywania'
+}
+
+/** A photo's EXIF date matches a travel when it falls in [startDate, endDate].
+ *  Ambiguous (0 or 2+ matches) dates fall back to manual assignment. */
+function matchTravel(date: string | undefined, travels: TravelSummary[]): TravelSummary | undefined {
+  if (!date) return undefined
+  const matches = travels.filter(t => t.startDate && t.endDate && date >= t.startDate && date <= t.endDate)
+  return matches.length === 1 ? matches[0] : undefined
+}
+
+function photoMarkerIcon(selected: boolean) {
+  return L.divIcon({
+    className: 'photo-editor-marker',
+    html: `<div style="width:12px;height:12px;border-radius:50%;background:${selected ? '#f97316' : '#6366f1'};border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35)"></div>`,
+    iconSize: [12, 12],
+    iconAnchor: [6, 6],
+  })
+}
+
+function ClickCatcher({ onClick }: { onClick: (lat: number, lng: number) => void }) {
+  useMapEvents({ click(e) { onClick(e.latlng.lat, e.latlng.lng) } })
+  return null
+}
+
+export default function PhotoEditorPage() {
+  const queryClient = useQueryClient()
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const [dragOver, setDragOver] = useState(false)
+  const [staged, setStaged] = useState<StagedFile[]>([])
+  const [onlyMissing, setOnlyMissing] = useState(false)
+  const [onlyDuplicates, setOnlyDuplicates] = useState(false)
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [notice, setNotice] = useState<string | null>(null)
+  const [duplicateWarnings, setDuplicateWarnings] = useState<string[]>([])
+  const [tagging, setTagging] = useState(false)
+  const { mapProvider } = useUIStore()
+  const provider = MAP_PROVIDERS[mapProvider] ?? MAP_PROVIDERS[DEFAULT_MAP_PROVIDER]
+
+  const { data: travels = [] } = useQuery<TravelSummary[]>({
+    queryKey: queryKeys.travels.all(),
+    queryFn: () => travelsApi.list(),
+  })
+
+  const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } =
+    useInfiniteQuery<PaginatedResponse<Photo>>({
+      queryKey: queryKeys.photos.all({ perPage: PER_PAGE, scope: 'photo-editor' }),
+      queryFn: ({ pageParam }) => photosApi.list({ page: pageParam, per_page: PER_PAGE, type: 'photo' }),
+      initialPageParam: 1,
+      getNextPageParam: lastPage => (lastPage.page < lastPage.totalPages ? lastPage.page + 1 : undefined),
+    })
+
+  const allPhotos = useMemo(() => data?.pages.flatMap(p => p.items) ?? [], [data])
+  const missingCount = useMemo(() => allPhotos.filter(p => !hasCoordinates(p)).length, [allPhotos])
+  const markers = useMemo(() => allPhotos.filter(hasCoordinates), [allPhotos])
+
+  // Same original upload size ⇒ likely the same file uploaded twice. A cheap,
+  // no-hash signal (see backend find_duplicate_photo) — false positives are
+  // just an unnecessary nudge, not a data problem.
+  const duplicateIds = useMemo(() => {
+    const bySize = new Map<number, string[]>()
+    for (const p of allPhotos) {
+      if (p.fileSize == null) continue
+      const ids = bySize.get(p.fileSize) ?? []
+      ids.push(p.id)
+      bySize.set(p.fileSize, ids)
+    }
+    const ids = new Set<string>()
+    for (const group of bySize.values()) if (group.length > 1) group.forEach(id => ids.add(id))
+    return ids
+  }, [allPhotos])
+
+  const photos = allPhotos.filter(p =>
+    (!onlyMissing || !hasCoordinates(p)) && (!onlyDuplicates || duplicateIds.has(p.id))
+  )
+
+  const invalidatePhotos = () => void queryClient.invalidateQueries({ queryKey: ['photos'] })
+
+  // ── bulk upload with EXIF-date → travel matching ──────────────────────────
+  const uploadStaged = async (entry: StagedFile, travelId: string) => {
+    setStaged(prev => prev.map(e => (e.id === entry.id ? { ...e, status: 'uploading', travelId } : e)))
+    try {
+      const result = await editorApi.uploadPhoto(travelId, entry.file, entry.exif as Record<string, unknown>)
+      setStaged(prev => prev.filter(e => e.id !== entry.id))
+      if (result?.duplicateOfId) setDuplicateWarnings(prev => [...prev, entry.file.name])
+      invalidatePhotos()
+    } catch (err) {
+      setStaged(prev => prev.map(e => (e.id === entry.id
+        ? { ...e, status: 'error', errorMessage: uploadErrorMessage(err) }
+        : e)))
+    }
+  }
+
+  const handleFiles = async (files: FileList | File[]) => {
+    const fileArray = Array.from(files).filter(isImageFile)
+    if (fileArray.length === 0) return
+
+    const entries = await Promise.all(fileArray.map(async (file, i) => {
+      const exif = await extractExif(file)
+      const travel = matchTravel(exif.date, travels)
+      const entry: StagedFile = {
+        id: `${Date.now()}-${i}`,
+        file,
+        preview: URL.createObjectURL(file),
+        exif,
+        status: 'unmatched',
+      }
+      return { entry, travelId: travel?.id }
+    }))
+
+    const toStage = entries.filter(({ travelId }) => !travelId).map(({ entry }) => entry)
+    if (toStage.length > 0) setStaged(prev => [...prev, ...toStage])
+
+    for (const { entry, travelId } of entries) {
+      if (travelId) void uploadStaged(entry, travelId)
+    }
+  }
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault()
+    setDragOver(false)
+    if (e.dataTransfer.files.length > 0) void handleFiles(e.dataTransfer.files)
+  }
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) void handleFiles(e.target.files)
+    e.target.value = ''
+  }
+
+  // ── selection + map tagging ────────────────────────────────────────────────
+  const toggleSelect = (id: string) => {
+    setSelected(prev => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  const handleMapClick = async (lat: number, lng: number) => {
+    if (selected.size === 0) {
+      setNotice('Zaznacz najpierw zdjęcia, którym chcesz ustawić lokalizację.')
+      setTimeout(() => setNotice(null), 3000)
+      return
+    }
+    setTagging(true)
+    try {
+      await bulkApi.setPhotoCoordinates([...selected], [lat, lng])
+      setSelected(new Set())
+      invalidatePhotos()
+    } finally {
+      setTagging(false)
+    }
+  }
+
+  const clearSelectedLocation = async () => {
+    if (selected.size === 0) return
+    setTagging(true)
+    try {
+      await bulkApi.setPhotoCoordinates([...selected], null)
+      setSelected(new Set())
+      invalidatePhotos()
+    } finally {
+      setTagging(false)
+    }
+  }
+
+  return (
+    <div className="page-container photo-editor-page">
+      <div className="photo-editor-head">
+        <div>
+          <span>EDYTOR ZDJĘĆ</span>
+          <h2>Masowy upload i lokalizacja na mapie.</h2>
+          <p>Wgraj zdjęcia bez wybierania podróży — dopasujemy je po dacie EXIF. Zaznacz zdjęcia bez lokalizacji i kliknij punkt na mapie, aby ustawić ją od razu wszystkim naraz.</p>
+        </div>
+      </div>
+
+      <div
+        className={`photo-drop-zone${dragOver ? ' drag-over' : ''}`}
+        onDrop={handleDrop}
+        onDragOver={e => { e.preventDefault(); setDragOver(true) }}
+        onDragLeave={() => setDragOver(false)}
+        onClick={() => fileInputRef.current?.click()}
+        style={{ cursor: 'pointer' }}
+      >
+        <Upload size={24} style={{ marginBottom: '0.4rem' }} />
+        <div>Przeciągnij zdjęcia tutaj lub <span style={{ color: 'var(--accent-primary)', textDecoration: 'underline' }}>kliknij aby wybrać</span></div>
+        <input ref={fileInputRef} type="file" multiple accept="image/*" hidden onChange={handleFileChange} />
+      </div>
+
+      {staged.length > 0 && (
+        <div className="photo-editor-staged">
+          <div className="photo-editor-staged-head">Do przypisania — nie udało się rozpoznać podróży po dacie ({staged.length})</div>
+          {staged.map(entry => (
+            <div key={entry.id} className="photo-editor-staged-row">
+              <img src={entry.preview} alt={entry.file.name} />
+              <div className="photo-editor-staged-info">
+                <span>{entry.file.name}</span>
+                {entry.exif.date && <span className="photo-editor-staged-date">{entry.exif.date}</span>}
+                {entry.status === 'error' && (
+                  <span className="photo-editor-staged-error"><AlertTriangle size={12} /> {entry.errorMessage}</span>
+                )}
+              </div>
+              <select
+                disabled={entry.status === 'uploading'}
+                defaultValue=""
+                onChange={e => { if (e.target.value) void uploadStaged(entry, e.target.value) }}
+              >
+                <option value="" disabled>Wybierz podróż…</option>
+                {travels.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </select>
+              {entry.status === 'uploading'
+                ? <Loader2 className="app-spin" size={16} />
+                : <button type="button" onClick={() => setStaged(prev => prev.filter(e => e.id !== entry.id))} title="Odrzuć"><X size={14} /></button>}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {duplicateWarnings.length > 0 && (
+        <div className="photo-editor-dup-warning">
+          <AlertTriangle size={14} />
+          <span>Możliwe duplikaty (ten sam rozmiar co już wgrane zdjęcie): {duplicateWarnings.join(', ')}</span>
+          <button type="button" onClick={() => setDuplicateWarnings([])}><X size={12} /></button>
+        </div>
+      )}
+
+      <div className="photo-editor-toolbar">
+        <label className="photo-editor-toggle">
+          <input type="checkbox" checked={onlyMissing} onChange={e => setOnlyMissing(e.target.checked)} />
+          Tylko bez lokalizacji ({missingCount})
+        </label>
+        <label className="photo-editor-toggle">
+          <input type="checkbox" checked={onlyDuplicates} onChange={e => setOnlyDuplicates(e.target.checked)} />
+          Tylko duplikaty ({duplicateIds.size})
+        </label>
+        <div className="photo-editor-selection">
+          {selected.size > 0 ? (
+            <>
+              <span>Zaznaczono: {selected.size}</span>
+              <button type="button" onClick={() => setSelected(new Set())}>Wyczyść zaznaczenie</button>
+              <button type="button" onClick={clearSelectedLocation} disabled={tagging}>
+                <Trash2 size={13} /> Usuń lokalizację
+              </button>
+            </>
+          ) : (
+            <span className="photo-editor-hint">Zaznacz zdjęcia, potem kliknij punkt na mapie</span>
+          )}
+        </div>
+        {notice && <span className="photo-editor-notice">{notice}</span>}
+      </div>
+
+      <div className="photo-editor-body">
+        <div className="photo-editor-grid-pane">
+          {isLoading ? (
+            <div className="sheet-empty"><Loader2 className="app-spin" /> Ładowanie zdjęć…</div>
+          ) : photos.length === 0 ? (
+            <div className="sheet-empty">
+              {onlyDuplicates ? 'Nie znaleziono duplikatów.' : onlyMissing ? 'Wszystkie zdjęcia mają lokalizację.' : 'Brak zdjęć.'}
+            </div>
+          ) : (
+            <>
+              <div className="photos-upload-grid">
+                {photos.map(photo => {
+                  const isSelected = selected.has(photo.id)
+                  const missing = !hasCoordinates(photo)
+                  const isDuplicate = duplicateIds.has(photo.id)
+                  return (
+                    <div
+                      key={photo.id}
+                      className={`photo-thumb photo-editor-thumb${isSelected ? ' selected' : ''}`}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => toggleSelect(photo.id)}
+                      onKeyDown={e => { if (e.key === 'Enter') toggleSelect(photo.id) }}
+                      title={photo.filename}
+                    >
+                      <MediaImage
+                        sources={[photo.thumbnailPath, photo.imagePath]}
+                        alt={photo.filename}
+                        loading="lazy"
+                      />
+                      {isSelected && <div className="photo-editor-thumb-check"><Check size={14} /></div>}
+                      {missing && (
+                        <div className="photo-editor-thumb-nogps" title="Brak współrzędnych GPS"><MapPinOff size={12} /></div>
+                      )}
+                      {isDuplicate && (
+                        <div className="photo-editor-thumb-dup" title="Możliwy duplikat (ten sam rozmiar pliku)"><Copy size={11} /></div>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+              {hasNextPage && (
+                <div style={{ textAlign: 'center', padding: '1rem' }}>
+                  <button className="btn" disabled={isFetchingNextPage} onClick={() => fetchNextPage()}>
+                    {isFetchingNextPage ? 'Ładowanie…' : 'Załaduj więcej'}
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        <div className="photo-editor-map-pane map-panel">
+          <MapContainer center={[52.0, 19.0]} zoom={5} style={{ height: '100%', width: '100%' }} scrollWheelZoom>
+            <TileLayer url={provider.url} attribution={provider.attribution} />
+            <ClickCatcher onClick={handleMapClick} />
+            {markers.map(photo => {
+              const position = parseCoordinates(photo.coordinates)
+              if (!position) return null
+              return (
+                <Marker
+                  key={photo.id}
+                  position={position}
+                  icon={photoMarkerIcon(selected.has(photo.id))}
+                  eventHandlers={{ click: () => toggleSelect(photo.id) }}
+                />
+              )
+            })}
+          </MapContainer>
+        </div>
+      </div>
+    </div>
+  )
+}

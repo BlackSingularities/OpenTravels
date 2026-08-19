@@ -17,6 +17,11 @@ export const bulkApi = {
   deleteExpenses: (ids: string[]) => client.delete('/bulk/expenses', { data: { ids } }).then(r => r.data),
   deleteAccommodations: (items: { travel_id: string; acc_id: string }[]) =>
     client.delete('/bulk/accommodations', { data: { items } }).then(r => r.data),
+  deletePhotos: (ids: string[]) => client.delete('/bulk/photos', { data: { ids } }).then(r => r.data),
+
+  // Photo location tagging
+  setPhotoCoordinates: (ids: string[], coordinates: [number, number] | null) =>
+    client.put('/bulk/photos/coordinates', { ids, coordinates }).then(r => r.data),
 
   // Reassign to different travel
   reassignFlights: (ids: string[], travel_id: string) =>
@@ -29,4 +34,6 @@ export const bulkApi = {
     client.put('/bulk/expenses/reassign', { ids, travel_id }).then(r => r.data),
   reassignAccommodations: (items: { travel_id: string; acc_id: string }[], travel_id: string) =>
     client.put('/bulk/accommodations/reassign', { items, travel_id }).then(r => r.data),
+  reassignPhotos: (ids: string[], travel_id: string) =>
+    client.put('/bulk/photos/reassign', { ids, travel_id }).then(r => r.data),
 }

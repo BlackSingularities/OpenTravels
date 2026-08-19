@@ -29,6 +29,7 @@ const TravelEditorPage = lazy(() => import('./pages/TravelEditorPage'))
 const EditorIndexPage = lazy(() => import('./pages/EditorIndexPage'))
 const BulkEditorPage = lazy(() => import('./pages/BulkEditorPage'))
 const AiEditorPage = lazy(() => import('./pages/AiEditorPage'))
+const PhotoEditorPage = lazy(() => import('./pages/PhotoEditorPage'))
 const PlannerPage = lazy(() => import('./pages/PlannerPage'))
 const PlanViewPage = lazy(() => import('./pages/PlanViewPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
@@ -130,6 +131,7 @@ export default function App() {
                 <Route path="map" element={<Map2DPage />} />
                 <Route path="editor" element={<EditorIndexPage />} />
                 <Route path="editor/bulk" element={<PremiumGate feature="bulk_editor"><BulkEditorPage /></PremiumGate>} />
+                <Route path="editor/photos" element={<PremiumGate feature="bulk_editor"><PhotoEditorPage /></PremiumGate>} />
                 <Route path="editor/ai" element={<PremiumGate feature="ai_editor"><AiEditorPage /></PremiumGate>} />
                 <Route path="planner" element={<PremiumGate feature="planner"><PlannerPage /></PremiumGate>} />
                 <Route path="planner/:planId" element={<PremiumGate feature="planner"><PlanViewPage /></PremiumGate>} />

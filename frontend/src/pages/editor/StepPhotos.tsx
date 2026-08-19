@@ -13,6 +13,8 @@ import EditorModal from '../../components/ui/EditorModal'
 import { imgUrl } from '../../utils/imageUrl'
 import MediaImage from '../../components/ui/MediaImage'
 import { isImageFile } from '../../utils/fileType'
+import { extractExif } from '../../utils/exif'
+import { hasCoordinates, coordsToString } from '../../utils/photoCoords'
 
 interface StepPhotosProps {
   travelId: string
@@ -21,11 +23,6 @@ interface StepPhotosProps {
 /** Prefer the re-signed paths — the stored `url` may carry an expired signature. */
 const photoSrc = (photo: Photo & { url?: string }) =>
   imgUrl(photo.thumbnailPath || photo.imagePath || photo.url)
-
-// `coordinates` may be a "lat,lng" string or a [lat, lng] tuple (see types/index.ts
-// `Coordinates`) — either counts as "has a location" here.
-const hasCoordinates = (photo: Photo) =>
-  Array.isArray(photo.coordinates) ? photo.coordinates.length === 2 : Boolean(photo.coordinates)
 
 interface UploadingPhoto {
   id: string
@@ -57,49 +54,6 @@ interface PhotoMetaForm {
   shutterSpeed: string
   iso: string
   people: string[]
-}
-
-// --- EXIF extraction via exifr (lazy import to avoid blocking) ---
-async function extractExif(file: File): Promise<Partial<PhotoMetaForm> & { coordinates?: string }> {
-  try {
-    const exifr = await import('exifr')
-    const exif = await exifr.parse(file, {
-      tiff: true, exif: true, gps: true,
-      pick: ['DateTimeOriginal', 'Make', 'Model', 'LensModel', 'FocalLength',
-             'FNumber', 'ExposureTime', 'ISO', 'latitude', 'longitude'],
-    })
-    if (!exif) return {}
-
-    const result: Partial<PhotoMetaForm> & { coordinates?: string } = {}
-
-    if (exif.DateTimeOriginal) {
-      const d = new Date(exif.DateTimeOriginal)
-      if (!isNaN(d.getTime())) {
-        result.date = d.toISOString().slice(0, 10)
-        result.time = d.toTimeString().slice(0, 5)
-      }
-    }
-    if (exif.Make || exif.Model) {
-      result.camera = [exif.Make, exif.Model].filter(Boolean).join(' ')
-    }
-    if (exif.LensModel) result.lens = String(exif.LensModel)
-    if (exif.FocalLength) result.focalLength = `${Math.round(exif.FocalLength)}mm`
-    if (exif.FNumber) result.aperture = `f/${exif.FNumber}`
-    if (exif.ExposureTime) {
-      const t = exif.ExposureTime as number
-      result.shutterSpeed = t < 1 ? `1/${Math.round(1 / t)}` : `${t}s`
-    }
-    if (exif.ISO) result.iso = String(exif.ISO)
-    const latitude = Number(exif.latitude)
-    const longitude = Number(exif.longitude)
-    if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
-      result.coordinates = `${latitude.toFixed(6)},${longitude.toFixed(6)}`
-    }
-
-    return result
-  } catch {
-    return {}
-  }
 }
 
 // --- TagInput ---
@@ -157,11 +111,7 @@ function PhotoMetaModal({
     date: photo.date ?? '',
     time: photo.time ?? '',
     location: photo.location ?? '',
-    // `coordinates` is stored as either a "lat,lng" string or a [lat, lng]
-    // tuple depending on how it was written (see types/index.ts `Coordinates`)
-    // — LocationPicker only accepts a string, so normalize here like
-    // StepAccommodation/EntityFieldsForm already do.
-    coordinates: Array.isArray(photo.coordinates) ? photo.coordinates.join(',') : (photo.coordinates ?? ''),
+    coordinates: coordsToString(photo.coordinates),
     // Legacy/imported records have occasionally stored these as a single
     // string instead of an array — TagInput.map() would crash on render.
     tags: Array.isArray(photo.tags) ? photo.tags : [],

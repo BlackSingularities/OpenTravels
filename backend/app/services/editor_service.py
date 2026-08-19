@@ -367,6 +367,11 @@ def bulk_delete_flat(user_id: int, table: str, ids: list[str]) -> int:
     return cur.rowcount
 
 
+def bulk_set_photo_coordinates(user_id: int, ids: list[str], coordinates: Optional[list[float]]) -> int:
+    """Set (or, when coordinates is None, clear) the coordinates field on many photos at once."""
+    return sum(1 for pid in ids if update_photo(user_id, pid, {"coordinates": coordinates}))
+
+
 def bulk_delete_accommodations(user_id: int, items: list[dict]) -> int:
     """items: [{travel_id, acc_id}]"""
     count = 0
@@ -603,6 +608,23 @@ def create_photo(user_id: int, travel_id: str, data: dict) -> str:
             (new_id, user_id, travel_id, json.dumps(data)),
         )
     return new_id
+
+
+def find_duplicate_photo(user_id: int, file_size: int) -> Optional[str]:
+    """Return the id of an existing photo uploaded with the same original file
+    size, if any — a cheap, no-hash signal for an accidental re-upload of the
+    same file (across any of the user's travels). Not a perceptual/content
+    match: two different photos that happen to share a byte count would also
+    match, which is an acceptable false-positive rate for a "heads up" nudge."""
+    with db() as conn:
+        rows = conn.execute("SELECT id, data FROM photos WHERE user_id = ?", (user_id,)).fetchall()
+    for row in rows:
+        try:
+            if json.loads(row["data"]).get("fileSize") == file_size:
+                return row["id"]
+        except (TypeError, json.JSONDecodeError):
+            continue
+    return None
 
 
 def update_photo(user_id: int, item_id: str, data: dict) -> bool:

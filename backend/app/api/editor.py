@@ -414,8 +414,13 @@ async def upload_photo(
 
     file_bytes = await file.read()
     _check_image(file, file_bytes)
+    uid = get_effective_user_id(current_user.id)
+    # Original (pre-HEIC-conversion/resize) byte count — a cheap signal for an
+    # accidental re-upload of the exact same file. Checked before upload_image()
+    # touches the bytes, so it survives whatever downstream processing does.
+    duplicate_of = svc.find_duplicate_photo(uid, len(file_bytes))
     url = svc.upload_image(
-        user_id=get_effective_user_id(current_user.id),
+        user_id=uid,
         travel_id=travel_id,
         file_bytes=file_bytes,
         filename=file.filename or "photo.jpg",
@@ -432,10 +437,13 @@ async def upload_photo(
         "location": meta.get("location"),
         "description": meta.get("description"),
         "tags": meta.get("tags") or [],
+        "fileSize": len(file_bytes),
         **{k: v for k, v in meta.items() if k not in ("camera", "date", "location", "description", "tags")},
     }
-    new_id = svc.create_photo(get_effective_user_id(current_user.id), travel_id, photo_data)
+    new_id = svc.create_photo(uid, travel_id, photo_data)
     photo_data["id"] = new_id
+    if duplicate_of:
+        photo_data["duplicateOfId"] = duplicate_of
     return photo_data
 
 

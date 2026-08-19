@@ -285,6 +285,8 @@ export interface Photo {
   shutterSpeed?: string
   iso?: number
   people?: string[]
+  /** Original upload byte count — used client-side to spot likely duplicates. */
+  fileSize?: number
 }
 
 // Raw, editable record backing the unified "Wydatki" (expenses) table — an
