@@ -3,7 +3,7 @@ import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-quer
 import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { AlertTriangle, Check, Copy, Loader2, MapPinOff, Trash2, Upload, X } from 'lucide-react'
+import { AlertTriangle, Check, Copy, Loader2, MapPin, MapPinOff, Play, Trash2, Upload, X } from 'lucide-react'
 import { photosApi } from '../api/index'
 import { travelsApi } from '../api/travels'
 import { editorApi } from '../api/editor'
@@ -14,6 +14,7 @@ import { MAP_PROVIDERS, DEFAULT_MAP_PROVIDER } from '../config/mapProviders'
 import { extractExif, type ExifData } from '../utils/exif'
 import { hasCoordinates, parseCoordinates } from '../utils/photoCoords'
 import MediaImage from '../components/ui/MediaImage'
+import { imgUrl } from '../utils/imageUrl'
 import { isImageFile } from '../utils/fileType'
 import type { Photo, PaginatedResponse, TravelSummary } from '../types'
 
@@ -65,7 +66,6 @@ export default function PhotoEditorPage() {
   const [onlyMissing, setOnlyMissing] = useState(false)
   const [onlyDuplicates, setOnlyDuplicates] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(new Set())
-  const [notice, setNotice] = useState<string | null>(null)
   const [duplicateWarnings, setDuplicateWarnings] = useState<string[]>([])
   const [tagging, setTagging] = useState(false)
   const { mapProvider } = useUIStore()
@@ -79,7 +79,7 @@ export default function PhotoEditorPage() {
   const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useInfiniteQuery<PaginatedResponse<Photo>>({
       queryKey: queryKeys.photos.all({ perPage: PER_PAGE, scope: 'photo-editor' }),
-      queryFn: ({ pageParam }) => photosApi.list({ page: pageParam, per_page: PER_PAGE, type: 'photo' }),
+      queryFn: ({ pageParam }) => photosApi.list({ page: pageParam, per_page: PER_PAGE }),
       initialPageParam: 1,
       getNextPageParam: lastPage => (lastPage.page < lastPage.totalPages ? lastPage.page + 1 : undefined),
     })
@@ -172,11 +172,7 @@ export default function PhotoEditorPage() {
   }
 
   const handleMapClick = async (lat: number, lng: number) => {
-    if (selected.size === 0) {
-      setNotice('Zaznacz najpierw zdjęcia, którym chcesz ustawić lokalizację.')
-      setTimeout(() => setNotice(null), 3000)
-      return
-    }
+    if (selected.size === 0) return
     setTagging(true)
     try {
       await bulkApi.setPhotoCoordinates([...selected], [lat, lng])
@@ -251,83 +247,94 @@ export default function PhotoEditorPage() {
         </div>
       )}
 
-      <div className="photo-editor-toolbar">
-        <label className="photo-editor-toggle">
-          <input type="checkbox" checked={onlyMissing} onChange={e => setOnlyMissing(e.target.checked)} />
-          Tylko bez lokalizacji ({missingCount})
-        </label>
-        <label className="photo-editor-toggle">
-          <input type="checkbox" checked={onlyDuplicates} onChange={e => setOnlyDuplicates(e.target.checked)} />
-          Tylko duplikaty ({duplicateIds.size})
-        </label>
-        <div className="photo-editor-selection">
-          {selected.size > 0 ? (
-            <>
-              <span>Zaznaczono: {selected.size}</span>
-              <button type="button" onClick={() => setSelected(new Set())}>Wyczyść zaznaczenie</button>
-              <button type="button" onClick={clearSelectedLocation} disabled={tagging}>
-                <Trash2 size={13} /> Usuń lokalizację
-              </button>
-            </>
-          ) : (
-            <span className="photo-editor-hint">Zaznacz zdjęcia, potem kliknij punkt na mapie</span>
-          )}
-        </div>
-        {notice && <span className="photo-editor-notice">{notice}</span>}
+      <div className="dashboard-filters">
+        <button
+          type="button"
+          className={`filter-select photo-editor-filter-btn${onlyMissing ? ' active' : ''}`}
+          onClick={() => setOnlyMissing(v => !v)}
+        >
+          Bez lokalizacji ({missingCount})
+        </button>
+        <button
+          type="button"
+          className={`filter-select photo-editor-filter-btn${onlyDuplicates ? ' active' : ''}`}
+          onClick={() => setOnlyDuplicates(v => !v)}
+        >
+          Duplikaty ({duplicateIds.size})
+        </button>
+        {selected.size > 0 && (
+          <>
+            <span className="photo-editor-selection-count">Zaznaczono: {selected.size}</span>
+            <button type="button" className="filter-select" onClick={() => setSelected(new Set())}>Wyczyść zaznaczenie</button>
+            <button type="button" className="filter-clear-btn" onClick={clearSelectedLocation} disabled={tagging}>
+              <Trash2 size={14} /> Usuń lokalizację
+            </button>
+          </>
+        )}
       </div>
 
-      <div className="photo-editor-body">
-        <div className="photo-editor-grid-pane">
-          {isLoading ? (
-            <div className="sheet-empty"><Loader2 className="app-spin" /> Ładowanie zdjęć…</div>
-          ) : photos.length === 0 ? (
-            <div className="sheet-empty">
-              {onlyDuplicates ? 'Nie znaleziono duplikatów.' : onlyMissing ? 'Wszystkie zdjęcia mają lokalizację.' : 'Brak zdjęć.'}
-            </div>
-          ) : (
-            <>
-              <div className="photos-upload-grid">
-                {photos.map(photo => {
-                  const isSelected = selected.has(photo.id)
-                  const missing = !hasCoordinates(photo)
-                  const isDuplicate = duplicateIds.has(photo.id)
-                  return (
-                    <div
-                      key={photo.id}
-                      className={`photo-thumb photo-editor-thumb${isSelected ? ' selected' : ''}`}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => toggleSelect(photo.id)}
-                      onKeyDown={e => { if (e.key === 'Enter') toggleSelect(photo.id) }}
-                      title={photo.filename}
-                    >
-                      <MediaImage
-                        sources={[photo.thumbnailPath, photo.imagePath]}
-                        alt={photo.filename}
-                        loading="lazy"
-                      />
-                      {isSelected && <div className="photo-editor-thumb-check"><Check size={14} /></div>}
-                      {missing && (
-                        <div className="photo-editor-thumb-nogps" title="Brak współrzędnych GPS"><MapPinOff size={12} /></div>
-                      )}
-                      {isDuplicate && (
-                        <div className="photo-editor-thumb-dup" title="Możliwy duplikat (ten sam rozmiar pliku)"><Copy size={11} /></div>
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
-              {hasNextPage && (
-                <div style={{ textAlign: 'center', padding: '1rem' }}>
-                  <button className="btn" disabled={isFetchingNextPage} onClick={() => fetchNextPage()}>
-                    {isFetchingNextPage ? 'Ładowanie…' : 'Załaduj więcej'}
-                  </button>
-                </div>
-              )}
-            </>
-          )}
+      {isLoading ? (
+        <div className="sheet-empty"><Loader2 className="app-spin" /> Ładowanie zdjęć…</div>
+      ) : photos.length === 0 ? (
+        <div className="sheet-empty">
+          {onlyDuplicates ? 'Nie znaleziono duplikatów.' : onlyMissing ? 'Wszystkie zdjęcia mają lokalizację.' : 'Brak zdjęć.'}
         </div>
+      ) : (
+        <>
+          <div className="photos-upload-grid">
+            {photos.map(photo => {
+              const isSelected = selected.has(photo.id)
+              const missing = !hasCoordinates(photo)
+              const isDuplicate = duplicateIds.has(photo.id)
+              const isVideo = photo.mediaType === 'video'
+              return (
+                <div
+                  key={photo.id}
+                  className={`photo-thumb photo-editor-thumb${isSelected ? ' selected' : ''}`}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => toggleSelect(photo.id)}
+                  onKeyDown={e => { if (e.key === 'Enter') toggleSelect(photo.id) }}
+                  title={photo.filename}
+                >
+                  {isVideo ? (
+                    <video src={imgUrl(photo.thumbnailPath || photo.imagePath)} muted playsInline preload="metadata" />
+                  ) : (
+                    <MediaImage
+                      sources={[photo.thumbnailPath, photo.imagePath]}
+                      alt={photo.filename}
+                      loading="lazy"
+                    />
+                  )}
+                  {isVideo && <div className="photo-editor-thumb-play"><Play size={20} fill="white" /></div>}
+                  {isSelected && <div className="photo-editor-thumb-check"><Check size={14} /></div>}
+                  {missing && (
+                    <div className="photo-editor-thumb-nogps" title="Brak współrzędnych GPS"><MapPinOff size={12} /></div>
+                  )}
+                  {isDuplicate && (
+                    <div className="photo-editor-thumb-dup" title="Możliwy duplikat (ten sam rozmiar pliku)"><Copy size={11} /></div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+          {hasNextPage && (
+            <div style={{ textAlign: 'center', padding: '1rem' }}>
+              <button className="btn" disabled={isFetchingNextPage} onClick={() => fetchNextPage()}>
+                {isFetchingNextPage ? 'Ładowanie…' : 'Załaduj więcej'}
+              </button>
+            </div>
+          )}
+        </>
+      )}
 
+      <div className="photo-editor-map-section">
+        <div className={`photo-editor-map-instruction${selected.size > 0 ? ' active' : ''}`}>
+          <MapPin size={16} />
+          {selected.size > 0
+            ? <span>Kliknij punkt na mapie, aby ustawić lokalizację <strong>{selected.size}</strong> zaznaczonym zdjęciom.</span>
+            : <span>Zaznacz zdjęcia powyżej, a potem kliknij punkt na mapie, aby ustawić im lokalizację.</span>}
+        </div>
         <div className="photo-editor-map-pane map-panel">
           <MapContainer center={[52.0, 19.0]} zoom={5} style={{ height: '100%', width: '100%' }} scrollWheelZoom>
             <TileLayer url={provider.url} attribution={provider.attribution} />
