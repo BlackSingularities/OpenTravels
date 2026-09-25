@@ -38,3 +38,7 @@ build/
 
 # Docker
 .docker/
+
+# Prywatny klucz lokalnego certyfikatu reverse proxy pozostaje tylko na serwerze
+deploy/certs/
+.codex-printer-setup/
