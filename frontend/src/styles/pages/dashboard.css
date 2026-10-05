@@ -10,47 +10,11 @@
     padding: var(--s-5) var(--gutter) var(--s-16);
   }
 
-  /* ── stat tiles: one navy instrument panel ───────────────────── */
-  .dash-tiles {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    border-radius: var(--r-xl);
-    color: var(--rail-ink);
-    background:
-      repeating-radial-gradient(circle at 98% 140%, transparent 0 26px, rgba(159, 177, 195, 0.06) 26px 27px),
-      radial-gradient(120% 160% at 0% 0%, var(--navy-3) 0%, var(--navy) 60%);
-    box-shadow: var(--e-2);
-    overflow: hidden;
-  }
-  .dark .dash-tiles { box-shadow: 0 0 0 1px var(--rule); }
-  .dash-tile {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    grid-template-rows: auto auto;
-    align-items: center;
-    column-gap: 12px;
-    padding: var(--s-5);
-    box-shadow: inset -1px 0 0 rgba(159, 177, 195, 0.14), inset 0 -1px 0 rgba(159, 177, 195, 0.14);
-  }
-  .dash-tile-icon {
-    grid-row: span 2;
-    display: grid; place-items: center;
-    width: 40px; height: 40px;
-    border-radius: 50%;
-    background: rgba(232, 135, 79, 0.14);
-    color: var(--copper);
-  }
-  .dash-tile-value {
-    font-size: clamp(1.6rem, 2.3vw, 2.25rem);
-    font-weight: 650;
-    font-stretch: var(--stretch-narrow);
-    line-height: 1.05;
-    color: #fff;
-    white-space: nowrap;
-  }
-  .dash-tile-label { font-size: var(--fs-xs); color: var(--rail-ink-2); }
-  @media (max-width: 1400px) { .dash-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  @media (max-width: 560px) { .dash-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dash-tile { padding: var(--s-4); } }
+  /* stat tiles use the shared .global-stats strip (components.css) — the
+     same look as Statystyki; on the dashboard all six sit in one row. */
+  .dash-stats { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-bottom: 0; }
+  @media (max-width: 1100px) { .dash-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .dash-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
   /* ── secondary panels ────────────────────────────────────────── */
   .dashboard-secondary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-4); }
