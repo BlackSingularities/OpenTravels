@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
+import { createPortal } from 'react-dom'
 import { useQuery } from '@tanstack/react-query'
 import { travelsApi } from '../api/travels'
 import { queryKeys } from '../config/queryKeys'
@@ -51,21 +52,28 @@ function TimeRuler({ trips, active, onJump }: { trips: TravelSummary[]; active: 
   const pad = (max - min) * 0.015
   const lo = min - pad
   const span = max + pad - lo
-  const pct = (t: number) => ((t - lo) / span) * 100
-  const years: number[] = []
-  for (let y = new Date(min).getFullYear() + 1; y <= new Date(max).getFullYear(); y++) years.push(y)
+  // newest on the left, matching the feed (newest trip on top)
+  const pct = (t: number) => 100 - ((t - lo) / span) * 100
+  const hi = lo + span
+  const years: Array<{ y: number; tick: number | null; mid: number }> = []
+  for (let y = new Date(min).getFullYear(); y <= new Date(max).getFullYear(); y++) {
+    const from = Math.max(new Date(y, 0, 1).getTime(), lo)
+    const to = Math.min(new Date(y + 1, 0, 1).getTime(), hi)
+    years.push({ y, tick: y > new Date(min).getFullYear() ? pct(new Date(y, 0, 1).getTime()) : null, mid: pct((from + to) / 2) })
+  }
 
   return (
-    <div className="jrs-ruler" role="list" aria-label="Wszystkie podróże na osi czasu">
+    <div className="jrs-ruler" role="list" aria-label="Wszystkie podróże na osi czasu, od najnowszej">
       <div className="jrs-ruler-track">
-        {years.map(y => (
-          <span key={y} className="jrs-ruler-year" style={{ left: `${pct(new Date(y, 0, 1).getTime())}%` }}>
-            <i className="num">{y}</i>
+        {years.map(({ y, tick, mid }) => (
+          <span key={y}>
+            {tick != null && <span className="jrs-ruler-year" style={{ left: `${tick}%` }} />}
+            <i className="jrs-ruler-label num" style={{ left: `${mid}%` }}>{y}</i>
           </span>
         ))}
         {dated.map(t => {
-          const left = pct(ms(t.startDate))
-          const width = Math.max(pct(ms(t.endDate || t.startDate) + DAY) - left, 0.55)
+          const left = pct(ms(t.endDate || t.startDate) + DAY)
+          const width = Math.max(pct(ms(t.startDate)) - left, 0.55)
           return (
             <button
               key={t.id}
@@ -87,6 +95,9 @@ function TimeRuler({ trips, active, onJump }: { trips: TravelSummary[]; active: 
 export default function JourneyPage() {
   const { travelId } = useParams<{ travelId?: string }>()
   const [active, setActive] = useState<string | null>(null)
+  // the trip header lives in the app top bar (TopBar renders the slot)
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  useEffect(() => { setSlot(document.getElementById('topbar-slot')) }, [])
 
   const { data: travels = [], isLoading } = useQuery<TravelSummary[]>({
     queryKey: queryKeys.travels.all(),
@@ -164,35 +175,39 @@ export default function JourneyPage() {
 
   const targetIndex = travelId ? sorted.findIndex(t => t.id === travelId) : 0
 
+  const header = (
+        <header className="jrs-head">
+          <div className="jrs-current" aria-live="polite">
+            <span className="jrs-current-count num">{idx + 1}<i>/{sorted.length}</i></span>
+            <div className="jrs-current-text" key={current?.id}>
+              <strong>
+                {current?.countries.slice(0, 3).map(c => <CountryFlag key={c} country={c} />)}
+                {current?.name}
+              </strong>
+              <span className="num">
+                {formatDate(current?.startDate, 'd MMM')} – {formatDate(current?.endDate, 'd MMM yyyy')}
+                {current?.durationDays ? `, ${pluralize(current.durationDays, 'dzień', 'dni', 'dni')}` : ''}
+              </span>
+            </div>
+          </div>
+
+          <TimeRuler trips={sorted} active={current?.id ?? null} onJump={jump} />
+
+          <div className="jrs-nav">
+            <button type="button" className="icon-btn" disabled={!newer} onClick={() => newer && jump(newer.id)} title={newer ? `Nowsza: ${newer.name} ( [ )` : undefined} aria-label="Nowsza podróż">
+              <AppIcon name="chevron-up" size={16} />
+            </button>
+            <button type="button" className="icon-btn" disabled={!older} onClick={() => older && jump(older.id)} title={older ? `Starsza: ${older.name} ( ] )` : undefined} aria-label="Starsza podróż">
+              <AppIcon name="chevron-down" size={16} />
+            </button>
+            <span className="jrs-keys" title="Skróty klawiszowe"><kbd>J</kbd><kbd>K</kbd> dni <kbd>[</kbd><kbd>]</kbd> podróże</span>
+          </div>
+        </header>
+  )
+
   return (
     <div className="jr-page jrs">
-      <header className="jrs-head">
-        <div className="jrs-current" aria-live="polite">
-          <span className="jrs-current-count num">{idx + 1}<i>/{sorted.length}</i></span>
-          <div className="jrs-current-text" key={current?.id}>
-            <strong>
-              {current?.countries.slice(0, 3).map(c => <CountryFlag key={c} country={c} />)}
-              {current?.name}
-            </strong>
-            <span className="num">
-              {formatDate(current?.startDate, 'd MMM')} – {formatDate(current?.endDate, 'd MMM yyyy')}
-              {current?.durationDays ? `, ${pluralize(current.durationDays, 'dzień', 'dni', 'dni')}` : ''}
-            </span>
-          </div>
-        </div>
-
-        <TimeRuler trips={sorted} active={current?.id ?? null} onJump={jump} />
-
-        <div className="jrs-nav">
-          <button type="button" className="icon-btn" disabled={!newer} onClick={() => newer && jump(newer.id)} title={newer ? `Nowsza: ${newer.name} ( [ )` : undefined} aria-label="Nowsza podróż">
-            <AppIcon name="chevron-up" size={16} />
-          </button>
-          <button type="button" className="icon-btn" disabled={!older} onClick={() => older && jump(older.id)} title={older ? `Starsza: ${older.name} ( ] )` : undefined} aria-label="Starsza podróż">
-            <AppIcon name="chevron-down" size={16} />
-          </button>
-          <span className="jrs-keys" title="Skróty klawiszowe"><kbd>J</kbd><kbd>K</kbd> dni <kbd>[</kbd><kbd>]</kbd> podróże</span>
-        </div>
-      </header>
+      {slot ? createPortal(header, slot) : header}
 
       {sorted.map((t, i) => {
         const prevOlder = sorted[i + 1]

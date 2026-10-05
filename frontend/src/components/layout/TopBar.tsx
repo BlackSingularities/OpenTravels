@@ -178,6 +178,9 @@ export default function TopBar() {
           </div>
         </div>
 
+        {/* pages can portal their own controls here (e.g. the journey time ruler) */}
+        <div id="topbar-slot" className="top-bar-slot" />
+
         <div className="top-bar-right">
           {path === '/dashboard' && (
             <button
