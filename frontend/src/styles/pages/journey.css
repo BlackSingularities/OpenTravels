@@ -1366,6 +1366,16 @@
     border-radius: 0 0 3px 3px;
     background: var(--accent-c, var(--cat-activity));
   }
+  /* activities + receipts share the ticket header: coloured kind left, venue/shop right, title below */
+  .jr-card.jr-activity { --tone: var(--accent-c, var(--cat-activity)); }
+  .jr-receipt { --tone: var(--cat-shopping); }
+  .jr-card-body { padding-top: 16px; padding-left: 20px; }
+  .jr-card-title { display: grid; gap: 2px; }
+  .jr-card-title h4, .jr-receipt-body h4 { font-size: var(--fs-lg); font-weight: 700; line-height: 1.3; }
+  .jr-receipt-main { grid-template-columns: minmax(0, 1fr); padding: 16px 18px 12px 20px; }
+  .jr-receipt-main.has-thumb { grid-template-columns: minmax(0, 1fr) auto; }
+  .jr-receipt-main.has-thumb .jr-receipt-thumb { order: 2; }
+  .jr-receipt-body { gap: 4px; }
   /* purchases (food, shopping…) get the same top tab */
   .jr-receipt::after {
     content: '';

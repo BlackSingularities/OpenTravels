@@ -436,17 +436,16 @@ export function ActivityCard({ item, photosById, onOpenPhoto }: {
   return (
     <article className={`jr-card jr-activity is-${item.category}`}>
       <div className="jr-card-body">
-        <header className="jr-card-head">
-          <span className="jr-card-icon"><Icon size={16} /></span>
-          <div>
-            <h4>{a.name}</h4>
-            <p className="jr-card-meta">
-              {(a.category || a.subcategory) && <span>{capitalize([a.category, a.subcategory].filter(Boolean).join(', '))}</span>}
-              {(a.location || a.address) && <span><AppIcon name="pin" size={12} /> {a.location || a.address}</span>}
-              {a.paymentMethod && <span><AppIcon name="wallet" size={12} /> {a.paymentMethod}</span>}
-            </p>
-          </div>
+        <header className="jr-ticket-head">
+          <span className="jr-ticket-kind"><Icon size={14} /> {capitalize([a.category, a.subcategory].filter(Boolean).join(', ')) || 'Aktywność'}</span>
+          {(a.location || a.address) && <span className="jr-ticket-carrier">{a.location || a.address}</span>}
         </header>
+        <div className="jr-card-title">
+          <h4>{a.name}</h4>
+          {a.paymentMethod && (
+            <p className="jr-card-meta"><span><AppIcon name="wallet" size={12} /> {a.paymentMethod}</span></p>
+          )}
+        </div>
         {a.description && (
           <div className={`jr-card-text${longText && !open ? ' is-clamped' : ''}`}>
             <MarkdownText text={a.description} />
@@ -498,13 +497,15 @@ export function PurchaseReceipt({ item }: { item: Extract<JourneyItem, { kind: '
   const thumb = imgUrl(p.thumbnailPath || p.imagePath)
   return (
     <article className="jr-receipt">
-      <div className="jr-receipt-main">
-        {thumb ? <img className="jr-receipt-thumb" src={thumb} alt="" loading="lazy" /> : <span className="jr-receipt-thumb is-empty"><AppIcon name="gift" size={20} /></span>}
+      <div className={`jr-receipt-main${thumb ? ' has-thumb' : ''}`}>
+        {thumb && <img className="jr-receipt-thumb" src={thumb} alt="" loading="lazy" />}
         <div className="jr-receipt-body">
-          <span className="jr-receipt-kind"><AppIcon name="gift" size={13} /> {capitalize(purchaseCategoryLabel(p.category)) || 'Zakup'}</span>
+          <header className="jr-ticket-head">
+            <span className="jr-ticket-kind"><AppIcon name="gift" size={14} /> {capitalize(purchaseCategoryLabel(p.category)) || 'Zakup'}</span>
+            {(p.shop || p.location) && <span className="jr-ticket-carrier">{p.shop || p.location}</span>}
+          </header>
           <h4>{p.name}</h4>
           <p className="jr-card-meta">
-            {(p.shop || p.location) && <span><AppIcon name="store" size={12} /> {p.shop || p.location}</span>}
             {p.country && <span><CountryFlag country={p.country} /> {p.country}</span>}
             {p.recipient && <span><AppIcon name="people" size={12} /> dla: {p.recipient}</span>}
             {p.paymentMethod && <span><AppIcon name="wallet" size={12} /> {p.paymentMethod}</span>}
