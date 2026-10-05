@@ -595,7 +595,7 @@
      purpose: colour carries no meaning there. */
   .global-stats, .stats-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
     margin-bottom: var(--s-5);
     border-radius: var(--r-lg);
     background: var(--surface);
@@ -626,12 +626,12 @@
     line-height: 1.05;
     letter-spacing: -0.01em;
     color: var(--ink);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .stat-card .stat-label, .stat-card .stat-content .stat-label { margin-top: 2px; font-size: var(--fs-xs); color: var(--ink-3); opacity: 1; }
   .stat-card .stat-subtext, .stat-card .stat-content .stat-subtext {
     margin-top: 2px; font-size: var(--fs-2xs); color: var(--ink-3);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    line-height: 1.35;
   }
   .stat-card:not(.global-stats > .stat-card):not(.stats-grid > .stat-card) {
     display: flex; align-items: center; gap: 12px;

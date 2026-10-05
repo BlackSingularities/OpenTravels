@@ -100,12 +100,14 @@ export default function DashboardPage() {
 
       {/* ── Global stats tiles ── */}
       {tiles && !dashboardStatsCollapsed && (
-        <div className="dash-tiles">
+        <div className="global-stats dash-stats">
           {tiles.map(tile => (
-            <div key={tile.label} className="dash-tile">
-              <span className="dash-tile-icon"><AppIcon name={tile.icon} size={18} /></span>
-              <span className="dash-tile-value num"><CountUp value={tile.value} /></span>
-              <span className="dash-tile-label">{tile.label}</span>
+            <div key={tile.label} className="stat-card">
+              <div className="stat-emoji"><AppIcon name={tile.icon} /></div>
+              <div className="stat-content">
+                <div className="stat-value"><CountUp value={tile.value} /></div>
+                <div className="stat-label">{tile.label}</div>
+              </div>
             </div>
           ))}
         </div>
