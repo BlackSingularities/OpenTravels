@@ -1,4 +1,6 @@
-import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { travelsApi } from '../api/travels'
@@ -32,7 +34,8 @@ const TABS = [
 
 const VALID_TABS = new Set(TABS.map(t => t.id))
 
-function Manifest({ travel, travelId }: { travel: Travel; travelId: string }) {
+/** `bar` = compact strip rendered inside the app top bar (wide screens). */
+function Manifest({ travel, travelId, variant = 'panel', actions }: { travel: Travel; travelId: string; variant?: 'panel' | 'bar'; actions?: React.ReactNode }) {
   const { data: photos = [] } = useQuery<unknown[]>({ queryKey: queryKeys.travels.photos(travelId), queryFn: () => travelsApi.photos(travelId) })
   const { data: expenses = [] } = useQuery<Array<{ amountPln?: number }>>({ queryKey: queryKeys.travels.expenses(travelId), queryFn: () => travelsApi.expenses(travelId) })
   const { data: transport } = useQuery<{ flights: Array<{ distance?: number }>; carTrips: Array<{ distance?: number }>; other: Array<{ type?: string; distance?: number }> }>({
@@ -54,18 +57,48 @@ function Manifest({ travel, travelId }: { travel: Travel; travelId: string }) {
   const activities = items.filter(i => i.kind === 'activity').length
   const purchases = items.filter(i => i.kind === 'purchase').length
 
-  const cells: Array<{ label: string; value: React.ReactNode; wide?: boolean }> = [
-    { label: 'Termin', value: <>{formatDate(travel.startDate, 'd MMM')} – {formatDate(travel.endDate, 'd MMM yyyy')}</>, wide: true },
-    { label: 'Czas trwania', value: pluralize(days, 'dzień', 'dni', 'dni') },
-    { label: 'Kraje i miasta', value: <>{travel.countries?.length ?? 0} / {cities}</> },
-    { label: 'Noclegi', value: travel.accommodation?.length ?? 0 },
-    ...(km > 0 ? [{ label: 'Dystans', value: formatDistance(km) }] : []),
-    ...(totalPln > 0 ? [{ label: 'Wydatki', value: formatCurrency(Math.round(totalPln)) }] : []),
-    ...(totalPln > 0 && days > 0 ? [{ label: 'Na dzień', value: formatCurrency(Math.round(totalPln / days)) }] : []),
-    { label: 'Aktywności', value: activities },
-    { label: 'Zakupy', value: purchases },
-    { label: 'Zdjęcia', value: photos.length },
+  // prio: 1 always shown in the top bar, higher numbers drop out first when it gets narrow
+  const cells: Array<{ label: string; value: React.ReactNode; wide?: boolean; prio: number }> = [
+    { label: 'Termin', value: <>{formatDate(travel.startDate, 'd MMM')} – {formatDate(travel.endDate, 'd MMM yyyy')}</>, wide: true, prio: 1 },
+    { label: 'Czas trwania', value: pluralize(days, 'dzień', 'dni', 'dni'), prio: 1 },
+    { label: 'Kraje i miasta', value: <>{travel.countries?.length ?? 0} / {cities}</>, prio: 3 },
+    { label: 'Noclegi', value: travel.accommodation?.length ?? 0, prio: 3 },
+    ...(km > 0 ? [{ label: 'Dystans', value: formatDistance(km), prio: 2 }] : []),
+    ...(totalPln > 0 ? [{ label: 'Wydatki', value: formatCurrency(Math.round(totalPln)), prio: 1 }] : []),
+    ...(totalPln > 0 && days > 0 ? [{ label: 'Na dzień', value: formatCurrency(Math.round(totalPln / days)), prio: 2 }] : []),
+    { label: 'Aktywności', value: activities, prio: 4 },
+    { label: 'Zakupy', value: purchases, prio: 4 },
+    { label: 'Zdjęcia', value: photos.length, prio: 3 },
   ]
+
+  if (variant === 'bar') {
+    return (
+      <section className="td-bar" aria-label="Parametry podróży">
+        <dl className="td-bar-cells">
+          {cells.map(c => (
+            <div key={c.label} data-prio={c.prio}>
+              <dd className="num">{c.value}</dd>
+              <dt>{c.label}</dt>
+            </div>
+          ))}
+        </dl>
+        {Object.keys(modeCounts).length > 0 && (
+          <ul className="td-bar-modes" aria-label="Środki transportu">
+            {Object.entries(modeCounts).map(([mode, count]) => {
+              const Icon = getTransportIcon(mode)
+              return (
+                <li key={mode} title={`${TRANSPORT_CONFIG[mode]?.label ?? mode}: ${count}`} style={{ '--c': TRANSPORT_CONFIG[mode]?.color ?? TRANSPORT_CONFIG.other.color } as React.CSSProperties}>
+                  <Icon size={14} />
+                  <strong className="num">{count}</strong>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+        {actions && <div className="td-bar-actions">{actions}</div>}
+      </section>
+    )
+  }
 
   return (
     <section className="td-manifest" aria-label="Parametry podróży">
@@ -141,6 +174,11 @@ export default function TravelDetailPage() {
   const navigate = useNavigate()
   const { isDemo } = useAuthStore()
   const activeTab = VALID_TABS.has(tab ?? '') ? tab! : 'overview'
+  // wide screens: manifest moves into the app top bar (TopBar renders #topbar-slot)
+  const wide = useMediaQuery('(min-width: 1000px)')
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  useEffect(() => { setSlot(document.getElementById('topbar-slot')) }, [])
+  const inBar = wide && !!slot
 
   const setActiveTab = (id: string) => navigate(`/travel/${travelId}/${id}`, { replace: true })
 
@@ -164,16 +202,30 @@ export default function TravelDetailPage() {
 
   if (!travel) return null
 
+  const actions = (
+    <>
+      <Link to={`/journey/${travelId}`} className={inBar ? 'icon-btn' : 'btn-secondary'} title="Prezentacja na osi podróży">
+        <AppIcon name="route" size={15} />{!inBar && ' Prezentacja'}
+      </Link>
+      {!isDemo && (
+        <Link to={`/travel/${travelId}/edit`} className={inBar ? 'icon-btn' : 'btn-primary'} title="Edytuj podróż">
+          <AppIcon name="edit" size={15} />{!inBar && ' Edytuj'}
+        </Link>
+      )}
+    </>
+  )
+
   return (
     <div className="travel-detail-view">
       <div className="td-head">
-        <div className="td-head-row">
-          <Manifest travel={travel} travelId={travelId!} />
-          <div className="td-head-actions">
-            <Link to={`/journey/${travelId}`} className="btn-secondary"><AppIcon name="route" size={15} /> Prezentacja</Link>
-            {!isDemo && <Link to={`/travel/${travelId}/edit`} className="btn-primary"><AppIcon name="edit" size={15} /> Edytuj</Link>}
-          </div>
-        </div>
+        {inBar
+          ? createPortal(<Manifest travel={travel} travelId={travelId!} variant="bar" actions={actions} />, slot!)
+          : (
+            <div className="td-head-row">
+              <Manifest travel={travel} travelId={travelId!} />
+              <div className="td-head-actions">{actions}</div>
+            </div>
+          )}
         <Tabs active={activeTab} onSelect={setActiveTab} />
       </div>
 

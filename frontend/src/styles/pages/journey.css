@@ -1059,7 +1059,7 @@
   @media (max-width: 1300px) {
     .top-bar-slot .jrs-head { grid-template-columns: minmax(0, 1fr) auto; }
     .top-bar-slot .jrs-ruler, .top-bar-slot .jrs-keys { display: none; }
-    .top-bar:has(.top-bar-slot:not(:empty)) .top-bar-title-stack { display: none; }
+    .top-bar:has(.jrs-head) .top-bar-title-stack { display: none; }
     .top-bar-slot .jrs-current { padding-left: 0; border-left: 0; }
   }
 }
