@@ -1,104 +1,103 @@
+import type { ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import { statisticsApi } from '../api/index'
 import { queryKeys } from '../config/queryKeys'
-import {
-  PieChart, Pie, Cell, Tooltip, ResponsiveContainer,
-  BarChart, Bar, XAxis, YAxis, CartesianGrid,
-  ComposedChart, Line, Legend,
-} from 'recharts'
-import { formatCurrency, formatDistance } from '../utils/formatters'
-import { EXPENSE_CATEGORIES } from '../config/constants'
-import { getFlagEmoji } from '../utils/countryFlags'
-import { Bed, Building2, CalendarDays, Camera, Car, CheckCircle, Compass, CreditCard, Gift, Globe, MapPin, Plane, Route, ShoppingBag, Sun, Trophy } from 'lucide-react'
+import { useChartPalette } from '../config/chartTheme'
+import { transportTypeLabel } from '../config/constants'
+import { formatCurrency, pluralize } from '../utils/formatters'
+import { getCountryCode } from '../utils/countryUtils'
+import { useTopBarSlot } from '../hooks/useTopBarSlot'
+import { createPortal } from 'react-dom'
+import AppIcon, { type AppIconName } from '../components/icons/AppIcon'
+import BarStats from '../components/ui/BarStats'
 
-const GRADIENT_CYCLE = [
-  'gradient-primary', 'gradient-secondary', 'gradient-tertiary',
-  'gradient-quaternary', 'gradient-quinary', 'gradient-senary',
-]
+/**
+ * Statystyki ogólne — one report page. Headline figures sit in the top bar;
+ * each section pairs a few key numbers with ranked bars (single hue, value
+ * labels on every row) instead of a wall of tiles and dual-axis charts.
+ */
 
-const CHART_COLORS = [
-  '#2563eb', '#f59e0b', '#10b981', '#8b5cf6',
-  '#ef4444', '#06b6d4', '#ec4899', '#84cc16',
-]
+const EARTH_KM = 40075
+const MOON_KM = 384400
+const nf = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 0 })
+const n1 = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 1 })
+const cap = (v: string) => v.charAt(0).toUpperCase() + v.slice(1)
+const hours = (min: number) => (min ? `${nf.format(Math.round(min / 60))} h` : '—')
 
-const chartTooltipStyle = {
-  background: 'var(--bg-tertiary)',
-  border: '1px solid var(--border-color)',
-  borderRadius: 8,
-  fontSize: 12,
-}
+// ── building blocks ─────────────────────────────────────────────────────────
 
-const axisStyle = { fontSize: 10, fill: 'var(--text-muted)' }
-type StatCardData = { emoji: string; value: string | number; label: string; sub?: string; idx?: number }
-
-function StatCard({ emoji, value, label, sub, idx = 0 }: {
-  emoji: string
-  value: string | number
-  label: string
-  sub?: string
-  idx?: number
-}) {
-  const Icon = label.includes('Kraj') || label.includes('kontyn') ? Globe
-    : label.includes('Miast') || label.includes('Aktyw') ? MapPin
-      : label.includes('Kilometr') || label.includes('północ') || label.includes('południe') || label.includes('wschód') || label.includes('zachód') ? Compass
-        : label.includes('Lot') || label.includes('lot') || label.includes('Linii') ? Plane
-          : label.includes('aut') ? Car
-            : label.includes('Noc') || label.includes('nocleg') || label.includes('pobyt') ? Bed
-              : label.includes('Zdję') || label.includes('Aparat') ? Camera
-                : label.includes('Pami') || label.includes('zakup') || label.includes('typ') ? Gift
-                  : label.includes('PLN') || label.includes('koszt') ? CreditCard
-                    : label.includes('Dni') || label.includes('dzień') || label.includes('podróż') ? CalendarDays
-                      : label.includes('Darmowe') ? CheckCircle
-                        : label.includes('Wiosna') || label.includes('Lato') || label.includes('Jesień') || label.includes('Zima') ? Sun
-                          : label.includes('Ulub') ? Trophy
-                            : label.includes('budyn') ? Building2
-                              : label.includes('sklep') ? ShoppingBag : Route
+function Panel({ icon, title, lead, wide, children }: { icon: AppIconName; title: string; lead?: ReactNode; wide?: boolean; children: ReactNode }) {
   return (
-    <div className={`stat-card ${GRADIENT_CYCLE[idx % 6]}`}>
-      <div className="stat-emoji" data-legacy-icon={emoji || undefined}><Icon /></div>
-      <div className="stat-content">
-        <div className="stat-value">{value}</div>
-        <div className="stat-label">{label}</div>
-        {sub && <div className="stat-subtext">{sub}</div>}
-      </div>
-    </div>
-  )
-}
-
-function ChartCard({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="stats-card chart-card">
-      <h3 className="stats-card-title">{title}</h3>
+    <section className={`st-panel${wide ? ' is-wide' : ''}`}>
+      <header className="st-panel-head">
+        <h2><AppIcon name={icon} size={16} />{title}</h2>
+        {lead && <p>{lead}</p>}
+      </header>
       {children}
+    </section>
+  )
+}
+
+/** A key number with its label and an optional line of context. */
+function Fig({ value, label, sub }: { value: ReactNode; label: string; sub?: ReactNode }) {
+  // a figure with nothing to say is left out rather than shown as a dash
+  if (value === '—' || value === null || value === undefined) return null
+  return (
+    <div className="st-fig">
+      <span className="st-fig-label">{label}</span>
+      <strong className="num">{value}</strong>
+      {sub && <span className="st-fig-sub">{sub}</span>}
     </div>
   )
 }
 
-function formatMinutes(min: number) {
-  if (!min) return '0h'
-  const h = Math.floor(min / 60)
-  const m = min % 60
-  return m > 0 ? `${h}h ${m}m` : `${h}h`
+function Figs({ children }: { children: ReactNode }) {
+  return <div className="st-figs">{children}</div>
 }
+
+interface Row { name: ReactNode; value: number; label?: string; sub?: string; key?: string }
+
+/** Ranked horizontal bars — one hue, the value printed on every row, so colour never carries meaning alone. */
+function Ranked({ title, rows, unit = '', limit = 8 }: { title: string; rows: Row[]; unit?: string; limit?: number }) {
+  const shown = rows.filter(r => r.value > 0).slice(0, limit)
+  if (!shown.length) return null
+  const max = Math.max(...shown.map(r => r.value))
+  return (
+    <div className="st-ranked">
+      <h3>{title}</h3>
+      <ol>
+        {shown.map((r, i) => (
+          <li key={r.key ?? i} title={`${typeof r.name === 'string' ? r.name : ''}: ${r.label ?? `${nf.format(r.value)}${unit}`}`}>
+            <span className="st-ranked-name">{typeof r.name === 'string' ? cap(r.name) : r.name}</span>
+            <span className="st-ranked-track"><i style={{ width: `${Math.max(2, (r.value / max) * 100)}%` }} /></span>
+            <span className="st-ranked-value num">{r.label ?? `${nf.format(r.value)}${unit}`}{r.sub && <small>{r.sub}</small>}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}
+
+function Flag({ country }: { country: string }) {
+  const code = getCountryCode(country)
+  return code ? <img className="st-flag" src={`https://flagcdn.com/${code}.svg`} alt="" loading="lazy" /> : null
+}
+
+// ── page ────────────────────────────────────────────────────────────────────
 
 export default function StatisticsPage() {
-  const { data: stats, isLoading } = useQuery({
-    queryKey: queryKeys.statistics.general(),
-    queryFn: statisticsApi.general,
-  })
+  const slot = useTopBarSlot()
+  const palette = useChartPalette()
+  const { data: stats, isLoading } = useQuery({ queryKey: queryKeys.statistics.general(), queryFn: statisticsApi.general })
 
   if (isLoading) {
     return (
-      <div className="page-container">
-        <div className="global-stats" style={{ marginBottom: '1.5rem' }}>
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="stat-card" style={{ height: 80, animation: 'pulse 2s infinite' }} />
-          ))}
-        </div>
+      <div className="page-container st-page">
+        <div className="st-grid">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="st-panel is-skeleton" />)}</div>
       </div>
     )
   }
-
   if (!stats) return null
 
   const g = stats.general ?? {}
@@ -109,398 +108,258 @@ export default function StatisticsPage() {
   const acc = stats.accommodation ?? {}
   const act = stats.activities ?? {}
   const sov = stats.souvenirStats ?? {}
-
+  const oth = stats.otherTransport ?? {}
   const pat = stats.patterns ?? {}
   const geo = stats.geographic ?? {}
   const rec = stats.records ?? {}
   const ch = stats.charts ?? {}
   const loc = stats.locations ?? {}
 
-  const expensePieData = Object.entries((fin.byCategory ?? {}) as Record<string, number>)
-    .map(([cat, val]) => ({
-      name: EXPENSE_CATEGORIES[cat]?.label ?? cat,
-      value: Math.round(Number(val) * 100) / 100,
-      color: EXPENSE_CATEGORIES[cat]?.color ?? '#64748b',
-    }))
-    .filter(d => d.value > 0)
-    .sort((a, b) => b.value - a.value)
+  const km = g.totalDistanceKm ?? 0
+  const continents = Object.entries((loc.continents ?? {}) as Record<string, string[]>).sort((a, b) => b[1].length - a[1].length)
+  const yearly: Array<{ year: string; count: number; days: number }> = pat.yearlyDistribution ?? []
+  const monthly: Array<{ month: string; count: number; days: number }> = pat.monthlyDistribution ?? []
+  const maxYearDays = Math.max(1, ...yearly.map(y => y.days))
+  const maxMonthDays = Math.max(1, ...monthly.map(m => m.days))
+  const seasons = Object.entries((pat.seasonalDistribution ?? {}) as Record<string, number>)
+  const seasonTotal = seasons.reduce((s, [, v]) => s + v, 0)
 
-  const aircraftPieData = (air.topAircraft ?? []).map((a: any, i: number) => ({
-    name: a.name,
-    value: a.count,
-    color: CHART_COLORS[i % CHART_COLORS.length],
-  }))
+  const CAT: Record<string, { label: string; tone: string }> = {
+    transport: { label: 'Transport', tone: 'var(--cat-transport)' },
+    zakwaterowanie: { label: 'Noclegi', tone: 'var(--cat-stay)' },
+    jedzenie: { label: 'Jedzenie', tone: 'var(--cat-food)' },
+    atrakcje: { label: 'Atrakcje', tone: 'var(--cat-activity)' },
+    zakupy: { label: 'Zakupy', tone: 'var(--cat-shopping)' },
+    pamiątki: { label: 'Zakupy', tone: 'var(--cat-shopping)' },
+    inne: { label: 'Inne', tone: 'var(--ink-4)' },
+  }
+  const split = Object.values(
+    Object.entries((fin.byCategory ?? {}) as Record<string, number>).reduce<Record<string, { label: string; tone: string; v: number }>>((m, [k, v]) => {
+      const c = CAT[k] ?? CAT.inne
+      ;(m[c.label] ??= { ...c, v: 0 }).v += Number(v) || 0
+      return m
+    }, {}),
+  ).filter(p => p.v > 0).sort((a, b) => b.v - a.v)
+  const splitTotal = split.reduce((s, p) => s + p.v, 0)
 
-  const countryBarData = (ch.countryVisits ?? []).map((c: any) => ({ name: c.name, wizyty: c.visits }))
-  const airlinesBarData = (ch.airlineFlights ?? []).map((a: any) => ({ name: a.name, loty: a.count }))
-  const monthlyData = (pat.monthlyDistribution ?? []).map((m: any) => ({
-    ...m,
-    aktywne: m.count ?? 0,
-    dni: m.days ?? 0,
-    starty: m.starts ?? 0,
-  }))
-  const yearlyData = (pat.yearlyDistribution ?? []).map((y: any) => ({
-    ...y,
-    aktywne: y.count ?? 0,
-    dni: y.days ?? 0,
-    starty: y.starts ?? 0,
-  }))
-  const travelExpenseData = (ch.expenseByTravel ?? []).map((t: any) => ({
-    name: t.name,
-    koszt: t.amount ?? 0,
-    dzien: t.perDay ?? 0,
-    dni: t.days ?? 0,
-  }))
-  const activityCategoryData = (ch.activitySubcategories ?? []).map((a: any) => ({ name: a.name, liczba: a.count }))
-  const accommodationProviderData = (ch.accommodationProviders ?? []).map((a: any) => ({ name: a.name, liczba: a.count }))
-  const souvenirTypeData = (ch.souvenirTypes ?? []).map((s: any) => ({ name: s.name, liczba: s.count }))
-  const transportDistanceData = (ch.transportDistance ?? [])
-    .filter((d: any) => (d.km ?? 0) > 0)
-    .map((d: any) => ({ name: d.name, km: d.km }))
+  const expensiveTravel = rec.mostExpensiveTravel
+    ? (ch.expenseByTravel ?? []).find((t: any) => t.id === rec.mostExpensiveTravel.id)
+    : null
+  const free = act.freeCount ?? 0, paid = act.paidCount ?? 0
 
-  const transportPieData = (() => {
-    const map: Record<string, { label: string; color: string }> = {
-      flight: { label: 'Lot', color: '#2563eb' },
-      car: { label: 'Samochód', color: '#f59e0b' },
-      train: { label: 'Pociąg', color: '#10b981' },
-      bus: { label: 'Autobus', color: '#8b5cf6' },
-      ferry: { label: 'Prom', color: '#06b6d4' },
-      taxi: { label: 'Taksówka', color: '#ec4899' },
-      other: { label: 'Inne', color: '#64748b' },
-    }
-    return Object.entries((tr.breakdown ?? {}) as Record<string, number>)
-      .filter(([, value]) => value > 0)
-      .map(([key, value], i) => ({
-        name: map[key]?.label ?? key,
-        value,
-        color: map[key]?.color ?? CHART_COLORS[i % CHART_COLORS.length],
-      }))
-  })()
-
-  const seasonal = pat.seasonalDistribution ?? {}
-  const hasPatterns = Object.keys(seasonal).length > 0
-  const hasCharts = countryBarData.length > 0 || expensePieData.length > 0 || airlinesBarData.length > 0 || transportPieData.length > 0
-  const hasAdvanced = (
-    monthlyData.length > 0 ||
-    yearlyData.length > 0 ||
-    aircraftPieData.length > 0 ||
-    travelExpenseData.length > 0 ||
-    activityCategoryData.length > 0 ||
-    accommodationProviderData.length > 0 ||
-    souvenirTypeData.length > 0 ||
-    transportDistanceData.length > 0
+  const headline = (
+    <BarStats label="Podsumowanie wszystkich podróży" stats={[
+      { icon: 'trips', label: 'Podróży', value: g.totalTravels ?? 0 },
+      { icon: 'countries', label: 'Krajów', value: g.totalCountries ?? 0 },
+      { icon: 'city', label: 'Miast', value: g.totalCities ?? 0 },
+      { icon: 'calendar', label: 'Dni w drodze', value: nf.format(g.totalDays ?? 0) },
+      { icon: 'distance', label: 'Kilometrów', value: nf.format(km) },
+      { icon: 'wallet', label: 'Wydano', value: formatCurrency(Math.round(fin.totalPln ?? 0)) },
+    ]} />
   )
 
-  const statCards: Array<false | StatCardData> = [
-    { emoji: '', value: g.totalCountries ?? 0, label: 'Krajów', sub: Object.keys(loc.continents ?? {}).length > 0 ? `${Object.keys(loc.continents).length} kontynentów` : undefined, idx: 0 },
-    { emoji: '', value: g.totalCities ?? 0, label: 'Miast', sub: 'odwiedzonych', idx: 1 },
-    { emoji: '', value: formatDistance(g.totalDistanceKm ?? 0), label: 'Kilometrów', sub: g.totalDistanceKm > 0 ? `${((g.totalDistanceKm) / 40075).toFixed(1)}x wokół Ziemi` : undefined, idx: 2 },
-    { emoji: '', value: g.totalDays ?? 0, label: 'Dni w podróży', sub: g.totalTravels > 0 ? `${g.totalTravels} podróży` : undefined, idx: 3 },
-    { emoji: '', value: tr.totalFlights ?? 0, label: 'Lotów', sub: tr.totalFlightMinutes > 0 ? `${formatMinutes(tr.totalFlightMinutes)} w powietrzu` : undefined, idx: 4 },
-    { emoji: '', value: tr.totalCarRentals ?? 0, label: 'Wynajmów aut', sub: tr.totalCarKm > 0 ? `${formatDistance(tr.totalCarKm)} km` : undefined, idx: 5 },
-    { emoji: '', value: formatCurrency(fin.totalPln ?? 0), label: 'PLN wydanych', sub: fin.avgPerDay > 0 ? `${formatCurrency(fin.avgPerDay)} PLN/dzień` : undefined, idx: 0 },
-    { emoji: '', value: acc.totalStays ?? 0, label: 'Noclegów', sub: acc.totalCost > 0 ? `${formatCurrency(acc.totalCost)} PLN` : undefined, idx: 1 },
-    { emoji: '', value: pho.total ?? 0, label: 'Zdjęć', sub: g.totalTravels > 0 ? `${Math.round((pho.total ?? 0) / g.totalTravels)} śr./podróż` : undefined, idx: 2 },
-    { emoji: '', value: act.total ?? 0, label: 'Aktywności', sub: 'zwiedzonych miejsc', idx: 3 },
-    { emoji: '', value: g.totalSouvenirs ?? 0, label: 'Pamiątek', sub: sov.totalCost > 0 ? `${formatCurrency(sov.totalCost)} PLN` : 'zebranych', idx: 4 },
-    air.totalAirlines > 0 && { emoji: '', value: air.totalAirlines, label: 'Linii lotniczych', sub: 'użytych', idx: 5 },
-    air.longestFlight?.distance > 0 && { emoji: '', value: `${(air.longestFlight.distance as number).toLocaleString('pl-PL')} km`, label: 'Najdłuższy lot', sub: air.longestFlight.route ?? '', idx: 5 },
-    acc.totalNights > 0 && { emoji: '', value: acc.totalNights, label: 'Nocy', idx: 2 },
-    acc.avgCostPerNight > 0 && { emoji: '', value: formatCurrency(acc.avgCostPerNight), label: 'PLN/noc', idx: 2 },
-    acc.topProvider && { emoji: '', value: `${acc.topProvider.count}x`, label: 'Ulubiony nocleg', sub: acc.topProvider.name, idx: 3 },
-    acc.longestStay?.nights > 0 && { emoji: '', value: `${acc.longestStay.nights} nocy`, label: 'Najdłuższy pobyt', sub: acc.longestStay.city, idx: 4 },
-    acc.avgNightsPerStay > 0 && { emoji: '', value: acc.avgNightsPerStay, label: 'Nocy/pobyt śr.', idx: 5 },
-    sov.totalCost > 0 && { emoji: '', value: formatCurrency(sov.totalCost), label: 'PLN na zakupy', idx: 0 },
-    sov.avgCost > 0 && { emoji: '', value: formatCurrency(sov.avgCost), label: 'PLN/zakup', idx: 1 },
-    sov.topType && { emoji: '', value: `${sov.topType.count}x`, label: 'Ulubiony typ', sub: sov.topType.name, idx: 2 },
-    sov.topCountry && { emoji: '', value: `${sov.topCountry.count}x`, label: 'Kraj pamiątek', sub: sov.topCountry.name, idx: 3 },
-    pho.topCamera && { emoji: '', value: `${pho.topCamera.count}x`, label: 'Aparat', sub: pho.topCamera.name, idx: 5 },
-    act.freeCount > 0 && { emoji: '', value: act.freeCount, label: 'Darmowe aktywności', sub: act.total > 0 ? `${Math.round(act.freeCount / act.total * 100)}% ogółu` : undefined, idx: 0 },
-    act.paidCount > 0 && { emoji: '', value: act.paidCount, label: 'Płatne aktywności', sub: act.totalCost > 0 ? `${formatCurrency(act.totalCost)} PLN` : undefined, idx: 1 },
-    act.avgCost > 0 && { emoji: '', value: formatCurrency(act.avgCost), label: 'PLN średnio', sub: 'za aktywność', idx: 2 },
-    act.topSubcategory && { emoji: '', value: `${act.topSubcategory.count}x`, label: 'Ulub. kategoria', sub: act.topSubcategory.name, idx: 3 },
-    (loc.topCountryByDays ?? geo.topCountryByDays) && { emoji: '', value: `${(loc.topCountryByDays ?? geo.topCountryByDays).days} dni`, label: `Dni w ${(loc.topCountryByDays ?? geo.topCountryByDays).name}`, sub: 'najcz. odwiedzany', idx: 3 },
-    geo.extremes?.north && { emoji: '', value: `${geo.extremes.north.lat}°N`, label: 'Najdalej na północ', sub: geo.extremes.north.location, idx: 4 },
-    geo.extremes?.south && { emoji: '', value: `${Math.abs(geo.extremes.south.lat)}°S`, label: 'Najdalej na południe', sub: geo.extremes.south.location, idx: 5 },
-    geo.extremes?.east && { emoji: '', value: `${geo.extremes.east.lon}°E`, label: 'Najdalej na wschód', sub: geo.extremes.east.location, idx: 0 },
-    geo.extremes?.west && { emoji: '', value: `${Math.abs(geo.extremes.west.lon)}°W`, label: 'Najdalej na zachód', sub: geo.extremes.west.location, idx: 1 },
-    rec.longestTravel && { emoji: '', value: `${rec.longestTravel.days} dni`, label: 'Najdłuższa podróż', sub: rec.longestTravel.name, idx: 2 },
-    fin.avgPerDay > 0 && { emoji: '', value: formatCurrency(fin.avgPerDay), label: 'PLN za dzień', sub: 'średni koszt', idx: 4 },
-    fin.avgPerCountry > 0 && { emoji: '', value: formatCurrency(fin.avgPerCountry), label: 'PLN za kraj', sub: 'średni koszt', idx: 5 },
-    g.avgTripDays > 0 && { emoji: '', value: g.avgTripDays, label: 'Dni/podróż', sub: 'średnio', idx: 0 },
-    hasPatterns && { emoji: '', value: seasonal.Wiosna ?? 0, label: 'Wiosna', sub: 'podróży', idx: 1 },
-    hasPatterns && { emoji: '', value: seasonal.Lato ?? 0, label: 'Lato', sub: 'podróży', idx: 2 },
-    hasPatterns && { emoji: '', value: seasonal.Jesień ?? 0, label: 'Jesień', sub: 'podróży', idx: 3 },
-    hasPatterns && { emoji: '', value: seasonal.Zima ?? 0, label: 'Zima', sub: 'podróży', idx: 4 },
-  ]
-
   return (
-    <div className="page-container">
-      <div className="global-stats" style={{ marginBottom: '1.5rem' }}>
-        {statCards.filter((card): card is StatCardData => Boolean(card)).map((card, index) => (
-          <StatCard key={index} {...card} />
-        ))}
-      </div>
+    <div className="page-container st-page" style={{ maxWidth: 'none' }}>
+      {slot ? createPortal(headline, slot) : headline}
 
-      {Object.keys(loc.continents ?? {}).length > 0 && (
-        <div className="stats-section">
-          <div className="stats-card">
-            <h3 className="stats-card-title">Kraje według kontynentów</h3>
-            <div className="continent-list">
-              {Object.entries((loc.continents ?? {}) as Record<string, string[]>).map(([continent, countries]) => (
-                <div key={continent} className="continent-row">
-                  <div className="continent-header">
-                    <span className="continent-name">{continent}</span>
-                    <span className="continent-count">{countries.length} {countries.length === 1 ? 'kraj' : 'krajów'}</span>
-                  </div>
-                  <div className="continent-chips">
-                    {countries.map(country => {
-                      const emoji = getFlagEmoji(country)
-                      return (
-                        <span key={country} className="continent-flag-chip" title={country} aria-label={country}>
-                          {emoji
-                            ? <span className={`continent-flag-emoji ${emoji}`}></span>
-                            : <span className="continent-flag-fallback">{country.slice(0, 2).toUpperCase()}</span>}
-                          <span className="continent-flag-label">{country}</span>
-                        </span>
-                      )
-                    })}
+      <div className="st-grid">
+        {/* ── the world ─────────────────────────────────────────── */}
+        <Panel icon="countries" title="Świat" wide
+          lead={<>{pluralize(g.totalCountries ?? 0, 'kraj', 'kraje', 'krajów')} na {pluralize(continents.length, 'kontynencie', 'kontynentach', 'kontynentach')}, {pluralize(g.totalCities ?? 0, 'miasto', 'miasta', 'miast')}</>}>
+          <div className="st-world">
+            <div className="st-orbit">
+              <span className="st-orbit-label">Przebyty dystans</span>
+              <strong className="num">{nf.format(km)} km</strong>
+              <div className="st-meter" title={`${n1.format(km / EARTH_KM)} okrążenia Ziemi`}>
+                <span className="st-meter-label">Okrążenia Ziemi</span>
+                <div className="st-meter-track">
+                  {Array.from({ length: Math.max(1, Math.ceil(km / EARTH_KM)) }).map((_, i) => (
+                    <i key={i} style={{ '--f': Math.min(1, Math.max(0, km / EARTH_KM - i)) } as React.CSSProperties} />
+                  ))}
+                </div>
+                <span className="st-meter-value num">{n1.format(km / EARTH_KM)}×</span>
+              </div>
+              <div className="st-meter" title={`${n1.format((km / MOON_KM) * 100)}% drogi na Księżyc`}>
+                <span className="st-meter-label">Droga na Księżyc</span>
+                <div className="st-meter-track is-single"><i style={{ '--f': Math.min(1, km / MOON_KM) } as React.CSSProperties} /></div>
+                <span className="st-meter-value num">{n1.format(Math.min(999, (km / MOON_KM) * 100))}%</span>
+              </div>
+            </div>
+
+            <div className="st-continents">
+              {continents.map(([name, countries]) => (
+                <div key={name} className="st-continent">
+                  <h3>{name} <span className="num">{countries.length}</span></h3>
+                  <div className="st-countries">
+                    {countries.map(c => <span key={c} className="st-country"><Flag country={c} />{c}</span>)}
                   </div>
                 </div>
               ))}
             </div>
-          </div>
-        </div>
-      )}
 
-      {hasCharts && (
-        <div className="stats-section">
-          <div className="charts-grid stats-charts-grid">
-            {countryBarData.length > 0 && (
-              <ChartCard title="Kraje według liczby odwiedzin">
-                <ResponsiveContainer width="100%" height={250}>
-                  <BarChart data={countryBarData} margin={{ top: 8, right: 8, left: -20, bottom: 48 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />
-                    <XAxis dataKey="name" tick={{ ...axisStyle, angle: -35, textAnchor: 'end' }} interval={0} />
-                    <YAxis tick={axisStyle} allowDecimals={false} />
-                    <Tooltip contentStyle={chartTooltipStyle} formatter={(v) => [`${v} wizyt`, 'Wizyty']} />
-                    <Bar dataKey="wizyty" fill="#2563eb" radius={[5, 5, 0, 0]} name="Wizyty" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </ChartCard>
-            )}
-
-            {expensePieData.length > 0 && (
-              <ChartCard title="Wydatki według kategorii">
-                <div className="stats-chart-split">
-                  <ResponsiveContainer width="100%" height={250}>
-                    <PieChart>
-                      <Pie data={expensePieData} cx="50%" cy="50%" outerRadius={84} innerRadius={44} dataKey="value">
-                        {expensePieData.map((entry, i) => <Cell key={i} fill={entry.color} />)}
-                      </Pie>
-                      <Tooltip contentStyle={chartTooltipStyle} formatter={(v) => [formatCurrency(v as number), '']} />
-                    </PieChart>
-                  </ResponsiveContainer>
-                  <div className="breakdown-list compact">
-                    {expensePieData.slice(0, 8).map(d => {
-                      const total = expensePieData.reduce((s, x) => s + x.value, 0)
-                      const pct = total > 0 ? d.value / total * 100 : 0
-                      return (
-                        <div key={d.name} className="breakdown-item">
-                          <div className="breakdown-row">
-                            <span className="breakdown-dot" style={{ background: d.color }} />
-                            <span className="breakdown-name">{d.name}</span>
-                            <span className="breakdown-pct">{pct.toFixed(1)}%</span>
-                            <span className="breakdown-amount">{formatCurrency(d.value)}</span>
-                          </div>
-                          <div className="breakdown-bar">
-                            <div className="breakdown-fill" style={{ width: `${pct}%`, background: d.color }} />
-                          </div>
-                        </div>
-                      )
-                    })}
+            {geo.extremes && (
+              <div className="st-compass">
+                {([
+                  ['north', 'Północ', (e: any) => `${n1.format(e.lat)}°N`],
+                  ['east', 'Wschód', (e: any) => `${n1.format(e.lon)}°E`],
+                  ['south', 'Południe', (e: any) => `${n1.format(Math.abs(e.lat))}°${e.lat < 0 ? 'S' : 'N'}`],
+                  ['west', 'Zachód', (e: any) => `${n1.format(Math.abs(e.lon))}°${e.lon < 0 ? 'W' : 'E'}`],
+                ] as const).map(([k, label, fmt]) => geo.extremes[k] && (
+                  <div key={k} className={`st-extreme is-${k}`}>
+                    <span>{label}</span>
+                    <strong className="num">{fmt(geo.extremes[k])}</strong>
+                    <em>{geo.extremes[k].location}</em>
                   </div>
-                </div>
-              </ChartCard>
-            )}
-
-            {airlinesBarData.length > 0 && (
-              <ChartCard title="Linie lotnicze">
-                <ResponsiveContainer width="100%" height={250}>
-                  <BarChart data={airlinesBarData} layout="vertical" margin={{ top: 8, right: 16, left: 8, bottom: 8 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" horizontal={false} />
-                    <XAxis type="number" tick={axisStyle} allowDecimals={false} />
-                    <YAxis type="category" dataKey="name" tick={axisStyle} width={82} />
-                    <Tooltip contentStyle={chartTooltipStyle} formatter={(v) => [`${v} lotów`, 'Loty']} />
-                    <Bar dataKey="loty" fill="#8b5cf6" radius={[0, 5, 5, 0]} name="Loty" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </ChartCard>
-            )}
-
-            {transportPieData.length > 0 && (
-              <ChartCard title="Transport według typu">
-                <ResponsiveContainer width="100%" height={250}>
-                  <PieChart>
-                    <Pie data={transportPieData} cx="50%" cy="50%" outerRadius={82} dataKey="value">
-                      {transportPieData.map((entry, i) => <Cell key={i} fill={entry.color} />)}
-                    </Pie>
-                    <Tooltip contentStyle={chartTooltipStyle} />
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="stats-legend">
-                  {transportPieData.map(d => (
-                    <span key={d.name} className="stats-legend-item">
-                      <span className="stats-legend-dot" style={{ background: d.color }} />
-                      {d.name}: {d.value}x
-                    </span>
-                  ))}
-                </div>
-              </ChartCard>
+                ))}
+              </div>
             )}
           </div>
-        </div>
-      )}
+        </Panel>
 
-      {hasAdvanced && (
-        <div className="stats-section">
-          <div className="charts-grid stats-charts-grid">
-            {monthlyData.length > 0 && (
-              <ChartCard title="Rytm miesięczny">
-                <ResponsiveContainer width="100%" height={260}>
-                  <ComposedChart data={monthlyData} margin={{ top: 8, right: 8, left: -20, bottom: 8 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />
-                    <XAxis dataKey="month" tick={axisStyle} />
-                    <YAxis yAxisId="left" tick={axisStyle} allowDecimals={false} />
-                    <YAxis yAxisId="right" orientation="right" tick={axisStyle} allowDecimals={false} />
-                    <Tooltip contentStyle={chartTooltipStyle} />
-                    <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar yAxisId="left" dataKey="aktywne" fill="#10b981" radius={[5, 5, 0, 0]} name="Aktywne podróże" />
-                    <Bar yAxisId="left" dataKey="starty" fill="#93c5fd" radius={[5, 5, 0, 0]} name="Starty podróży" />
-                    <Line yAxisId="right" type="monotone" dataKey="dni" stroke="#f59e0b" strokeWidth={3} dot={{ r: 3 }} name="Dni w podróży" />
-                  </ComposedChart>
-                </ResponsiveContainer>
-              </ChartCard>
-            )}
-
-            {yearlyData.length > 0 && (
-              <ChartCard title="Trendy roczne">
-                <ResponsiveContainer width="100%" height={260}>
-                  <ComposedChart data={yearlyData} margin={{ top: 8, right: 8, left: -20, bottom: 8 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />
-                    <XAxis dataKey="year" tick={axisStyle} />
-                    <YAxis yAxisId="left" tick={axisStyle} allowDecimals={false} />
-                    <YAxis yAxisId="right" orientation="right" tick={axisStyle} allowDecimals={false} />
-                    <Tooltip contentStyle={chartTooltipStyle} />
-                    <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar yAxisId="left" dataKey="aktywne" fill="#f59e0b" radius={[5, 5, 0, 0]} name="Aktywne podróże" />
-                    <Bar yAxisId="left" dataKey="starty" fill="#fdba74" radius={[5, 5, 0, 0]} name="Starty podróży" />
-                    <Line yAxisId="right" type="monotone" dataKey="dni" stroke="#2563eb" strokeWidth={3} dot={{ r: 3 }} name="Dni w podróży" />
-                  </ComposedChart>
-                </ResponsiveContainer>
-              </ChartCard>
-            )}
-
-            {aircraftPieData.length > 0 && (
-              <ChartCard title="Typy samolotów">
-                <ResponsiveContainer width="100%" height={240}>
-                  <PieChart>
-                    <Pie data={aircraftPieData} cx="50%" cy="50%" outerRadius={82} dataKey="value">
-                      {aircraftPieData.map((entry: { color: string }, i: number) => <Cell key={i} fill={entry.color} />)}
-                    </Pie>
-                    <Tooltip contentStyle={chartTooltipStyle} formatter={(v) => [`${v} lotów`, '']} />
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="stats-legend">
-                  {aircraftPieData.map((d: { name: string; color: string }) => (
-                    <span key={d.name} className="stats-legend-item">
-                      <span className="stats-legend-dot" style={{ background: d.color }} />
-                      {d.name}
-                    </span>
-                  ))}
+        {/* ── rhythm ───────────────────────────────────────────── */}
+        <Panel icon="calendar" title="Rytm podróżowania"
+          lead={<>{pluralize(g.totalDays ?? 0, 'dzień', 'dni', 'dni')} w drodze, średnio {n1.format(g.avgTripDays ?? 0)} na podróż{pat.mostActiveMonth ? `, najczęściej w: ${pat.mostActiveMonth}` : ''}</>}>
+          {yearly.length > 0 && (
+            <div className="st-years" role="img" aria-label="Dni w podróży w kolejnych latach">
+              {yearly.map(y => (
+                <div key={y.year} className="st-year" title={`${y.year}: ${y.days} dni, ${pluralize(y.count, 'podróż', 'podróże', 'podróży')}`}>
+                  <span className="st-year-value num">{y.days}</span>
+                  <span className="st-year-bar"><i style={{ height: `${Math.max(3, (y.days / maxYearDays) * 100)}%`, background: y.year === pat.mostActiveYear ? 'var(--copper)' : undefined }} /></span>
+                  <span className="st-year-label num">{y.year}</span>
+                  <span className="st-year-sub">{y.count}×</span>
                 </div>
-              </ChartCard>
-            )}
+              ))}
+            </div>
+          )}
+          {monthly.length > 0 && (
+            <div className="st-months">
+              <h3>Dni w drodze według miesiąca</h3>
+              <div className="st-months-row">
+                {monthly.map(m => {
+                  const t = m.days / maxMonthDays
+                  return (
+                    <div key={m.month} className="st-month" title={`${m.month}: ${m.days} dni`}>
+                      <span className="st-month-cell" style={{ background: m.days ? palette.scale(t) : 'var(--fill)', color: t > 0.55 ? '#fff' : 'var(--ink-2)' }}>
+                        <b className="num">{m.days || ''}</b>
+                      </span>
+                      <span className="st-month-label">{m.month.slice(0, 3)}</span>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+          {seasonTotal > 0 && (
+            <Figs>
+              {seasons.map(([s, v]) => <Fig key={s} label={s} value={v} sub={`${Math.round((v / seasonTotal) * 100)}% podróży`} />)}
+            </Figs>
+          )}
+        </Panel>
 
-            {travelExpenseData.length > 0 && (
-              <ChartCard title="Najdroższe podróże">
-                <ResponsiveContainer width="100%" height={280}>
-                  <ComposedChart data={travelExpenseData} margin={{ top: 8, right: 12, left: -12, bottom: 64 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />
-                    <XAxis dataKey="name" tick={{ ...axisStyle, angle: -35, textAnchor: 'end' }} interval={0} height={72} />
-                    <YAxis yAxisId="left" tick={axisStyle} />
-                    <YAxis yAxisId="right" orientation="right" tick={axisStyle} />
-                    <Tooltip contentStyle={chartTooltipStyle} formatter={(v, name) => [
-                      name === 'Koszt' || name === 'PLN/dzień' ? formatCurrency(v as number) : v,
-                      name,
-                    ]} />
-                    <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar yAxisId="left" dataKey="koszt" fill="#ef4444" radius={[5, 5, 0, 0]} name="Koszt" />
-                    <Line yAxisId="right" type="monotone" dataKey="dzien" stroke="#2563eb" strokeWidth={3} dot={{ r: 3 }} name="PLN/dzień" />
-                  </ComposedChart>
-                </ResponsiveContainer>
-              </ChartCard>
-            )}
+        {/* ── money ────────────────────────────────────────────── */}
+        <Panel icon="wallet" title="Pieniądze"
+          lead={<>{formatCurrency(Math.round(fin.totalPln ?? 0))} łącznie · {formatCurrency(Math.round(fin.avgPerDay ?? 0))} dziennie · {formatCurrency(Math.round(fin.avgPerCountry ?? 0))} na kraj</>}>
+          {splitTotal > 0 && (
+            <div className="exp-split st-split">
+              <div className="exp-split-track">
+                {split.map(p => <span key={p.label} style={{ '--w': p.v, '--c': p.tone } as React.CSSProperties} title={`${p.label}: ${formatCurrency(Math.round(p.v))}`} />)}
+              </div>
+              <ul className="exp-split-legend">
+                {split.map(p => (
+                  <li key={p.label} style={{ '--c': p.tone } as React.CSSProperties}>
+                    <i />{p.label}<strong className="num">{formatCurrency(Math.round(p.v))}</strong><em className="num">{Math.round((p.v / splitTotal) * 100)}%</em>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <Ranked title="Najdroższe podróże" rows={(ch.expenseByTravel ?? []).map((t: any) => ({
+            key: t.id,
+            name: <Link to={`/travel/${t.id}`}>{t.name}</Link>,
+            value: t.amount,
+            label: formatCurrency(Math.round(t.amount)),
+            sub: t.perDay ? `${formatCurrency(Math.round(t.perDay))} / dzień` : undefined,
+          }))} />
+        </Panel>
 
-            {activityCategoryData.length > 0 && (
-              <ChartCard title="Aktywności według typu">
-                <ResponsiveContainer width="100%" height={260}>
-                  <BarChart data={activityCategoryData} layout="vertical" margin={{ top: 8, right: 16, left: 8, bottom: 8 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" horizontal={false} />
-                    <XAxis type="number" tick={axisStyle} allowDecimals={false} />
-                    <YAxis type="category" dataKey="name" tick={axisStyle} width={96} />
-                    <Tooltip contentStyle={chartTooltipStyle} formatter={(v) => [`${v}`, 'Aktywności']} />
-                    <Bar dataKey="liczba" fill="#06b6d4" radius={[0, 5, 5, 0]} name="Aktywności" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </ChartCard>
-            )}
-
-            {accommodationProviderData.length > 0 && (
-              <ChartCard title="Noclegi według usługodawcy">
-                <ResponsiveContainer width="100%" height={260}>
-                  <BarChart data={accommodationProviderData} layout="vertical" margin={{ top: 8, right: 16, left: 8, bottom: 8 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" horizontal={false} />
-                    <XAxis type="number" tick={axisStyle} allowDecimals={false} />
-                    <YAxis type="category" dataKey="name" tick={axisStyle} width={96} />
-                    <Tooltip contentStyle={chartTooltipStyle} formatter={(v) => [`${v}`, 'Noclegi']} />
-                    <Bar dataKey="liczba" fill="#8b5cf6" radius={[0, 5, 5, 0]} name="Noclegi" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </ChartCard>
-            )}
-
-            {transportDistanceData.length > 0 && (
-              <ChartCard title="Dystans według transportu">
-                <ResponsiveContainer width="100%" height={240}>
-                  <BarChart data={transportDistanceData} margin={{ top: 8, right: 8, left: -12, bottom: 8 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />
-                    <XAxis dataKey="name" tick={axisStyle} />
-                    <YAxis tick={axisStyle} />
-                    <Tooltip contentStyle={chartTooltipStyle} formatter={(v) => [formatDistance(v as number), 'Dystans']} />
-                    <Bar dataKey="km" fill="#2563eb" radius={[5, 5, 0, 0]} name="Kilometry" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </ChartCard>
-            )}
-
-            {souvenirTypeData.length > 0 && (
-              <ChartCard title="Zakupy według typu">
-                <ResponsiveContainer width="100%" height={240}>
-                  <BarChart data={souvenirTypeData} margin={{ top: 8, right: 8, left: -20, bottom: 48 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />
-                    <XAxis dataKey="name" tick={{ ...axisStyle, angle: -30, textAnchor: 'end' }} interval={0} />
-                    <YAxis tick={axisStyle} allowDecimals={false} />
-                    <Tooltip contentStyle={chartTooltipStyle} formatter={(v) => [`${v}`, 'Zakupy']} />
-                    <Bar dataKey="liczba" fill="#ec4899" radius={[5, 5, 0, 0]} name="Zakupy" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </ChartCard>
-            )}
+        {/* ── transport ────────────────────────────────────────── */}
+        <Panel icon="plane" title="Transport"
+          lead={<>{pluralize(tr.totalFlights ?? 0, 'lot', 'loty', 'lotów')}, {pluralize(tr.totalCarRentals ?? 0, 'przejazd autem', 'przejazdy autem', 'przejazdów autem')}, {pluralize(oth.total ?? 0, 'inny przejazd', 'inne przejazdy', 'innych przejazdów')}</>}>
+          <Figs>
+            <Fig label="W powietrzu" value={hours(tr.totalFlightMinutes ?? 0)} sub={`${nf.format(tr.totalFlightKm ?? 0)} km`} />
+            <Fig label="Lotniska" value={tr.totalAirports ?? 0} sub={tr.mostUsedAirport ? `najczęściej ${tr.mostUsedAirport.code}${tr.mostUsedAirport.city ? ` · ${tr.mostUsedAirport.city}` : ''}` : undefined} />
+            <Fig label="Linie lotnicze" value={air.totalAirlines ?? 0} />
+            <Fig label="Średnio za lot" value={tr.avgFlightCost ? formatCurrency(Math.round(tr.avgFlightCost)) : '—'} />
+          </Figs>
+          <div className="st-two">
+            <Ranked title="Dystans według środka" unit=" km" rows={(ch.transportDistance ?? []).map((d: any) => ({ name: d.name, value: d.km }))} />
+            <Ranked title="Inne przejazdy" rows={Object.entries((oth.byType ?? {}) as Record<string, number>).map(([k, v]) => ({ name: transportTypeLabel(k), value: v }))} unit="×" />
+            <Ranked title="Linie lotnicze" rows={(air.topAirlines ?? []).map((a: any) => ({ name: a.name, value: a.count }))} unit="×" />
+            <Ranked title="Samoloty" rows={(air.topAircraft ?? []).map((a: any) => ({ name: a.name, value: a.count }))} unit="×" />
           </div>
-        </div>
-      )}
+        </Panel>
 
+        {/* ── stays ────────────────────────────────────────────── */}
+        <Panel icon="hotel" title="Noclegi"
+          lead={<>{pluralize(acc.totalStays ?? 0, 'nocleg', 'noclegi', 'noclegów')}, {pluralize(acc.totalNights ?? 0, 'noc', 'noce', 'nocy')}</>}>
+          <Figs>
+            <Fig label="Średnio za noc" value={acc.avgCostPerNight ? formatCurrency(Math.round(acc.avgCostPerNight)) : '—'} />
+            <Fig label="Nocy na pobyt" value={n1.format(acc.avgNightsPerStay ?? 0)} />
+            <Fig label="Najdłuższy pobyt" value={acc.longestStay?.nights ? pluralize(acc.longestStay.nights, 'noc', 'noce', 'nocy') : '—'} sub={acc.longestStay?.city} />
+            <Fig label="Koszt noclegów" value={formatCurrency(Math.round(acc.totalCost ?? 0))} />
+          </Figs>
+          <div className="st-two">
+            <Ranked title="Usługodawcy" rows={(ch.accommodationProviders ?? []).map((p: any) => ({ name: p.name, value: p.count }))} unit="×" />
+            <Ranked title="Udogodnienia" rows={Object.entries((acc.amenities ?? {}) as Record<string, number>).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ name: AMENITY[k] ?? k, value: v }))} unit="×" />
+          </div>
+        </Panel>
+
+        {/* ── on the ground ────────────────────────────────────── */}
+        <Panel icon="attraction" title="Na miejscu"
+          lead={<>{pluralize(act.total ?? 0, 'aktywność', 'aktywności', 'aktywności')}, {pluralize(g.totalSouvenirs ?? 0, 'zakup', 'zakupy', 'zakupów')}, {pluralize(pho.total ?? 0, 'zdjęcie', 'zdjęcia', 'zdjęć')}</>}>
+          <Figs>
+            <Fig label="Bezpłatne aktywności" value={act.total ? `${Math.round((free / Math.max(1, free + paid)) * 100)}%` : '—'} sub={`${free} z ${free + paid}`} />
+            <Fig label="Średnio za aktywność" value={act.avgCost ? formatCurrency(Math.round(act.avgCost)) : '—'} />
+            <Fig label="Na zakupy" value={formatCurrency(Math.round(sov.totalCost ?? 0))} sub={sov.avgCost ? `${formatCurrency(Math.round(sov.avgCost))} średnio` : undefined} />
+            <Fig label="Zdjęć na podróż" value={g.totalTravels ? nf.format((pho.total ?? 0) / g.totalTravels) : '—'} />
+          </Figs>
+          <div className="st-two">
+            <Ranked title="Rodzaje aktywności" rows={(ch.activitySubcategories ?? []).map((a: any) => ({ name: a.name, value: a.count }))} unit="×" />
+            <Ranked title="Rodzaje zakupów" rows={(ch.souvenirTypes ?? []).map((s: any) => ({ name: s.name, value: s.count }))} unit="×" />
+            <Ranked title="Aparaty" rows={Object.entries((pho.byCameras ?? {}) as Record<string, number>).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ name: k, value: v }))} />
+            <Ranked title="Kraje według podróży" rows={(ch.countryVisits ?? []).map((c: any) => ({ name: <><Flag country={c.name} />{c.name}</>, value: c.visits }))} unit="×" />
+          </div>
+        </Panel>
+
+        {/* ── records ──────────────────────────────────────────── */}
+        <Panel icon="crown" title="Rekordy" wide>
+          <div className="st-records">
+            {rec.longestTravel && <Record icon="calendar" label="Najdłuższa podróż" value={pluralize(rec.longestTravel.days, 'dzień', 'dni', 'dni')} sub={<Link to={`/travel/${rec.longestTravel.id}`}>{rec.longestTravel.name}</Link>} />}
+            {expensiveTravel && <Record icon="wallet" label="Najdroższa podróż" value={formatCurrency(Math.round(expensiveTravel.amount))} sub={<Link to={`/travel/${expensiveTravel.id}`}>{expensiveTravel.name}</Link>} />}
+            {air.longestFlight?.distance > 0 && <Record icon="plane" label="Najdłuższy lot" value={`${nf.format(air.longestFlight.distance)} km`} sub={air.longestFlight.route} />}
+            {air.mostExpensiveFlight && <Record icon="ticket" label="Najdroższy lot" value={formatCurrency(Math.round(air.mostExpensiveFlight.pricePln ?? air.mostExpensiveFlight.price ?? 0))} sub={air.mostExpensiveFlight.route} />}
+            {tr.mostFrequentRoute && <Record icon="route" label="Najczęstsza trasa" value={`${tr.mostFrequentRoute.count}×`} sub={tr.mostFrequentRoute.route} />}
+            {(loc.topCountryByDays ?? geo.topCountryByDays) && <Record icon="countries" label="Najdłużej w kraju" value={pluralize((loc.topCountryByDays ?? geo.topCountryByDays).days, 'dzień', 'dni', 'dni')} sub={(loc.topCountryByDays ?? geo.topCountryByDays).name} />}
+            {acc.topProvider && <Record icon="hotel" label="Ulubiony usługodawca" value={`${acc.topProvider.count}×`} sub={acc.topProvider.name} />}
+            {pho.topCamera && <Record icon="camera" label="Ulubiony aparat" value={`${nf.format(pho.topCamera.count)} zdjęć`} sub={pho.topCamera.name} />}
+          </div>
+        </Panel>
+      </div>
+    </div>
+  )
+}
+
+const AMENITY: Record<string, string> = {
+  wifi: 'Wi-Fi', airConditioning: 'Klimatyzacja', kitchen: 'Kuchnia', washingMachine: 'Pralka', balcony: 'Balkon', elevator: 'Winda',
+}
+
+function Record({ icon, label, value, sub }: { icon: AppIconName; label: string; value: ReactNode; sub?: ReactNode }) {
+  return (
+    <div className="st-record">
+      <span className="st-record-icon"><AppIcon name={icon} size={16} /></span>
+      <span className="st-record-label">{label}</span>
+      <strong className="num">{value}</strong>
+      {sub && <span className="st-record-sub">{sub}</span>}
     </div>
   )
 }
