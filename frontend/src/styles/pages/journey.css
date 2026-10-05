@@ -928,7 +928,6 @@
   .jr-map .leaflet-interactive { transition: stroke-opacity var(--t-base), fill-opacity var(--t-base), stroke-width var(--t-base); }
 
   /* keep long bands readable on wide screens */
-  .jr-pass-route { max-width: 760px; }
 
   @media (prefers-reduced-motion: reduce) {
     .jr-map path.jr-map-route { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; }
