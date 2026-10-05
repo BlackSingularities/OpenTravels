@@ -324,7 +324,15 @@ export default function SummaryTab({ travel, travelId }: Props) {
 
   return (
     <div className="summary-tab">
-      {/* ── hero ── */}
+      {/* ── on screen: just the lead and the print action — the travel header lives in the top bar ── */}
+      <div className="summary-screen-head">
+        {summary.lead ? <p className="summary-lead">{summary.lead}</p> : <span />}
+        <button type="button" className="btn-secondary summary-print" onClick={() => window.print()}>
+          <Printer size={14} /> Drukuj / PDF
+        </button>
+      </div>
+
+      {/* ── print only: title, dates and countries head the PDF ── */}
       <header className="summary-hero">
         <div>
           <h2>{summary.headline || travel.name}</h2>
@@ -339,9 +347,6 @@ export default function SummaryTab({ travel, travelId }: Props) {
             {!!travel.participants?.length && <span><Users size={13} /> {travel.participants.join(', ')}</span>}
           </div>
         </div>
-        <button type="button" className="btn-secondary summary-print" onClick={() => window.print()}>
-          <Printer size={14} /> Drukuj / PDF
-        </button>
       </header>
 
       {/* ── metrics ── */}

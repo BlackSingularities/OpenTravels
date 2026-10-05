@@ -221,3 +221,11 @@
     .summary-place, .summary-section { break-inside: avoid; }
   }
 }
+
+@layer pages {
+  /* the travel header is in the top bar on screen; the hero only heads the printout */
+  .summary-screen-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-4); }
+  .summary-screen-head .summary-lead { margin: 0; max-width: 80ch; }
+  @media screen { .summary-hero { display: none; } }
+  @media print { .summary-screen-head { display: none; } }
+}
