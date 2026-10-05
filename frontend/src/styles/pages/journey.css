@@ -1301,7 +1301,12 @@
   .jr-item.is-hovered .jr-item-marker { background: var(--c); color: #fff; transform: scale(1.08); }
   .dark .jr-item:hover .jr-item-marker,
   .dark .jr-item.is-hovered .jr-item-marker { color: var(--paper); }
-  @media (max-width: 860px) { .jr-item-marker { display: none; } }
+  /* the item icons already mark the spine — the day node only stays on empty days */
+  .jr-day:not(.is-empty) .jr-node { display: none; }
+  @media (max-width: 860px) {
+    .jr-item-marker { display: none; }
+    .jr-day:not(.is-empty) .jr-node { display: block; }
+  }
   @media print { .jr-item-marker { display: none; } }
 }
 
