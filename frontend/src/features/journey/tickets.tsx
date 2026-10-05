@@ -481,7 +481,6 @@ export function PurchaseReceipt({ item, onOpen }: { item: Extract<JourneyItem, {
         <div className="jr-receipt-body">
           <h4>{withoutVenue(p.name, p.shop || p.location)}</h4>
           <p className="jr-card-meta">
-            {p.country && <span><CountryFlag country={p.country} /> {p.country}</span>}
             {p.recipient && <span><AppIcon name="people" size={12} /> dla: {p.recipient}</span>}
             {p.model3dPath && <span><AppIcon name="layers" size={12} /> model 3D</span>}
           </p>
