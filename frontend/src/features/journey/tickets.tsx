@@ -117,6 +117,35 @@ const FACT = /^([A-ZĄĆĘŁŃÓŚŹŻa-ząćęłńóśźż][^:]{1,38}):\s+(.+?)
 
 /** Free-text notes. "Label: value" sentences become a small fact grid,
  *  the rest a list of points; a one-liner stays a plain line. */
+// every fact label gets an icon, picked from what it talks about
+const FACT_ICONS: Array<[RegExp, AppIconName]> = [
+  [/metr|stacj|przystan|peron/i, 'metro'],
+  [/bilet|wejści|rezerwac|voucher/i, 'ticket'],
+  [/potwierdz|numer|kod|id\b|nr\b/i, 'key'],
+  [/godzin|czas|otwar|zamkn/i, 'clock'],
+  [/data|termin|dzień/i, 'calendar'],
+  [/adres|lokalizac|miejsc|wejście/i, 'pin'],
+  [/cen|koszt|opłat|płatn|kwot/i, 'wallet'],
+  [/osob|dorosł|dzieck|pasażer|gości/i, 'people'],
+  [/telefon|mail|kontakt/i, 'mail'],
+  [/wifi|internet/i, 'wifi'],
+  [/strona|link|www/i, 'link'],
+]
+const factIcon = (label: string): AppIconName => FACT_ICONS.find(([re]) => re.test(label))?.[1] ?? 'info'
+
+// "Royal Ontario Museum – General Admission" next to the venue "Royal Ontario Museum" → "General Admission"
+export function withoutVenue(name: string, venue?: string | null): string {
+  const v = venue?.trim().toLowerCase()
+  if (!v || !name) return name
+  const parts = name.split(/\s+[–—-]\s+/)
+  if (parts.length < 2) return name
+  const kept = parts.filter(p => {
+    const s = p.trim().toLowerCase()
+    return !(s === v || s.includes(v) || v.includes(s))
+  })
+  return kept.length && kept.length < parts.length ? kept.join(' – ') : name
+}
+
 function Note({ text, className = 'jr-ticket-note' }: { text?: string | null; className?: string }) {
   if (!text?.trim()) return null
   const sentences = splitSentences(text)
@@ -137,7 +166,7 @@ function Note({ text, className = 'jr-ticket-note' }: { text?: string | null; cl
       )}
       {facts.length > 0 && (
         <dl className="jr-note-facts">
-          {facts.map(([k, v], i) => <div key={i}><dt>{k}</dt><dd className="num">{v}</dd></div>)}
+          {facts.map(([k, v], i) => <div key={i}><dt><AppIcon name={factIcon(k)} size={11} />{k}</dt><dd className="num">{v}</dd></div>)}
         </dl>
       )}
     </div>
@@ -441,10 +470,7 @@ export function ActivityCard({ item, photosById, onOpenPhoto }: {
           {(a.location || a.address) && <span className="jr-ticket-carrier">{a.location || a.address}</span>}
         </header>
         <div className="jr-card-title">
-          <h4>{a.name}</h4>
-          {a.paymentMethod && (
-            <p className="jr-card-meta"><span><AppIcon name="wallet" size={12} /> {a.paymentMethod}</span></p>
-          )}
+          <h4>{withoutVenue(a.name, a.location || a.address)}</h4>
         </div>
         {a.description && (
           <div className={`jr-card-text${longText && !open ? ' is-clamped' : ''}`}>
@@ -504,11 +530,10 @@ export function PurchaseReceipt({ item }: { item: Extract<JourneyItem, { kind: '
             <span className="jr-ticket-kind"><AppIcon name="gift" size={14} /> {capitalize(purchaseCategoryLabel(p.category)) || 'Zakup'}</span>
             {(p.shop || p.location) && <span className="jr-ticket-carrier">{p.shop || p.location}</span>}
           </header>
-          <h4>{p.name}</h4>
+          <h4>{withoutVenue(p.name, p.shop || p.location)}</h4>
           <p className="jr-card-meta">
             {p.country && <span><CountryFlag country={p.country} /> {p.country}</span>}
             {p.recipient && <span><AppIcon name="people" size={12} /> dla: {p.recipient}</span>}
-            {p.paymentMethod && <span><AppIcon name="wallet" size={12} /> {p.paymentMethod}</span>}
             {p.model3dPath && <span><AppIcon name="layers" size={12} /> model 3D</span>}
           </p>
           {p.notes && <p className="jr-receipt-note">{p.notes}</p>}
