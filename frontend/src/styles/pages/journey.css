@@ -1366,6 +1366,14 @@
     border-radius: 0 0 3px 3px;
     background: var(--accent-c, var(--cat-activity));
   }
+  /* purchases (food, shopping…) get the same top tab */
+  .jr-receipt::after {
+    content: '';
+    position: absolute; left: 20px; top: 0;
+    width: 44px; height: 3px;
+    border-radius: 0 0 3px 3px;
+    background: var(--cat-shopping);
+  }
 }
 
 @layer pages {
