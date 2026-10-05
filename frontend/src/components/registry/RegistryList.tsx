@@ -1,0 +1,204 @@
+import { useMemo, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { formatDate } from '../../utils/formatters'
+import AppIcon, { type AppIconName } from '../icons/AppIcon'
+import BarStats, { type BarStat } from '../ui/BarStats'
+import EmptyState from '../ui/EmptyState'
+
+/**
+ * The registry list shared by Transport, Noclegi, Aktywności i zakupy and
+ * Wydatki: a figures line (top bar or above the list), category chips, search,
+ * selects, sort, a date/number range, then month groups of tiles or a table.
+ * Pages only describe their records; tiles and table cells are theirs.
+ */
+
+export interface RegistryChip<T> { key: string; label: string; color?: string; icon?: ReactNode; match: (item: T) => boolean }
+export interface RegistrySelect<T> { key: string; all: string; options: Array<{ value: string; label: string }>; value: (item: T) => string | undefined }
+export interface RegistrySort<T> { value: string; label: string; compare: (a: T, b: T) => number; /** groups by month while active */ byDate?: boolean }
+export interface RegistryRange<T> { key: string; label: string; kind: 'date' | 'number'; value: (item: T) => string | number | null | undefined }
+export interface RegistryColumn<T> { label: string; cell: (item: T) => ReactNode; num?: boolean }
+
+export interface RegistryListProps<T> {
+  items: T[]
+  isLoading?: boolean
+  itemKey: (item: T) => string
+  /** YYYY-MM-DD used for month groups. */
+  dateOf: (item: T) => string
+  searchText: (item: T) => string
+  searchPlaceholder: string
+  stats: (items: T[]) => BarStat[]
+  statsLabel: string
+  statsSlot?: HTMLElement | null
+  groupSummary?: (items: T[]) => string
+  /** Optional block between the toolbar and the list, fed the filtered items. */
+  overview?: (items: T[]) => ReactNode
+  chips?: RegistryChip<T>[]
+  selects?: RegistrySelect<T>[]
+  sorts: RegistrySort<T>[]
+  ranges?: RegistryRange<T>[]
+  layout: 'grid' | 'table'
+  tile: (item: T) => ReactNode
+  columns: RegistryColumn<T>[]
+  onOpen: (item: T) => void
+  /** Minimum tile width, px. */
+  tileMin?: number
+  empty: { icon: AppIconName; title: string }
+}
+
+const monthOf = (date: string) => (/^\d{4}-\d{2}/.test(date) ? date.slice(0, 7) : '')
+
+export default function RegistryList<T>(p: RegistryListProps<T>) {
+  const [chip, setChip] = useState('all')
+  const [search, setSearch] = useState('')
+  const [selected, setSelected] = useState<Record<string, string>>({})
+  const [sort, setSort] = useState(p.sorts[0].value)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const [range, setRange] = useState<Record<string, string>>({})
+
+  const chips = useMemo(
+    () => (p.chips ?? []).map(c => ({ ...c, n: p.items.filter(c.match).length })).filter(c => c.n > 0),
+    [p.chips, p.items],
+  )
+  const rangeCount = Object.values(range).filter(Boolean).length
+  const sortDef = p.sorts.find(s => s.value === sort) ?? p.sorts[0]
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    const active = chips.find(c => c.key === chip)
+    const out = p.items.filter(item => {
+      if (active && !active.match(item)) return false
+      if (q && !p.searchText(item).toLowerCase().includes(q)) return false
+      for (const s of p.selects ?? []) if (selected[s.key] && s.value(item) !== selected[s.key]) return false
+      for (const r of p.ranges ?? []) {
+        const from = range[`${r.key}:from`], to = range[`${r.key}:to`]
+        if (!from && !to) continue
+        const v = r.value(item)
+        if (v == null || v === '') return false
+        if (r.kind === 'date') {
+          const d = String(v).slice(0, 10)
+          if ((from && d < from) || (to && d > to)) return false
+        } else if ((from && Number(v) < Number(from)) || (to && Number(v) > Number(to))) return false
+      }
+      return true
+    })
+    return out.sort(sortDef.compare)
+  }, [p.items, p.selects, p.ranges, p.searchText, chips, chip, search, selected, range, sortDef])
+
+  const groups = useMemo(() => {
+    if (!sortDef.byDate) return [{ key: 'all', items: filtered }]
+    const map = new Map<string, T[]>()
+    for (const item of filtered) {
+      const k = monthOf(p.dateOf(item)) || 'none'
+      map.set(k, [...(map.get(k) ?? []), item])
+    }
+    return [...map.entries()].map(([key, items]) => ({ key, items }))
+  }, [filtered, sortDef, p])
+
+  const statsLine = <BarStats className="reg-stats" label={p.statsLabel} stats={p.stats(filtered)} />
+  const filtersActive = chip !== 'all' || !!search || Object.values(selected).some(Boolean) || rangeCount > 0
+  const reset = () => { setChip('all'); setSearch(''); setSelected({}); setRange({}) }
+
+  return (
+    <div className="reg-view">
+      {p.statsSlot ? createPortal(statsLine, p.statsSlot) : statsLine}
+
+      <div className="reg-toolbar">
+        <div className="reg-chips" role="tablist" aria-label="Kategorie">
+          {chips.length > 0 && (
+            <button type="button" role="tab" aria-selected={chip === 'all'} className="reg-chip" onClick={() => setChip('all')}>
+              Wszystkie <span className="num">{p.items.length}</span>
+            </button>
+          )}
+          {chips.map(c => (
+            <button key={c.key} type="button" role="tab" aria-selected={chip === c.key} className="reg-chip"
+              style={c.color ? { '--tone': c.color } as React.CSSProperties : undefined} onClick={() => setChip(c.key)}>
+              {c.icon}{c.label} <span className="num">{c.n}</span>
+            </button>
+          ))}
+        </div>
+        <div className="reg-tools">
+          <label className="reg-search">
+            <AppIcon name="search" size={14} />
+            <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder={p.searchPlaceholder} />
+          </label>
+          {(p.selects ?? []).filter(s => s.options.length > 1).map(s => (
+            <select key={s.key} className="filter-select" value={selected[s.key] ?? ''} aria-label={s.all}
+              onChange={e => setSelected(v => ({ ...v, [s.key]: e.target.value }))}>
+              <option value="">{s.all}</option>
+              {s.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          ))}
+          <select className="filter-select" value={sort} onChange={e => setSort(e.target.value)} aria-label="Sortowanie">
+            {p.sorts.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+          {(p.ranges?.length ?? 0) > 0 && (
+            <button type="button" className={`reg-more${moreOpen || rangeCount ? ' is-on' : ''}`} onClick={() => setMoreOpen(o => !o)} aria-expanded={moreOpen}>
+              <AppIcon name="filter" size={13} />Zakres{rangeCount > 0 && <span className="num">{rangeCount}</span>}
+            </button>
+          )}
+        </div>
+        {moreOpen && (
+          <div className="reg-range">
+            {p.ranges!.flatMap(r => (['from', 'to'] as const).map(end => (
+              <label key={`${r.key}:${end}`}>
+                <span>{r.label} {end === 'from' ? 'od' : 'do'}</span>
+                <input type={r.kind} min={r.kind === 'number' ? 0 : undefined} value={range[`${r.key}:${end}`] ?? ''}
+                  placeholder={r.kind === 'number' ? (end === 'from' ? '0' : '∞') : undefined}
+                  onChange={e => setRange(v => ({ ...v, [`${r.key}:${end}`]: e.target.value }))} />
+              </label>
+            )))}
+          </div>
+        )}
+        {filtersActive && (
+          <p className="reg-result">
+            {filtered.length} z {p.items.length}
+            <button type="button" onClick={reset}>Wyczyść filtry</button>
+          </p>
+        )}
+      </div>
+
+      {p.overview && !p.isLoading && filtered.length > 0 && p.overview(filtered)}
+
+      {p.isLoading ? (
+        <div className="reg-grid" style={{ '--tile-min': `${p.tileMin ?? 320}px` } as React.CSSProperties}>
+          {Array.from({ length: 6 }).map((_, i) => <div key={i} className="reg-skeleton" />)}
+        </div>
+      ) : filtered.length === 0 ? (
+        <EmptyState icon={() => <AppIcon name={p.empty.icon} size={28} />} title={p.empty.title}
+          description={p.items.length ? 'Zmień kryteria filtrowania' : 'Nic tu jeszcze nie zapisano'} />
+      ) : p.layout === 'table' ? (
+        <div className="reg-table-wrap">
+          <table className="reg-table">
+            <thead><tr>{p.columns.map(c => <th key={c.label} className={c.num ? 'is-num' : undefined}>{c.label}</th>)}</tr></thead>
+            <tbody>
+              {filtered.map(item => (
+                <tr key={p.itemKey(item)} onClick={() => p.onOpen(item)}>
+                  {p.columns.map(c => <td key={c.label} className={c.num ? 'num is-num' : undefined}>{c.cell(item)}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        groups.map(g => (
+          <section key={g.key} className="reg-group">
+            {g.key !== 'all' && (
+              <header className="reg-group-head">
+                <h3>{g.key === 'none' ? 'Bez daty' : formatDate(`${g.key}-01`, 'LLLL yyyy')}</h3>
+                <span className="num">{p.groupSummary ? p.groupSummary(g.items) : g.items.length}</span>
+              </header>
+            )}
+            <div className="reg-grid" style={{ '--tile-min': `${p.tileMin ?? 320}px` } as React.CSSProperties}>
+              {g.items.map(item => <div key={p.itemKey(item)} className="reg-cell">{p.tile(item)}</div>)}
+            </div>
+          </section>
+        ))
+      )}
+    </div>
+  )
+}
+
+/** Sort helpers shared by the registries. */
+export const byDateDesc = <T,>(dateOf: (i: T) => string) => (a: T, b: T) => dateOf(b).localeCompare(dateOf(a))
+export const byDateAsc = <T,>(dateOf: (i: T) => string) => (a: T, b: T) => dateOf(a).localeCompare(dateOf(b))
+export const byNumberDesc = <T,>(n: (i: T) => number | null | undefined) => (a: T, b: T) => (n(b) ?? 0) - (n(a) ?? 0)

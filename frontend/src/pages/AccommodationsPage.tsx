@@ -1,283 +1,187 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import {
-  AirVent, Bed, Building2, Calculator,
-  Hotel, LogIn, MapPin, Moon, Search, Trees, WashingMachine, Wifi,
-  Utensils, Calendar, CreditCard, Globe,
-} from 'lucide-react'
 import { accommodationsApi, travelsApi } from '../api/index'
 import { queryKeys } from '../config/queryKeys'
-import { formatCurrency, formatPriceWithPln } from '../utils/formatters'
-import { getFlagEmoji } from '../utils/countryFlags'
+import { formatCurrency, formatDate, formatPriceWithPln, pluralize } from '../utils/formatters'
 import { imgUrl } from '../utils/imageUrl'
 import { accommodationNights, effectiveCheckIn, effectiveCheckOut } from '../utils/accommodation'
-import ImageWithFallback from '../components/ui/ImageWithFallback'
-import EmptyState from '../components/ui/EmptyState'
 import { useUIStore } from '../stores/uiStore'
-import { providerLogo, accommodationAddress, formatNumericDate, stayDateRange, pricePerNightPln } from '../components/accommodation/AccommodationModal'
 import { useEntityModal } from '../stores/entityModalStore'
+import { useTopBarSlot } from '../hooks/useTopBarSlot'
+import AppIcon, { type AppIconName } from '../components/icons/AppIcon'
+import CountryFlag from '../components/ui/CountryFlag'
+import ImageWithFallback from '../components/ui/ImageWithFallback'
+import RegistryList, { byDateAsc, byDateDesc, byNumberDesc, type RegistryColumn } from '../components/registry/RegistryList'
+import { providerLogo, accommodationAddress, pricePerNightPln } from '../components/accommodation/AccommodationModal'
 
-function AccommodationsTable({ items, onRowClick }: { items: any[]; onRowClick: (acc: any) => void }) {
+/** A stay with the figures every tile, sort and sum needs, computed once. */
+interface StayRow {
+  acc: any
+  key: string
+  checkIn: string
+  checkOut: string
+  nights: number
+  pln: number | null
+  perNight: number | null
+}
+
+const AMENITIES: Array<[string, AppIconName, string]> = [
+  ['wifi', 'wifi', 'Wi-Fi'], ['airConditioning', 'thermometer', 'Klimatyzacja'], ['kitchen', 'food', 'Kuchnia'],
+  ['washingMachine', 'refresh', 'Pralka'], ['balcony', 'tree', 'Balkon'], ['elevator', 'layers', 'Winda'],
+]
+
+const time = (v: string) => (v.includes('T') ? v.slice(11, 16) : null)
+const day = (v: string) => (v ? formatDate(v.slice(0, 10), 'd MMM') : '—')
+
+function toRow(acc: any, i: number): StayRow {
+  const nights = accommodationNights(acc)
+  const pln = Number(acc.pricePln ?? (String(acc.currency || 'PLN').toUpperCase() === 'PLN' ? acc.price : NaN))
+  return {
+    acc,
+    key: String(acc.id ?? `${acc.travelId}-${acc.name}-${i}`),
+    checkIn: effectiveCheckIn(acc) ?? '',
+    checkOut: effectiveCheckOut(acc) ?? '',
+    nights,
+    pln: Number.isFinite(pln) && pln > 0 ? pln : null,
+    perNight: pricePerNightPln(acc, nights),
+  }
+}
+
+function StayTile({ row, onOpen }: { row: StayRow; onOpen: () => void }) {
+  const { acc } = row
+  const photo = acc.photos?.[0]
+  const logo = providerLogo(acc.provider)
+  const amenities = AMENITIES.filter(([k]) => acc[k])
+  const floor = acc.floor != null && acc.floor !== '' ? (Number(acc.floor) === 0 ? 'parter' : `piętro ${acc.floor}`) : null
   return (
-    <div className="tab-table-container">
-      <table className="tab-table">
-        <thead>
-          <tr>
-            <th>Nazwa</th>
-            <th>Adres</th>
-            <th>Zameldowanie</th>
-            <th>Wymeldowanie</th>
-            <th>Noce</th>
-            <th style={{ textAlign: 'right' }}>Koszt</th>
-            <th>Podróż</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((acc: any, i: number) => {
-            const nights = accommodationNights(acc)
-            return (
-              <tr key={acc.id ?? `${acc.travelId}-${i}`} onClick={() => onRowClick(acc)} style={{ cursor: 'pointer' }}>
-                <td style={{ fontWeight: 500 }}>{acc.name}</td>
-                <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{accommodationAddress(acc)}</td>
-                <td style={{ whiteSpace: 'nowrap' }}>{formatNumericDate(effectiveCheckIn(acc)) ?? '—'}</td>
-                <td style={{ whiteSpace: 'nowrap' }}>{formatNumericDate(effectiveCheckOut(acc)) ?? '—'}</td>
-                <td>{nights > 0 ? nights : '—'}</td>
-                <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                  {acc.price ? formatPriceWithPln(acc.price, acc.currency || 'PLN', acc.pricePln) : '—'}
-                </td>
-                <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{acc.travelName ?? '—'}</td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
+    <button type="button" className="reg-tile acc-tile" style={{ '--tone': 'var(--cat-stay)' } as React.CSSProperties} onClick={onOpen}>
+      <span className={`acc-photo${photo ? '' : ' is-empty'}`}>
+        {photo
+          ? <ImageWithFallback src={imgUrl(photo)} alt="" />
+          : <AppIcon name="hotel" size={34} />}
+        {acc.country && <span className="acc-flag" title={acc.country}><CountryFlag country={acc.country} /></span>}
+        {logo && <span className="acc-provider" title={acc.provider}><img src={logo} alt={acc.provider} /></span>}
+        {row.nights > 0 && <span className="acc-nights num">{pluralize(row.nights, 'noc', 'noce', 'nocy')}</span>}
+      </span>
+
+      <span className="reg-tile-head">
+        <span className="reg-kind"><AppIcon name="bed" size={14} />{acc.city || 'Nocleg'}</span>
+        <span className="reg-date">{row.checkIn ? `${day(row.checkIn)} – ${day(row.checkOut)}` : ''}</span>
+      </span>
+      <span className="reg-title">{acc.name}</span>
+      {accommodationAddress(acc) && <span className="reg-text">{accommodationAddress(acc)}</span>}
+
+      <span className="reg-facts">
+        {time(row.checkIn) && <span className="reg-fact"><AppIcon name="login" size={12} />{time(row.checkIn)}</span>}
+        {time(row.checkOut) && <span className="reg-fact"><AppIcon name="logout" size={12} />{time(row.checkOut)}</span>}
+        {acc.beds && <span className="reg-fact"><AppIcon name="bed" size={12} />{acc.beds}</span>}
+        {floor && <span className="reg-fact"><AppIcon name="layers" size={12} />{floor}</span>}
+      </span>
+      {amenities.length > 0 && (
+        <span className="acc-amenities">
+          {amenities.map(([k, icon, label]) => <span key={k} title={label}><AppIcon name={icon} size={13} />{label}</span>)}
+        </span>
+      )}
+
+      <span className="reg-tile-foot">
+        {acc.travelName && <span className="reg-fact reg-trip"><AppIcon name="trips" size={12} />{acc.travelName}</span>}
+        {acc.price ? (
+          <span className="reg-price num">
+            {formatPriceWithPln(acc.price, acc.currency || 'PLN', acc.pricePln)}
+            {row.perNight && <small>{formatCurrency(row.perNight)} / noc</small>}
+          </span>
+        ) : null}
+      </span>
+    </button>
   )
 }
 
 export default function AccommodationsPage() {
+  const slot = useTopBarSlot()
+  const layout = useUIStore(s => s.accommodationsLayout)
   const openEntity = useEntityModal(s => s.openEntity)
-  const showStay = (acc: any) => openEntity({ kind: 'accommodation', record: acc })
-  const { accommodationsLayout } = useUIStore()
-  const [search, setSearch] = useState('')
-  const [country, setCountry] = useState('')
-  const [travelFilter, setTravelFilter] = useState('')
-  const [provider, setProvider] = useState('')
 
   const { data: accommodations = [], isLoading } = useQuery({
-    queryKey: queryKeys.accommodations.all({ search }),
-    queryFn: () => accommodationsApi.list({ search }),
+    queryKey: queryKeys.accommodations.all({}),
+    queryFn: () => accommodationsApi.list({}),
   })
-  const { data: travels = [] } = useQuery({
-    queryKey: queryKeys.travels.all(),
-    queryFn: () => travelsApi.list(),
+  const { data: travels = [] } = useQuery({ queryKey: queryKeys.travels.all(), queryFn: () => travelsApi.list() })
+
+  const rows = useMemo(() => (accommodations as any[]).map(toRow), [accommodations])
+  const distinct = (pick: (r: StayRow) => string | undefined) =>
+    [...new Set(rows.map(pick).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, 'pl'))
+
+  const providers = distinct(r => r.acc.provider)
+  const chips = providers.map(p => {
+    const logo = providerLogo(p)
+    return { key: p, label: p, icon: logo ? <img className="reg-chip-logo" src={logo} alt="" /> : undefined, match: (r: StayRow) => r.acc.provider === p }
   })
 
-  const filtered = (accommodations as any[])
-    .filter((a: any) => {
-      const q = search.toLowerCase()
-      if (q && ![a.name, a.city, a.address].some(v => String(v ?? '').toLowerCase().includes(q))) return false
-      if (country && a.country !== country) return false
-      if (travelFilter && String(a.travelId) !== travelFilter) return false
-      if (provider && a.provider !== provider) return false
-      return true
-    })
-    .sort((a: any, b: any) => {
-      const aCheckIn = effectiveCheckIn(a)
-      const bCheckIn = effectiveCheckIn(b)
-      const aTime = aCheckIn ? new Date(aCheckIn).getTime() : Number.MAX_SAFE_INTEGER
-      const bTime = bCheckIn ? new Date(bCheckIn).getTime() : Number.MAX_SAFE_INTEGER
-      return bTime - aTime
-    })
-
-  const countries = [...new Set((accommodations as any[]).map((a: any) => a.country).filter(Boolean))].sort() as string[]
-  const providers = [...new Set((accommodations as any[]).map((a: any) => a.provider).filter(Boolean))].sort() as string[]
-
-  const stats = useMemo(() => {
-    const totalNights = filtered.reduce((sum, acc) => sum + accommodationNights(acc), 0)
-    const totalCost = filtered.reduce((sum, acc) => sum + (
-      Number(acc.pricePln ?? (String(acc.currency || 'PLN').toUpperCase() === 'PLN' ? acc.price : 0)) || 0
-    ), 0)
-    return {
-      totalNights,
-      totalCost,
-      avgCostPerNight: totalNights > 0 ? totalCost / totalNights : 0,
-      countries: new Set(filtered.map(acc => acc.country).filter(Boolean)).size,
-      avgStayLength: filtered.length > 0 ? totalNights / filtered.length : 0,
-    }
-  }, [filtered])
-
-  const resetFilters = () => {
-    setSearch('')
-    setCountry('')
-    setTravelFilter('')
-    setProvider('')
-  }
+  const columns: RegistryColumn<StayRow>[] = [
+    { label: 'Nazwa', cell: r => <><strong>{r.acc.name}</strong><span className="reg-table-sub">{accommodationAddress(r.acc)}</span></> },
+    { label: 'Miasto', cell: r => r.acc.city || '—' },
+    { label: 'Zameldowanie', cell: r => (r.checkIn ? `${day(r.checkIn)}${time(r.checkIn) ? `, ${time(r.checkIn)}` : ''}` : '—') },
+    { label: 'Wymeldowanie', cell: r => (r.checkOut ? `${day(r.checkOut)}${time(r.checkOut) ? `, ${time(r.checkOut)}` : ''}` : '—') },
+    { label: 'Noce', num: true, cell: r => r.nights || '—' },
+    { label: 'Usługodawca', cell: r => r.acc.provider || '—' },
+    { label: 'Podróż', cell: r => r.acc.travelName || '—' },
+    { label: 'Za noc', num: true, cell: r => (r.perNight ? formatCurrency(r.perNight) : '—') },
+    { label: 'Koszt', num: true, cell: r => (r.acc.price ? formatPriceWithPln(r.acc.price, r.acc.currency || 'PLN', r.acc.pricePln) : '—') },
+  ]
 
   return (
-    <div className="page-container accommodations-view accommodations-page-view">
-      <div className="filter-panel">
-        <div className="filter-row">
-          <div className="filter-group">
-            <label><Hotel size={12} /> Podróż</label>
-            <select className="filter-select" value={travelFilter} onChange={e => setTravelFilter(e.target.value)}>
-              <option value="">Wszystkie podróże</option>
-              {(travels as any[]).map((travel: any) => <option key={travel.id} value={travel.id}>{travel.name}</option>)}
-            </select>
-          </div>
-          <div className="filter-group">
-            <label><MapPin size={12} /> Kraj</label>
-            <select className="filter-select" value={country} onChange={e => setCountry(e.target.value)}>
-              <option value="">Wszystkie kraje</option>
-              {countries.map(c => <option key={c} value={c}>{c}</option>)}
-            </select>
-          </div>
-          <div className="filter-group">
-            <label><Building2 size={12} /> Usługodawca</label>
-            <select className="filter-select" value={provider} onChange={e => setProvider(e.target.value)}>
-              <option value="">Wszyscy</option>
-              {providers.map(p => <option key={p} value={p}>{p}</option>)}
-            </select>
-          </div>
-          <div className="filter-group">
-            <label><Search size={12} /> Szukaj</label>
-            <input
-              type="text"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder="Nazwa, miasto, adres..."
-              className="filter-select"
-            />
-          </div>
-          {(search || country || travelFilter || provider) && (
-            <button className="filter-clear-btn accommodations-reset" type="button" onClick={resetFilters}>Wyczyść</button>
-          )}
-        </div>
-      </div>
-
-      <div className="global-stats accommodations-stats accommodations-page-stats">
-        <div className="stat-card gradient-primary"><div className="stat-emoji"><Hotel /></div><div className="stat-content"><div className="stat-value">{filtered.length}</div><div className="stat-label">Noclegów</div></div></div>
-        <div className="stat-card gradient-secondary"><div className="stat-emoji"><Moon /></div><div className="stat-content"><div className="stat-value">{stats.totalNights}</div><div className="stat-label">Nocy</div></div></div>
-        <div className="stat-card gradient-tertiary"><div className="stat-emoji"><CreditCard /></div><div className="stat-content"><div className="stat-value">{Math.round(stats.totalCost).toLocaleString('pl-PL')}</div><div className="stat-label">PLN wydano</div></div></div>
-        <div className="stat-card gradient-quaternary"><div className="stat-emoji"><Calculator /></div><div className="stat-content"><div className="stat-value">{Math.round(stats.avgCostPerNight).toLocaleString('pl-PL')}</div><div className="stat-label">PLN za noc</div></div></div>
-        <div className="stat-card gradient-quinary"><div className="stat-emoji"><Globe /></div><div className="stat-content"><div className="stat-value">{stats.countries}</div><div className="stat-label">Krajów</div></div></div>
-        <div className="stat-card gradient-senary"><div className="stat-emoji"><Calendar /></div><div className="stat-content"><div className="stat-value">{stats.avgStayLength.toFixed(1)}</div><div className="stat-label">Nocy średnio</div></div></div>
-      </div>
-
-      {isLoading ? (
-        <div className="souvenirs-container grid accommodations-container">
-          {Array.from({ length: 8 }).map((_, i) => <div key={i} className="souvenir-card accommodation-card accommodation-list-card" style={{ height: 430, animation: 'pulse 2s infinite' }} />)}
-        </div>
-      ) : filtered.length === 0 ? (
-        <EmptyState icon={Building2} title="Brak noclegów" description="Nie znaleziono żadnych noclegów" />
-      ) : accommodationsLayout === 'table' ? (
-        <AccommodationsTable items={filtered} onRowClick={showStay} />
-      ) : (
-        <div className="souvenirs-container grid accommodations-container">
-          {filtered.map((acc: any, i: number) => (
-            <AccommodationCard key={acc.id ?? `${acc.travelId}-${i}`} acc={acc} onClick={() => showStay(acc)} />
-          ))}
-        </div>
-      )}
-
+    <div className="page-container" style={{ maxWidth: 'none' }}>
+      <RegistryList<StayRow>
+        items={rows}
+        isLoading={isLoading}
+        itemKey={r => r.key}
+        dateOf={r => r.checkIn.slice(0, 10)}
+        searchText={r => [r.acc.name, r.acc.city, r.acc.address, r.acc.country, r.acc.provider, r.acc.travelName].filter(Boolean).join(' ')}
+        searchPlaceholder="Nazwa, miasto, adres…"
+        statsLabel="Podsumowanie noclegów"
+        statsSlot={slot}
+        stats={items => {
+          const nights = items.reduce((s, r) => s + r.nights, 0)
+          const pln = items.reduce((s, r) => s + (r.pln ?? 0), 0)
+          const pricedNights = items.reduce((s, r) => s + (r.pln ? r.nights : 0), 0)
+          return [
+            { icon: 'hotel', label: 'Noclegów', value: items.length },
+            { icon: 'moon', label: 'Nocy', value: nights },
+            { icon: 'wallet', label: 'Koszt', value: formatCurrency(Math.round(pln)) },
+            { icon: 'expense', label: 'Średnio za noc', value: pricedNights ? formatCurrency(Math.round(pln / pricedNights)) : '—' },
+            { icon: 'calendar', label: 'Średni pobyt', value: items.length ? `${(nights / items.length).toFixed(1).replace('.', ',')} nocy` : '—' },
+            { icon: 'countries', label: 'Krajów', value: new Set(items.map(r => r.acc.country).filter(Boolean)).size },
+          ]
+        }}
+        groupSummary={items => {
+          const nights = items.reduce((s, r) => s + r.nights, 0)
+          const pln = items.reduce((s, r) => s + (r.pln ?? 0), 0)
+          return `${items.length} · ${pluralize(nights, 'noc', 'noce', 'nocy')}${pln ? ` · ${formatCurrency(Math.round(pln))}` : ''}`
+        }}
+        chips={chips}
+        selects={[
+          { key: 'travel', all: 'Wszystkie podróże', options: (travels as any[]).map(t => ({ value: String(t.id), label: t.name })), value: r => (r.acc.travelId != null ? String(r.acc.travelId) : undefined) },
+          { key: 'country', all: 'Wszystkie kraje', options: distinct(r => r.acc.country).map(c => ({ value: c, label: c })), value: r => r.acc.country },
+        ]}
+        sorts={[
+          { value: 'new', label: 'Najnowsze', compare: byDateDesc(r => r.checkIn), byDate: true },
+          { value: 'old', label: 'Najstarsze', compare: byDateAsc(r => r.checkIn), byDate: true },
+          { value: 'price', label: 'Najdroższe', compare: byNumberDesc(r => r.pln) },
+          { value: 'night', label: 'Najdroższa noc', compare: byNumberDesc(r => r.perNight) },
+          { value: 'nights', label: 'Najdłuższe', compare: byNumberDesc(r => r.nights) },
+        ]}
+        ranges={[
+          { key: 'date', label: 'Zameldowanie', kind: 'date', value: r => r.checkIn },
+          { key: 'nights', label: 'Noce', kind: 'number', value: r => r.nights },
+          { key: 'pln', label: 'zł', kind: 'number', value: r => r.pln },
+        ]}
+        layout={layout}
+        tile={r => <StayTile row={r} onOpen={() => openEntity({ kind: 'accommodation', record: r.acc })} />}
+        columns={columns}
+        onOpen={r => openEntity({ kind: 'accommodation', record: r.acc })}
+        tileMin={300}
+        empty={{ icon: 'hotel', title: 'Brak noclegów' }}
+      />
     </div>
-  )
-}
-
-function AccommodationCard({ acc, onClick }: { acc: any; onClick: () => void }) {
-  const photos: string[] = acc.photos ?? []
-  const firstPhoto = photos[0]
-  const nights = accommodationNights(acc)
-  const flagEmoji = acc.country ? getFlagEmoji(acc.country) : ''
-  const logo = providerLogo(acc.provider)
-  const dateRange = stayDateRange(acc)
-  const perNightPln = pricePerNightPln(acc, nights)
-
-  return (
-    <button className="souvenir-card accommodation-card accommodation-list-card" type="button" onClick={onClick}>
-      {firstPhoto ? (
-        <div className="souvenir-image accommodation-card-image">
-          <ImageWithFallback src={imgUrl(firstPhoto)} alt={acc.name} />
-          <div className="accommodation-card-title-overlay">
-            {acc.name}
-          </div>
-          {flagEmoji && (
-            <div className="travel-card-flags accommodation-flag-badge">
-              <div className="travel-card-flag-slot" title={acc.country}>
-                <span className={`travel-card-flag-emoji ${flagEmoji}`}></span>
-              </div>
-            </div>
-          )}
-          {logo && (
-            <div className="souvenir-type-badge accommodation-provider-badge" title={acc.provider}>
-              <img src={logo} alt={acc.provider} />
-            </div>
-          )}
-        </div>
-      ) : logo && (
-        <div className="souvenir-image accommodation-card-image" style={{ background: 'var(--bg-secondary)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%' }}>
-            <img src={logo} alt={acc.provider} style={{ width: 48, height: 48, objectFit: 'contain', opacity: 0.5 }} />
-          </div>
-          <div className="accommodation-card-title-overlay">
-            {acc.name}
-          </div>
-          {flagEmoji && (
-            <div className="travel-card-flags accommodation-flag-badge">
-              <div className="travel-card-flag-slot" title={acc.country}>
-                <span className={`travel-card-flag-emoji ${flagEmoji}`}></span>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-      <div className="souvenir-content">
-        {!firstPhoto && !logo && (
-          <h3 className="souvenir-name" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-            <span style={{ flex: 1, textAlign: 'left' }}>{acc.name}</span>
-            {flagEmoji && (
-              <span className={flagEmoji} title={acc.country} style={{ fontSize: '1.1rem', flexShrink: 0, lineHeight: 1 }}></span>
-            )}
-          </h3>
-        )}
-
-        {(dateRange || nights > 0 || acc.beds || (acc.floor != null && acc.floor !== '')) && (
-          <div className="souvenir-meta accommodation-stay-row">
-            {dateRange && <span><LogIn size={13} /> {dateRange}</span>}
-            {nights > 0 && <span title={`${nights} ${nights === 1 ? 'noc' : 'noce'}`}><Moon size={13} /> {nights}</span>}
-            {acc.beds && <span title="Łóżka"><Bed size={13} /> {acc.beds}</span>}
-            {acc.floor != null && acc.floor !== '' && <span title="Piętro"><Building2 size={13} /> {Number(acc.floor) === 0 ? 'parter' : acc.floor}</span>}
-          </div>
-        )}
-
-        <div className="souvenir-footer accommodation-card-amenities">
-          {acc.wifi && <span title="WiFi"><Wifi size={18} /></span>}
-          {acc.airConditioning && <span title="Klimatyzacja"><AirVent size={18} /></span>}
-          {acc.kitchen && <span title="Kuchnia"><Utensils size={18} /></span>}
-          {acc.washingMachine && <span title="Pralka"><WashingMachine size={18} /></span>}
-          {acc.balcony && <span title="Balkon"><Trees size={18} /></span>}
-          {acc.elevator && <span title="Winda"><Building2 size={18} /></span>}
-        </div>
-
-        {acc.price ? (
-          <div className="souvenir-footer">
-            <div className="souvenir-price">{formatPriceWithPln(acc.price, acc.currency || 'PLN', acc.pricePln)}</div>
-            {perNightPln && <span className="souvenir-location">{formatCurrency(perNightPln, 'PLN')}/noc</span>}
-          </div>
-        ) : null}
-
-        <div className="souvenir-meta acc-card-address-bottom">
-          <span>{accommodationAddress(acc)}</span>
-        </div>
-
-        {acc.travelName && (
-          <div className="souvenir-travel-link">
-            <Hotel size={14} />
-            {acc.travelName}
-          </div>
-        )}
-
-      </div>
-    </button>
   )
 }

@@ -1,88 +1,96 @@
 import { useMemo } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useSearchParams } from 'react-router-dom'
-import { Star, MapPin, CreditCard, Calendar, Landmark, ShoppingBag, Briefcase, Trash2, Link2, Search, Tag } from 'lucide-react'
-import { expenseItemsApi } from '../api/index'
+import { expenseItemsApi, travelsApi } from '../api/index'
 import { editorApi } from '../api/editor'
 import { confirm } from '../components/ui/confirm'
 import { queryKeys } from '../config/queryKeys'
-import { formatDate, formatPriceWithPln } from '../utils/formatters'
-import EmptyState from '../components/ui/EmptyState'
-import Pagination from '../components/ui/Pagination'
-import { useUIStore } from '../stores/uiStore'
+import { ATTRACTION_SUBCATEGORY_LABELS } from '../config/constants'
+import { formatCurrency, formatDate, formatPriceWithPln } from '../utils/formatters'
+import { imgUrl } from '../utils/imageUrl'
+import { fetchAllPages } from '../utils/fetchAllPages'
 import { getLinkedTransports } from '../utils/linkedTransports'
+import { useUIStore } from '../stores/uiStore'
 import { useEntityModal } from '../stores/entityModalStore'
-import { ItemIcon, categoryLabel, itemColor, type Kind } from '../components/expenses/ExpenseItemModal'
+import { useTopBarSlot } from '../hooks/useTopBarSlot'
+import AppIcon from '../components/icons/AppIcon'
+import RegistryList, { byDateAsc, byDateDesc, byNumberDesc, type RegistryColumn } from '../components/registry/RegistryList'
+import { ItemIcon, categoryLabel } from '../components/expenses/ExpenseItemModal'
 
+/** Activities and purchases (the unified expense-items table, `kind`). */
 
-// ── Table ─────────────────────────────────────────────────────────────────────
+const isFood = (i: any) => ['jedzenie', 'food', 'restauracja'].includes(String(i.category ?? '').toLowerCase())
+/** Same hues as the journey: food green, purchases violet, everything else amber. */
+const tone = (i: any) => (isFood(i) ? 'var(--cat-food)' : i.kind === 'purchase' ? 'var(--cat-shopping)' : 'var(--cat-activity)')
+const pln = (i: any): number | null => {
+  const v = Number(i.pricePln ?? (String(i.currency || 'PLN').toUpperCase() === 'PLN' ? i.price : NaN))
+  return Number.isFinite(v) && v > 0 ? v : null
+}
+const thumb = (i: any): string | undefined => {
+  const p = i.photoItems?.[0]
+  return imgUrl(i.thumbnailPath || i.imagePath || p?.thumbnailPath || p?.imagePath || i.photoUrls?.[0]) || undefined
+}
+/** Category as shown on chips, tiles and the table — one wording everywhere. */
+const catName = (i: any): string => {
+  const c = categoryLabel(i)
+  return c ? c.charAt(0).toUpperCase() + c.slice(1) : i.kind === 'purchase' ? 'Zakupy' : 'Aktywności'
+}
+const subLabel = (i: any) => (i.subcategory ? ATTRACTION_SUBCATEGORY_LABELS[i.subcategory] ?? i.subcategory : '')
 
-function ItemsTable({ items, onRowClick }: { items: any[]; onRowClick: (item: any) => void }) {
+function ItemTile({ item, onOpen }: { item: any; onOpen: () => void }) {
+  const img = thumb(item)
+  const linked = item.kind === 'activity' ? getLinkedTransports(item) : []
+  const place = item.kind === 'purchase' ? item.shop || item.location : item.location || item.address
+  const photos = (item.photoItems?.length ?? 0) + (item.photoUrls?.length ?? 0)
   return (
-    <div className="tab-table-container">
-      <table className="tab-table">
-        <thead>
-          <tr>
-            <th>Rodzaj</th>
-            <th>Nazwa</th>
-            <th>Kategoria</th>
-            <th>Lokalizacja</th>
-            <th>Data</th>
-            <th style={{ textAlign: 'right' }}>Cena</th>
-            <th>Podróż</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((item: any, i: number) => {
-            const color = itemColor(item)
-            return (
-              <tr key={item.id ?? i} onClick={() => onRowClick(item)} style={{ cursor: 'pointer' }}>
-                <td>{item.kind === 'activity' ? '' : ''}</td>
-                <td style={{ fontWeight: 500 }}>{item.name}</td>
-                <td>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.78rem', padding: '2px 8px', borderRadius: 99, background: `${color}22`, color }}>
-                    <ItemIcon kind={item.kind} category={item.category} size={12} />
-                    {categoryLabel(item) || '—'}
-                  </span>
-                </td>
-                <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{[item.location, item.country].filter(Boolean).join(' · ') || '—'}</td>
-                <td style={{ whiteSpace: 'nowrap' }}>{item.date ? formatDate(item.date) : '—'}</td>
-                <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                  {item.price > 0 ? formatPriceWithPln(item.price, item.currency, item.pricePln) : '—'}
-                </td>
-                <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{item.travelName ?? '—'}</td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
+    <button type="button" className={`reg-tile item-tile${img ? ' has-img' : ''}`} style={{ '--tone': tone(item) } as React.CSSProperties} onClick={onOpen}>
+      <span className="reg-tile-head">
+        <span className="reg-kind"><ItemIcon kind={item.kind} category={item.category} size={14} />{catName(item)}</span>
+        {subLabel(item) && <span className="reg-aside">{subLabel(item)}</span>}
+        {item.date && <time className="reg-date">{formatDate(item.date, 'd MMM yyyy')}</time>}
+      </span>
+
+      <span className="item-body">
+        <span className="item-main">
+          <span className="reg-title">{item.name}</span>
+          {place && <span className="reg-fact"><AppIcon name={item.kind === 'purchase' ? 'store' : 'pin'} size={12} />{place}</span>}
+          {item.description && item.description !== item.name && <span className="reg-text">{item.description.replace(/[#*_>`]/g, '')}</span>}
+        </span>
+        {img && <span className="item-thumb"><img src={img} alt="" loading="lazy" /></span>}
+      </span>
+
+      {(linked.length > 0 || photos > 1 || item.recipient || item.model3dPath) && (
+        <span className="reg-facts">
+          {linked.length > 0 && <span className="reg-fact"><AppIcon name="route" size={12} />{linked.length === 1 ? 'z transportem' : `${linked.length} transporty`}</span>}
+          {photos > 1 && <span className="reg-fact"><AppIcon name="camera" size={12} />{photos} zdjęć</span>}
+          {item.recipient && <span className="reg-fact"><AppIcon name="people" size={12} />dla: {item.recipient}</span>}
+          {item.model3dPath && <span className="reg-fact"><AppIcon name="layers" size={12} />model 3D</span>}
+        </span>
+      )}
+
+      <span className="reg-tile-foot">
+        {item.travelName && <span className="reg-fact reg-trip"><AppIcon name="trips" size={12} />{item.travelName}</span>}
+        {item.price > 0 && (
+          <span className={`reg-price num${item.sharedCost ? ' is-muted' : ''}`} title={item.sharedCost ? 'Koszt wspólny z transportem' : undefined}>
+            {formatPriceWithPln(item.price, item.currency, item.pricePln)}
+          </span>
+        )}
+      </span>
+    </button>
   )
 }
 
-// ── Page ──────────────────────────────────────────────────────────────────────
-
 export default function AttractionsPage() {
+  const slot = useTopBarSlot()
+  const layout = useUIStore(s => s.attractionsLayout)
   const { openEntity, closeEntity } = useEntityModal()
-  const { attractionsLayout } = useUIStore()
-  const [searchParams, setSearchParams] = useSearchParams()
   const queryClient = useQueryClient()
-  const page     = Number(searchParams.get('page') ?? 1)
-  const kind     = (searchParams.get('kind') ?? undefined) as Kind | undefined
-  const category = searchParams.get('category') ?? undefined
-  const search   = searchParams.get('search') ?? undefined
 
-  const { data, isLoading } = useQuery({
-    queryKey: queryKeys.expenseItems.all({ page, kind, category, search }),
-    queryFn: () => expenseItemsApi.list({ page, per_page: 60, kind, category, search }),
+  const { data: items = [], isLoading } = useQuery({
+    queryKey: queryKeys.expenseItems.all({ all: true }),
+    queryFn: () => fetchAllPages<any>(expenseItemsApi.list),
   })
+  const { data: travels = [] } = useQuery({ queryKey: queryKeys.travels.all(), queryFn: () => travelsApi.list() })
 
-  const { data: meta } = useQuery({
-    queryKey: queryKeys.expenseItems.meta(),
-    queryFn: expenseItemsApi.meta,
-  })
-
-  const showItem = (item: any) => openEntity({ kind: item.kind === 'purchase' ? 'purchase' : 'activity', record: item, onDelete: handleDelete })
   const handleDelete = async (item: any) => {
     if (!item.id) return
     if (!(await confirm(`Usunąć "${item.name}"?`))) return
@@ -99,186 +107,83 @@ export default function AttractionsPage() {
       alert('Błąd podczas usuwania.')
     }
   }
+  const open = (item: any) => openEntity({ kind: item.kind === 'purchase' ? 'purchase' : 'activity', record: item, onDelete: handleDelete })
 
-  const setFilter = (key: string, value: string) => {
-    setSearchParams(prev => {
-      if (!value) prev.delete(key)
-      else prev.set(key, value)
-      prev.set('page', '1')
-      return prev
-    })
-  }
-
-  const items = data?.items ?? []
-  const hasFilters = !!(search || category || kind)
-
-  const stats = useMemo(() => {
-    const totalPln = items.reduce((sum: number, p: any) => sum + (Number(p.pricePln) || (p.currency === 'PLN' ? Number(p.price) : 0)), 0)
-    const countries = new Set(items.map((p: any) => p.country).filter(Boolean)).size
-    const trips = new Set(items.map((p: any) => p.travelId).filter(Boolean)).size
-    const activitiesCount = items.filter((p: any) => p.kind === 'activity').length
-    const purchasesCount = items.filter((p: any) => p.kind === 'purchase').length
-    return { totalPln, countries, trips, activitiesCount, purchasesCount }
+  const chips = useMemo(() => {
+    const seen = new Map<string, any>()
+    for (const i of items as any[]) {
+      const label = catName(i)
+      if (!seen.has(label)) seen.set(label, i)
+    }
+    return [...seen.entries()]
+      .map(([label, sample]) => ({
+        key: label, label, color: tone(sample),
+        icon: <ItemIcon kind={sample.kind} category={sample.category} size={13} />,
+        match: (i: any) => catName(i) === label,
+      }))
+      .sort((a, b) => (items as any[]).filter(b.match).length - (items as any[]).filter(a.match).length)
   }, [items])
 
+  const countries = [...new Set((items as any[]).map(i => i.country).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, 'pl'))
+
+  const columns: RegistryColumn<any>[] = [
+    { label: 'Rodzaj', cell: i => <span className="reg-kind" style={{ '--tone': tone(i) } as React.CSSProperties}><ItemIcon kind={i.kind} category={i.category} size={13} />{catName(i)}</span> },
+    { label: 'Nazwa', cell: i => <><strong>{i.name}</strong>{subLabel(i) && <span className="reg-table-sub">{subLabel(i)}</span>}</> },
+    { label: 'Miejsce', cell: i => (i.kind === 'purchase' ? i.shop || i.location : i.location) || '—' },
+    { label: 'Data', cell: i => (i.date ? formatDate(i.date, 'd MMM yyyy') : '—') },
+    { label: 'Podróż', cell: i => i.travelName || '—' },
+    { label: 'Cena', num: true, cell: i => (i.price > 0 ? formatPriceWithPln(i.price, i.currency, i.pricePln) : '—') },
+  ]
+
   return (
-    <div className="page-container accommodations-view">
-
-      {/* Stats */}
-      <div className="global-stats accommodations-stats">
-        <div className="stat-card gradient-primary">
-          <div className="stat-emoji"><MapPin /></div>
-          <div className="stat-content">
-            <div className="stat-value">{stats.activitiesCount}</div>
-            <div className="stat-label">Aktywności</div>
-          </div>
-        </div>
-        <div className="stat-card gradient-secondary">
-          <div className="stat-emoji"><ShoppingBag /></div>
-          <div className="stat-content">
-            <div className="stat-value">{stats.purchasesCount}</div>
-            <div className="stat-label">Zakupów</div>
-          </div>
-        </div>
-        <div className="stat-card gradient-tertiary">
-          <div className="stat-emoji"><Tag /></div>
-          <div className="stat-content">
-            <div className="stat-value">{meta?.categories?.length ?? 0}</div>
-            <div className="stat-label">Kategorii</div>
-          </div>
-        </div>
-        <div className="stat-card gradient-quaternary">
-          <div className="stat-emoji"><CreditCard /></div>
-          <div className="stat-content">
-            <div className="stat-value">{Math.round(stats.totalPln).toLocaleString('pl-PL')}</div>
-            <div className="stat-label">PLN wydano</div>
-          </div>
-        </div>
-        <div className="stat-card gradient-quinary">
-          <div className="stat-emoji"><Landmark /></div>
-          <div className="stat-content">
-            <div className="stat-value">{stats.countries}</div>
-            <div className="stat-label">Krajów</div>
-          </div>
-        </div>
-        <div className="stat-card gradient-senary">
-          <div className="stat-emoji"><Briefcase /></div>
-          <div className="stat-content">
-            <div className="stat-value">{stats.trips}</div>
-            <div className="stat-label">Podróży</div>
-          </div>
-        </div>
-      </div>
-
-      {/* Filters */}
-      <div className="filter-panel">
-        <div className="filter-row">
-          <div className="filter-group">
-            <label>Rodzaj</label>
-            <select value={kind ?? ''} onChange={e => setFilter('kind', e.target.value)} className="filter-select">
-              <option value="">Wszystkie</option>
-              <option value="activity">Aktywności</option>
-              <option value="purchase">Zakupy</option>
-            </select>
-          </div>
-          <div className="filter-group">
-            <label><Search size={12} /> Szukaj</label>
-            <input
-              type="text" value={search ?? ''} onChange={e => setFilter('search', e.target.value)}
-              placeholder="Nazwa..." className="filter-select"
-            />
-          </div>
-          <div className="filter-group">
-            <label><Tag size={12} /> Kategoria</label>
-            <select value={category ?? ''} onChange={e => setFilter('category', e.target.value)} className="filter-select">
-              <option value="">Wszystkie kategorie</option>
-              {meta?.categories?.map((c: string) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
-          </div>
-          {hasFilters && (
-            <button className="filter-clear-btn accommodations-reset" type="button" onClick={() => {
-              setFilter('search', ''); setFilter('category', ''); setFilter('kind', '')
-            }}>Wyczyść</button>
-          )}
-        </div>
-      </div>
-
-      {/* Grid */}
-      {isLoading ? (
-        <div className="transport-grid">
-          {Array.from({ length: 12 }).map((_, i) => (
-            <div key={i} className="transport-card" style={{ height: 140, animation: 'pulse 2s infinite' }} />
-          ))}
-        </div>
-      ) : items.length === 0 ? (
-        <EmptyState icon={Star} title="Brak wydatków" description="Zmień kryteria filtrowania" />
-      ) : attractionsLayout === 'table' ? (
-        <ItemsTable items={items} onRowClick={showItem} />
-      ) : (
-        <div className="transport-grid">
-          {items.map((item: any, i: number) => {
-            const color = itemColor(item)
-            return (
-              <div key={item.id ?? i} className="transport-card" style={{ cursor: 'pointer', position: 'relative' }}>
-                <div className="transport-card-header" style={{ '--tone': color } as React.CSSProperties}
-                  onClick={() => showItem(item)}>
-                  <div className="transport-card-icon">
-                    <ItemIcon kind={item.kind} category={item.category} size={16} />
-                  </div>
-                  <span className="transport-card-travel-name">{item.name}</span>
-                  {item.kind === 'activity' && getLinkedTransports(item).length > 0 && (
-                    <Link2 size={12} style={{ marginLeft: 'auto', opacity: 0.8 }} aria-label="Powiązany transport" />
-                  )}
-                </div>
-                <div className="transport-card-body" onClick={() => showItem(item)}>
-                  <div className="transport-card-meta">
-                    {item.location && <span><MapPin size={11} /> {item.location}</span>}
-                    {item.date && <span><Calendar size={11} /> {formatDate(item.date)}</span>}
-                    {item.travelName && <span><Briefcase size={11} /> {item.travelName}</span>}
-                  </div>
-                  <div className="transport-card-footer">
-                    <span style={{
-                      fontSize: '0.7rem', fontWeight: 600, padding: '2px 8px',
-                      borderRadius: 99, background: `${color}18`, color,
-                      border: `1px solid ${color}44`,
-                    }}>
-                      {categoryLabel(item)}
-                    </span>
-                    {item.price > 0 && (
-                      <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-secondary)', marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 3 }}>
-                        <CreditCard size={11} /> {formatPriceWithPln(item.price, item.currency, item.pricePln)}
-                        {item.sharedCost && <span title="Koszt wspólny z transportem" style={{ color: '#38a169' }}>·shared</span>}
-                      </span>
-                    )}
-                  </div>
-                </div>
-                {item.id && (
-                  <button
-                    type="button" title="Usuń"
-                    onClick={e => { e.stopPropagation(); handleDelete(item) }}
-                    style={{
-                      position: 'absolute', top: 6, right: 6,
-                      background: 'rgba(0,0,0,0.35)', border: 'none', borderRadius: 4,
-                      color: '#fff', cursor: 'pointer', padding: '2px 5px',
-                      display: 'flex', alignItems: 'center', opacity: 0,
-                    }}
-                    className="attraction-delete-btn"
-                  >
-                    <Trash2 size={12} />
-                  </button>
-                )}
-              </div>
-            )
-          })}
-        </div>
-      )}
-
-      {data && (
-        <Pagination page={page} totalPages={data.totalPages} onPageChange={p => setFilter('page', String(p))} />
-      )}
-
+    <div className="page-container" style={{ maxWidth: 'none' }}>
+      <RegistryList<any>
+        items={items as any[]}
+        isLoading={isLoading}
+        itemKey={i => String(i.id)}
+        dateOf={i => String(i.date ?? '').slice(0, 10)}
+        searchText={i => [i.name, i.location, i.address, i.shop, i.country, i.description, i.travelName, catName(i), subLabel(i)].filter(Boolean).join(' ')}
+        searchPlaceholder="Nazwa, miejsce, sklep…"
+        statsLabel="Podsumowanie aktywności i zakupów"
+        statsSlot={slot}
+        stats={list => {
+          const sum = list.reduce((s, i) => s + (i.sharedCost ? 0 : pln(i) ?? 0), 0)
+          return [
+            { icon: 'attraction', label: 'Aktywności', value: list.filter(i => i.kind === 'activity').length },
+            { icon: 'gift', label: 'Zakupów', value: list.filter(i => i.kind === 'purchase').length },
+            { icon: 'wallet', label: 'Wydano', value: formatCurrency(Math.round(sum)) },
+            { icon: 'expense', label: 'Średnio', value: list.length ? formatCurrency(Math.round(sum / list.length)) : '—' },
+            { icon: 'countries', label: 'Krajów', value: new Set(list.map(i => i.country).filter(Boolean)).size },
+            { icon: 'trips', label: 'Podróży', value: new Set(list.map(i => i.travelId).filter(Boolean)).size },
+          ]
+        }}
+        groupSummary={list => {
+          const sum = list.reduce((s, i) => s + (i.sharedCost ? 0 : pln(i) ?? 0), 0)
+          return `${list.length}${sum ? ` · ${formatCurrency(Math.round(sum))}` : ''}`
+        }}
+        chips={chips}
+        selects={[
+          { key: 'kind', all: 'Aktywności i zakupy', options: [{ value: 'activity', label: 'Tylko aktywności' }, { value: 'purchase', label: 'Tylko zakupy' }], value: i => i.kind },
+          { key: 'travel', all: 'Wszystkie podróże', options: (travels as any[]).map(t => ({ value: String(t.id), label: t.name })), value: i => (i.travelId != null ? String(i.travelId) : undefined) },
+          { key: 'country', all: 'Wszystkie kraje', options: countries.map(c => ({ value: c, label: c })), value: i => i.country },
+        ]}
+        sorts={[
+          { value: 'new', label: 'Najnowsze', compare: byDateDesc(i => String(i.date ?? '')), byDate: true },
+          { value: 'old', label: 'Najstarsze', compare: byDateAsc(i => String(i.date ?? '')), byDate: true },
+          { value: 'price', label: 'Najdroższe', compare: byNumberDesc(pln) },
+          { value: 'name', label: 'Nazwa A–Z', compare: (a, b) => String(a.name).localeCompare(String(b.name), 'pl') },
+        ]}
+        ranges={[
+          { key: 'date', label: 'Data', kind: 'date', value: i => i.date },
+          { key: 'pln', label: 'zł', kind: 'number', value: pln },
+        ]}
+        layout={layout}
+        tile={i => <ItemTile item={i} onOpen={() => open(i)} />}
+        columns={columns}
+        onOpen={open}
+        tileMin={300}
+        empty={{ icon: 'attraction', title: 'Brak aktywności i zakupów' }}
+      />
     </div>
   )
 }

@@ -16,5 +16,5 @@ export default function TransportTab({ travelId }: { travelId: string }) {
     () => toLegs(data?.flights ?? [], data?.carTrips ?? [], data?.other ?? []),
     [data],
   )
-  return <TransportView legs={legs} isLoading={isLoading} defaultSort="date-asc" />
+  return <TransportView legs={legs} isLoading={isLoading} chronological />
 }
