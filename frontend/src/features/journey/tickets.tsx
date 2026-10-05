@@ -12,7 +12,6 @@ import CountryFlag from '../../components/ui/CountryFlag'
 import MarkdownText from '../../components/ui/MarkdownText'
 import RouteMap, { greatCircle, toLatLng, type LatLng } from './RouteMap'
 import type { Photo } from '../../types'
-import type { JourneyDetail } from './JourneyDetailModal'
 
 // ── shared bits ─────────────────────────────────────────────────────────────
 
@@ -565,53 +564,3 @@ export function PurchaseReceipt({ item, onOpen }: { item: Extract<JourneyItem, {
   )
 }
 
-// ── detail modal payloads ───────────────────────────────────────────────────
-
-const costText = (cost?: Money): string | null => {
-  if (!cost || !cost.amount) return null
-  return cost.pln != null ? formatCurrency(cost.pln) : formatCurrency(cost.amount, cost.currency)
-}
-const urls = (list: Array<string | null | undefined>) => list.map(x => (x ? imgUrl(x) : null)).filter(Boolean) as string[]
-
-export function stayDetail(item: Extract<JourneyItem, { kind: 'checkin' }>): JourneyDetail {
-  const acc = item.stay.acc
-  return {
-    section: 'accommodation',
-    data: acc as unknown as Record<string, unknown>,
-    title: acc.name,
-    subtitle: [acc.city, `${item.stay.nights} ${item.stay.nights === 1 ? 'noc' : item.stay.nights < 5 ? 'noce' : 'nocy'}`].filter(Boolean).join(' · '),
-    icon: <AppIcon name="bed" size={24} />,
-    color: 'var(--cat-stay)',
-    cost: costText(item.stay.cost),
-    images: urls(acc.photos ?? []),
-  }
-}
-
-export function activityDetail(item: Extract<JourneyItem, { kind: 'activity' }>, photosById: Map<string, Photo>): JourneyDetail {
-  const a = item.item
-  const Icon = getActivityIcon(a.category)
-  return {
-    section: 'timeline',
-    data: a as unknown as Record<string, unknown>,
-    title: a.name,
-    subtitle: a.location || a.address || undefined,
-    icon: <Icon size={24} />,
-    color: 'var(--cat-activity)',
-    cost: costText(item.cost),
-    images: urls((a.photos ?? []).map(ref => { const ph = photosById.get(ref); return ph ? ph.imagePath : ref })),
-  }
-}
-
-export function purchaseDetail(item: Extract<JourneyItem, { kind: 'purchase' }>): JourneyDetail {
-  const p = item.item
-  return {
-    section: 'souvenir',
-    data: p as unknown as Record<string, unknown>,
-    title: p.name,
-    subtitle: p.shop || p.location || undefined,
-    icon: <AppIcon name="gift" size={24} />,
-    color: 'var(--cat-shopping)',
-    cost: costText(item.cost),
-    images: urls([p.imagePath]),
-  }
-}
