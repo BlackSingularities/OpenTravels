@@ -74,7 +74,8 @@
   .reg-tile {
     --tone: var(--copper);
     position: relative;
-    display: grid; align-content: start; gap: 12px;
+    /* a column so the footer (margin-top: auto) always sits on the bottom edge */
+    display: flex; flex-direction: column; gap: 12px;
     padding: 16px 18px 14px;
     border-radius: var(--r-lg);
     background: var(--surface);
