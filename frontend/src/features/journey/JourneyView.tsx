@@ -364,7 +364,9 @@ function TripReceipt({ travel, journey }: { travel: Travel; journey: Journey }) 
 
 // ── main ────────────────────────────────────────────────────────────────────
 
-export default function JourneyView({ travelId }: { travelId: string }) {
+/** `stream` = one travel inside the continuous /journey timeline: smaller
+ *  hero, no closing receipt (the hero already carries the totals). */
+export default function JourneyView({ travelId, variant = 'full' }: { travelId: string; variant?: 'full' | 'stream' }) {
   const openLightbox = useUIStore(s => s.openLightbox)
   const [selected, setSelected] = useState<object | null>(null)
   const [image, setImage] = useState<string | null>(null)
@@ -469,7 +471,7 @@ export default function JourneyView({ travelId }: { travelId: string }) {
   const hasContent = journey.days.some(d => d.items.length || d.photos.length)
 
   return (
-    <div className="jr">
+    <div className={variant === 'stream' ? 'jr jr--stream' : 'jr'}>
       <Hero travel={travel} journey={journey} />
 
       {journey.days.length > 0 && <DayNav days={journey.days} active={active} max={journey.totals.maxDayCost} onJump={jump} />}
@@ -496,7 +498,7 @@ export default function JourneyView({ travelId }: { travelId: string }) {
         </div>
       )}
 
-      <TripReceipt travel={travel} journey={journey} />
+      {variant === 'full' && <TripReceipt travel={travel} journey={journey} />}
 
       {selected && <TransportModal item={selected} travelName={travel.name} travelId={travelId} onClose={() => setSelected(null)} />}
       {image && (
