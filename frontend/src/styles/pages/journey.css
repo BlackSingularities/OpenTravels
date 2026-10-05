@@ -1017,3 +1017,49 @@
     .jr-map path.jr-map-route { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; }
   }
 }
+
+@layer pages {
+  .jrs-ruler-year i { display: none; }
+  .jrs-ruler-label {
+    position: absolute; top: -18px;
+    transform: translateX(-50%);
+    font-style: normal; font-size: 10.5px; font-weight: 600; color: var(--ink-3);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+}
+
+@layer pages {
+  /* journey header portalled into the app top bar */
+  .top-bar-slot { flex: 1; min-width: 0; display: flex; align-items: center; }
+  .top-bar-slot:empty { display: none; }
+  .top-bar:has(.top-bar-slot:not(:empty)) .top-bar-main { flex: 0 0 auto; }
+  .top-bar-slot .jrs-head {
+    position: static;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    gap: var(--s-5);
+    grid-template-columns: minmax(180px, 300px) minmax(0, 1fr) auto;
+    background: none;
+    border: 0;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .top-bar-slot .jrs-current { padding-left: var(--s-4); border-left: 1px solid var(--rule); }
+  .top-bar-slot .jrs-current-count { font-size: var(--fs-xl); }
+  .top-bar-slot .jrs-current-text strong { font-size: var(--fs-md); }
+  .top-bar-slot .jrs-ruler { padding: 14px 0 0; }
+  .top-bar-slot .jrs-ruler-track { height: 14px; }
+  .top-bar-slot .jrs-ruler-label { top: -15px; }
+  .top-bar-slot .jrs-ruler-trip::after { bottom: auto; top: calc(100% + 10px); }
+  .jrs { --bar-h: 0px; }
+  @media (max-width: 1300px) {
+    .top-bar-slot .jrs-head { grid-template-columns: minmax(0, 1fr) auto; }
+    .top-bar-slot .jrs-ruler, .top-bar-slot .jrs-keys { display: none; }
+    .top-bar:has(.top-bar-slot:not(:empty)) .top-bar-title-stack { display: none; }
+    .top-bar-slot .jrs-current { padding-left: 0; border-left: 0; }
+  }
+}
