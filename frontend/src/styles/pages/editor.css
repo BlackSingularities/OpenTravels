@@ -20,7 +20,7 @@
   .editor-topnav-check { color: var(--ok); font-size: 0.75rem; margin-left: 2px; }
   .editor-preview-link { padding: var(--spacing-sm) var(--spacing-lg); border-radius: var(--radius-md); background: var(--bg-card); color: var(--accent-primary); text-decoration: none; font-size: 0.8rem; font-weight: 600; text-align: center; border: 1px solid var(--border-color); flex-shrink: 0; }
   .editor-preview-link:hover { background: var(--accent-primary); color: #fff; }
-  .editor-main { padding: var(--spacing-xl); max-width: 900px; width: 100%; margin: 0 auto; /* Allow shrinking below content min-content, otherwise a single non-wrapping child forces the editor wider than the mobile viewport. */ min-width: 0; box-sizing: border-box; }
+  .editor-main { padding: var(--spacing-xl); width: 100%; /* Allow shrinking below content min-content, otherwise a single non-wrapping child forces the editor wider than the mobile viewport. */ min-width: 0; box-sizing: border-box; }
   .editor-form { display: flex; flex-direction: column; gap: 1.25rem; }
   .cover-upload { display: flex; align-items: center; gap: var(--spacing-lg); flex-wrap: wrap; }
   .cover-preview { width: 120px; height: 80px; border-radius: var(--radius-md); object-fit: cover; border: 1px solid var(--border-color); }

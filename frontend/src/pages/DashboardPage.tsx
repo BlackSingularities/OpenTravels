@@ -1,127 +1,37 @@
-import { useState, useMemo, useDeferredValue } from 'react'
-import { Link } from 'react-router-dom'
+import { useState, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { Globe } from '../components/icons/appIconAdapter'
 import { travelsApi } from '../api/travels'
 import { statisticsApi } from '../api/index'
 import { queryKeys } from '../config/queryKeys'
 import TravelCard from '../components/travel/TravelCard'
 import EmptyState from '../components/ui/EmptyState'
-import type { TravelSummary, Statistics } from '../types'
+import type { TravelSummary } from '../types'
+import { withBase } from '../config/env'
 import AppIcon, { ContinentIcon } from '../components/icons/AppIcon'
 import { useUIStore } from '../stores/uiStore'
 import { useCountUp } from '../hooks/useCountUp'
-import { pluralize } from '../utils/formatters'
-import { Globe } from '../components/icons/appIconAdapter'
+import type { AppIconName } from '../components/icons/AppIcon'
 
-const EARTH_CIRCUMFERENCE_KM = 40_075
-
-const nf = new Intl.NumberFormat('pl-PL')
-
-function CountUp({ value, decimals = 0 }: { value: number; decimals?: number }) {
+function CountUp({ value }: { value: number }) {
   const v = useCountUp(value)
-  return <>{v.toLocaleString('pl-PL', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}</>
+  return <>{Math.round(v).toLocaleString('pl-PL')}</>
 }
 
-function Odometer({ km }: { km: number }) {
-  const shown = Math.round(useCountUp(km, 1800))
-  const digits = String(shown).padStart(Math.max(6, String(Math.round(km)).length), '0').split('')
-  const laps = km / EARTH_CIRCUMFERENCE_KM
-  return (
-    <div className="dash-odometer" aria-label={`${nf.format(Math.round(km))} kilometrów`}>
-      <div className="dash-odometer-digits" aria-hidden="true">
-        {digits.map((d, i) => (
-          <span key={i} className={i < digits.length - String(Math.round(km)).length ? 'is-lead' : ''}>{d}</span>
-        ))}
-        <span className="dash-odometer-unit">km</span>
-      </div>
-      <p className="dash-odometer-note">
-        To <strong>{laps.toLocaleString('pl-PL', { maximumFractionDigits: 1 })}×</strong> obwód Ziemi
-        {laps >= 1 ? ' — tyle razy można by okrążyć planetę po równiku.' : ` — brakuje ${nf.format(Math.round(EARTH_CIRCUMFERENCE_KM - km))} km do pełnego okrążenia.`}
-      </p>
-    </div>
-  )
+function pluralizeDni(n: number) {
+  if (n === 1) return 'dzień'
+  if (n >= 2 && n <= 4) return 'dni'
+  return 'dni'
 }
-
-interface Summary {
-  distanceKm: number
-  travels: number
-  countries: number
-  cities: number
-  days: number
-  photos?: number
-  purchases?: number
-  spentPln?: number
+function pluralizeWizyt(n: number) {
+  if (n === 1) return 'wizyta'
+  if (n >= 2 && n <= 4) return 'wizyty'
+  return 'wizyt'
 }
-
-/** Full numbers come from /statistics; when that endpoint is locked (demo,
- *  free plan) the same figures are rebuilt from the travel list. */
-function summarize(stats: Statistics | undefined, travels: TravelSummary[]): Summary | null {
-  if (stats) {
-    return {
-      distanceKm: stats.general.totalDistanceKm,
-      travels: stats.general.totalTravels,
-      countries: stats.general.totalCountries,
-      cities: stats.general.totalCities,
-      days: stats.general.totalDays,
-      photos: stats.photos.total,
-      purchases: stats.general.totalSouvenirs ?? 0,
-      spentPln: Math.round(stats.financial.totalPln),
-    }
-  }
-  if (!travels.length) return null
-  return {
-    distanceKm: travels.reduce((s, t) => s + (t.totalDistanceKm ?? 0), 0),
-    travels: travels.length,
-    countries: new Set(travels.flatMap(t => t.countries)).size,
-    cities: travels.reduce((s, t) => s + (t.citiesCount ?? 0), 0),
-    days: travels.reduce((s, t) => s + (t.durationDays ?? 0), 0),
-    photos: travels.some(t => (t.photoCount ?? 0) > 0) ? travels.reduce((s, t) => s + (t.photoCount ?? 0), 0) : undefined,
-  }
-}
-
-function Ledger({ summary }: { summary: Summary }) {
-  const items: Array<{ icon: Parameters<typeof AppIcon>[0]['name']; value?: number; label: string; to?: string }> = [
-    { icon: 'trips', value: summary.travels, label: 'podróży' },
-    { icon: 'countries', value: summary.countries, label: 'krajów', to: '/countries' },
-    { icon: 'city', value: summary.cities, label: 'miast' },
-    { icon: 'calendar', value: summary.days, label: 'dni w drodze' },
-    { icon: 'camera', value: summary.photos, label: 'zdjęć', to: '/gallery' },
-    { icon: 'gift', value: summary.purchases, label: 'zakupów', to: '/attractions' },
-    { icon: 'wallet', value: summary.spentPln, label: 'PLN wydatków', to: '/expenses' },
-  ]
-  return (
-    <dl className="dash-ledger">
-      {items.filter(item => item.value != null).map(item => {
-        const body = (
-          <>
-            <dt><AppIcon name={item.icon} size={15} />{item.label}</dt>
-            <dd className="num"><CountUp value={item.value!} /></dd>
-          </>
-        )
-        return item.to
-          ? <Link key={item.label} to={item.to} className="dash-ledger-item is-link">{body}</Link>
-          : <div key={item.label} className="dash-ledger-item">{body}</div>
-      })}
-    </dl>
-  )
-}
-
-function BarList<T>({ rows, value, render, max }: {
-  rows: T[]
-  value: (row: T) => number
-  render: (row: T, i: number) => React.ReactNode
-  max?: number
-}) {
-  const top = max ?? Math.max(1, ...rows.map(value))
-  return (
-    <ol className="dash-barlist">
-      {rows.map((row, i) => (
-        <li key={i} style={{ '--p': value(row) / top } as React.CSSProperties}>
-          {render(row, i)}
-        </li>
-      ))}
-    </ol>
-  )
+function pluralizePodrozy(n: number) {
+  if (n === 1) return 'podróż'
+  if (n >= 2 && n <= 4) return 'podróże'
+  return 'podróży'
 }
 
 export default function DashboardPage() {
@@ -129,9 +39,8 @@ export default function DashboardPage() {
   const [filterCountry, setFilterCountry] = useState('')
   const [filterYear, setFilterYear] = useState('')
   const [search, setSearch] = useState('')
-  const deferredSearch = useDeferredValue(search)
 
-  const { data: travels = [], isLoading } = useQuery<TravelSummary[]>({
+  const { data: travels = [], isLoading } = useQuery({
     queryKey: queryKeys.travels.all(),
     queryFn: () => travelsApi.list(),
   })
@@ -141,194 +50,220 @@ export default function DashboardPage() {
     queryFn: travelsApi.meta,
   })
 
-  const { data: stats } = useQuery<Statistics>({
+  const { data: stats } = useQuery({
     queryKey: queryKeys.statistics.general(),
     queryFn: statisticsApi.general,
   })
 
   const filtered = useMemo(() => {
-    let result = travels
+    let result = travels as TravelSummary[]
     if (filterCountry) result = result.filter(t => t.countries.includes(filterCountry))
     if (filterYear) result = result.filter(t => t.startDate?.startsWith(filterYear))
-    const q = deferredSearch.trim().toLocaleLowerCase('pl-PL')
-    if (q) {
+    if (search) {
+      const q = search.toLowerCase()
       result = result.filter(t =>
-        t.name.toLocaleLowerCase('pl-PL').includes(q) ||
-        t.countries.some(c => c.toLocaleLowerCase('pl-PL').includes(q)),
+        t.name.toLowerCase().includes(q) ||
+        t.countries.some(c => c.toLowerCase().includes(q))
       )
     }
     return result
-  }, [travels, filterCountry, filterYear, deferredSearch])
+  }, [travels, filterCountry, filterYear, search])
 
-  /** Chronological plate numbers: the oldest travel is No. 1. */
-  const plateNumbers = useMemo(() => {
-    const sorted = [...travels].sort((a, b) => (a.startDate ?? '').localeCompare(b.startDate ?? ''))
-    return new Map(sorted.map((t, i) => [t.id, i + 1]))
-  }, [travels])
+  // Statistics need an account; demo users get the same tiles rebuilt from the travel list.
+  const list = travels as TravelSummary[]
+  const tiles: Array<{ icon: AppIconName; value: number; label: string }> | null = stats
+    ? [
+        { icon: 'trips', value: stats.general.totalTravels, label: 'Podróży' },
+        { icon: 'countries', value: stats.general.totalCountries, label: 'Krajów' },
+        { icon: 'distance', value: Math.round(stats.general.totalDistanceKm), label: 'Kilometrów' },
+        { icon: 'camera', value: stats.photos.total, label: 'Zdjęć' },
+        { icon: 'gift', value: stats.general.totalSouvenirs ?? 0, label: 'Zakupów' },
+        { icon: 'wallet', value: Math.round(stats.financial.totalPln), label: 'PLN wydano' },
+      ]
+    : list.length
+      ? [
+          { icon: 'trips', value: list.length, label: 'Podróży' },
+          { icon: 'countries', value: new Set(list.flatMap(t => t.countries)).size, label: 'Krajów' },
+          { icon: 'distance', value: Math.round(list.reduce((s, t) => s + (t.totalDistanceKm ?? 0), 0)), label: 'Kilometrów' },
+          { icon: 'calendar', value: list.reduce((s, t) => s + (t.durationDays ?? 0), 0), label: 'Dni w drodze' },
+          { icon: 'city', value: list.reduce((s, t) => s + (t.citiesCount ?? 0), 0), label: 'Miast' },
+          { icon: 'hotel', value: list.reduce((s, t) => s + (t.accommodationCount ?? 0), 0), label: 'Noclegów' },
+        ]
+      : null
 
-  const byYear = useMemo(() => {
-    const groups = new Map<string, TravelSummary[]>()
-    for (const t of filtered) {
-      const year = t.startDate?.slice(0, 4) || 'Bez daty'
-      if (!groups.has(year)) groups.set(year, [])
-      groups.get(year)!.push(t)
-    }
-    return [...groups.entries()].sort(([a], [b]) => b.localeCompare(a))
-  }, [filtered])
-
-  const latest = travels[0]
-  const summary = useMemo(() => summarize(stats, travels), [stats, travels])
   const topCountries = stats?.dashboard?.topCountries ?? []
   const longestTravels = stats?.dashboard?.longestTravels ?? []
   const continentStats = stats?.dashboard?.continentStats ?? []
-  const hasFilters = !!(filterCountry || filterYear || search)
 
   return (
     <div className="dashboard-view">
-      {summary && !dashboardStatsCollapsed && (
-        <section className="dash-hero" aria-label="Podsumowanie wszystkich podróży">
-          <div className="dash-hero-main">
-            <p className="dash-hero-kicker">Przebyty dystans we wszystkich podróżach</p>
-            <Odometer km={summary.distanceKm} />
-            {latest && (
-              <Link to={`/travel/${latest.id}`} className="dash-latest">
-                <span className="dash-latest-label">Ostatnia podróż</span>
-                <span className="dash-latest-name">{latest.name}</span>
-                <AppIcon name="arrow-right" size={16} />
-              </Link>
-            )}
-          </div>
-          <Ledger summary={summary} />
-        </section>
+
+      {/* ── Global stats tiles ── */}
+      {tiles && !dashboardStatsCollapsed && (
+        <div className="dash-tiles">
+          {tiles.map(tile => (
+            <div key={tile.label} className="dash-tile">
+              <span className="dash-tile-icon"><AppIcon name={tile.icon} size={18} /></span>
+              <span className="dash-tile-value num"><CountUp value={tile.value} /></span>
+              <span className="dash-tile-label">{tile.label}</span>
+            </div>
+          ))}
+        </div>
       )}
 
+      {/* ── Dashboard Secondary Grid ── */}
       {!dashboardStatsCollapsed && (topCountries.length > 0 || continentStats.length > 0 || longestTravels.length > 0) && (
-        <section className="dash-panels" aria-label="Rankingi">
-          <div className="dash-panel">
-            <h2 className="dash-panel-title">Kraje z największą liczbą dni</h2>
-            <BarList
-              rows={topCountries}
-              value={c => c.totalDays}
-              render={(c, i) => (
-                <>
-                  <span className="dash-rank num">{i + 1}</span>
-                  <span className="dash-bar-name">{c.name}</span>
-                  <span className="dash-bar-meta">{pluralize(c.visits, 'wizyta', 'wizyty', 'wizyt')}{c.lastVisit ? `, ostatnio ${new Date(c.lastVisit).getFullYear()}` : ''}</span>
-                  <span className="dash-bar-value num">{c.totalDays} d</span>
-                </>
-              )}
-            />
-          </div>
+        <div className="dashboard-secondary-grid">
 
-          <div className="dash-panel">
-            <h2 className="dash-panel-title">Kontynenty</h2>
-            <ul className="dash-continents">
-              {continentStats.map(c => (
-                <li key={c.name}>
-                  <ContinentIcon name={c.name} size={40} />
-                  <div className="dash-continent-body">
-                    <strong>{c.name}</strong>
-                    <span>
-                      {pluralize(c.countriesCount, 'kraj', 'kraje', 'krajów')}, {pluralize(c.travels, 'podróż', 'podróże', 'podróży')}
-                    </span>
+          {/* Top Countries */}
+          <div className="dashboard-panel top-countries-panel">
+            <div className="panel-header">
+              <h3><AppIcon name="crown" size={17} /> Najpopularniejsze kraje</h3>
+            </div>
+            <div className="top-countries-list">
+              {topCountries.map((country: { name: string; visits: number; totalDays: number; lastVisit?: string }, i: number) => (
+                <div key={country.name} className={`top-country-item ${i === 0 ? 'medal-gold' : i === 1 ? 'medal-silver' : i === 2 ? 'medal-bronze' : ''}`}>
+                  <div className="top-country-rank">
+                    {i < 3 ? <AppIcon name="crown" size={14} /> : i + 1}
                   </div>
-                  <div className="dash-continent-figs">
-                    <span className="num">{c.totalDays} d</span>
-                    <span className="num">{nf.format(Math.round(c.totalExpenses))} zł</span>
+                  <div className="top-country-info">
+                    <h4>{country.name}</h4>
+                    <div className="top-country-stats">
+                      <span className="stat-highlight"><strong>{country.totalDays}</strong> {pluralizeDni(country.totalDays)}</span>
+                      <span>{country.visits} {pluralizeWizyt(country.visits)}</span>
+                      {country.lastVisit && (
+                        <span className="last-visit">{new Date(country.lastVisit).getFullYear()}</span>
+                      )}
+                    </div>
                   </div>
-                </li>
+                </div>
               ))}
-            </ul>
+            </div>
           </div>
 
-          <div className="dash-panel">
-            <h2 className="dash-panel-title">Najdłuższe podróże</h2>
-            <BarList
-              rows={longestTravels}
-              value={t => t.daysTotal}
-              render={(t, i) => (
-                <Link to={`/travel/${t.id}`} className="dash-bar-link">
-                  <span className="dash-rank num">{i + 1}</span>
-                  <span className="dash-bar-name">{t.name}</span>
-                  <span className="dash-bar-meta">{t.startDate?.slice(0, 7)}</span>
-                  <span className="dash-bar-value num">{t.daysTotal} d</span>
-                </Link>
-              )}
-            />
+          {/* Continent Stats */}
+          <div className="dashboard-panel continent-stats-panel">
+            <div className="panel-header">
+              <h3><AppIcon name="countries" size={17} /> Kontynenty</h3>
+            </div>
+            <div className="continent-stats-list">
+              {continentStats.map((cont: { name: string; countriesCount: number; travels: number; totalDays: number; totalExpenses: number; totalPhotos: number }) => (
+                <div key={cont.name} className="continent-item">
+                  <div className="continent-emoji"><ContinentIcon name={cont.name} /></div>
+                  <div className="continent-info">
+                    <h4>{cont.name}</h4>
+                    <div className="continent-stats">
+                      <span className="stat-highlight"><strong>{cont.totalDays}</strong> {pluralizeDni(cont.totalDays)}</span>
+                      <span>{cont.countriesCount} {cont.countriesCount === 1 ? 'kraj' : cont.countriesCount < 5 ? 'kraje' : 'krajów'}</span>
+                      <span>{cont.travels} {pluralizePodrozy(cont.travels)}</span>
+                      <span>{Math.round(cont.totalExpenses).toLocaleString('pl-PL')} PLN</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
-        </section>
+
+          {/* Longest Travels */}
+          <div className="dashboard-panel longest-travels-panel">
+            <div className="panel-header">
+              <h3>Najdłuższe podróże</h3>
+            </div>
+            <div className="longest-travels-list">
+              {longestTravels.map((t: { id: string; name: string; startDate: string; endDate: string; countries: string[]; daysTotal: number }, i: number) => (
+                <div key={t.id} className={`longest-travel-item ${i === 0 ? 'medal-gold' : i === 1 ? 'medal-silver' : i === 2 ? 'medal-bronze' : ''}`}
+                  onClick={() => window.location.href = withBase(`/travel/${t.id}`)}
+                  style={{ cursor: 'pointer' }}
+                >
+                  <div className="longest-travel-rank">
+                    {i < 3 ? <AppIcon name="crown" size={14} /> : i + 1}
+                  </div>
+                  <div className="longest-travel-content">
+                    <div className="longest-travel-header">
+                      <h4>{t.name}</h4>
+                    </div>
+                    <div className="longest-travel-info">
+                      <span className="longest-travel-days">
+                        <strong>{t.daysTotal}</strong> {pluralizeDni(t.daysTotal)}
+                      </span>
+                      {t.startDate && t.endDate && (
+                        <span className="longest-travel-dates">
+                          <AppIcon name="calendar" size={12} /> {t.startDate.slice(0, 7)} – {t.endDate.slice(0, 7)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+        </div>
       )}
 
-      <section className="travel-cards-section" aria-label="Lista podróży">
-        <div className="dash-toolbar">
-          <h2 className="dash-toolbar-title">
-            Podróże
-            <span className="dash-toolbar-count num">
-              {hasFilters ? `${filtered.length} z ${travels.length}` : travels.length}
-            </span>
-          </h2>
-          <div className="dash-toolbar-filters">
-            <label className="dash-search">
-              <AppIcon name="search" size={15} />
-              <input
-                type="search"
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                placeholder="Nazwa lub kraj"
-                aria-label="Filtruj podróże po nazwie lub kraju"
-              />
-            </label>
-            <select value={filterCountry} onChange={e => setFilterCountry(e.target.value)} className="filter-select" aria-label="Kraj">
-              <option value="">Wszystkie kraje</option>
-              {meta?.countries?.map((c: string) => <option key={c} value={c}>{c}</option>)}
-            </select>
-            <select value={filterYear} onChange={e => setFilterYear(e.target.value)} className="filter-select" aria-label="Rok">
-              <option value="">Wszystkie lata</option>
-              {meta?.years?.map((y: string) => <option key={y} value={y}>{y}</option>)}
-            </select>
-            {hasFilters && (
-              <button type="button" className="filter-clear-btn" onClick={() => { setFilterCountry(''); setFilterYear(''); setSearch('') }}>
-                <AppIcon name="close" size={14} /> Wyczyść
-              </button>
+      {/* ── Travel Cards Section ── */}
+      <div className="travel-cards-section">
+        <div className="view-header">
+          <h2 className="section-title">
+            {filtered.length !== travels.length && (
+              <span className="filter-badge">{filtered.length} z {travels.length}</span>
             )}
+          </h2>
+          <div className="view-actions">
+            <div className="dashboard-filters">
+              <select
+                value={filterCountry}
+                onChange={e => setFilterCountry(e.target.value)}
+                className="filter-select"
+              >
+                <option value="">Wszystkie kraje</option>
+                {meta?.countries?.map((c: string) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+              <select
+                value={filterYear}
+                onChange={e => setFilterYear(e.target.value)}
+                className="filter-select"
+              >
+                <option value="">Wszystkie lata</option>
+                {meta?.years?.map((y: string) => (
+                  <option key={y} value={y}>{y}</option>
+                ))}
+              </select>
+              {(filterCountry || filterYear || search) && (
+                <button
+                  className="filter-clear-btn"
+                  onClick={() => { setFilterCountry(''); setFilterYear(''); setSearch('') }}
+                >
+                  Wyczyść
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
         {isLoading ? (
           <div className="travel-cards-grid">
-            {Array.from({ length: 6 }).map((_, i) => <div key={i} className="travel-card-skeleton skeleton" />)}
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="travel-card" style={{ height: 250, background: 'var(--glass-bg-medium)', animation: 'pulse 2s infinite' }} />
+            ))}
           </div>
         ) : filtered.length === 0 ? (
-          <EmptyState icon={Globe} title="Żadna podróż nie pasuje do filtrów" description="Zmień kraj, rok albo wyszukiwaną frazę — lub wyczyść filtry." />
+          <EmptyState icon={Globe} title="Brak podróży" description="Zmień kryteria filtrowania" />
         ) : (
-          byYear.map(([year, items]) => {
-            const days = items.reduce((s, t) => s + (t.durationDays ?? 0), 0)
-            const countries = new Set(items.flatMap(t => t.countries)).size
-            return (
-              <div className="dash-year" key={year}>
-                <header className="dash-year-head">
-                  <h3 className="dash-year-num num">{year}</h3>
-                  <div className="dash-year-facts">
-                    <span>{pluralize(items.length, 'podróż', 'podróże', 'podróży')}</span>
-                    <span>{pluralize(days, 'dzień', 'dni', 'dni')}</span>
-                    <span>{pluralize(countries, 'kraj', 'kraje', 'krajów')}</span>
-                  </div>
-                </header>
-                <div className="travel-cards-grid">
-                  {items.map(travel => (
-                    <TravelCard
-                      key={travel.id}
-                      travel={travel}
-                      plate={plateNumbers.get(travel.id)}
-                      expensePln={stats?.financial?.byTravel?.[travel.id]}
-                    />
-                  ))}
-                </div>
-              </div>
-            )
-          })
+          <div className="travel-cards-grid">
+            {filtered.map(travel => (
+              <TravelCard
+                key={travel.id}
+                travel={travel}
+                expensePln={stats?.financial?.byTravel?.[travel.id]}
+              />
+            ))}
+          </div>
         )}
-      </section>
+      </div>
+
     </div>
   )
 }

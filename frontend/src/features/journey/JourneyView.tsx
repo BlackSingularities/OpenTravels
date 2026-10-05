@@ -196,10 +196,19 @@ function DayRail({ day }: { day: JourneyDay }) {
   }
   return (
     <aside className="jr-rail">
-      <div className="jr-rail-head">
-        <span className="jr-rail-label">{day.inRange ? 'Dzień' : day.index < 1 ? 'Przed podróżą' : 'Po podróży'}</span>
-        <span className="jr-rail-num num">{day.inRange ? String(day.index).padStart(2, '0') : '—'}</span>
-      </div>
+      {day.inRange ? (
+        <div className="jr-rail-head">
+          <span className="jr-rail-label">Dzień</span>
+          <span className="jr-rail-num num">{String(day.index).padStart(2, '0')}</span>
+        </div>
+      ) : (
+        <div className="jr-rail-head is-outside">
+          <span className="jr-rail-outside">{day.index < 1 ? 'Przed podróżą' : 'Po podróży'}</span>
+          {day.index < 1 && (
+            <span className="jr-rail-label num">{1 - day.index} {1 - day.index === 1 ? 'dzień' : 'dni'} przed wyjazdem</span>
+          )}
+        </div>
+      )}
       <time className="jr-rail-date" dateTime={day.date}>
         <span>{formatDate(day.date, 'EEEE')}</span>
         {formatDate(day.date, 'd MMMM yyyy')}

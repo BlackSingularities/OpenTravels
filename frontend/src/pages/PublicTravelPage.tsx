@@ -199,7 +199,7 @@ function PublicTravelContent({ token }: { token: string }) {
       </div>
 
       {/* Body */}
-      <div style={{ maxWidth: 960, margin: '0 auto', padding: '32px 24px' }}>
+      <div style={{ width: '100%', padding: '32px clamp(16px, 3vw, 48px)' }}>
 
         {travel.description && (
           <MarkdownText
