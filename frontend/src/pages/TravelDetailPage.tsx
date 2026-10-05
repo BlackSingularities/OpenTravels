@@ -156,7 +156,7 @@ function Tabs({ active, onSelect }: { active: string; onSelect: (id: string) => 
             data-tab={tab.id}
             role="tab"
             aria-selected={active === tab.id}
-            className={`tab-button${active === tab.id ? ' active' : ''}${tab.id === 'journey' ? ' is-new' : ''}`}
+            className={`tab-button${active === tab.id ? ' active' : ''}`}
             onClick={() => onSelect(tab.id)}
             type="button"
           >
