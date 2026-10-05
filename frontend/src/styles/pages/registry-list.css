@@ -202,3 +202,14 @@
   .exp-split-legend em { font-style: normal; font-size: var(--fs-xs); color: var(--ink-3); }
   .exp-amount { font-size: var(--fs-lg); }
 }
+
+@layer pages {
+  /* figures + tools sharing the app top bar */
+  .reg-bar { display: flex; align-items: center; gap: var(--s-4); width: 100%; min-width: 0; }
+  .reg-bar .bar-stats { flex: 1 1 auto; }
+  .reg-bar .bar-stat { padding: 0 var(--s-4); }
+  .reg-bar .bar-stat:first-child { padding-left: 0; }
+  .reg-bar .reg-tools { flex: none; flex-wrap: nowrap; margin-left: 0; }
+  .reg-bar .reg-search input { width: 150px; }
+  .reg-bar .filter-select { max-width: 170px; }
+}

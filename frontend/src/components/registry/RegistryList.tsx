@@ -98,9 +98,36 @@ export default function RegistryList<T>(p: RegistryListProps<T>) {
   const filtersActive = chip !== 'all' || !!search || Object.values(selected).some(Boolean) || rangeCount > 0
   const reset = () => { setChip('all'); setSearch(''); setSelected({}); setRange({}) }
 
+  const tools = (
+    <div className="reg-tools">
+      <label className="reg-search">
+        <AppIcon name="search" size={14} />
+        <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder={p.searchPlaceholder} />
+      </label>
+      {(p.selects ?? []).filter(s => s.options.length > 1).map(s => (
+        <select key={s.key} className="filter-select" value={selected[s.key] ?? ''} aria-label={s.all}
+          onChange={e => setSelected(v => ({ ...v, [s.key]: e.target.value }))}>
+          <option value="">{s.all}</option>
+          {s.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+      ))}
+      <select className="filter-select" value={sort} onChange={e => setSort(e.target.value)} aria-label="Sortowanie">
+        {p.sorts.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+      {(p.ranges?.length ?? 0) > 0 && (
+        <button type="button" className={`reg-more${moreOpen || rangeCount ? ' is-on' : ''}`} onClick={() => setMoreOpen(o => !o)} aria-expanded={moreOpen}>
+          <AppIcon name="filter" size={13} />Zakres{rangeCount > 0 && <span className="num">{rangeCount}</span>}
+        </button>
+      )}
+    </div>
+  )
+
   return (
     <div className="reg-view">
-      {p.statsSlot ? createPortal(statsLine, p.statsSlot) : statsLine}
+      {/* wide screens: figures and tools take the top bar (no page title); chips stay below */}
+      {p.statsSlot
+        ? createPortal(<div className="reg-bar">{statsLine}{tools}</div>, p.statsSlot)
+        : statsLine}
 
       <div className="reg-toolbar">
         <div className="reg-chips" role="tablist" aria-label="Kategorie">
@@ -116,27 +143,7 @@ export default function RegistryList<T>(p: RegistryListProps<T>) {
             </button>
           ))}
         </div>
-        <div className="reg-tools">
-          <label className="reg-search">
-            <AppIcon name="search" size={14} />
-            <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder={p.searchPlaceholder} />
-          </label>
-          {(p.selects ?? []).filter(s => s.options.length > 1).map(s => (
-            <select key={s.key} className="filter-select" value={selected[s.key] ?? ''} aria-label={s.all}
-              onChange={e => setSelected(v => ({ ...v, [s.key]: e.target.value }))}>
-              <option value="">{s.all}</option>
-              {s.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-          ))}
-          <select className="filter-select" value={sort} onChange={e => setSort(e.target.value)} aria-label="Sortowanie">
-            {p.sorts.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
-          {(p.ranges?.length ?? 0) > 0 && (
-            <button type="button" className={`reg-more${moreOpen || rangeCount ? ' is-on' : ''}`} onClick={() => setMoreOpen(o => !o)} aria-expanded={moreOpen}>
-              <AppIcon name="filter" size={13} />Zakres{rangeCount > 0 && <span className="num">{rangeCount}</span>}
-            </button>
-          )}
-        </div>
+        {!p.statsSlot && tools}
         {moreOpen && (
           <div className="reg-range">
             {p.ranges!.flatMap(r => (['from', 'to'] as const).map(end => (
