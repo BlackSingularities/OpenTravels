@@ -1,343 +1,173 @@
+import { useMemo } from 'react'
+import { createPortal } from 'react-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, TrendingUp, Plane, Route, Train, Car, Building2, CreditCard, MapPin } from 'lucide-react'
 import { statisticsApi } from '../api/index'
 import { queryKeys } from '../config/queryKeys'
-import { formatCurrency, formatDistance } from '../utils/formatters'
+import { TRANSPORT_CONFIG, transportTypeLabel, normalizeTransportType } from '../config/constants'
+import { formatCurrency, pluralize } from '../utils/formatters'
+import { useTopBarSlot } from '../hooks/useTopBarSlot'
+import BarStats from '../components/ui/BarStats'
+import { Panel, Fig, Figs, Ranked, Record } from '../components/statistics/ReportParts'
+import RouteMap, { greatCircle, toLatLng, type MapLayer, type MapPin } from '../features/journey/RouteMap'
 
-const GRADIENT_CYCLE = [
-  'gradient-primary', 'gradient-secondary', 'gradient-tertiary',
-  'gradient-quaternary', 'gradient-quinary', 'gradient-senary',
-]
+/** Statystyki transportu — the flight network, airports, airlines, cars and other modes as one report. */
 
-function formatMinutes(min: number) {
-  if (!min) return '0h'
-  const h = Math.floor(min / 60)
-  const m = min % 60
-  return m > 0 ? `${h}h ${m}m` : `${h}h`
-}
-
-function StatCard({ emoji, value, label, sub, idx = 0 }: {
-  emoji: string; value: string | number; label: string; sub?: string; idx?: number
-}) {
-  const Icon = label.includes('Lot') || label.includes('powietrzu') || label.includes('Linii') ? Plane
-    : label.includes('Lotnisk') ? MapPin
-      : label.includes('aut') ? Car
-        : label.includes('Koszt') ? CreditCard
-          : label.includes('Innych') ? Train : Route
-  return (
-    <div className={`stat-card ${GRADIENT_CYCLE[idx % 6]}`}>
-      <div className="stat-emoji" data-legacy-icon={emoji || undefined}><Icon /></div>
-      <div className="stat-content">
-        <div className="stat-value">{value}</div>
-        <div className="stat-label">{label}</div>
-        {sub && <div className="stat-subtext">{sub}</div>}
-      </div>
-    </div>
-  )
-}
-
-function SectionTitle({ icon: Icon, children }: { icon: React.ElementType; children: React.ReactNode }) {
-  return (
-    <h3 className="stats-card-title">
-      <Icon size={14} /> {children}
-    </h3>
-  )
-}
-
-function BarItem({ label, value, max, suffix = '' }: { label: string; value: number; max: number; suffix?: string }) {
-  const pct = max > 0 ? (value / max) * 100 : 0
-  return (
-    <div style={{ marginBottom: '0.55rem' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginBottom: '0.2rem' }}>
-        <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{label}</span>
-        <span style={{ color: 'var(--text-muted)' }}>{value}{suffix}</span>
-      </div>
-      <div style={{ height: 5, background: 'var(--bg-secondary)', borderRadius: 3, overflow: 'hidden' }}>
-        <div style={{ height: '100%', width: `${pct}%`, background: 'var(--accent-primary)', borderRadius: 3, transition: 'width 0.4s ease' }} />
-      </div>
-    </div>
-  )
-}
-
-const TYPE_LABELS: Record<string, string> = {
-  train: 'Pociąg', bus: 'Autobus', ferry: 'Prom',
-  taxi: 'Taksówka', subway: 'Metro', tram: 'Tramwaj',
-  shuttle: 'Shuttle', other: 'Inne',
+const nf = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 0 })
+const dur = (min?: number) => {
+  if (!min) return '—'
+  const h = Math.floor(min / 60), m = Math.round(min % 60)
+  return h ? (m ? `${h} h ${m} min` : `${h} h`) : `${m} min`
 }
 
 export default function TransportStatisticsPage() {
-  const { data, isLoading } = useQuery({
-    queryKey: queryKeys.statistics.transport(),
-    queryFn: statisticsApi.transport,
-  })
+  const slot = useTopBarSlot()
+  const { data, isLoading } = useQuery({ queryKey: queryKeys.statistics.transport(), queryFn: statisticsApi.transport })
+
+  const airports: any[] = data?.airports ?? []
+  const byCode = useMemo(() => new Map(airports.map(a => [a.code, a])), [airports])
+
+  // the flight network: one great-circle arc per flown pair, a pin per airport
+  const { layers, pins } = useMemo(() => {
+    const conns: any[] = data?.connections ?? data?.topConnections ?? []
+    const color = TRANSPORT_CONFIG.flight.color
+    const layers: MapLayer[] = []
+    for (const c of conns) {
+      const a = toLatLng(byCode.get(c.from)?.coordinates), b = toLatLng(byCode.get(c.to)?.coordinates)
+      if (a && b) layers.push({ id: `${c.from}-${c.to}`, points: greatCircle(a, b), color })
+    }
+    const pins: MapPin[] = airports
+      .map(a => ({ a, at: toLatLng(a.coordinates) }))
+      .filter((x): x is { a: any; at: [number, number] } => !!x.at)
+      .map(({ a, at }) => ({ id: a.code, at, color, label: `${a.code}${a.city ? ` · ${a.city}` : ''} — ${a.visits}×` }))
+    return { layers, pins }
+  }, [data, airports, byCode])
 
   if (isLoading) {
     return (
-      <div className="page-container">
-        <div className="global-stats" style={{ marginBottom: '1.5rem' }}>
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="stat-card" style={{ height: 80, animation: 'pulse 2s infinite' }} />
-          ))}
-        </div>
+      <div className="page-container st-page">
+        <div className="st-grid">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="st-panel is-skeleton" />)}</div>
       </div>
     )
   }
-
   if (!data) return null
 
-  const airports = data.airports ?? []
-  const connections = data.topConnections ?? []
-  const topRoutes = data.topRoutes ?? []
-  const topAirlines = data.topAirlines ?? []
-  const topAircraft = data.topAircraft ?? []
-  const otherByType = data.otherByType ?? []
-  const topOtherOps = data.topOtherOperators ?? []
-  const flightClasses = data.flightClasses ?? {}
-  const flightsByYear = data.flightsByYear ?? []
+  const years: Array<{ year: number | string; count: number; km: number }> = data.flightsByYear ?? []
+  const maxYear = Math.max(1, ...years.map(y => y.count))
+  const classes = Object.entries((data.flightClasses ?? {}) as Record<string, number>).sort((a, b) => b[1] - a[1])
+  const top = airports[0]
 
-  const maxVisits = airports[0]?.visits ?? 1
-  const topAirport = airports[0]
-  const maxAirlineCount = topAirlines[0]?.count ?? 1
-  const maxAircraftCount = topAircraft[0]?.count ?? 1
-
-  const statCards = [
-    data.totalFlights > 0 && { emoji: '', value: data.totalFlights, label: 'Lotów', sub: data.totalFlightMinutes > 0 ? formatMinutes(data.totalFlightMinutes) + ' w powietrzu' : undefined },
-    data.totalFlightKm > 0 && { emoji: '', value: formatDistance(data.totalFlightKm), label: 'Km w powietrzu', sub: data.avgFlightKm > 0 ? `śr. ${formatDistance(data.avgFlightKm)} km/lot` : undefined },
-    airports.length > 0 && { emoji: '', value: airports.length, label: 'Lotnisk odwiedzonych', sub: topAirport ? `Najczęstsze: ${topAirport.code}` : undefined },
-    connections.length > 0 && { emoji: '', value: connections.length, label: 'Unikalnych połączeń', sub: undefined },
-    topAirlines.length > 0 && { emoji: '', value: topAirlines.length, label: 'Linii lotniczych', sub: topAirlines[0] ? topAirlines[0].name : undefined },
-    { emoji: '', value: data.totalCarRentals ?? 0, label: 'Wynajmów aut', sub: data.totalCarKm > 0 ? formatDistance(data.totalCarKm) + ' km' : undefined },
-    { emoji: '', value: data.totalOther ?? 0, label: 'Innych transportów', sub: data.totalOtherKm > 0 ? formatDistance(data.totalOtherKm) + ' km' : undefined },
-    { emoji: '', value: formatDistance(data.totalKm ?? 0), label: 'Km łącznie', sub: `${data.totalTransports ?? 0} transportów` },
-    data.totalFlightCost > 0 && { emoji: '', value: formatCurrency(data.totalFlightCost), label: 'Koszt lotów', sub: data.avgFlightCost > 0 ? `śr. ${formatCurrency(data.avgFlightCost)}/lot` : undefined },
-    data.totalCarCost > 0 && { emoji: '', value: formatCurrency(data.totalCarCost), label: 'Koszt wynajmów aut', sub: undefined },
-  ].filter(Boolean) as { emoji: string; value: string | number; label: string; sub?: string }[]
+  const headline = (
+    <BarStats label="Podsumowanie transportu" stats={[
+      { icon: 'route', label: 'Przejazdów', value: nf.format(data.totalTransports ?? 0) },
+      { icon: 'distance', label: 'Kilometrów', value: nf.format(data.totalKm ?? 0) },
+      { icon: 'plane', label: 'Lotów', value: data.totalFlights ?? 0 },
+      { icon: 'clock', label: 'W powietrzu', value: data.totalFlightMinutes ? `${nf.format(data.totalFlightMinutes / 60)} h` : '—' },
+      { icon: 'pin', label: 'Lotnisk', value: data.totalAirports ?? airports.length },
+      { icon: 'wallet', label: 'Koszt lotów', value: formatCurrency(Math.round(data.totalFlightCost ?? 0)) },
+    ]} />
+  )
 
   return (
-    <div className="page-container">
+    <div className="page-container st-page" style={{ maxWidth: 'none' }}>
+      {slot ? createPortal(headline, slot) : headline}
 
-      {/* Stat cards */}
-      <div className="global-stats" style={{ marginBottom: '1.5rem' }}>
-        {statCards.map((c, i) => (
-          <StatCard key={c.label} emoji={c.emoji} value={c.value} label={c.label} sub={c.sub} idx={i} />
-        ))}
-      </div>
-
-      {/* Airports + Connections */}
-      <section className="airport-layout" style={{ marginBottom: '1rem' }}>
-        <div className="stats-card airport-ranking-panel">
-          <SectionTitle icon={TrendingUp}>Ranking lotnisk</SectionTitle>
-          {airports.length === 0 ? (
-            <div className="empty-state">Brak danych lotniskowych.</div>
-          ) : airports.map((airport: any, index: number) => (
-            <div key={airport.code} className="airport-ranking-row">
-              <span className="airport-ranking-num">{index + 1}</span>
-              <div className="airport-ranking-info">
-                <div className="airport-ranking-main">
-                  <span className="airport-ranking-code">{airport.code}</span>
-                  <span className="airport-ranking-city">{airport.city}</span>
-                  {airport.country && <span className="airport-ranking-country">{airport.country}</span>}
-                </div>
-                <div className="airport-ranking-sub">
-                  <span>Wyloty: {airport.departures}</span>
-                  <span>Przyloty: {airport.arrivals}</span>
-                </div>
-                <div className="airport-ranking-bar-wrap">
-                  <div className="airport-ranking-bar-fill" style={{ width: `${(airport.visits / maxVisits) * 100}%` }} />
-                </div>
-              </div>
-              <div className="airport-ranking-visits">
-                <span className="airport-ranking-count">{airport.visits}</span>
-                <span className="airport-ranking-label">wizyt</span>
-              </div>
+      <div className="st-grid">
+        {/* ── the network ──────────────────────────────────────── */}
+        {data.totalFlights > 0 && (
+          <Panel icon="plane" title="Siatka połączeń" wide
+            lead={<>{pluralize((data.connections ?? data.topConnections ?? []).length, 'połączenie', 'połączenia', 'połączeń')} między {pluralize(airports.length, 'lotniskiem', 'lotniskami', 'lotniskami')} · {nf.format(data.totalFlightKm ?? 0)} km w powietrzu</>}>
+            <div className="sx-network">
+              {layers.length > 0 && <RouteMap layers={layers} pins={pins} className="sx-map" />}
+              <Ranked title="Najczęstsze połączenia" limit={10} rows={(data.topConnections ?? []).map((c: any) => ({
+                key: `${c.from}-${c.to}`,
+                name: `${c.from} → ${c.to}`,
+                value: c.count,
+                label: `${c.count}×`,
+                sub: [byCode.get(c.from)?.city, byCode.get(c.to)?.city].filter(Boolean).join(' → ') || undefined,
+              }))} />
             </div>
-          ))}
-        </div>
+          </Panel>
+        )}
 
-        <div className="stats-card connections-panel">
-          <SectionTitle icon={Plane}>Najczęstsze połączenia</SectionTitle>
-          {connections.length === 0 ? (
-            <div className="empty-state">Brak powtarzających się połączeń.</div>
-          ) : connections.map((c: any, index: number) => (
-            <div key={`${c.from}-${c.to}-${index}`} className="connection-row">
-              <span className="connection-rank">{index + 1}</span>
-              <div className="connection-route">
-                <span>{c.from}</span>
-                <ArrowRight size={13} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
-                <span>{c.to}</span>
-              </div>
-              <span className="connection-count">{c.count}x</span>
-            </div>
-          ))}
-        </div>
-      </section>
+        {/* ── airports ─────────────────────────────────────────── */}
+        {airports.length > 0 && (
+          <Panel icon="pin" title="Lotniska"
+            lead={top ? <>najczęściej {top.code}{top.city ? ` (${top.city})` : ''} — {pluralize(top.visits, 'raz', 'razy', 'razy')}</> : undefined}>
+            <Ranked title="Ranking lotnisk" limit={12} rows={airports.map(a => ({
+              key: a.code,
+              name: <><b className="sx-code">{a.code}</b>{a.city}</>,
+              value: a.visits,
+              label: `${a.visits}×`,
+              sub: `${a.departures} wylotów · ${a.arrivals} przylotów`,
+            }))} />
+          </Panel>
+        )}
 
-      {/* Flight details */}
-      {data.totalFlights > 0 && (
-        <section className="stats-row" style={{ marginBottom: '1rem' }}>
-          {topAirlines.length > 0 && (
-            <div className="stats-card">
-              <SectionTitle icon={Plane}>Top linie lotnicze</SectionTitle>
-              {topAirlines.map((a: any) => (
-                <BarItem key={a.name} label={a.name} value={a.count} max={maxAirlineCount} suffix=" lotów" />
-              ))}
-            </div>
-          )}
-
-          {topAircraft.length > 0 && (
-            <div className="stats-card">
-              <SectionTitle icon={Plane}>Top typy samolotów</SectionTitle>
-              {topAircraft.map((a: any) => (
-                <BarItem key={a.name} label={a.name} value={a.count} max={maxAircraftCount} suffix=" lotów" />
-              ))}
-            </div>
-          )}
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            {topRoutes.length > 0 && (
-              <div className="stats-card">
-                <SectionTitle icon={Route}>Top trasy</SectionTitle>
-                {topRoutes.map((r: any, i: number) => (
-                  <div key={i} className="connection-row" style={{ padding: '0.45rem 0' }}>
-                    <span className="connection-rank">{i + 1}</span>
-                    <div className="connection-route">{r.route}</div>
-                    <span className="connection-count">{r.count}x</span>
+        {/* ── flights ──────────────────────────────────────────── */}
+        {data.totalFlights > 0 && (
+          <Panel icon="plane" title="Loty" lead={<>{pluralize(data.totalFlights, 'lot', 'loty', 'lotów')} · {dur(data.totalFlightMinutes)} w powietrzu</>}>
+            <Figs>
+              <Fig label="Średni lot" value={data.avgFlightKm ? `${nf.format(data.avgFlightKm)} km` : '—'} sub={dur(data.avgFlightDuration) !== '—' ? dur(data.avgFlightDuration) : undefined} />
+              <Fig label="Średnio za lot" value={data.avgFlightCost ? formatCurrency(Math.round(data.avgFlightCost)) : '—'} />
+              <Fig label="Koszt lotów" value={data.totalFlightCost ? formatCurrency(Math.round(data.totalFlightCost)) : '—'} />
+              <Fig label="Linie lotnicze" value={(data.topAirlines ?? []).length || '—'} />
+            </Figs>
+            {years.length > 1 && (
+              <div className="st-years sx-years" role="img" aria-label="Loty w kolejnych latach">
+                {years.map(y => (
+                  <div key={y.year} className="st-year" title={`${y.year}: ${pluralize(y.count, 'lot', 'loty', 'lotów')}, ${nf.format(y.km)} km`}>
+                    <span className="st-year-value num">{y.count}</span>
+                    <span className="st-year-bar"><i style={{ height: `${Math.max(4, (y.count / maxYear) * 100)}%` }} /></span>
+                    <span className="st-year-label num">{y.year}</span>
+                    <span className="st-year-sub">{nf.format(y.km)} km</span>
                   </div>
                 ))}
               </div>
             )}
-
-            {Object.keys(flightClasses).length > 0 && (
-              <div className="stats-card">
-                <SectionTitle icon={Plane}>Klasy lotów</SectionTitle>
-                {Object.entries(flightClasses as Record<string, number>)
-                  .sort(([, a], [, b]) => b - a)
-                  .map(([cls, cnt]) => (
-                    <BarItem key={cls} label={cls.charAt(0).toUpperCase() + cls.slice(1)} value={cnt} max={data.totalFlights} suffix={` (${Math.round(cnt / data.totalFlights * 100)}%)`} />
-                  ))}
-              </div>
-            )}
-          </div>
-        </section>
-      )}
-
-      {/* Flights by year + notable flights */}
-      <section className="stats-row" style={{ marginBottom: '1rem' }}>
-        {flightsByYear.length > 1 && (
-          <div className="stats-card">
-            <SectionTitle icon={TrendingUp}>Loty według roku</SectionTitle>
-            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
-              {flightsByYear.map((y: any) => (
-                <div key={y.year} style={{
-                  padding: '0.6rem 0.9rem', borderRadius: 'var(--radius-md)',
-                  border: '1px solid var(--border-color)', background: 'var(--bg-secondary)',
-                  minWidth: 80, textAlign: 'center',
-                }}>
-                  <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700 }}>{y.year}</div>
-                  <div style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)' }}>{y.count}</div>
-                  <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>{formatDistance(y.km)} km</div>
-                </div>
-              ))}
+            <div className="st-two">
+              <Ranked title="Linie lotnicze" unit="×" rows={(data.topAirlines ?? []).map((a: any) => ({ name: a.name, value: a.count }))} />
+              <Ranked title="Samoloty" unit="×" rows={(data.topAircraft ?? []).map((a: any) => ({ name: a.name, value: a.count }))} />
+              <Ranked title="Klasy" rows={classes.map(([k, v]) => ({ name: k, value: v, label: `${v}× · ${Math.round((v / data.totalFlights) * 100)}%` }))} />
+              <Ranked title="Trasy" unit="×" rows={(data.topRoutes ?? []).map((r: any) => ({ name: r.route, value: r.count }))} />
             </div>
-          </div>
+          </Panel>
         )}
 
-        {data.longestFlight && (
-          <div className="stats-card">
-            <SectionTitle icon={Route}>Najdłuższy lot</SectionTitle>
-            <div style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.25rem', marginTop: '0.4rem' }}>
-              {formatDistance(data.longestFlight.distance)} km
+        {/* ── ground ───────────────────────────────────────────── */}
+        {(data.totalCarRentals > 0 || data.totalOther > 0) && (
+          <Panel icon="car" title="Po ziemi"
+            lead={<>{pluralize(data.totalCarRentals ?? 0, 'przejazd autem', 'przejazdy autem', 'przejazdów autem')} · {pluralize(data.totalOther ?? 0, 'inny przejazd', 'inne przejazdy', 'innych przejazdów')}</>}>
+            <Figs>
+              <Fig label="Autem" value={data.totalCarKm ? `${nf.format(data.totalCarKm)} km` : '—'} sub={data.avgCarKm ? `średnio ${nf.format(data.avgCarKm)} km` : undefined} />
+              <Fig label="Koszt aut" value={data.totalCarCost ? formatCurrency(Math.round(data.totalCarCost)) : '—'} />
+              <Fig label="Inne środki" value={data.totalOtherKm ? `${nf.format(data.totalOtherKm)} km` : '—'} />
+              <Fig label="Koszt innych" value={data.totalOtherCost ? formatCurrency(Math.round(data.totalOtherCost)) : '—'} />
+            </Figs>
+            <div className="st-two">
+              <Ranked title="Środki transportu" rows={(data.otherByType ?? []).map((t: any) => ({
+                key: t.name,
+                name: transportTypeLabel(normalizeTransportType(t.name)),
+                value: t.count,
+                label: `${t.count}×`,
+                sub: [t.km ? `${nf.format(t.km)} km` : '', t.cost ? formatCurrency(Math.round(t.cost)) : ''].filter(Boolean).join(' · ') || undefined,
+              }))} />
+              <Ranked title="Przewoźnicy" unit="×" rows={(data.topOtherOperators ?? []).map((o: any) => ({ name: o.name, value: o.count }))} />
             </div>
-            {data.longestFlight.route && <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{data.longestFlight.route}</div>}
-            {data.longestFlight.duration > 0 && <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>{formatMinutes(data.longestFlight.duration)}</div>}
-          </div>
+          </Panel>
         )}
 
-        {data.mostExpensiveFlight?.pricePln > 0 && (
-          <div className="stats-card">
-            <SectionTitle icon={Plane}>Najdroższy lot</SectionTitle>
-            <div style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.25rem', marginTop: '0.4rem' }}>
-              {formatCurrency(data.mostExpensiveFlight.pricePln)}
-            </div>
-            {data.mostExpensiveFlight.route && <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{data.mostExpensiveFlight.route}</div>}
+        {/* ── records ──────────────────────────────────────────── */}
+        <Panel icon="crown" title="Rekordy" wide>
+          <div className="st-records">
+            {data.longestFlight?.distance > 0 && <Record icon="plane" label="Najdłuższy lot" value={`${nf.format(data.longestFlight.distance)} km`} sub={[data.longestFlight.route, data.longestFlight.duration ? dur(data.longestFlight.duration) : ''].filter(Boolean).join(' · ')} />}
+            {data.mostExpensiveFlight?.pricePln > 0 && <Record icon="ticket" label="Najdroższy lot" value={formatCurrency(Math.round(data.mostExpensiveFlight.pricePln))} sub={data.mostExpensiveFlight.route} />}
+            {data.mostFrequentRoute && <Record icon="route" label="Najczęstsza trasa" value={`${data.mostFrequentRoute.count}×`} sub={data.mostFrequentRoute.route} />}
+            {top && <Record icon="pin" label="Najczęstsze lotnisko" value={`${top.visits}×`} sub={`${top.code}${top.city ? ` · ${top.city}` : ''}`} />}
+            {data.longestCarTrip?.distance > 0 && <Record icon="car" label="Najdłuższa jazda" value={`${nf.format(data.longestCarTrip.distance)} km`} sub={[data.longestCarTrip.from, data.longestCarTrip.to].filter(Boolean).join(' → ')} />}
+            {(data.topAirlines ?? [])[0] && <Record icon="plane" label="Ulubiona linia" value={`${data.topAirlines[0].count}×`} sub={data.topAirlines[0].name} />}
           </div>
-        )}
-      </section>
-
-      {/* Cars + Other */}
-      {(data.totalCarRentals > 0 || data.totalOther > 0) && (
-        <section className="stats-row" style={{ marginBottom: '1rem' }}>
-          {data.totalCarRentals > 0 && (
-            <div className="stats-card">
-              <SectionTitle icon={Car}>Wynajmy samochodów</SectionTitle>
-              <div style={{ display: 'flex', gap: '1.25rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
-                <div>
-                  <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700 }}>Łącznie</div>
-                  <div style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--text-primary)' }}>{data.totalCarRentals}</div>
-                </div>
-                {data.totalCarKm > 0 && (
-                  <div>
-                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700 }}>Km łącznie</div>
-                    <div style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--text-primary)' }}>{formatDistance(data.totalCarKm)}</div>
-                    {data.avgCarKm > 0 && <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>śr. {formatDistance(data.avgCarKm)} km</div>}
-                  </div>
-                )}
-                {data.totalCarCost > 0 && (
-                  <div>
-                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700 }}>Koszt</div>
-                    <div style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--text-primary)' }}>{formatCurrency(data.totalCarCost)}</div>
-                  </div>
-                )}
-                {data.longestCarTrip?.distance > 0 && (
-                  <div>
-                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700 }}>Najdłuższy</div>
-                    <div style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--text-primary)' }}>{formatDistance(data.longestCarTrip.distance)} km</div>
-                    {(data.longestCarTrip.from || data.longestCarTrip.to) && (
-                      <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
-                        {data.longestCarTrip.from}{data.longestCarTrip.to ? ` → ${data.longestCarTrip.to}` : ''}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {otherByType.length > 0 && (
-            <div className="stats-card">
-              <SectionTitle icon={Train}>Inne transporty wg. typu</SectionTitle>
-              {otherByType.map((t: any) => (
-                <div key={t.name} className="connection-row" style={{ padding: '0.45rem 0' }}>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontWeight: 600, fontSize: '0.88rem', color: 'var(--text-primary)' }}>
-                      {TYPE_LABELS[t.name] ?? t.name}
-                    </div>
-                    <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
-                      {t.km > 0 && `${formatDistance(t.km)} km`}
-                      {t.cost > 0 && ` · ${formatCurrency(t.cost)}`}
-                    </div>
-                  </div>
-                  <span className="connection-count">{t.count}x</span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {topOtherOps.length > 0 && (
-            <div className="stats-card">
-              <SectionTitle icon={Building2}>Top operatorzy</SectionTitle>
-              {topOtherOps.map((op: any, i: number) => (
-                <div key={op.name} className="connection-row" style={{ padding: '0.45rem 0' }}>
-                  <span className="connection-rank">{i + 1}</span>
-                  <div className="connection-route">{op.name}</div>
-                  <span className="connection-count">{op.count}x</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-      )}
-
+        </Panel>
+      </div>
     </div>
   )
 }

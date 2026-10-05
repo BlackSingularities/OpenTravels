@@ -762,6 +762,7 @@ def calculate_transport_statistics(flights: list, car_trips: list, other_transpo
                     "code": code,
                     "city": info.get("city", ""),
                     "country": info.get("country", ""),
+                    "coordinates": info.get("coordinates"),
                     "visits": 0, "departures": 0, "arrivals": 0,
                 }
             airport_data[code]["visits"] += 1
@@ -872,6 +873,8 @@ def calculate_transport_statistics(flights: list, car_trips: list, other_transpo
         "totalAirports": len(airport_data),
         "airports": sorted_airports,
         "topConnections": top_connections,
+        # every flown pair, for the network map (topConnections stays the ranked top 20)
+        "connections": [{"from": k[0], "to": k[1], "count": v} for k, v in connections.items()],
         "mostUsedAirport": most_used_airport,
         "flightsByYear": flights_by_year_list,
         # Cars
