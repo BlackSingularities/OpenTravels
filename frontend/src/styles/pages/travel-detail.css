@@ -320,8 +320,6 @@
     scroll-snap-align: start;
     overflow: hidden;
   }
-  .trip-calendar-day-enhanced.has-transport { box-shadow: 0 0 0 1px var(--rule), var(--e-1), inset 0 3px 0 var(--cat-transport); }
-  .trip-calendar-day-enhanced.has-activity { box-shadow: 0 0 0 1px var(--rule), var(--e-1), inset 0 3px 0 var(--cat-activity); }
   .trip-calendar-day-header-enhanced { display: grid; gap: 4px; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--rule-soft); }
   .trip-calendar-day-date-info { display: flex; align-items: baseline; gap: 6px; }
   .trip-calendar-day-name { font-size: var(--fs-xs); font-weight: 600; color: var(--ink-3); }

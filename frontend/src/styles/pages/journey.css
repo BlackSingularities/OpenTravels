@@ -1542,3 +1542,8 @@
   .jr-card:hover, .jr-receipt:hover { box-shadow: 0 0 0 1px var(--rule-strong), var(--e-2); }
 
 }
+
+@layer pages {
+  /* the hero inside a travel's Przegląd tab: tighter than on the journey page */
+  .jr--hero-only .jr-hero { padding: clamp(14px, 1.8vw, 22px) clamp(16px, 2vw, 26px); }
+}
