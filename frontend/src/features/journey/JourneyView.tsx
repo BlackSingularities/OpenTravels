@@ -52,29 +52,44 @@ function Figure({ value, label, format }: { value: number; label: string; format
 
 function RouteRibbon({ journey }: { journey: Journey }) {
   if (journey.route.length < 2) return null
+  const range = (from: string, to?: string) => {
+    if (!to || to === from) return formatDate(from, 'd MMM')
+    const sameMonth = from.slice(0, 7) === to.slice(0, 7)
+    return `${formatDate(from, sameMonth ? 'd' : 'd MMM')}–${formatDate(to, 'd MMM')}`
+  }
   return (
-    <ol className="jr-route" aria-label="Trasa podróży">
-      {journey.route.map((stop, i) => {
-        const Icon = stop.via ? getTransportIcon(stop.via) : null
-        return (
-          <li key={`${stop.city}-${i}`} className={`jr-route-stop is-${stop.kind}`} style={{ '--i': i } as React.CSSProperties}>
-            {i > 0 && (
-              <span className="jr-route-leg" aria-hidden="true">
-                {Icon && <span className="jr-route-mode"><Icon size={13} /></span>}
+    <div className="jr-route-wrap">
+      <ol className="jr-route" aria-label="Trasa podróży">
+        {journey.route.map((stop, i) => {
+          const Icon = stop.via ? getTransportIcon(stop.via) : null
+          const isStay = stop.kind === 'stay'
+          return (
+            <li key={`${stop.city}-${i}`} className={`jr-route-stop is-${stop.kind}`} style={{ '--i': i } as React.CSSProperties}>
+              {i > 0 && (
+                <span className="jr-route-leg" aria-hidden="true">
+                  {Icon && <span className="jr-route-mode"><Icon size={13} /></span>}
+                  {stop.viaKm ? <span className="jr-route-km num">{km(stop.viaKm)}</span> : null}
+                </span>
+              )}
+              <span className="jr-route-dot" aria-hidden="true" title={isStay && stop.nights ? pluralize(stop.nights, 'noc', 'noce', 'nocy') : undefined}>
+                {isStay
+                  ? <b className="num">{stop.nights || '·'}</b>
+                  : <AppIcon name="home" size={12} />}
               </span>
-            )}
-            <span className="jr-route-dot" aria-hidden="true" />
-            <span className="jr-route-city">
-              {stop.country && <CountryFlag country={stop.country} />}
-              {stop.city}
-            </span>
-            <span className="jr-route-meta">
-              {stop.kind === 'origin' ? 'start' : stop.kind === 'end' ? 'powrót' : stop.nights ? pluralize(stop.nights, 'noc', 'noce', 'nocy') : 'przejazdem'}
-            </span>
-          </li>
-        )
-      })}
-    </ol>
+              <span className="jr-route-city">
+                {stop.country && <CountryFlag country={stop.country} />}
+                {stop.city}
+              </span>
+              <span className="jr-route-meta num">
+                {stop.kind === 'origin' ? `start ${formatDate(stop.date, 'd MMM')}`
+                  : stop.kind === 'end' ? `powrót ${formatDate(stop.date, 'd MMM')}`
+                  : `${range(stop.date, stop.until)}${stop.nights ? `, ${pluralize(stop.nights, 'noc', 'noce', 'nocy')}` : ''}`}
+              </span>
+            </li>
+          )
+        })}
+      </ol>
+    </div>
   )
 }
 
@@ -103,21 +118,84 @@ function CostBar({ journey }: { journey: Journey }) {
   )
 }
 
+const WEEKDAYS = ['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd']
+const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+/** Month sheets with the trip's days marked as one continuous band; a day
+ *  that has its own section below is a link to it. */
+function TripCalendar({ start, end, days }: { start?: string; end?: string; days: JourneyDay[] }) {
+  if (!start) return null
+  const from = start.slice(0, 10)
+  const to = (end || start).slice(0, 10)
+  const withSection = new Set(days.map(d => d.date))
+  const [y0, m0] = from.split('-').map(Number)
+  const [y1, m1] = to.split('-').map(Number)
+  const span = (y1 - y0) * 12 + (m1 - m0)
+  // one sheet per month; a long trip shows its first and last month
+  const months = span <= 1
+    ? Array.from({ length: span + 1 }, (_, k) => new Date(y0, m0 - 1 + k, 1))
+    : [new Date(y0, m0 - 1, 1), new Date(y1, m1 - 1, 1)]
+
+  const jump = (date: string) => document.getElementById(`day-${date}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+
+  return (
+    <div className="jr-cal" aria-label={`${formatDate(from, 'd MMMM')} – ${formatDate(to, 'd MMMM yyyy')}`}>
+      {months.map((first, mi) => {
+        const lead = (first.getDay() + 6) % 7
+        const count = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
+        const cells: Array<string | null> = [
+          ...Array.from({ length: lead }, () => null),
+          ...Array.from({ length: count }, (_, k) => iso(new Date(first.getFullYear(), first.getMonth(), k + 1))),
+        ]
+        return (
+          <figure key={mi} className="jr-cal-month" style={{ '--i': mi } as React.CSSProperties}>
+            <figcaption>
+              <strong>{formatDate(iso(first), 'LLLL')}</strong>
+              <span className="num">{first.getFullYear()}</span>
+            </figcaption>
+            <div className="jr-cal-grid" role="grid">
+              {WEEKDAYS.map(w => <span key={w} className="jr-cal-wd" aria-hidden="true">{w}</span>)}
+              {cells.map((d, k) => {
+                if (!d) return <span key={`e${k}`} className="jr-cal-day is-blank" />
+                const col = k % 7
+                const inTrip = d >= from && d <= to
+                const cls = [
+                  'jr-cal-day num',
+                  inTrip && 'is-trip',
+                  d === from && 'is-first',
+                  d === to && 'is-last',
+                  inTrip && (col === 0 || d.endsWith('-01')) && 'is-row-start',
+                  inTrip && (col === 6 || k === cells.length - 1) && 'is-row-end',
+                  col >= 5 && 'is-weekend',
+                ].filter(Boolean).join(' ')
+                const n = Number(d.slice(8))
+                return inTrip && withSection.has(d)
+                  ? <button key={d} type="button" className={cls} onClick={() => jump(d)} title={formatDate(d, 'EEEE, d MMMM')}><span>{n}</span></button>
+                  : <span key={d} className={cls}><span>{n}</span></span>
+              })}
+            </div>
+          </figure>
+        )
+      })}
+    </div>
+  )
+}
+
 function Hero({ travel, journey }: { travel: Travel; journey: Journey }) {
   const days = journey.days.filter(d => d.inRange).length || journey.days.length
   const t = journey.totals
   return (
     <header className="jr-hero">
-      <div className="jr-hero-top">
-        <span className="jr-hero-flags">
-          {(travel.countries ?? []).map(c => <span key={c}><CountryFlag country={c} /> {c}</span>)}
-        </span>
-        <span className="jr-hero-dates num">
-          {formatDate(travel.startDate, 'd MMMM')} – {formatDate(travel.endDate, 'd MMMM yyyy')}
-        </span>
+      <div className="jr-hero-head">
+        <div className="jr-hero-intro">
+          <span className="jr-hero-flags">
+            {(travel.countries ?? []).map(c => <span key={c}><CountryFlag country={c} /> {c}</span>)}
+          </span>
+          <h1 className="jr-hero-title" title={travel.name}>{travel.name}</h1>
+          {travel.description && <div className="jr-hero-lead"><MarkdownText text={travel.description} /></div>}
+        </div>
+        <TripCalendar start={travel.startDate} end={travel.endDate} days={journey.days} />
       </div>
-      <h1 className="jr-hero-title">{travel.name}</h1>
-      {travel.description && <div className="jr-hero-lead"><MarkdownText text={travel.description} /></div>}
 
       <RouteRibbon journey={journey} />
 

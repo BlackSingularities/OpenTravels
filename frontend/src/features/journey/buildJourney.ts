@@ -94,6 +94,10 @@ export interface RouteStop {
   date: string
   /** Mode used to reach this stop from the previous one. */
   via?: string
+  /** Length of that main hop, km. */
+  viaKm?: number
+  /** Last day of a stay (check-out). */
+  until?: string
   kind: 'origin' | 'stay' | 'end'
 }
 
@@ -419,9 +423,10 @@ export function buildJourney({ travel, flights, carTrips, other, expenseItems, p
       const last = route[route.length - 1]
       if (last && last.kind === 'stay' && last.city === stay.acc.city) {
         last.nights += stay.nights
+        last.until = stay.checkOutDate || last.until
         return
       }
-      route.push({ city: stay.acc.city || stay.acc.name, country: stay.acc.country, nights: stay.nights, date: stay.checkInDate, via: leg ? modeOf(leg) : undefined, kind: 'stay' })
+      route.push({ city: stay.acc.city || stay.acc.name, country: stay.acc.country, nights: stay.nights, date: stay.checkInDate, until: stay.checkOutDate || undefined, via: leg ? modeOf(leg) : undefined, viaKm: leg ? legKm(leg) || undefined : undefined, kind: 'stay' })
     })
     const lastStay = stays[stays.length - 1]
     const outbound = movers.filter(m => m.date >= (lastStay.checkOutDate || lastStay.checkInDate))
@@ -429,7 +434,7 @@ export function buildJourney({ travel, flights, carTrips, other, expenseItems, p
       const dest = toOf(outbound[outbound.length - 1])
       const main = mainLeg(outbound)
       if (dest && dest !== route[route.length - 1]?.city) {
-        route.push({ city: dest, nights: 0, date: outbound[outbound.length - 1].date, via: main ? modeOf(main) : undefined, kind: 'end' })
+        route.push({ city: dest, nights: 0, date: outbound[outbound.length - 1].date, via: main ? modeOf(main) : undefined, viaKm: main ? legKm(main) || undefined : undefined, kind: 'end' })
       }
     }
   } else if (movers.length) {

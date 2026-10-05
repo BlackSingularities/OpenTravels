@@ -1120,3 +1120,132 @@
   .jr-records { display: flex; flex-wrap: wrap; }
   .jr-records li { flex: 1 1 190px; }
 }
+
+@layer pages {
+  /* ── hero head: title left, month sheets right ───────────────── */
+  .jr-hero-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--s-5) var(--s-8);
+  }
+  .jr-hero-intro { flex: 1 1 0; min-width: 0; }
+  .jr-hero-flags { font-size: var(--fs-sm); }
+  .jr-hero-title,
+  .jr--stream .jr-hero-title {
+    max-width: none;
+    margin: var(--s-3) 0 var(--s-3);
+    font-size: clamp(2rem, 4.2vw, 4.2rem);
+    line-height: 1.02;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-bottom: 0.06em; /* keep descenders inside the clip */
+  }
+
+  .jr-cal { display: flex; flex: none; gap: var(--s-4); }
+  .jr-cal-month {
+    margin: 0;
+    padding: 12px 14px 12px;
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--rule);
+    animation: fade-in 420ms var(--ease-out) both;
+    animation-delay: calc(var(--i) * 90ms);
+  }
+  .jr-cal-month figcaption {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+    margin-bottom: 8px;
+    font-size: var(--fs-sm);
+  }
+  .jr-cal-month figcaption strong { font-weight: 700; font-stretch: var(--stretch-wide); text-transform: capitalize; }
+  .jr-cal-month figcaption span { color: var(--ink-3); font-size: var(--fs-xs); font-weight: 600; }
+  .jr-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 26px);
+    grid-auto-rows: 24px;
+    row-gap: 3px;
+  }
+  .jr-cal-wd { display: grid; place-items: center; font-size: 10px; font-weight: 600; color: var(--ink-3); }
+  .jr-cal-day {
+    position: relative;
+    display: grid; place-items: center;
+    padding: 0; border: 0; background: none;
+    font: inherit; font-size: 11.5px; font-weight: 500;
+    color: var(--ink-2);
+  }
+  .jr-cal-day.is-weekend:not(.is-trip) { color: var(--ink-3); }
+  .jr-cal-day > span { position: relative; z-index: 1; }
+  /* the trip as one band, broken only at the week edges */
+  .jr-cal-day.is-trip { color: var(--copper-ink); font-weight: 700; }
+  .jr-cal-day.is-trip::before {
+    content: '';
+    position: absolute; inset: 1px 0;
+    background: var(--copper-soft, color-mix(in srgb, var(--copper) 16%, transparent));
+  }
+  .jr-cal-day.is-row-start::before, .jr-cal-day.is-first::before { left: 1px; border-top-left-radius: 999px; border-bottom-left-radius: 999px; }
+  .jr-cal-day.is-row-end::before, .jr-cal-day.is-last::before { right: 1px; border-top-right-radius: 999px; border-bottom-right-radius: 999px; }
+  .jr-cal-day.is-first, .jr-cal-day.is-last { color: #fff; }
+  .jr-cal-day.is-first::after, .jr-cal-day.is-last::after {
+    content: '';
+    position: absolute; inset: 1px 2px;
+    border-radius: 999px;
+    background: var(--copper);
+  }
+  button.jr-cal-day { cursor: pointer; }
+  button.jr-cal-day:hover > span, button.jr-cal-day:focus-visible > span { text-decoration: underline; text-underline-offset: 2px; }
+  button.jr-cal-day:focus-visible { outline: 2px solid var(--focus, var(--teal)); outline-offset: 0; border-radius: 6px; }
+
+  @media (max-width: 860px) {
+    .jr-hero-head { flex-direction: column; }
+    .jr-cal { flex-wrap: wrap; }
+  }
+
+  /* ── route ribbon v3: fixed-width stops, centred, numbered stays ── */
+  .jr-route-wrap { display: flex; justify-content: center; margin: var(--s-8) 0 var(--s-6); }
+  .jr--stream .jr-route-wrap { margin: var(--s-6) 0 var(--s-5); }
+  .jr-route, .jr--stream .jr-route {
+    justify-content: safe center;
+    margin: 0;
+    max-width: 100%;
+    padding: 18px 4px 8px;
+  }
+  .jr-route-stop {
+    flex: 0 0 clamp(124px, 12vw, 176px);
+    max-width: none;
+  }
+  .jr-route-dot {
+    display: grid; place-items: center;
+    width: 30px; height: 30px;
+    color: #fff;
+    box-shadow: 0 0 0 3px var(--surface), 0 0 0 4px var(--copper-line);
+  }
+  .jr-route-dot b { font-size: 12.5px; font-weight: 800; line-height: 1; }
+  .jr-route-stop.is-origin .jr-route-dot,
+  .jr-route-stop.is-end .jr-route-dot {
+    width: 26px; height: 26px; margin-top: 2px;
+    background: var(--ink); color: var(--surface);
+  }
+  .jr-route-leg {
+    top: 0;
+    height: 30px;
+    left: calc(-50% + 22px);
+    right: calc(50% + 22px);
+  }
+  .jr-route-leg::before { top: 14px; }
+  .jr-route-mode { top: 3px; }
+  .jr-route-km {
+    position: absolute; left: 0; right: 0; top: 30px;
+    text-align: center;
+    font-size: 10.5px; font-weight: 600; color: var(--ink-3);
+    white-space: nowrap;
+    animation: fade-in 400ms var(--ease-out) both;
+    animation-delay: calc(var(--i) * 140ms + 300ms);
+  }
+  .jr-route-city { margin-top: 12px; font-size: var(--fs-md); }
+  .jr-route-meta { margin-top: 2px; white-space: nowrap; }
+  @media (max-width: 640px) {
+    .jr-route-stop { flex-basis: 112px; }
+    .jr-route-km { display: none; }
+  }
+}
