@@ -229,7 +229,7 @@ export default function TravelDetailPage() {
         {activeTab === 'overview' && <OverviewTab travel={travel} travelId={travelId!} onOpenPhotos={() => setActiveTab('photos')} />}
         {activeTab === 'journey' && (
           <Suspense fallback={<div className="skeleton" style={{ height: 420 }} />}>
-            <JourneyView travelId={travelId!} />
+            <JourneyView travelId={travelId!} hero={false} />
           </Suspense>
         )}
         {activeTab === 'summary' && <SummaryTab travel={travel} travelId={travelId!} />}

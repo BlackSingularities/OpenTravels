@@ -19,6 +19,7 @@ import { TRANSPORT_CONFIG } from '../../config/constants'
 import { formatDate, formatCurrency, formatPriceWithPln, formatDuration, formatDistance, pluralize } from '../../utils/formatters'
 import { accommodationNights, effectiveCheckIn, effectiveCheckOut } from '../../utils/accommodation'
 import type { Photo } from '../../types'
+import { JourneyHero } from '../../features/journey/JourneyView'
 
 interface Props { travel: any; travelId: string; onOpenPhotos?: () => void }
 
@@ -427,6 +428,9 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
 
   return (
     <div className="overview-grid">
+
+      {/* ── 0. Trip summary: route, calendar, figures, cost split (collapsible) ── */}
+      <div className="overview-full-width"><JourneyHero travelId={travelId} /></div>
 
       {/* ── 1. Trip Calendar ── */}
       <TripCalendar travel={travel} photos={photos} travelId={travelId} />

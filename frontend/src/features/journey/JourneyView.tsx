@@ -659,17 +659,9 @@ function TripReceipt({ travel, journey }: { travel: Travel; journey: Journey }) 
 
 /** `stream` = one travel inside the continuous /journey timeline: smaller
  *  hero, no closing receipt (the hero already carries the totals). */
-export default function JourneyView({ travelId, variant = 'full' }: { travelId: string; variant?: 'full' | 'stream' }) {
-  const openLightbox = useUIStore(s => s.openLightbox)
-  const [image, setImage] = useState<string | null>(null)
-  const openEntity = useEntityModal(st => st.openEntity)
-  const [active, setActive] = useState<string | null>(null)
-  const feedRef = useRef<HTMLDivElement>(null)
-  const fillRef = useRef<HTMLSpanElement>(null)
-
+/** Loads one travel's records and lays them out day by day — shared by the view and the standalone hero. */
+function useJourney(travelId: string) {
   const travelQ = useQuery<Travel>({ queryKey: queryKeys.travels.detail(travelId), queryFn: () => travelsApi.get(travelId) })
-  const travelName = travelQ.data?.name
-  const openItem = useCallback((entity: OpenEntity) => openEntity({ ...entity, travelId, travelName }), [openEntity, travelId, travelName])
   const transportQ = useQuery<{ flights: Flight[]; carTrips: CarTrip[]; other: OtherTransport[] }>({
     queryKey: queryKeys.travels.transport(travelId), queryFn: () => travelsApi.transport(travelId),
   })
@@ -693,6 +685,29 @@ export default function JourneyView({ travelId, variant = 'full' }: { travelId: 
       weather: Array.isArray(weatherQ.data) ? weatherQ.data : [],
     })
   }, [travelQ.data, transportQ.data, itemsQ.data, photosQ.data, weatherQ.data])
+
+  return { travelQ, photosQ, loading, journey }
+}
+
+/** The collapsible trip summary (route, calendar, figures, cost bar) on its own — the travel's Przegląd tab. */
+export function JourneyHero({ travelId }: { travelId: string }) {
+  const { travelQ, journey } = useJourney(travelId)
+  if (!travelQ.data || !journey) return null
+  return <div className="jr jr--hero-only"><Hero travel={travelQ.data} journey={journey} /></div>
+}
+
+/** `hero={false}` leaves the trip summary out — a travel's Dzień po dniu tab shows it in Przegląd instead. */
+export default function JourneyView({ travelId, variant = 'full', hero = true }: { travelId: string; variant?: 'full' | 'stream'; hero?: boolean }) {
+  const openLightbox = useUIStore(s => s.openLightbox)
+  const [image, setImage] = useState<string | null>(null)
+  const openEntity = useEntityModal(st => st.openEntity)
+  const [active, setActive] = useState<string | null>(null)
+  const feedRef = useRef<HTMLDivElement>(null)
+  const fillRef = useRef<HTMLSpanElement>(null)
+
+  const { travelQ, photosQ, loading, journey } = useJourney(travelId)
+  const travelName = travelQ.data?.name
+  const openItem = useCallback((entity: OpenEntity) => openEntity({ ...entity, travelId, travelName }), [openEntity, travelId, travelName])
 
   type MapRow = { id: string; hasGPS?: boolean; gpsCoordinates?: LatLng[] }
   const mapQ = useQuery<{ flights?: MapRow[]; carTrips?: MapRow[]; otherTransports?: MapRow[] }>({
@@ -793,7 +808,7 @@ export default function JourneyView({ travelId, variant = 'full' }: { travelId: 
 
   return (
     <div className={variant === 'stream' ? 'jr jr--stream' : 'jr'}>
-      <Hero travel={travel} journey={journey} />
+      {hero && <Hero travel={travel} journey={journey} />}
 
       {journey.days.length > 0 && <DayNav days={journey.days} active={active} max={journey.totals.maxDayCost} onJump={jump} />}
 
