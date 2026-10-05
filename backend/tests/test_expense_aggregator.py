@@ -53,3 +53,18 @@ def test_purchase_media_paths_survive_expense_aggregation():
 
     assert expense["imagePath"].startswith("/api/images/full.jpg")
     assert expense["thumbnailPath"].startswith("/api/images/thumb.webp")
+
+
+def test_with_source_attaches_the_record_to_every_kind_of_row():
+    """Every priced row must point back at its record, or the frontend can't open its modal."""
+    travel = {"id": "t1", "accommodation": [{"name": "Hotel", "checkIn": "2024-01-01", "checkOut": "2024-01-03", "price": 300}]}
+    flights = [{"id": "f1", "travelId": "t1", "price": 500, "departureTime": "2024-01-01T10:00", "from": {"city": "A"}, "to": {"city": "B"}}]
+    others = [{"id": "o1", "travelId": "t1", "type": "train", "date": "2024-01-02", "from": "A", "to": "B", "price": 50}]
+    items = [
+        {"id": "a1", "travelId": "t1", "kind": "activity", "name": "Muzeum", "date": "2024-01-02", "price": 40, "category": "atrakcje"},
+        {"id": "p1", "travelId": "t1", "kind": "purchase", "name": "Obiad", "date": "2024-01-02", "price": 60, "category": "jedzenie"},
+    ]
+    rows = build_all_expenses([travel], flights, [], others, items, with_source=True)
+    assert {r["_source"] for r in rows} == {"accommodation", "flight", "transport", "activity", "purchase"}
+    assert all("sourceRecord" in r for r in rows)
+    assert not any("sourceRecord" in r for r in build_all_expenses([travel], flights, [], others, items))

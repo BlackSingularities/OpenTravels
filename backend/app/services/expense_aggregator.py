@@ -303,8 +303,7 @@ def build_all_expenses(
     for item in expense_items:
         exp = _activity_expense(item) if item.get("kind") == "activity" else \
             _purchase_expense(item) if item.get("kind") == "purchase" else None
-        if exp:
-            expenses.append(exp)
+        add(exp, item)
 
     # Enrich with PLN amounts
     for exp in expenses:
