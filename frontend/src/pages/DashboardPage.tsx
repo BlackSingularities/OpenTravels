@@ -1,4 +1,5 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Globe } from '../components/icons/appIconAdapter'
 import { travelsApi } from '../api/travels'
@@ -11,6 +12,7 @@ import { withBase } from '../config/env'
 import AppIcon, { ContinentIcon } from '../components/icons/AppIcon'
 import { useUIStore } from '../stores/uiStore'
 import { useCountUp } from '../hooks/useCountUp'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 import type { AppIconName } from '../components/icons/AppIcon'
 
 function CountUp({ value }: { value: number }) {
@@ -35,6 +37,11 @@ function pluralizePodrozy(n: number) {
 }
 
 export default function DashboardPage() {
+  // wide screens: the summary figures replace the page title in the app top bar
+  const wide = useMediaQuery('(min-width: 1000px)')
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  useEffect(() => { setSlot(document.getElementById('topbar-slot')) }, [])
+  const inBar = wide && !!slot
   const dashboardStatsCollapsed = useUIStore(s => s.dashboardStatsCollapsed)
   const [filterCountry, setFilterCountry] = useState('')
   const [filterYear, setFilterYear] = useState('')
@@ -98,8 +105,19 @@ export default function DashboardPage() {
   return (
     <div className="dashboard-view">
 
-      {/* ── Global stats tiles ── */}
-      {tiles && !dashboardStatsCollapsed && (
+      {/* ── Global stats: in the app top bar on wide screens (instead of the page title), tiles otherwise ── */}
+      {tiles && inBar && createPortal(
+        <dl className="dash-barstats" aria-label="Podsumowanie podróży">
+          {tiles.map(tile => (
+            <div key={tile.label} className="dash-barstat">
+              <dt><AppIcon name={tile.icon} size={13} />{tile.label}</dt>
+              <dd className="num"><CountUp value={tile.value} /></dd>
+            </div>
+          ))}
+        </dl>,
+        slot!,
+      )}
+      {tiles && !inBar && !dashboardStatsCollapsed && (
         <div className="global-stats dash-stats">
           {tiles.map(tile => (
             <div key={tile.label} className="stat-card">
