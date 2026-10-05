@@ -416,6 +416,36 @@ function ItemView({ item, photosById, gps, onOpenTransport, onOpenPhoto, onOpenI
 
 const SLIM = new Set(['checkout', 'arrival'])
 
+/** What sits on the spine next to an item: its kind, in its cost colour. */
+function itemMarker(item: JourneyItem): { icon: React.ReactNode; cat: string; label: string } {
+  switch (item.kind) {
+    case 'flight': return { icon: <AppIcon name="plane" size={14} />, cat: 'transport', label: 'Lot' }
+    case 'transport': {
+      const Icon = getTransportIcon(item.mode)
+      return { icon: <Icon size={14} />, cat: 'transport', label: 'Przejazd' }
+    }
+    case 'car': return { icon: <AppIcon name="car" size={14} />, cat: 'transport', label: 'Samochód' }
+    case 'checkin': return { icon: <AppIcon name="bed" size={14} />, cat: 'stay', label: 'Zameldowanie' }
+    case 'checkout': return { icon: <AppIcon name="logout" size={13} />, cat: 'stay', label: 'Wymeldowanie' }
+    case 'arrival': return { icon: <AppIcon name="pin" size={13} />, cat: 'other', label: 'Przyjazd' }
+    case 'activity': return item.category === 'food'
+      ? { icon: <AppIcon name="food" size={14} />, cat: 'food', label: 'Jedzenie' }
+      : { icon: <AppIcon name="attraction" size={14} />, cat: 'activity', label: 'Aktywność' }
+    case 'purchase': return item.category === 'food'
+      ? { icon: <AppIcon name="food" size={14} />, cat: 'food', label: 'Jedzenie' }
+      : { icon: <AppIcon name="gift" size={14} />, cat: 'shopping', label: 'Zakup' }
+  }
+}
+
+function ItemMarker({ item }: { item: JourneyItem }) {
+  const m = itemMarker(item)
+  return (
+    <span className={`jr-item-marker is-${item.kind}`} style={{ '--c': `var(--cat-${m.cat})` } as React.CSSProperties} title={m.label} aria-hidden="true">
+      {m.icon}
+    </span>
+  )
+}
+
 const PIN = { stay: '#2c64a8', activity: '#b7791f', food: '#3e8a46', shopping: '#8a4fb5' }
 
 /** Everything that happened on a day on one map: every leg (GPS track or
@@ -480,6 +510,7 @@ function Day({ day, photosById, gps, onOpenTransport, onOpenPhoto, onOpenImage }
               onFocusCapture={() => map.ids.has(item.id) && setHoverId(item.id)}
               onBlurCapture={() => setHoverId(null)}
             >
+              <ItemMarker item={item} />
               <span className="jr-item-time num">{item.time ?? ''}</span>
               <ItemView item={item} photosById={photosById} gps={gps} onOpenTransport={onOpenTransport} onOpenPhoto={onOpenPhoto} onOpenImage={onOpenImage} />
             </li>

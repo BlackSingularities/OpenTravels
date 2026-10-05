@@ -53,12 +53,11 @@ function rateLine(cost: Money): string | null {
  * The cost column every item shares — tickets, receipts and activities all
  * put their amount in the same right-hand slot so a day reads down one column.
  */
-function CostStub({ cost, label = 'Koszt', note, children, barcode = true }: {
+function CostStub({ cost, label = 'Koszt', note, children }: {
   cost?: Money
   label?: string
   note?: string
   children?: React.ReactNode
-  barcode?: boolean
 }) {
   const hasPrice = cost && cost.amount != null && cost.amount > 0
   const rate = cost ? rateLine(cost) : null
@@ -77,7 +76,6 @@ function CostStub({ cost, label = 'Koszt', note, children, barcode = true }: {
         <strong className="jr-stub-amount is-empty">{note ?? 'bez kosztu'}</strong>
       )}
       {children}
-      {barcode && <span className="jr-barcode" aria-hidden="true" />}
     </div>
   )
 }
@@ -435,7 +433,7 @@ export function ActivityCard({ item, photosById, onOpenPhoto }: {
           </div>
         )}
       </div>
-      <CostStub cost={item.cost} label={a.sharedCost ? 'Z przejazdem' : 'Koszt'} note="bez opłat" barcode={false} />
+      <CostStub cost={item.cost} label={a.sharedCost ? 'Z przejazdem' : 'Koszt'} note="bez opłat" />
     </article>
   )
 }
@@ -462,7 +460,7 @@ export function PurchaseReceipt({ item }: { item: Extract<JourneyItem, { kind: '
           {p.notes && <p className="jr-receipt-note">{p.notes}</p>}
         </div>
       </div>
-      <CostStub cost={item.cost} label="Razem" barcode={false} />
+      <CostStub cost={item.cost} label="Razem" />
     </article>
   )
 }
