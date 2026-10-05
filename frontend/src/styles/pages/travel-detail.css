@@ -345,16 +345,18 @@
   }
   .transport-badge span, .activity-item span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .transport-icon-emoji, .activity-icon-emoji { flex-shrink: 0; display: grid; place-items: center; }
-  .transport-badge { box-shadow: inset 2px 0 0 var(--cat-transport); }
-  .transport-badge.transport-flight { box-shadow: inset 2px 0 0 #dc2626; }
-  .transport-badge.transport-train { box-shadow: inset 2px 0 0 #2563eb; }
-  .transport-badge.transport-bus { box-shadow: inset 2px 0 0 #059669; }
-  .transport-badge.transport-ferry { box-shadow: inset 2px 0 0 #0284c7; }
-  .transport-badge.transport-car { box-shadow: inset 2px 0 0 #78350f; }
-  .transport-badge.transport-tram { box-shadow: inset 2px 0 0 #0d9488; }
-  .transport-badge.transport-cable { box-shadow: inset 2px 0 0 #44403c; }
-  .transport-badge.transport-taxi { box-shadow: inset 2px 0 0 #ca8a04; }
-  .activity-item { box-shadow: inset 2px 0 0 var(--cat-activity); }
+  /* rows wear a light wash of their mode colour instead of a left stripe */
+  .transport-badge { --tone: var(--cat-transport); background: color-mix(in srgb, var(--tone) 10%, var(--surface)); }
+  .transport-badge .transport-icon-emoji { color: color-mix(in srgb, var(--tone) 85%, var(--ink)); }
+  .transport-badge.transport-flight { --tone: #dc2626; }
+  .transport-badge.transport-train { --tone: #2563eb; }
+  .transport-badge.transport-bus { --tone: #059669; }
+  .transport-badge.transport-ferry { --tone: #0284c7; }
+  .transport-badge.transport-car { --tone: #78350f; }
+  .transport-badge.transport-tram { --tone: #0d9488; }
+  .transport-badge.transport-cable { --tone: #44403c; }
+  .transport-badge.transport-taxi { --tone: #ca8a04; }
+  .activity-item { background: color-mix(in srgb, var(--cat-activity) 10%, var(--surface)); }
   .activity-item .activity-icon-emoji { color: var(--cat-activity); }
   .timeline-time { flex-shrink: 0; padding: 1px 5px; border-radius: var(--r-xs); background: var(--surface); box-shadow: inset 0 0 0 1px var(--rule); font-size: var(--fs-2xs); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink-2); }
   .activity-item-container { display: flex; flex-direction: column; gap: 4px; }

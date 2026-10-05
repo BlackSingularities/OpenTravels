@@ -1547,3 +1547,7 @@
   /* the hero inside a travel's Przegląd tab: tighter than on the journey page */
   .jr--hero-only .jr-hero { padding: clamp(14px, 1.8vw, 22px) clamp(16px, 2vw, 26px); }
 }
+@layer pages {
+  /* tighter hero: the toggle moves to the free bottom-right corner instead of covering the calendar */
+  .jr--hero-only .jr-hero:not(.is-collapsed) .jr-hero-toggle { top: auto; bottom: var(--s-3); }
+}
