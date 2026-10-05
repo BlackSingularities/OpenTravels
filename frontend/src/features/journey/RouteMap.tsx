@@ -85,7 +85,9 @@ function Fit({ points, focus }: { points: LatLng[]; focus: LatLng[] | null }) {
 
 /** Small non-interactive map. Leaflet is mounted only once the box scrolls
  *  near the viewport — a long journey can carry dozens of these. */
-export default function RouteMap({ layers, pins = [], className = '', activeId = null }: {
+const NO_PINS: MapPin[] = []
+
+export default function RouteMap({ layers, pins = NO_PINS, className = '', activeId = null }: {
   layers: MapLayer[]
   pins?: MapPin[]
   className?: string

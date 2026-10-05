@@ -95,6 +95,55 @@ function Fields({ rows }: { rows: FieldRow[] }) {
   )
 }
 
+// ── notes: long free text laid out as facts + short points ─────────────────
+
+// abbreviations that end a "sentence" only seemingly: before a number (ok. 10)
+// or before a proper name (ul. Długa, St. George)
+const ABBR_NUM = /(?:^|\s)(?:ok|np|nr|godz|min|tj|ew|wg|ca|approx)\.$/i
+const ABBR_NAME = /(?:^|\s)(?:ul|al|pl|os|św|im|St|Dr|Mr|Mrs|Ms)\.$/
+
+function splitSentences(text: string): string[] {
+  const raw = text.replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s+(?=[A-ZĄĆĘŁŃÓŚŹŻ0-9„"(])/)
+  const out: string[] = []
+  for (const part of raw) {
+    const prev = out[out.length - 1]
+    if (prev && (ABBR_NAME.test(prev) || (ABBR_NUM.test(prev) && /^\d/.test(part)))) out[out.length - 1] += ` ${part}`
+    else out.push(part)
+  }
+  return out.map(x => x.trim()).filter(Boolean)
+}
+
+const FACT = /^([A-ZĄĆĘŁŃÓŚŹŻa-ząćęłńóśźż][^:]{1,38}):\s+(.+?)\.?$/
+
+/** Free-text notes. "Label: value" sentences become a small fact grid,
+ *  the rest a list of points; a one-liner stays a plain line. */
+function Note({ text, className = 'jr-ticket-note' }: { text?: string | null; className?: string }) {
+  if (!text?.trim()) return null
+  const sentences = splitSentences(text)
+  if (sentences.length < 2) return <p className={className}>{text}</p>
+  const facts: Array<[string, string]> = []
+  const points: string[] = []
+  for (const sentence of sentences) {
+    const m = sentence.match(FACT)
+    if (m && m[2].length <= 90) facts.push([m[1], m[2]])
+    else points.push(sentence.replace(/\.$/, ''))
+  }
+  return (
+    <div className={`${className} jr-note`}>
+      {points.length > 0 && (
+        <ul className={`jr-note-points${points.length > 2 ? ' is-cols' : ''}`}>
+          {points.map((pt, i) => <li key={i}>{pt}</li>)}
+        </ul>
+      )}
+      {facts.length > 0 && (
+        <dl className="jr-note-facts">
+          {facts.map(([k, v], i) => <div key={i}><dt>{k}</dt><dd className="num">{v}</dd></div>)}
+        </dl>
+      )}
+    </div>
+  )
+}
+
 const cityOf = (endpoint: unknown): string => {
   if (!endpoint) return ''
   if (typeof endpoint === 'string') return endpoint
@@ -166,7 +215,7 @@ export function FlightPass({ item, onOpen, gps }: TicketProps<'flight'>) {
           </div>
         </div>
         <Fields rows={fields} />
-        {f.notes && <p className="jr-ticket-note">{f.notes}</p>}
+        <Note text={f.notes} />
       </div>
       {layer && <RouteMap layers={[layer]} className="jr-ticket-map" />}
       <CostStub cost={item.cost} label="Bilet"
@@ -220,7 +269,7 @@ export function RideTicket({ item, onOpen, gps }: TicketProps<'transport'>) {
           ['arrow-up-right', 'Przewyższenie', t.gpxStats?.elevationGainM ? `↑ ${Math.round(t.gpxStats.elevationGainM)} m${t.gpxStats.elevationLossM ? ` ↓ ${Math.round(t.gpxStats.elevationLossM)} m` : ''}` : null],
           ['pin', 'Ślad', gps && gps.length > 1 ? `GPS, ${kmFmt.format(gps.length)} pkt` : null],
         ]} />
-        {t.notes && <p className="jr-ticket-note">{t.notes}</p>}
+        <Note text={t.notes} />
       </div>
       {layer && <RouteMap layers={[layer]} className="jr-ticket-map" />}
       <CostStub cost={item.cost} label="Bilet"
@@ -261,7 +310,7 @@ export function CarStrip({ item, onOpen, gps }: TicketProps<'car'>) {
           ['people', 'Kierowca', c.driver],
           ['car', 'Auto', c.owner],
         ]} />
-        {c.notes && <p className="jr-ticket-note">{c.notes}</p>}
+        <Note text={c.notes} />
       </div>
       {layer && <RouteMap layers={[layer]} className="jr-ticket-map" />}
       <CostStub cost={item.cost} label="Przejazd">
@@ -398,7 +447,7 @@ export function ActivityCard({ item, photosById, onOpenPhoto }: {
             {open ? 'Zwiń opis' : 'Czytaj całość'}
           </button>
         )}
-        {a.notes && <p className="jr-ticket-note">{a.notes}</p>}
+        <Note text={a.notes} />
         {(linked.length > 0 || (a.tags?.length ?? 0) > 0) && (
           <div className="jr-chips">
             {linked.map(l => (

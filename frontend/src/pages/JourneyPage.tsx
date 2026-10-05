@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { createPortal } from 'react-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -18,7 +18,7 @@ const daysBetween = (a: string, b: string) => Math.round((ms(b) - ms(a)) / DAY)
 /** Mounts a travel's journey only when it comes near the viewport, so the
  *  continuous timeline does not fetch every travel up front. Once loaded it
  *  stays mounted (scrolling back up must not re-flow the page). */
-function LazyTravel({ travel, eager }: { travel: TravelSummary; eager: boolean }) {
+const LazyTravel = memo(function LazyTravel({ travel, eager }: { travel: TravelSummary; eager: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(eager)
 
@@ -38,7 +38,7 @@ function LazyTravel({ travel, eager }: { travel: TravelSummary; eager: boolean }
         : <div className="skeleton jrs-placeholder" aria-hidden="true" />}
     </div>
   )
-}
+})
 
 /**
  * Every trip on one time axis: segment position = start date, length =

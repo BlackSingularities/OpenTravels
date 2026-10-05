@@ -1366,3 +1366,39 @@
   .jr-hero-intro .jr-route-wrap,
   .jr--stream .jr-hero-intro .jr-route-wrap { margin: 0; padding-top: var(--s-3); }
 }
+
+@layer pages {
+  /* activity: a short tab on top in its colour, like the ticket kinds — no side rule */
+  .jr-card.jr-activity { box-shadow: 0 0 0 1px var(--rule), var(--e-1); }
+  .jr-card.jr-activity::before {
+    content: '';
+    position: absolute; left: 20px; top: 0;
+    width: 44px; height: 3px;
+    border-radius: 0 0 3px 3px;
+    background: var(--accent-c, var(--cat-activity));
+  }
+}
+
+@layer pages {
+  /* long notes: points (two columns when there are several) + a fact grid */
+  .jr-note { display: grid; gap: 10px; }
+  .jr-note-points { margin: 0; padding: 0; list-style: none; }
+  .jr-note-points.is-cols { columns: 2 300px; column-gap: 28px; }
+  .jr-note-points li {
+    position: relative;
+    break-inside: avoid;
+    padding: 1px 0 3px 14px;
+    line-height: 1.5;
+  }
+  .jr-note-points li::before {
+    content: '';
+    position: absolute; left: 2px; top: 0.68em;
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--tone, var(--accent-c, var(--copper))) 70%, transparent);
+  }
+  .jr-note-facts { display: flex; flex-wrap: wrap; gap: 8px 26px; margin: 0; }
+  .jr-note-facts > div { min-width: 0; max-width: 100%; }
+  .jr-note-facts dt { font-size: var(--fs-2xs); color: var(--ink-3); }
+  .jr-note-facts dd { margin: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+}

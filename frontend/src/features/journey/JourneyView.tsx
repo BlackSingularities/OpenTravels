@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { travelsApi } from '../../api/travels'
 import { weatherApi, mapApi } from '../../api/index'
@@ -202,7 +202,7 @@ function TripCalendar({ start, end, days }: { start?: string; end?: string; days
   )
 }
 
-function Hero({ travel, journey }: { travel: Travel; journey: Journey }) {
+const Hero = memo(function Hero({ travel, journey }: { travel: Travel; journey: Journey }) {
   const days = journey.days.filter(d => d.inRange).length || journey.days.length
   const t = journey.totals
   const stays = new Set(journey.route.filter(r => r.kind === 'stay').map(r => r.city)).size
@@ -269,7 +269,7 @@ function Hero({ travel, journey }: { travel: Travel; journey: Journey }) {
       <CostBar journey={journey} />
     </header>
   )
-}
+})
 
 // ── day navigator ───────────────────────────────────────────────────────────
 
@@ -310,7 +310,7 @@ function DayNav({ days, active, max, onJump }: { days: JourneyDay[]; active: str
 
 // ── one day ─────────────────────────────────────────────────────────────────
 
-function DayPhotos({ photos, onOpen }: { photos: Photo[]; onOpen: (id: string, ids: string[]) => void }) {
+const DayPhotos = memo(function DayPhotos({ photos, onOpen }: { photos: Photo[]; onOpen: (id: string, ids: string[]) => void }) {
   if (!photos.length) return null
   const ids = photos.map(p => p.id)
   const shown = photos.slice(0, 7)
@@ -325,9 +325,9 @@ function DayPhotos({ photos, onOpen }: { photos: Photo[]; onOpen: (id: string, i
       ))}
     </div>
   )
-}
+})
 
-function DayRail({ day }: { day: JourneyDay }) {
+const DayRail = memo(function DayRail({ day }: { day: JourneyDay }) {
   const w = day.weather
   const parts = COST_CATEGORIES.map(c => ({ ...c, value: day.cost.byCategory[c.id] })).filter(p => p.value > 0)
   const counts = {
@@ -392,9 +392,9 @@ function DayRail({ day }: { day: JourneyDay }) {
       </ul>
     </aside>
   )
-}
+})
 
-function ItemView({ item, photosById, gps, onOpenTransport, onOpenPhoto, onOpenImage }: {
+const ItemView = memo(function ItemView({ item, photosById, gps, onOpenTransport, onOpenPhoto, onOpenImage }: {
   item: JourneyItem
   gps: GpsIndex
   photosById: Map<string, Photo>
@@ -412,7 +412,7 @@ function ItemView({ item, photosById, gps, onOpenTransport, onOpenPhoto, onOpenI
     case 'activity': return <ActivityCard item={item} photosById={photosById} onOpenPhoto={onOpenPhoto} />
     case 'purchase': return <PurchaseReceipt item={item} />
   }
-}
+})
 
 const SLIM = new Set(['checkout', 'arrival'])
 
@@ -481,7 +481,7 @@ function dayMapData(day: JourneyDay, gps: GpsIndex) {
   return { layers, pins, any: layers.length + pins.length > 0, ids: new Set([...layers.map(l => l.id), ...pins.map(p => p.id)]) }
 }
 
-function Day({ day, photosById, gps, onOpenTransport, onOpenPhoto, onOpenImage }: {
+const Day = memo(function Day({ day, photosById, gps, onOpenTransport, onOpenPhoto, onOpenImage }: {
   day: JourneyDay
   photosById: Map<string, Photo>
   gps: GpsIndex
@@ -551,7 +551,7 @@ function Day({ day, photosById, gps, onOpenTransport, onOpenPhoto, onOpenImage }
       )}
     </section>
   )
-}
+})
 
 // ── closing receipt ─────────────────────────────────────────────────────────
 
@@ -682,16 +682,25 @@ export default function JourneyView({ travelId, variant = 'full' }: { travelId: 
     if (!feed || !journey) return
     const scroller = scrollParent(feed)
     let frame = 0
+    let lastP = -1
+    const days = [...feed.querySelectorAll<HTMLElement>('.jr-day')]
+    const passed = days.map(() => false)
     const update = () => {
       frame = 0
       const rect = feed.getBoundingClientRect()
       const probe = window.innerHeight * 0.38
       const p = Math.min(1, Math.max(0, (probe - rect.top) / Math.max(1, rect.height)))
+      // a feed wholly above or below the probe only needs its state set once
+      if (p === lastP && (p === 0 || p === 1)) return
+      lastP = p
       if (fillRef.current) fillRef.current.style.transform = `scaleY(${p})`
       feed.style.setProperty('--progress', String(p))
-      for (const s of feed.querySelectorAll<HTMLElement>('.jr-day')) {
-        s.classList.toggle('is-passed', s.getBoundingClientRect().top < probe)
-      }
+      // read every position first, then write — interleaving forces a reflow per day
+      const tops = p === 0 || p === 1 ? null : days.map(d => d.getBoundingClientRect().top)
+      days.forEach((d, i) => {
+        const next = tops ? tops[i] < probe : p === 1
+        if (next !== passed[i]) { passed[i] = next; d.classList.toggle('is-passed', next) }
+      })
     }
     const onScroll = () => { if (!frame) frame = requestAnimationFrame(update) }
     update()
