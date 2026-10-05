@@ -266,8 +266,6 @@ export function RideTicket({ item, onOpen, gps }: TicketProps<'transport'>) {
         <Fields rows={[
           ['calendar', 'Data', formatDate(item.date, 'd MMM yyyy')],
           ['compass', 'Śr. prędkość', avgSpeed(distanceKm, minutes)],
-          ['arrow-up-right', 'Przewyższenie', t.gpxStats?.elevationGainM ? `↑ ${Math.round(t.gpxStats.elevationGainM)} m${t.gpxStats.elevationLossM ? ` ↓ ${Math.round(t.gpxStats.elevationLossM)} m` : ''}` : null],
-          ['pin', 'Ślad', gps && gps.length > 1 ? `GPS, ${kmFmt.format(gps.length)} pkt` : null],
         ]} />
         <Note text={t.notes} />
       </div>
