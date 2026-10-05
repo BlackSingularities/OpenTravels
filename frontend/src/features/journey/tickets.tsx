@@ -7,7 +7,7 @@ import { imgUrl } from '../../utils/imageUrl'
 import { getTransportIcon } from '../../utils/transportIcons'
 import { getActivityIcon } from '../../utils/activityIcons'
 import { getLinkedTransports } from '../../utils/linkedTransports'
-import AppIcon from '../../components/icons/AppIcon'
+import AppIcon, { type AppIconName } from '../../components/icons/AppIcon'
 import CountryFlag from '../../components/ui/CountryFlag'
 import MarkdownText from '../../components/ui/MarkdownText'
 import RouteMap, { greatCircle, toLatLng, type LatLng } from './RouteMap'
@@ -80,23 +80,18 @@ function CostStub({ cost, label = 'Koszt', note, children }: {
   )
 }
 
-function Attachments({ files }: { files?: Array<string | null | undefined> }) {
-  const list = (files ?? []).filter((f): f is string => !!f)
-  if (!list.length) return null
+type FieldRow = [AppIconName, string, React.ReactNode]
+
+/** Label/value pairs under a ticket; rows without a value are dropped. */
+function Fields({ rows }: { rows: FieldRow[] }) {
+  const shown = rows.filter(([, , v]) => v != null && v !== false && v !== '')
+  if (!shown.length) return null
   return (
-    <div className="jr-attachments">
-      {list.map((f, i) => {
-        const name = decodeURIComponent(f.split('?')[0].split('/').pop() ?? '')
-        const ext = name.split('.').pop()?.toUpperCase()
-        return (
-          <a key={f} href={imgUrl(f)} target="_blank" rel="noopener noreferrer" className="jr-attachment" onClick={e => e.stopPropagation()}>
-            <AppIcon name="file" size={13} />
-            {list.length > 1 ? `Załącznik ${i + 1}` : 'Załącznik'}
-            {ext && ext.length <= 4 && <em>{ext}</em>}
-          </a>
-        )
-      })}
-    </div>
+    <dl className="jr-ticket-fields">
+      {shown.map(([icon, k, v]) => (
+        <div key={k}><dt><AppIcon name={icon} size={11} />{k}</dt><dd className="num">{v}</dd></div>
+      ))}
+    </dl>
   )
 }
 
@@ -130,15 +125,15 @@ export function FlightPass({ item, onOpen, gps }: TicketProps<'flight'>) {
   const fromCode = f.from?.airport || cityOf(f.from).slice(0, 3).toUpperCase()
   const toCode = f.to?.airport || cityOf(f.to).slice(0, 3).toUpperCase()
   const layer = routeLayer(gps, f.from?.coordinates, f.to?.coordinates, color, true)
-  const fields: Array<[string, string | null | undefined]> = [
-    ['Data', formatDate(datePart(f.departureTime), 'd MMM yyyy')],
-    ['Miejsce', f.seatNumber],
-    ['Klasa', f.class],
-    ['Samolot', f.aircraft],
-    ['Rejestracja', f.registration],
-    ['Znak wywoławczy', f.callsign],
-    ['Śr. prędkość', avgSpeed(f.distance, f.duration)],
-    ['Pułap maks.', f.gpxStats?.elevationMaxM ? `${kmFmt.format(f.gpxStats.elevationMaxM)} m` : null],
+  const fields: FieldRow[] = [
+    ['calendar', 'Data', formatDate(datePart(f.departureTime), 'd MMM yyyy')],
+    ['ticket', 'Miejsce', f.seatNumber],
+    ['crown', 'Klasa', f.class],
+    ['plane', 'Samolot', f.aircraft],
+    ['key', 'Rejestracja', f.registration],
+    ['wifi', 'Znak wywoławczy', f.callsign],
+    ['compass', 'Śr. prędkość', avgSpeed(f.distance, f.duration)],
+    ['arrow-up-right', 'Pułap maks.', f.gpxStats?.elevationMaxM ? `${kmFmt.format(f.gpxStats.elevationMaxM)} m` : null],
   ]
   return (
     <article className={`jr-ticket jr-pass${layer ? ' has-map' : ''}`} style={{ '--tone': color } as React.CSSProperties}>
@@ -170,12 +165,7 @@ export function FlightPass({ item, onOpen, gps }: TicketProps<'flight'>) {
             </span>
           </div>
         </div>
-        <dl className="jr-ticket-fields">
-          {fields.filter(([, v]) => v).map(([k, v]) => (
-            <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
-          ))}
-        </dl>
-        <Attachments files={[...(f.ticketUrls ?? []), ...(f.ticketFile ?? [])]} />
+        <Fields rows={fields} />
         {f.notes && <p className="jr-ticket-note">{f.notes}</p>}
       </div>
       {layer && <RouteMap layers={[layer]} className="jr-ticket-map" />}
@@ -204,27 +194,32 @@ export function RideTicket({ item, onOpen, gps }: TicketProps<'transport'>) {
           <span className="jr-ticket-kind"><Icon size={14} /> {transportTypeLabel(item.mode)}</span>
           {t.operator && <span className="jr-ticket-carrier">{t.operator}</span>}
         </header>
-        <div className="jr-ride-route">
-          <div>
-            <span className="jr-ride-time num">{item.time ?? '—'}</span>
-            <span className="jr-ride-place">{t.from}</span>
+        <div className="jr-pass-route is-ride">
+          <div className="jr-pass-end">
+            <span className="jr-pass-code num">{item.time ?? '—'}</span>
+            <span className="jr-pass-place">{t.from}</span>
           </div>
-          <span className="jr-ride-line" aria-hidden="true"><Icon size={15} /></span>
-          <div className="is-dest">
-            <span className="jr-ride-time num">
-              {item.endTime ?? (duration ? '' : '—')}
-              {item.overnight > 0 && <sup>+{item.overnight}</sup>}
+          <div className="jr-pass-path" aria-hidden="true">
+            <svg viewBox="0 0 200 40" preserveAspectRatio="none">
+              <path d="M4 20 L196 20" pathLength={100} />
+            </svg>
+            <span className="jr-pass-plane"><Icon size={16} /></span>
+            <span className="jr-pass-dur num">{[duration, distance].filter(Boolean).join(' · ')}</span>
+          </div>
+          <div className="jr-pass-end is-dest">
+            <span className="jr-pass-code num">
+              {item.endTime ?? '—'}
+              {item.overnight > 0 && <sup title="Przyjazd następnego dnia">+{item.overnight}</sup>}
             </span>
-            <span className="jr-ride-place">{t.to}</span>
+            <span className="jr-pass-place">{t.to}</span>
           </div>
         </div>
-        <dl className="jr-ticket-fields">
-          {duration && <div><dt>Czas</dt><dd>{duration}</dd></div>}
-          {distance && <div><dt>Dystans</dt><dd>{distance}</dd></div>}
-          {avgSpeed(distanceKm, minutes) && <div><dt>Śr. prędkość</dt><dd>{avgSpeed(distanceKm, minutes)}</dd></div>}
-          {t.gpxStats?.elevationGainM ? <div><dt>Przewyższenie</dt><dd>↑ {Math.round(t.gpxStats.elevationGainM)} m{t.gpxStats.elevationLossM ? ` ↓ ${Math.round(t.gpxStats.elevationLossM)} m` : ''}</dd></div> : null}
-          {gps && gps.length > 1 && <div><dt>Ślad</dt><dd>GPS, {kmFmt.format(gps.length)} pkt</dd></div>}
-        </dl>
+        <Fields rows={[
+          ['calendar', 'Data', formatDate(item.date, 'd MMM yyyy')],
+          ['compass', 'Śr. prędkość', avgSpeed(distanceKm, minutes)],
+          ['arrow-up-right', 'Przewyższenie', t.gpxStats?.elevationGainM ? `↑ ${Math.round(t.gpxStats.elevationGainM)} m${t.gpxStats.elevationLossM ? ` ↓ ${Math.round(t.gpxStats.elevationLossM)} m` : ''}` : null],
+          ['pin', 'Ślad', gps && gps.length > 1 ? `GPS, ${kmFmt.format(gps.length)} pkt` : null],
+        ]} />
         {t.notes && <p className="jr-ticket-note">{t.notes}</p>}
       </div>
       {layer && <RouteMap layers={[layer]} className="jr-ticket-map" />}
@@ -257,15 +252,15 @@ export function CarStrip({ item, onOpen, gps }: TicketProps<'car'>) {
           <span className="jr-car-asphalt" aria-hidden="true"><span>{km(distanceKm) ?? ''}</span></span>
           <span className="jr-ride-place is-dest">{c.to}</span>
         </div>
-        <dl className="jr-ticket-fields">
-          {item.time && <div><dt>Wyjazd</dt><dd className="num">{item.time}</dd></div>}
-          {item.endTime && <div><dt>Przyjazd</dt><dd className="num">{item.endTime}</dd></div>}
-          {c.gpxStats?.durationMin ? <div><dt>Czas jazdy</dt><dd>{formatMinutes(c.gpxStats.durationMin)}</dd></div> : null}
-          {avgSpeed(distanceKm, c.gpxStats?.durationMin) && <div><dt>Śr. prędkość</dt><dd>{avgSpeed(distanceKm, c.gpxStats?.durationMin)}</dd></div>}
-          {per100 && <div><dt>Koszt / 100 km</dt><dd className="num">{formatCurrency(Math.round(per100))}</dd></div>}
-          {c.driver && <div><dt>Kierowca</dt><dd>{c.driver}</dd></div>}
-          {c.owner && <div><dt>Auto</dt><dd>{c.owner}</dd></div>}
-        </dl>
+        <Fields rows={[
+          ['clock', 'Wyjazd', item.time],
+          ['clock', 'Przyjazd', item.endTime],
+          ['clock', 'Czas jazdy', c.gpxStats?.durationMin ? formatMinutes(c.gpxStats.durationMin) : null],
+          ['compass', 'Śr. prędkość', avgSpeed(distanceKm, c.gpxStats?.durationMin)],
+          ['wallet', 'Koszt / 100 km', per100 ? formatCurrency(Math.round(per100)) : null],
+          ['people', 'Kierowca', c.driver],
+          ['car', 'Auto', c.owner],
+        ]} />
         {c.notes && <p className="jr-ticket-note">{c.notes}</p>}
       </div>
       {layer && <RouteMap layers={[layer]} className="jr-ticket-map" />}
@@ -312,14 +307,14 @@ export function StayCard({ item, onOpenPhoto }: { item: Extract<JourneyItem, { k
           <CountryFlag country={acc.country} />
           {[acc.city, acc.address].filter(Boolean).join(', ')}
         </p>
-        <dl className="jr-ticket-fields">
-          <div><dt>Noce</dt><dd className="num">{stay.nights}</dd></div>
-          <div><dt>Do</dt><dd className="num">{formatDate(stay.checkOutDate, 'd MMM')}{stay.checkOut.includes('T') ? `, ${stay.checkOut.split('T')[1].slice(0, 5)}` : ''}</dd></div>
-          {lateIn && <div><dt>Rezerwacja od</dt><dd className="num">{acc.checkIn.replace('T', ', ').slice(0, 17)}</dd></div>}
-          {acc.beds ? <div><dt>Łóżka</dt><dd className="num">{acc.beds}</dd></div> : null}
-          {acc.floor != null && acc.floor !== 0 ? <div><dt>Piętro</dt><dd className="num">{acc.floor}</dd></div> : null}
-          {acc.checkInType && <div><dt>Odbiór kluczy</dt><dd>{acc.checkInType}</dd></div>}
-        </dl>
+        <Fields rows={[
+          ['moon', 'Noce', stay.nights],
+          ['calendar', 'Do', `${formatDate(stay.checkOutDate, 'd MMM')}${stay.checkOut.includes('T') ? `, ${stay.checkOut.split('T')[1].slice(0, 5)}` : ''}`],
+          ['clock', 'Rezerwacja od', lateIn ? acc.checkIn.replace('T', ', ').slice(0, 17) : null],
+          ['bed', 'Łóżka', acc.beds || null],
+          ['layers', 'Piętro', acc.floor != null && acc.floor !== 0 ? acc.floor : null],
+          ['key', 'Odbiór kluczy', acc.checkInType],
+        ]} />
         {(amenities.length > 0 || acc.offerlink) && (
           <ul className="jr-stay-amenities">
             {amenities.map(([k, label]) => <li key={k}>{label}</li>)}
@@ -415,7 +410,6 @@ export function ActivityCard({ item, photosById, onOpenPhoto }: {
             {a.tags?.map(t => <span key={t} className="jr-chip">#{t}</span>)}
           </div>
         )}
-        <Attachments files={a.attachments} />
         {refs.length > 0 && (
           <div className="jr-card-photos">
             {refs.slice(0, 6).map(({ ref, photo }, i) => (
