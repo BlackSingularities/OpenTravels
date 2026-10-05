@@ -1305,3 +1305,8 @@
   .jr-fact-rows dd em { font-style: normal; color: var(--copper-ink); margin-left: 4px; }
   .jr-costbar { margin-top: var(--s-5); }
 }
+
+@layer pages {
+  /* the plane glyph points up — turn it to fly along the route */
+  .jr-route-mode.is-plane svg { transform: rotate(90deg); }
+}

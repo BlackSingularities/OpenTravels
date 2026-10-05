@@ -88,7 +88,7 @@ function RouteRibbon({ journey }: { journey: Journey }) {
             <li key={`${stop.city}-${i}`} className={`jr-route-stop is-${stop.kind}`} style={{ '--i': i } as React.CSSProperties}>
               {i > 0 && (
                 <span className="jr-route-leg" aria-hidden="true">
-                  {Icon && <span className="jr-route-mode"><Icon size={13} /></span>}
+                  {Icon && <span className={`jr-route-mode${/^(flight|lot|plane)$/i.test(stop.via ?? "") ? " is-plane" : ""}`}><Icon size={13} /></span>}
                   {stop.viaKm ? <span className="jr-route-km num">{km(stop.viaKm)}</span> : null}
                 </span>
               )}
