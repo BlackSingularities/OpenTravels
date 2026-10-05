@@ -679,3 +679,23 @@
   .note-facts dt { display: flex; align-items: center; gap: 4px; font-size: var(--fs-2xs); color: var(--ink-3); }
   .note-facts dd { margin: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
 }
+
+@layer components {
+  /* BarStats: a line of headline figures (top bar or top of the content) */
+  .top-bar:has(.bar-stats) .top-bar-slot { flex: 1 1 auto; min-width: 0; }
+  /* the figures stand in for the page title */
+  .top-bar:has(.top-bar-slot .bar-stats) .top-bar-title-stack { display: none; }
+  .bar-stats {
+    display: flex; align-items: center;
+    margin: 0;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .bar-stats::-webkit-scrollbar { display: none; }
+  .bar-stat { display: grid; gap: 1px; padding: 0 var(--s-5); white-space: nowrap; }
+  .bar-stat:first-child { padding-left: 0; }
+  .bar-stat dt { display: flex; align-items: center; gap: 5px; font-size: var(--fs-2xs); color: var(--ink-3); }
+  .bar-stat dt svg { color: var(--copper); }
+  .bar-stat dd { margin: 0; font-size: var(--fs-lg); font-weight: 700; font-stretch: var(--stretch-narrow); color: var(--ink); line-height: 1.1; }
+}

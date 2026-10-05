@@ -164,27 +164,3 @@
     .travel-card-map { border-right: 0; border-bottom: 1px solid var(--rule); }
   }
 }
-
-@layer pages {
-  /* Pulpit: the summary figures take the top bar's title spot */
-  .top-bar:has(.dash-barstats) .top-bar-title-stack { display: none; }
-  .top-bar:has(.dash-barstats) .top-bar-slot { flex: 1 1 auto; min-width: 0; }
-  .dash-barstats {
-    display: flex; align-items: center;
-    gap: 0;
-    margin: 0;
-    min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .dash-barstats::-webkit-scrollbar { display: none; }
-  .dash-barstat {
-    display: grid; gap: 1px;
-    padding: 0 var(--s-5);
-    white-space: nowrap;
-  }
-  .dash-barstat:first-child { padding-left: 0; }
-  .dash-barstat dt { display: flex; align-items: center; gap: 5px; font-size: var(--fs-2xs); color: var(--ink-3); }
-  .dash-barstat dt svg { color: var(--copper); }
-  .dash-barstat dd { margin: 0; font-size: var(--fs-lg); font-weight: 700; font-stretch: var(--stretch-narrow); color: var(--ink); line-height: 1.1; }
-}
