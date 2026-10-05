@@ -1,0 +1,21 @@
+// Stylesheet manifest. Cascade order comes from the @layer statement in
+// layers.css, so the import order below only matters inside one layer.
+// Imported from TS rather than CSS @import so Vite's HMR tracks every file.
+import './layers.css'
+import './tokens.css'
+import './base.css'
+import './shell.css'
+import './components.css'
+import './pages/dashboard.css'
+import './pages/journey.css'
+import './pages/records.css'
+import './pages/travel-detail.css'
+import './pages/summary.css'
+import './pages/registry.css'
+import './pages/statistics.css'
+import './pages/explore.css'
+import './pages/plans.css'
+import './pages/misc.css'
+import './pages/editor.css'
+import './pages/admin.css'
+import './utilities.css'

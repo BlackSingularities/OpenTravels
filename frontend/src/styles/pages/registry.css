@@ -1,0 +1,152 @@
+/* ════════════════════════════════════════════════════════════════════════
+   Registry pages — Transport, Noclegi, Aktywności i zakupy, Wydatki
+   Shared anatomy: stat strip → filter panel → grid or table → detail modal.
+   ════════════════════════════════════════════════════════════════════════ */
+
+@layer pages {
+  .accommodations-view, .accommodations-page-view { display: flex; flex-direction: column; }
+  .accommodations-stats, .accommodations-page-stats { order: -1; }
+  .accommodations-reset { align-self: flex-end; }
+
+  /* filter panel */
+  .filter-panel {
+    display: flex; flex-direction: column; gap: var(--s-3);
+    margin-bottom: var(--s-5);
+    padding: var(--s-4);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--rule), var(--e-1);
+  }
+  .filter-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-3); }
+  .filter-row .filter-group { flex: 1 1 160px; min-width: 0; }
+  .filter-group { display: flex; flex-direction: column; gap: 5px; }
+  .filter-group label { display: flex; align-items: center; gap: 5px; font-size: var(--fs-xs); font-weight: 600; color: var(--ink-3); }
+  .filter-group :is(.filter-select, input, select) { width: 100%; min-width: 0; }
+  .filter-group input:not([type='checkbox']) {
+    min-height: 36px; padding: 6px 11px;
+    border-radius: var(--r-sm); border: 1px solid var(--rule-strong);
+    background: var(--surface); font-size: var(--fs-sm);
+  }
+  .filter-group input:focus { outline: none; border-color: var(--copper); box-shadow: 0 0 0 3px color-mix(in srgb, var(--copper) 20%, transparent); }
+
+  /* accommodations: photo cards */
+  .accommodations-container.souvenirs-container.grid, .souvenirs-container.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: var(--s-4);
+    width: 100%;
+  }
+  .accommodation-list-card {
+    position: relative;
+    display: flex; flex-direction: column;
+    min-width: 0;
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--rule), var(--e-1);
+    overflow: hidden;
+    text-align: left;
+    cursor: pointer;
+    transition: transform var(--t-base) var(--ease-out), box-shadow var(--t-base);
+  }
+  .accommodation-list-card:hover { transform: translateY(-3px); box-shadow: 0 0 0 1px var(--rule-strong), var(--e-2); }
+  .accommodation-card-image { position: relative; height: 210px; overflow: hidden; background: var(--fill); }
+  .accommodation-card-image img { width: 100%; height: 100%; object-fit: cover; transition: transform 700ms var(--ease-out); }
+  .accommodation-list-card:hover .accommodation-card-image img { transform: scale(1.05); }
+  .accommodation-card-image .travel-card-flags {
+    position: absolute; top: 10px; right: 10px; z-index: 5;
+    display: flex; gap: 3px;
+  }
+  .travel-card-flag-slot { display: block; width: 24px; height: 17px; border-radius: 2px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7), 0 2px 6px rgba(9, 22, 35, 0.35); }
+  .travel-card-flag-emoji, .travel-card-flag-slot .fi { display: block; width: 100%; height: 100%; background-size: cover; background-position: center; }
+  .accommodation-provider-badge { position: absolute; top: 10px; left: 10px; z-index: 5; display: grid; place-items: center; padding: 3px 6px; border-radius: var(--r-sm); background: #fff; box-shadow: var(--e-1); }
+  .accommodation-provider-badge img { display: block; max-width: 56px; max-height: 18px; object-fit: contain; }
+  .accommodation-card-title-overlay {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 4;
+    padding: 44px 14px 12px;
+    background: linear-gradient(to top, rgba(9, 22, 35, 0.84), transparent);
+    color: #fff;
+    font-size: var(--fs-lg); font-weight: 700; font-stretch: var(--stretch-wide); line-height: 1.2;
+  }
+  .accommodation-list-card .souvenir-content { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 14px; min-height: 0; }
+  .accommodation-list-card .souvenir-name { font-size: var(--fs-md); font-weight: 700; line-height: 1.3; }
+  .accommodation-list-card .souvenir-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--fs-xs); color: var(--ink-2); }
+  .accommodation-list-card .souvenir-meta span { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+  .accommodation-list-card .souvenir-meta svg { width: 13px; height: 13px; color: var(--copper); }
+  .accommodation-list-card .accommodation-stay-row { padding-bottom: 8px; border-bottom: 1px dashed var(--rule); font-variant-numeric: tabular-nums; }
+  .accommodation-list-card .accommodation-stay-row span { white-space: nowrap; }
+  .accommodation-list-card .acc-card-address-bottom { margin-top: auto; font-size: var(--fs-xs); color: var(--ink-3); line-height: 1.45; }
+  .accommodation-list-card .souvenir-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .accommodation-card-amenities { gap: 8px !important; justify-content: flex-start !important; color: var(--info); }
+  .accommodation-card-amenities span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--info-soft); }
+  .accommodation-card-amenities svg { width: 14px; height: 14px; }
+  .souvenir-price { font-size: var(--fs-lg); font-weight: 700; font-stretch: var(--stretch-narrow); font-variant-numeric: tabular-nums; color: var(--ink); }
+  .souvenir-location { font-size: var(--fs-xs); color: var(--ink-3); }
+  .souvenir-travel-link {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 9px;
+    border-radius: var(--r-pill);
+    background: var(--teal-soft);
+    color: var(--teal-ink);
+    font-size: var(--fs-xs); font-weight: 600;
+  }
+  .souvenir-travel-link:hover { background: var(--teal); color: #fff; }
+
+  /* record thumbnails */
+  .expense-card-image { display: block; width: 100%; height: 136px; object-fit: cover; border-bottom: 1px solid var(--rule); }
+  .expense-modal-image { display: block; width: 100%; max-height: 360px; object-fit: contain; margin-bottom: var(--s-4); border-radius: var(--r-lg); background: var(--surface-3); }
+  .expense-table-name { display: inline-flex; align-items: center; gap: 10px; }
+  .expense-table-thumb { width: 38px; height: 38px; flex: 0 0 auto; object-fit: cover; border-radius: var(--r-sm); box-shadow: 0 0 0 1px var(--rule); }
+  .photo-thumb-missing { display: grid; place-items: center; width: 100%; height: 100%; color: var(--ink-4); background: var(--fill); }
+  .attraction-delete-btn { transition: opacity var(--t-fast); }
+
+  /* modal: travel links + text helpers */
+  .expense-modal-links { display: grid; gap: 8px; }
+  .expense-modal-link {
+    display: flex; align-items: center; gap: 12px;
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+    box-shadow: inset 0 0 0 1px var(--rule-soft);
+    color: var(--ink);
+    text-align: left;
+    transition: background var(--t-fast), box-shadow var(--t-fast), transform var(--t-fast);
+  }
+  .expense-modal-link:hover { background: var(--surface); box-shadow: inset 0 0 0 1px var(--copper-line), var(--e-1); transform: translateX(2px); }
+  .expense-modal-link svg { color: var(--copper); flex-shrink: 0; }
+  .font-weight-600 { font-weight: 650; color: var(--ink); }
+  .font-size-0-75 { margin-top: 2px; font-size: var(--fs-xs); color: var(--ink-3); }
+
+  .accommodation-expense-modal, .accommodation-expense-modal .expense-modal-content { max-width: 900px; }
+  .accommodation-modal-address { display: flex; align-items: center; gap: 5px; font-size: var(--fs-sm); color: var(--ink-2); }
+  .accommodation-amenity-field .expense-modal-field-label { color: var(--ink); }
+
+  /* modal carousel */
+  .accommodation-carousel { width: 100%; }
+  .carousel-main-image { position: relative; height: 360px; margin-bottom: var(--s-3); border-radius: var(--r-lg); overflow: hidden; background: var(--surface-3); }
+  .carousel-main-image img { display: block; width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; }
+  .carousel-nav {
+    position: absolute; top: 50%; z-index: 2;
+    display: grid; place-items: center;
+    width: 42px; height: 42px; margin-top: -21px;
+    border-radius: 50%;
+    background: rgba(9, 22, 35, 0.6);
+    color: #fff;
+    transition: background var(--t-fast);
+  }
+  .carousel-nav:hover { background: rgba(9, 22, 35, 0.85); }
+  .carousel-prev { left: 12px; }
+  .carousel-next { right: 12px; }
+  .carousel-counter { position: absolute; bottom: 12px; left: 50%; z-index: 2; transform: translateX(-50%); padding: 2px 12px; border-radius: var(--r-pill); background: rgba(9, 22, 35, 0.7); color: #fff; font-size: var(--fs-xs); font-weight: 650; font-variant-numeric: tabular-nums; }
+  .carousel-thumbnails { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+  .carousel-thumbnail { flex: 0 0 96px; height: 70px; border-radius: var(--r-sm); overflow: hidden; opacity: 0.55; transition: opacity var(--t-fast); }
+  .carousel-thumbnail:hover { opacity: 0.9; }
+  .carousel-thumbnail.active { opacity: 1; outline: 2px solid var(--copper); outline-offset: -2px; }
+  .carousel-thumbnail img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+  @media (max-width: 767px) {
+    .carousel-main-image { height: 240px; }
+    .carousel-thumbnail { flex-basis: 76px; height: 56px; }
+    .accommodations-container.souvenirs-container.grid { grid-template-columns: 1fr; }
+  }
+}

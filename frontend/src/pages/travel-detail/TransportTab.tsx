@@ -101,7 +101,7 @@ function TransportCard({ t, onClick }: { t: any; onClick: () => void }) {
 
   return (
     <div className="transport-card" onClick={onClick}>
-      <div className="transport-card-header" style={{ background: `linear-gradient(135deg, ${cfg.color}, ${cfg.color}dd)` }}>
+      <div className="transport-card-header" style={{ '--tone': cfg.color } as React.CSSProperties}>
         <div className="transport-card-icon">
           <TransportIcon type={t.type} size={16} />
         </div>

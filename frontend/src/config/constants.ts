@@ -105,13 +105,14 @@ export function purchaseCategoryLabel(raw?: string | null): string {
 }
 
 export const EXPENSE_CATEGORIES: Record<string, { label: string; color: string }> = {
-  transport: { label: 'Transport', color: '#e53e3e' },
-  zakwaterowanie: { label: 'Zakwaterowanie', color: '#3182ce' },
-  jedzenie: { label: 'Jedzenie', color: '#38a169' },
-  atrakcje: { label: 'Atrakcje', color: '#d69e2e' },
-  zakupy: { label: 'Zakupy', color: '#9f7aea' },
-  pamiątki: { label: 'Zakupy', color: '#9f7aea' },
-  inne: { label: 'Inne', color: '#718096' },
+  // Same hues as the --cat-* tokens in styles/tokens.css (charts need hex).
+  transport: { label: 'Transport', color: '#c2392d' },
+  zakwaterowanie: { label: 'Zakwaterowanie', color: '#2c64a8' },
+  jedzenie: { label: 'Jedzenie', color: '#3e8a46' },
+  atrakcje: { label: 'Atrakcje', color: '#b7791f' },
+  zakupy: { label: 'Zakupy', color: '#8a4fb5' },
+  pamiątki: { label: 'Zakupy', color: '#8a4fb5' },
+  inne: { label: 'Inne', color: '#6b7c8e' },
 }
 
 export const ATTRACTION_SUBCATEGORY_LABELS: Record<string, string> = {

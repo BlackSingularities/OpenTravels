@@ -1,107 +1,74 @@
-import {
-  PanelLeftOpen, PanelLeftClose, LayoutGrid, Rows3, List, Table2,
-  Share2, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Calendar, Clock, MapPin, Globe,
-  Building2, Plane, Camera, Hotel, Gift, TrendingUp,
-} from 'lucide-react'
-import { useUIStore } from '../../stores/uiStore'
+import { useEffect, useState } from 'react'
 import { useLocation, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
+import { useUIStore } from '../../stores/uiStore'
 import { photosApi } from '../../api/index'
 import { travelsApi } from '../../api/travels'
 import { useAuthStore } from '../../stores/authStore'
 import { queryKeys } from '../../config/queryKeys'
 import ShareModal from '../travel/ShareModal'
-import { formatCurrency, formatDateRange, formatDistance, pluralize } from '../../utils/formatters'
-import { getTransportIcon } from '../../utils/transportIcons'
 import CountryFlag from '../ui/CountryFlag'
+import AppIcon, { type AppIconName } from '../icons/AppIcon'
+import type { TravelSummary } from '../../types'
 
-const pageTitles: Record<string, string> = {
-  '/admin': 'Panel administratora',
-  '/dashboard': 'Dashboard',
-  '/account': 'Plan i limit AI',
-  '/gallery': 'Galeria',
-  '/map': 'Mapa świata',
-  '/transport': 'Transport',
-  '/accommodations': 'Noclegi',
-  '/attractions': 'Aktywności i zakupy',
-  '/expenses': 'Wydatki',
-  '/countries': 'Kraje',
-  '/statistics/airports': 'Statystyki transportu',
-  '/statistics/transport': 'Statystyki transportu',
-  '/statistics': 'Statystyki ogólne',
-  '/planner': 'Generator planów',
-  '/editor/ai': 'Edytor AI',
-  '/editor/bulk': 'Edytor zbiorczy',
-  '/editor': 'Edytor podróży',
-  '/travel/new': 'Nowa podróż',
-  '/travel': 'Edycja podróży',
-}
+const PAGE_TITLES: Array<[string, string, string?]> = [
+  ['/statistics/transport', 'Statystyki transportu', 'Analiza'],
+  ['/statistics/airports', 'Statystyki transportu', 'Analiza'],
+  ['/statistics', 'Statystyki ogólne', 'Analiza'],
+  ['/editor/photos', 'Edytor zdjęć', 'Edycja danych'],
+  ['/editor/ai', 'Edytor AI', 'Edycja danych'],
+  ['/editor/bulk', 'Edytor zbiorczy', 'Edycja danych'],
+  ['/editor', 'Edytor podróży', 'Edycja danych'],
+  ['/travel/new', 'Nowa podróż', 'Edycja danych'],
+  ['/admin', 'Panel administratora', 'Edycja danych'],
+  ['/dashboard', 'Pulpit', 'Podróże'],
+  ['/journey', 'Oś podróży', 'Podróże'],
+  ['/account', 'Plan i limit AI'],
+  ['/gallery', 'Galeria', 'Podróże'],
+  ['/map', 'Mapa świata', 'Podróże'],
+  ['/transport', 'Transport', 'Rejestr'],
+  ['/accommodations', 'Noclegi', 'Rejestr'],
+  ['/attractions', 'Aktywności i zakupy', 'Rejestr'],
+  ['/expenses', 'Wydatki', 'Rejestr'],
+  ['/countries', 'Kraje', 'Rejestr'],
+  ['/planner', 'Generator planów', 'Plany'],
+]
 
-function ToggleBtn({ active, onClick, title, children }: {
-  active: boolean; onClick: () => void; title: string; children: React.ReactNode
+type Layout = 'grid' | 'table'
+
+function Segmented<T extends string>({ value, onChange, options }: {
+  value: T
+  onChange: (v: T) => void
+  options: Array<{ value: T; icon: AppIconName; label: string }>
 }) {
   return (
-    <button
-      onClick={onClick}
-      title={title}
-      style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        width: 30, height: 30, borderRadius: 'var(--radius-md)',
-        border: 'none', cursor: 'pointer', transition: 'all 0.15s',
-        background: active ? 'var(--accent-primary)' : 'transparent',
-        color: active ? 'white' : 'var(--text-tertiary)',
-      }}
-    >
-      {children}
-    </button>
+    <div className="segmented segmented--icons" role="radiogroup" aria-label="Układ widoku">
+      {options.map(o => (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          aria-checked={value === o.value}
+          className={value === o.value ? 'is-active' : ''}
+          onClick={() => onChange(o.value)}
+          title={o.label}
+        >
+          <AppIcon name={o.icon} size={15} />
+          <span className="segmented-label">{o.label}</span>
+        </button>
+      ))}
+    </div>
   )
 }
 
-function IconBtn({ onClick, title, children }: {
-  onClick?: () => void; title: string; children: React.ReactNode
-}) {
-  return (
-    <button
-      onClick={onClick}
-      title={title}
-      style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        width: 30, height: 30, borderRadius: 'var(--radius-md)',
-        border: 'none', cursor: 'pointer', transition: 'all 0.15s',
-        background: 'transparent', color: 'var(--text-tertiary)',
-      }}
-      onMouseEnter={e => (e.currentTarget.style.background = 'var(--glass-bg-light)')}
-      onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
-    >
-      {children}
-    </button>
-  )
-}
-
-function NavBtn({ to, children }: {
-  to: string; children: React.ReactNode
-}) {
-  return (
-    <Link
-      to={to}
-      style={{
-        display: 'flex', alignItems: 'center', gap: 4,
-        padding: '4px 10px', borderRadius: 'var(--radius-md)',
-        border: '1px solid var(--glass-border)', textDecoration: 'none',
-        color: 'var(--text-secondary)', fontSize: '0.8rem', fontWeight: 600,
-        background: 'transparent', transition: 'all 0.15s',
-      }}
-      onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--glass-bg-light)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)' }}
-      onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)' }}
-    >
-      {children}
-    </Link>
-  )
-}
+const GRID_TABLE: Array<{ value: Layout; icon: AppIconName; label: string }> = [
+  { value: 'grid', icon: 'grid', label: 'Kafelki' },
+  { value: 'table', icon: 'list', label: 'Tabela' },
+]
 
 export default function TopBar() {
   const {
-    toggleSidebar, sidebarOpen,
+    toggleSidebar, sidebarOpen, darkMode, toggleDarkMode,
     galleryLayout, setGalleryLayout,
     transportLayout, setTransportLayout,
     timelineLayout, setTimelineLayout,
@@ -113,21 +80,25 @@ export default function TopBar() {
   } = useUIStore()
   const { token } = useAuthStore()
   const location = useLocation()
+  const path = location.pathname
+  const [scrolled, setScrolled] = useState(false)
 
-  const isDashboard = location.pathname === '/dashboard'
-  const isGallery = location.pathname === '/gallery'
-  const isTransport = location.pathname === '/transport'
-  const isAccommodationsPage = location.pathname === '/accommodations'
-  const isAttractionsPage = location.pathname === '/attractions'
-  const isExpensesPage = location.pathname === '/expenses'
+  // The page scrolls inside <main>, not the window.
+  useEffect(() => {
+    const main = document.querySelector('.main-content')
+    if (!main) return
+    const onScroll = () => setScrolled(main.scrollTop > 4)
+    onScroll()
+    main.addEventListener('scroll', onScroll, { passive: true })
+    return () => main.removeEventListener('scroll', onScroll)
+  }, [path])
 
-  const travelDetailMatch = location.pathname.match(/^\/travel\/([^/]+)(?:\/([^/]+))?$/)
-  const travelId = travelDetailMatch?.[1] ?? null
-  const activeTab = travelDetailMatch?.[2] ?? null
-  const isTravelDetail = !!travelId && travelId !== 'new' && !location.pathname.endsWith('/edit')
-
-  const travelRouteMatch = location.pathname.match(/^\/travel\/([^/]+)/)
-  const travelIdForTitle = travelRouteMatch?.[1] ?? null
+  const travelMatch = path.match(/^\/travel\/([^/]+)(?:\/([^/]+))?$/)
+  const travelId = travelMatch?.[1] ?? null
+  const activeTab = travelMatch?.[2] ?? null
+  const isTravelDetail = !!travelId && travelId !== 'new' && activeTab !== 'edit'
+  const travelIdForTitle = path.match(/^\/travel\/([^/]+)/)?.[1] ?? null
+  const isGallery = path === '/gallery'
 
   const { data: photoMeta } = useQuery({
     queryKey: ['photos', 'meta'],
@@ -139,249 +110,136 @@ export default function TopBar() {
   const { data: travelDetail } = useQuery({
     queryKey: queryKeys.travels.detail(travelIdForTitle!),
     queryFn: () => travelsApi.get(travelIdForTitle!),
-    enabled: !!travelIdForTitle && !!token,
+    enabled: !!travelIdForTitle && travelIdForTitle !== 'new' && !!token,
     staleTime: 5 * 60 * 1000,
   })
 
-  const { data: allTravels = [] } = useQuery({
+  const { data: allTravels = [] } = useQuery<TravelSummary[]>({
     queryKey: queryKeys.travels.all(),
     queryFn: () => travelsApi.list(),
     enabled: isTravelDetail && !!token,
     staleTime: 5 * 60 * 1000,
   })
 
-  const { data: travelPhotos = [] } = useQuery({
-    queryKey: queryKeys.travels.photos(travelId!),
-    queryFn: () => travelsApi.photos(travelId!),
-    enabled: isTravelDetail && !!travelId && !!token,
-  })
-  const { data: travelExpenses = [] } = useQuery({
-    queryKey: queryKeys.travels.expenses(travelId!),
-    queryFn: () => travelsApi.expenses(travelId!),
-    enabled: isTravelDetail && !!travelId && !!token,
-  })
-  const { data: travelTransport } = useQuery({
-    queryKey: queryKeys.travels.transport(travelId!),
-    queryFn: () => travelsApi.transport(travelId!),
-    enabled: isTravelDetail && !!travelId && !!token,
-  })
-  const { data: travelExpenseItems = [] } = useQuery({
-    queryKey: queryKeys.travels.expenseItems(travelId!),
-    queryFn: () => travelsApi.expenseItems(travelId!),
-    enabled: isTravelDetail && !!travelId && !!token,
-  })
-  const { data: travelTimeline = [] } = useQuery({
-    queryKey: queryKeys.travels.timeline(travelId!),
-    queryFn: () => travelsApi.timeline(travelId!),
-    enabled: isTravelDetail && !!travelId && !!token,
-  })
+  const page = PAGE_TITLES.find(([prefix]) => path.startsWith(prefix))
+  const title = travelIdForTitle && travelIdForTitle !== 'new'
+    ? (travelDetail?.name ?? 'Podróż')
+    : (page?.[1] ?? 'Podróżownik')
+  const crumb = travelIdForTitle && travelIdForTitle !== 'new'
+    ? (activeTab === 'edit' ? 'Edycja podróży' : 'Podróże')
+    : page?.[2]
 
-  const title = travelIdForTitle
-    ? (travelDetail?.name ?? '...')
-    : (Object.entries(pageTitles)
-        .sort(([a], [b]) => b.length - a.length)
-        .find(([path]) =>
-          path === '/' ? location.pathname === '/' : location.pathname.startsWith(path)
-        )?.[1] ?? 'Podróżownik')
+  const currentIndex = allTravels.findIndex(t => t.id === travelId)
+  const newer = currentIndex > 0 ? allTravels[currentIndex - 1] : null
+  const older = currentIndex >= 0 && currentIndex < allTravels.length - 1 ? allTravels[currentIndex + 1] : null
+  const tabSuffix = activeTab ? `/${activeTab}` : ''
 
-  const currentIndex = (allTravels as any[]).findIndex((t: any) => t.id === travelId)
-  const nextTravel = currentIndex > 0 ? (allTravels as any[])[currentIndex - 1] : null
-  const prevTravel = currentIndex < (allTravels as any[]).length - 1 ? (allTravels as any[])[currentIndex + 1] : null
+  const travelTabLayout: { value: Layout; set: (l: Layout) => void } | null =
+    !isTravelDetail ? null
+      : activeTab === 'transport' ? { value: transportLayout, set: setTransportLayout }
+      : activeTab === 'timeline' ? { value: timelineLayout, set: setTimelineLayout }
+      : activeTab === 'expenses' ? { value: expensesLayout, set: setExpensesLayout }
+      : null
 
-  const durationDays = (travelDetail?.endDate && travelDetail?.startDate)
-    ? Math.max(0, Math.floor((new Date(travelDetail.endDate).getTime() - new Date(travelDetail.startDate).getTime()) / 86400000) + 1)
-    : 0
-  const flightsCount = travelTransport?.flights?.length ?? 0
-  const carTripsCount = travelTransport?.carTrips?.length ?? 0
-  const activitiesCount = (travelTimeline as any[]).filter((e: any) => e.type === 'activity').length
-  const totalExpPln = (travelExpenses as any[]).reduce((s: number, e: any) => s + (e.amountPln ?? 0), 0)
-  const totalTransportKm = [
-    ...(travelTransport?.flights ?? []),
-    ...(travelTransport?.carTrips ?? []),
-    ...(travelTransport?.other ?? []),
-  ].reduce((s: number, item: any) => s + (item.distance ?? 0), 0)
-  const otherTransportCounts = (travelTransport?.other ?? []).reduce((acc: Record<string, number>, item: any) => {
-    const type = item.type || 'inne'
-    acc[type] = (acc[type] ?? 0) + 1
-    return acc
-  }, {})
+  const pageLayout: { value: Layout; set: (l: Layout) => void } | null =
+    path === '/transport' ? { value: transportLayout, set: setTransportLayout }
+      : path === '/accommodations' ? { value: accommodationsLayout, set: setAccommodationsLayout }
+      : path === '/attractions' ? { value: attractionsLayout, set: setAttractionsLayout }
+      : path === '/expenses' ? { value: expensesLayout, set: setExpensesLayout }
+      : travelTabLayout
+
   return (
     <>
-      <header className={isTravelDetail ? 'top-bar top-bar-travel-detail' : 'top-bar'}>
+      <header className={`top-bar${scrolled ? ' is-scrolled' : ''}${isTravelDetail ? ' top-bar-travel-detail' : ''}`}>
         <div className="top-bar-main">
-          <button onClick={toggleSidebar} className="sidebar-toggle-btn" aria-label={sidebarOpen ? 'Schowaj menu' : 'Pokaż menu'}>
-            {sidebarOpen ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            className="sidebar-toggle-btn"
+            aria-label={sidebarOpen ? 'Zwiń menu' : 'Pokaż menu'}
+          >
+            <AppIcon name="menu" size={18} />
           </button>
           <div className="top-bar-title-stack">
-            <h1 className="top-bar-title">{title}</h1>
-            {isTravelDetail && travelDetail?.countries?.length > 0 && (
-              <div
-                className="top-bar-title-flags"
-                title={travelDetail.countries.join(', ')}
-                aria-label={`Kraje podróży: ${travelDetail.countries.join(', ')}`}
-              >
-                {travelDetail.countries.map((country: string) => (
-                  <CountryFlag key={country} country={country} className="top-bar-title-flag" />
-                ))}
-              </div>
-            )}
-            {isTravelDetail && travelDetail && (
-              <div className="top-bar-travel-meta">
-                <span><Calendar size={13} /> {formatDateRange(travelDetail.startDate, travelDetail.endDate)}</span>
-                {durationDays > 0 && <span><Clock size={13} /> {pluralize(durationDays, 'dzień', 'dni', 'dni')}</span>}
-              </div>
-            )}
-            {isGallery && photoMeta?.total > 0 && (
-              <span className="top-bar-gallery-count">
-                {photoMeta.total.toLocaleString('pl-PL')} zdjęć
-              </span>
-            )}
+            {crumb && <span className="top-bar-crumb">{crumb}</span>}
+            <h1 className="top-bar-title">
+              {title}
+              {isTravelDetail && travelDetail?.countries?.length > 0 && (
+                <span className="top-bar-title-flags" aria-label={`Kraje: ${travelDetail.countries.join(', ')}`}>
+                  {travelDetail.countries.map((country: string) => (
+                    <CountryFlag key={country} country={country} className="top-bar-title-flag" />
+                  ))}
+                </span>
+              )}
+              {isGallery && photoMeta?.total > 0 && (
+                <span className="top-bar-count">{photoMeta.total.toLocaleString('pl-PL')} zdjęć</span>
+              )}
+            </h1>
           </div>
         </div>
 
         <div className="top-bar-right">
-          {isTravelDetail && travelDetail && (
-            <div className="top-bar-travel-stats" aria-label="Parametry podróży">
-              {travelDetail.countries?.length > 0 && <span title={travelDetail.countries.join(', ')}><Globe size={12} /> {travelDetail.countries.length}</span>}
-              {(travelDetail.visitedCities?.length ?? travelDetail.odwiedzone_miasta?.length ?? 0) > 0 && <span title="Odwiedzone miasta"><Building2 size={12} /> {travelDetail.visitedCities?.length ?? travelDetail.odwiedzone_miasta?.length}</span>}
-              {flightsCount > 0 && <span title={`${flightsCount} lotów`}><Plane size={12} /> {flightsCount}</span>}
-              {carTripsCount > 0 && <span title={`${carTripsCount} przejazdów samochodem`}>{(() => { const Icon = getTransportIcon('car'); return <Icon size={12} /> })()} {carTripsCount}</span>}
-              {Object.entries(otherTransportCounts).map(([type, count]) => {
-                const Icon = getTransportIcon(type)
-                return <span key={type} className="optional" title={`${type}: ${Number(count)}`}><Icon size={12} /> {Number(count)}</span>
-              })}
-              {totalTransportKm > 0 && <span className="wide" title="Łączny dystans transportu"><MapPin size={12} /> {formatDistance(totalTransportKm)}</span>}
-              {travelDetail.accommodation?.length > 0 && <span className="optional" title="Noclegi"><Hotel size={12} /> {travelDetail.accommodation.length}</span>}
-              {(travelPhotos as any[]).length > 0 && <span title="Zdjęcia"><Camera size={12} /> {(travelPhotos as any[]).length}</span>}
-              {activitiesCount > 0 && <span className="optional" title="Aktywności"><MapPin size={12} /> {activitiesCount}</span>}
-              {(travelExpenseItems as any[]).filter((e: any) => e.kind === 'purchase').length > 0 && (
-                <span className="optional" title="Zakupy"><Gift size={12} /> {(travelExpenseItems as any[]).filter((e: any) => e.kind === 'purchase').length}</span>
-              )}
-              {totalExpPln > 0 && <span className="wide" title="Wydatki"><TrendingUp size={12} /> {formatCurrency(totalExpPln)}</span>}
-            </div>
+          {path === '/dashboard' && (
+            <button
+              type="button"
+              className="btn-quiet"
+              onClick={toggleDashboardStatsCollapsed}
+              aria-expanded={!dashboardStatsCollapsed}
+            >
+              <AppIcon name={dashboardStatsCollapsed ? 'chevron-down' : 'chevron-up'} size={15} />
+              <span className="hide-sm">{dashboardStatsCollapsed ? 'Pokaż podsumowanie' : 'Zwiń podsumowanie'}</span>
+            </button>
           )}
 
-          <div className="top-bar-actions-inline">
-            {isDashboard && (
-              <IconBtn
-                onClick={toggleDashboardStatsCollapsed}
-                title={dashboardStatsCollapsed ? 'Pokaż statystyki' : 'Zwiń statystyki'}
-              >
-                {dashboardStatsCollapsed ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
-              </IconBtn>
-            )}
+          {isGallery && (
+            <Segmented
+              value={galleryLayout}
+              onChange={setGalleryLayout}
+              options={[
+                { value: 'thumbnails', icon: 'gallery', label: 'Miniatury' },
+                { value: 'list', icon: 'list', label: 'Lista' },
+              ]}
+            />
+          )}
 
-            {isGallery && (
-              <>
-                <ToggleBtn active={galleryLayout === 'thumbnails'} onClick={() => setGalleryLayout('thumbnails')} title="Miniatury">
-                  <Rows3 size={15} />
-                </ToggleBtn>
-                <ToggleBtn active={galleryLayout === 'list'} onClick={() => setGalleryLayout('list')} title="Lista">
-                  <List size={15} />
-                </ToggleBtn>
-              </>
-            )}
+          {pageLayout && (
+            <Segmented
+              value={pageLayout.value}
+              onChange={pageLayout.set}
+              options={activeTab === 'timeline'
+                ? [{ value: 'grid', icon: 'route', label: 'Oś czasu' }, GRID_TABLE[1]]
+                : GRID_TABLE}
+            />
+          )}
 
-            {isTransport && (
-              <>
-                <ToggleBtn active={transportLayout === 'grid'} onClick={() => setTransportLayout('grid')} title="Kafelki">
-                  <LayoutGrid size={15} />
-                </ToggleBtn>
-                <ToggleBtn active={transportLayout === 'table'} onClick={() => setTransportLayout('table')} title="Tabela">
-                  <Table2 size={15} />
-                </ToggleBtn>
-              </>
-            )}
+          {isTravelDetail && (
+            <>
+              <button type="button" className="icon-btn" onClick={() => setTravelShareOpen(true)} title="Udostępnij podróż" aria-label="Udostępnij podróż">
+                <AppIcon name="share" size={16} />
+              </button>
+              {(newer || older) && (
+                <div className="top-bar-pager" aria-label="Sąsiednie podróże">
+                  {newer
+                    ? <Link to={`/travel/${newer.id}${tabSuffix}`} className="icon-btn" title={`Nowsza: ${newer.name}`} aria-label={`Nowsza podróż: ${newer.name}`}><AppIcon name="chevron-left" size={16} /></Link>
+                    : <span className="icon-btn is-disabled" aria-hidden="true"><AppIcon name="chevron-left" size={16} /></span>}
+                  <span className="top-bar-pager-pos num">{currentIndex + 1}/{allTravels.length}</span>
+                  {older
+                    ? <Link to={`/travel/${older.id}${tabSuffix}`} className="icon-btn" title={`Starsza: ${older.name}`} aria-label={`Starsza podróż: ${older.name}`}><AppIcon name="chevron-right" size={16} /></Link>
+                    : <span className="icon-btn is-disabled" aria-hidden="true"><AppIcon name="chevron-right" size={16} /></span>}
+                </div>
+              )}
+            </>
+          )}
 
-            {isAccommodationsPage && (
-              <>
-                <ToggleBtn active={accommodationsLayout === 'grid'} onClick={() => setAccommodationsLayout('grid')} title="Kafelki">
-                  <LayoutGrid size={15} />
-                </ToggleBtn>
-                <ToggleBtn active={accommodationsLayout === 'table'} onClick={() => setAccommodationsLayout('table')} title="Tabela">
-                  <Table2 size={15} />
-                </ToggleBtn>
-              </>
-            )}
-
-            {isAttractionsPage && (
-              <>
-                <ToggleBtn active={attractionsLayout === 'grid'} onClick={() => setAttractionsLayout('grid')} title="Kafelki">
-                  <LayoutGrid size={15} />
-                </ToggleBtn>
-                <ToggleBtn active={attractionsLayout === 'table'} onClick={() => setAttractionsLayout('table')} title="Tabela">
-                  <Table2 size={15} />
-                </ToggleBtn>
-              </>
-            )}
-
-            {isExpensesPage && (
-              <>
-                <ToggleBtn active={expensesLayout === 'grid'} onClick={() => setExpensesLayout('grid')} title="Kafelki">
-                  <LayoutGrid size={15} />
-                </ToggleBtn>
-                <ToggleBtn active={expensesLayout === 'table'} onClick={() => setExpensesLayout('table')} title="Tabela">
-                  <Table2 size={15} />
-                </ToggleBtn>
-              </>
-            )}
-
-            {isTravelDetail && activeTab === 'transport' && (
-              <>
-                <ToggleBtn active={transportLayout === 'grid'} onClick={() => setTransportLayout('grid')} title="Kafelki">
-                  <LayoutGrid size={15} />
-                </ToggleBtn>
-                <ToggleBtn active={transportLayout === 'table'} onClick={() => setTransportLayout('table')} title="Tabela">
-                  <Table2 size={15} />
-                </ToggleBtn>
-              </>
-            )}
-
-            {isTravelDetail && activeTab === 'timeline' && (
-              <>
-                <ToggleBtn active={timelineLayout === 'grid'} onClick={() => setTimelineLayout('grid')} title="Oś czasu">
-                  <LayoutGrid size={15} />
-                </ToggleBtn>
-                <ToggleBtn active={timelineLayout === 'table'} onClick={() => setTimelineLayout('table')} title="Tabela">
-                  <Table2 size={15} />
-                </ToggleBtn>
-              </>
-            )}
-
-            {isTravelDetail && activeTab === 'expenses' && (
-              <>
-                <ToggleBtn active={expensesLayout === 'grid'} onClick={() => setExpensesLayout('grid')} title="Kafelki">
-                  <LayoutGrid size={15} />
-                </ToggleBtn>
-                <ToggleBtn active={expensesLayout === 'table'} onClick={() => setExpensesLayout('table')} title="Tabela">
-                  <Table2 size={15} />
-                </ToggleBtn>
-              </>
-            )}
-
-            {isTravelDetail && (
-              <>
-                <IconBtn onClick={() => setTravelShareOpen(true)} title="Udostępnij podróż">
-                  <Share2 size={15} />
-                </IconBtn>
-                {(nextTravel || prevTravel) && (
-                  <div style={{ width: 1, height: 18, background: 'var(--glass-border)', margin: '0 2px' }} />
-                )}
-                {nextTravel && (
-                  <NavBtn to={activeTab ? `/travel/${nextTravel.id}/${activeTab}` : `/travel/${nextTravel.id}`}>
-                    <ChevronLeft size={13} />
-                    Nowsza
-                  </NavBtn>
-                )}
-                {prevTravel && (
-                  <NavBtn to={activeTab ? `/travel/${prevTravel.id}/${activeTab}` : `/travel/${prevTravel.id}`}>
-                    Starsza
-                    <ChevronRight size={13} />
-                  </NavBtn>
-                )}
-              </>
-            )}
-          </div>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={toggleDarkMode}
+            title={darkMode ? 'Jasny motyw' : 'Ciemny motyw'}
+            aria-label={darkMode ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'}
+          >
+            <AppIcon name={darkMode ? 'sun' : 'moon'} size={16} />
+          </button>
         </div>
       </header>
 

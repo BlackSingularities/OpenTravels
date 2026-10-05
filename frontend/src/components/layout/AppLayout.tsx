@@ -3,6 +3,7 @@ import { useUIStore } from '../../stores/uiStore'
 import Sidebar from './Sidebar'
 import TopBar from './TopBar'
 import Lightbox from '../ui/Lightbox'
+import AppIcon from '../icons/AppIcon'
 
 const FULLWIDTH_ROUTES = ['/map']
 // Exact match only — the fixed-height "wizard panel" layout (internal
@@ -19,17 +20,17 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className={`app-layout${sidebarOpen ? '' : ' sidebar-collapsed'}`}>
-      {sidebarOpen && (
-        <div
-          className="sidebar-overlay"
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
+      <div className="sidebar-overlay" onClick={() => setSidebarOpen(false)} aria-hidden="true" />
 
       <Sidebar />
 
       <div className="main-area">
         {!isFullWidth && <TopBar />}
+        {isFullWidth && (
+          <button type="button" className="map-menu-btn" onClick={() => setSidebarOpen(true)} aria-label="Pokaż menu">
+            <AppIcon name="menu" size={18} />
+          </button>
+        )}
         <main className={isFullWidth ? 'main-content main-content-map' : isPanel ? 'main-content main-content-panel' : 'main-content'}>
           {children}
         </main>

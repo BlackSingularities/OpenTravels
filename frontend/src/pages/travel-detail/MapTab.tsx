@@ -14,11 +14,11 @@ export default function MapTab({ travelId }: Props) {
   })
 
   if (isLoading) {
-    return <div className="rounded-xl bg-gray-100 dark:bg-gray-800 animate-pulse" style={{ height: 'calc(100vh - 300px)', minHeight: 480 }} />
+    return <div className="skeleton" style={{ height: 'calc(100vh - 300px)', minHeight: 480 }} />
   }
 
   return (
-    <Suspense fallback={<div className="rounded-xl bg-gray-100 dark:bg-gray-800 animate-pulse" style={{ height: 'calc(100vh - 300px)', minHeight: 480 }} />}>
+    <Suspense fallback={<div className="skeleton" style={{ height: 'calc(100vh - 300px)', minHeight: 480 }} />}>
       <WorldMap2D data={data} height="calc(100vh - 300px)" />
     </Suspense>
   )

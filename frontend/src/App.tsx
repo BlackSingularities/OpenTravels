@@ -32,6 +32,7 @@ const AiEditorPage = lazy(() => import('./pages/AiEditorPage'))
 const PhotoEditorPage = lazy(() => import('./pages/PhotoEditorPage'))
 const PlannerPage = lazy(() => import('./pages/PlannerPage'))
 const PlanViewPage = lazy(() => import('./pages/PlanViewPage'))
+const JourneyPage = lazy(() => import('./pages/JourneyPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 const PublicTravelPage = lazy(() => import('./pages/PublicTravelPage'))
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'))
@@ -47,7 +48,7 @@ const queryClient = new QueryClient({
 
 function LoadingSpinner() {
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary, #0f172a)' }}>
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--paper, #eceff2)' }}>
       <div className="brand-loading-mark" aria-label="Ładowanie aplikacji Podróżownik">
         <BrandLogo compact />
       </div>
@@ -129,6 +130,8 @@ export default function App() {
                 <Route path="admin" element={<AdminPage />} />
                 <Route path="gallery" element={<GalleryPage />} />
                 <Route path="map" element={<Map2DPage />} />
+                <Route path="journey" element={<JourneyPage />} />
+                <Route path="journey/:travelId" element={<JourneyPage />} />
                 <Route path="editor" element={<EditorIndexPage />} />
                 <Route path="editor/bulk" element={<PremiumGate feature="bulk_editor"><BulkEditorPage /></PremiumGate>} />
                 <Route path="editor/photos" element={<PremiumGate feature="bulk_editor"><PhotoEditorPage /></PremiumGate>} />

@@ -85,7 +85,7 @@ export default function RegisterPage() {
     <main className="register-page">
       <div className="register-atmosphere" aria-hidden="true"><i /><i /><i /><i /><i /></div>
       <section className="register-story">
-        <Link to="/" className="register-brand"><BrandLogo inverted subtitle="TWÓJ ATLAS PODRÓŻY" /></Link>
+        <Link to="/" className="register-brand"><BrandLogo inverted subtitle="Atlas podróży" /></Link>
         <div className="register-story-copy">
           <span className="register-eyebrow"><Sparkles /> BEZPŁATNY START</span>
           <h1>Twoje podróże.<br /><em>Wreszcie połączone.</em></h1>

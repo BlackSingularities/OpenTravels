@@ -1,0 +1,12 @@
+/* ════════════════════════════════════════════════════════════════════════
+   Podróżownik — stylesheet manifest
+   Layer order is the cascade contract: a later layer always wins over an
+   earlier one, whatever the selector specificity. Third-party CSS sits in
+   `vendor` so our overrides never need !important.
+   ════════════════════════════════════════════════════════════════════════ */
+@layer vendor, reset, tokens, base, shell, components, pages, utilities;
+
+@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource-variable/archivo/wdth-italic.css';
+@import 'leaflet/dist/leaflet.css' layer(vendor);
+@import 'flag-icons/css/flag-icons.min.css' layer(vendor);

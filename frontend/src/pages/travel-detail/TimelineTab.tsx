@@ -20,13 +20,13 @@ import type { Photo } from '../../types'
 interface Props { travelId: string; startDate?: string; endDate?: string }
 
 const EVENT_COLORS: Record<string, string> = {
-  flight: '#e53e3e',
-  'accommodation-checkin': '#3182ce',
-  'accommodation-checkout': '#4299e1',
-  transport: '#805ad5',
-  activity: '#38a169',
-  food: '#d69e2e',
-  purchase: '#d53f8c',
+  flight: '#c2392d',
+  'accommodation-checkin': '#2c64a8',
+  'accommodation-checkout': '#5b85bf',
+  transport: '#138a83',
+  activity: '#b7791f',
+  food: '#3e8a46',
+  purchase: '#8a4fb5',
 }
 
 const EVENT_TYPE_LABELS: Record<string, string> = {

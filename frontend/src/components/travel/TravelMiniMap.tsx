@@ -1,9 +1,7 @@
 import { useEffect } from 'react'
 import { MapContainer, TileLayer, Polyline, CircleMarker, useMap } from 'react-leaflet'
 import L from 'leaflet'
-import 'leaflet/dist/leaflet.css'
-import { useUIStore } from '../../stores/uiStore'
-import { getMapProvider } from '../../config/mapProviders'
+import { useMapTiles } from '../../hooks/useMapTiles'
 
 export interface Route {
   from: [number, number]
@@ -35,8 +33,8 @@ function BoundsFitter({ points }: { points: [number, number][] }) {
 }
 
 export default function TravelMiniMap({ arcs, routes }: Props) {
-  const providerKey = useUIStore(s => s.mapProvider)
-  const provider = getMapProvider(providerKey)
+  const provider = useMapTiles()
+  const providerKey = provider.key
   const resolved: Route[] = routes
     ?? (arcs ?? []).map(a => ({ from: a.from, to: a.to }))
 
@@ -54,7 +52,7 @@ export default function TravelMiniMap({ arcs, routes }: Props) {
     <MapContainer
       center={[30, 15]}
       zoom={3}
-      style={{ width: '100%', height: '100%', background: '#c8d8e8' }}
+      style={{ width: '100%', height: '100%', background: 'var(--paper-deep)' }}
       zoomControl={false}
       attributionControl={false}
       dragging={false}

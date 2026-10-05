@@ -14,8 +14,8 @@ export default function ImageWithFallback({ src, alt = '', className, onClick }:
 
   if (!src || error) {
     return (
-      <div className={clsx('flex items-center justify-center bg-gray-100 dark:bg-gray-800', className)} onClick={onClick}>
-        <Image size={24} className="text-gray-300 dark:text-gray-600" />
+      <div className={clsx('img-fallback', className)} onClick={onClick}>
+        <Image size={24} />
       </div>
     )
   }

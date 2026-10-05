@@ -1,7 +1,13 @@
-import { useParams, useNavigate } from 'react-router-dom'
+import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react'
+import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { travelsApi } from '../api/travels'
 import { queryKeys } from '../config/queryKeys'
+import { useAuthStore } from '../stores/authStore'
+import { formatCurrency, formatDate, formatDistance, pluralize } from '../utils/formatters'
+import { getTransportIcon } from '../utils/transportIcons'
+import { TRANSPORT_CONFIG } from '../config/constants'
+import AppIcon from '../components/icons/AppIcon'
 import OverviewTab from './travel-detail/OverviewTab'
 import TimelineTab from './travel-detail/TimelineTab'
 import PhotosTab from './travel-detail/PhotosTab'
@@ -9,11 +15,15 @@ import TransportTab from './travel-detail/TransportTab'
 import ExpensesTab from './travel-detail/ExpensesTab'
 import MapTab from './travel-detail/MapTab'
 import SummaryTab from './travel-detail/SummaryTab'
+import type { Travel } from '../types'
+
+const JourneyView = lazy(() => import('../features/journey/JourneyView'))
 
 const TABS = [
   { id: 'overview', label: 'Przegląd' },
+  { id: 'journey', label: 'Dzień po dniu' },
   { id: 'summary', label: 'Podsumowanie' },
-  { id: 'timeline', label: 'Timeline' },
+  { id: 'timeline', label: 'Harmonogram' },
   { id: 'photos', label: 'Zdjęcia' },
   { id: 'transport', label: 'Transport' },
   { id: 'expenses', label: 'Wydatki' },
@@ -22,14 +32,119 @@ const TABS = [
 
 const VALID_TABS = new Set(TABS.map(t => t.id))
 
+function Manifest({ travel, travelId }: { travel: Travel; travelId: string }) {
+  const { data: photos = [] } = useQuery<unknown[]>({ queryKey: queryKeys.travels.photos(travelId), queryFn: () => travelsApi.photos(travelId) })
+  const { data: expenses = [] } = useQuery<Array<{ amountPln?: number }>>({ queryKey: queryKeys.travels.expenses(travelId), queryFn: () => travelsApi.expenses(travelId) })
+  const { data: transport } = useQuery<{ flights: Array<{ distance?: number }>; carTrips: Array<{ distance?: number }>; other: Array<{ type?: string; distance?: number }> }>({
+    queryKey: queryKeys.travels.transport(travelId), queryFn: () => travelsApi.transport(travelId),
+  })
+  const { data: items = [] } = useQuery<Array<{ kind?: string }>>({ queryKey: queryKeys.travels.expenseItems(travelId), queryFn: () => travelsApi.expenseItems(travelId) })
+
+  const days = travel.startDate && travel.endDate
+    ? Math.max(0, Math.round((new Date(travel.endDate).getTime() - new Date(travel.startDate).getTime()) / 86400000) + 1)
+    : 0
+  const cities = travel.visitedCities?.length ?? travel.odwiedzone_miasta?.length ?? 0
+  const totalPln = expenses.reduce((s, e) => s + (e.amountPln ?? 0), 0)
+  const km = [...(transport?.flights ?? []), ...(transport?.carTrips ?? []), ...(transport?.other ?? [])]
+    .reduce((s, t) => s + (Number(t.distance) || 0), 0)
+  const modeCounts: Record<string, number> = {}
+  if (transport?.flights?.length) modeCounts.flight = transport.flights.length
+  if (transport?.carTrips?.length) modeCounts.car = transport.carTrips.length
+  for (const o of transport?.other ?? []) { const k = o.type || 'other'; modeCounts[k] = (modeCounts[k] ?? 0) + 1 }
+  const activities = items.filter(i => i.kind === 'activity').length
+  const purchases = items.filter(i => i.kind === 'purchase').length
+
+  const cells: Array<{ label: string; value: React.ReactNode; wide?: boolean }> = [
+    { label: 'Termin', value: <>{formatDate(travel.startDate, 'd MMM')} – {formatDate(travel.endDate, 'd MMM yyyy')}</>, wide: true },
+    { label: 'Czas trwania', value: pluralize(days, 'dzień', 'dni', 'dni') },
+    { label: 'Kraje i miasta', value: <>{travel.countries?.length ?? 0} / {cities}</> },
+    { label: 'Noclegi', value: travel.accommodation?.length ?? 0 },
+    ...(km > 0 ? [{ label: 'Dystans', value: formatDistance(km) }] : []),
+    ...(totalPln > 0 ? [{ label: 'Wydatki', value: formatCurrency(Math.round(totalPln)) }] : []),
+    ...(totalPln > 0 && days > 0 ? [{ label: 'Na dzień', value: formatCurrency(Math.round(totalPln / days)) }] : []),
+    { label: 'Aktywności', value: activities },
+    { label: 'Zakupy', value: purchases },
+    { label: 'Zdjęcia', value: photos.length },
+  ]
+
+  return (
+    <section className="td-manifest" aria-label="Parametry podróży">
+      <dl className="td-manifest-cells">
+        {cells.map(c => (
+          <div key={c.label} className={c.wide ? 'is-wide' : undefined}>
+            <dt>{c.label}</dt>
+            <dd className="num">{c.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {Object.keys(modeCounts).length > 0 && (
+        <ul className="td-manifest-modes" aria-label="Środki transportu">
+          {Object.entries(modeCounts).map(([mode, count]) => {
+            const Icon = getTransportIcon(mode)
+            return (
+              <li key={mode} style={{ '--c': TRANSPORT_CONFIG[mode]?.color ?? TRANSPORT_CONFIG.other.color } as React.CSSProperties}>
+                <Icon size={14} />
+                <span>{TRANSPORT_CONFIG[mode]?.label ?? mode}</span>
+                <strong className="num">{count}</strong>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+function Tabs({ active, onSelect }: { active: string; onSelect: (id: string) => void }) {
+  const listRef = useRef<HTMLDivElement>(null)
+  const [indicator, setIndicator] = useState<{ x: number; w: number } | null>(null)
+
+  // slide the underline to the active tab; re-measure on resize (fonts, viewport)
+  useLayoutEffect(() => {
+    const list = listRef.current
+    if (!list) return
+    const measure = () => {
+      const btn = list.querySelector<HTMLElement>(`[data-tab="${active}"]`)
+      if (btn) setIndicator({ x: btn.offsetLeft, w: btn.offsetWidth })
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(list)
+    list.querySelector<HTMLElement>(`[data-tab="${active}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    return () => ro.disconnect()
+  }, [active])
+
+  return (
+    <div className="travel-detail-tabs">
+      <div className="travel-tabs" role="tablist" ref={listRef}>
+        {TABS.map(tab => (
+          <button
+            key={tab.id}
+            data-tab={tab.id}
+            role="tab"
+            aria-selected={active === tab.id}
+            className={`tab-button${active === tab.id ? ' active' : ''}${tab.id === 'journey' ? ' is-new' : ''}`}
+            onClick={() => onSelect(tab.id)}
+            type="button"
+          >
+            {tab.label}
+          </button>
+        ))}
+        {indicator && <span className="travel-tabs-indicator" style={{ transform: `translateX(${indicator.x}px)`, width: indicator.w }} aria-hidden="true" />}
+      </div>
+    </div>
+  )
+}
+
 export default function TravelDetailPage() {
   const { travelId, tab } = useParams<{ travelId: string; tab?: string }>()
   const navigate = useNavigate()
+  const { isDemo } = useAuthStore()
   const activeTab = VALID_TABS.has(tab ?? '') ? tab! : 'overview'
 
   const setActiveTab = (id: string) => navigate(`/travel/${travelId}/${id}`, { replace: true })
 
-  const { data: travel, isLoading } = useQuery({
+  const { data: travel, isLoading } = useQuery<Travel>({
     queryKey: queryKeys.travels.detail(travelId!),
     queryFn: () => travelsApi.get(travelId!),
     enabled: !!travelId,
@@ -38,12 +153,11 @@ export default function TravelDetailPage() {
   if (isLoading) {
     return (
       <div className="travel-detail-view">
-        <div className="travel-detail-tabs">
-          <div style={{ height: 34, width: 520, maxWidth: '100%', background: 'var(--bg-tertiary)', borderRadius: 8, animation: 'pulse 2s infinite' }} />
+        <div className="td-head">
+          <div className="skeleton" style={{ height: 76, borderRadius: 12 }} />
+          <div className="skeleton" style={{ height: 40, width: 640, maxWidth: '100%' }} />
         </div>
-        <div className="tab-content-area">
-          <div style={{ height: 32, width: 300, background: 'var(--bg-tertiary)', borderRadius: 8, animation: 'pulse 2s infinite' }} />
-        </div>
+        <div className="tab-content-area"><div className="skeleton" style={{ height: 320 }} /></div>
       </div>
     )
   }
@@ -52,23 +166,24 @@ export default function TravelDetailPage() {
 
   return (
     <div className="travel-detail-view">
-      <div className="travel-detail-tabs">
-        <div className="travel-tabs">
-          {TABS.map(tab => (
-            <button
-              key={tab.id}
-              className={`tab-button${activeTab === tab.id ? ' active' : ''}`}
-              onClick={() => setActiveTab(tab.id)}
-              type="button"
-            >
-              {tab.label}
-            </button>
-          ))}
+      <div className="td-head">
+        <div className="td-head-row">
+          <Manifest travel={travel} travelId={travelId!} />
+          <div className="td-head-actions">
+            <Link to={`/journey/${travelId}`} className="btn-secondary"><AppIcon name="route" size={15} /> Prezentacja</Link>
+            {!isDemo && <Link to={`/travel/${travelId}/edit`} className="btn-primary"><AppIcon name="edit" size={15} /> Edytuj</Link>}
+          </div>
         </div>
+        <Tabs active={activeTab} onSelect={setActiveTab} />
       </div>
 
-      <div className="tab-content-area">
+      <div className="tab-content-area" key={activeTab}>
         {activeTab === 'overview' && <OverviewTab travel={travel} travelId={travelId!} onOpenPhotos={() => setActiveTab('photos')} />}
+        {activeTab === 'journey' && (
+          <Suspense fallback={<div className="skeleton" style={{ height: 420 }} />}>
+            <JourneyView travelId={travelId!} />
+          </Suspense>
+        )}
         {activeTab === 'summary' && <SummaryTab travel={travel} travelId={travelId!} />}
         {activeTab === 'timeline' && <TimelineTab travelId={travelId!} startDate={travel.startDate} endDate={travel.endDate} />}
         {activeTab === 'photos' && <PhotosTab travelId={travelId!} />}

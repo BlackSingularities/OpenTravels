@@ -53,7 +53,8 @@ const rawMapProvider = localStorage.getItem('map-provider')
 const savedMapProvider = isMapProviderKey(rawMapProvider) ? rawMapProvider : DEFAULT_MAP_PROVIDER
 
 export const useUIStore = create<UIStore>((set) => ({
-  sidebarOpen: window.innerWidth >= 1024,
+  // Desktop: false = compact icon rail (remembered). Mobile: false = hidden drawer.
+  sidebarOpen: window.innerWidth >= 1024 && localStorage.getItem('sidebar-compact') !== 'true',
   darkMode: savedDark,
   mapProvider: savedMapProvider,
   lightboxPhotoId: null,
@@ -67,7 +68,11 @@ export const useUIStore = create<UIStore>((set) => ({
   travelShareOpen: false,
   dashboardStatsCollapsed: savedDashboardStatsCollapsed,
   setSidebarOpen: (open) => set({ sidebarOpen: open }),
-  toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
+  toggleSidebar: () => set((s) => {
+    const next = !s.sidebarOpen
+    if (window.innerWidth >= 1024) localStorage.setItem('sidebar-compact', String(!next))
+    return { sidebarOpen: next }
+  }),
   toggleDarkMode: () =>
     set((s) => {
       const next = !s.darkMode

@@ -34,41 +34,29 @@ export default function ActivatePage() {
   }, [])
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-primary-50 dark:from-gray-950 dark:to-gray-900 p-4">
-      <div className="w-full max-w-sm">
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 20 }}>
-          <BrandLogo to="/" subtitle="TWÓJ ATLAS PODRÓŻY" />
-        </div>
-        <div className="card p-8 text-center shadow-xl">
+    <div className="status-page">
+      <div className="status-page-inner">
+        <BrandLogo to="/" subtitle="Atlas podróży" />
+        <div className="status-card" data-state={state}>
           {state === 'loading' && (
             <>
-              <div className="inline-flex w-16 h-16 rounded-full bg-primary-100 dark:bg-primary-900/30 items-center justify-center mb-4">
-                <Loader size={32} className="text-primary-600 animate-spin" />
-              </div>
-              <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">Aktywacja konta…</h2>
+              <span className="status-card-icon"><Loader size={28} className="app-spin" /></span>
+              <h2>Aktywujemy konto…</h2>
             </>
           )}
-
           {state === 'success' && (
             <>
-              <div className="inline-flex w-16 h-16 rounded-full bg-green-100 dark:bg-green-900/30 items-center justify-center mb-4">
-                <CheckCircle size={32} className="text-green-600 dark:text-green-400" />
-              </div>
-              <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-2">Konto aktywowane!</h2>
-              <p className="text-gray-600 dark:text-gray-400 text-sm">Zaraz zostaniesz przekierowany…</p>
+              <span className="status-card-icon"><CheckCircle size={28} /></span>
+              <h2>Konto aktywne</h2>
+              <p>Za chwilę przeniesiemy Cię na stronę główną.</p>
             </>
           )}
-
           {state === 'error' && (
             <>
-              <div className="inline-flex w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/30 items-center justify-center mb-4">
-                <XCircle size={32} className="text-red-600 dark:text-red-400" />
-              </div>
-              <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-2">Błąd aktywacji</h2>
-              <p className="text-gray-600 dark:text-gray-400 text-sm mb-6">{errorMsg}</p>
-              <Link to="/login" className="btn-primary inline-flex justify-center w-full py-2.5">
-                Wróć do logowania
-              </Link>
+              <span className="status-card-icon"><XCircle size={28} /></span>
+              <h2>Nie udało się aktywować konta</h2>
+              <p>{errorMsg}</p>
+              <Link to="/login" className="btn-primary status-card-action">Przejdź do logowania</Link>
             </>
           )}
         </div>

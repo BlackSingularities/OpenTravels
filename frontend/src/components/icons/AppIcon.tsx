@@ -15,6 +15,7 @@ export type AppIconName =
   | 'chevron-right' | 'arrow-left' | 'trash' | 'copy' | 'refresh' | 'undo'
   | 'redo' | 'save' | 'eye' | 'eye-off' | 'info' | 'alert' | 'upload'
   | 'file' | 'mail' | 'share' | 'link' | 'wifi' | 'tree' | 'video' | 'play'
+  | 'menu' | 'receipt' | 'list' | 'grid' | 'printer' | 'sunrise' | 'moon-stars' | 'thermometer' | 'arrow-up-right' | 'key'
 
 const transportGlyph = (name: TransportIconName): ReactNode => (
   <g dangerouslySetInnerHTML={{ __html: TRANSPORT_ICON_MARKUP[name] }} />
@@ -110,6 +111,16 @@ const glyphs: Record<AppIconName, ReactNode> = {
   tree: <><path d="M12 3 7 10h3l-5 7h14l-5-7h3zM12 17v4"/></>,
   video: <><rect x="3" y="6" width="12" height="12" rx="2.2"/><path d="m15 10.2 5.2-3v9.6l-5.2-3Z"/></>,
   play: <><circle cx="12" cy="12" r="9"/><path d="M10 8.3v7.4l6.2-3.7z" fill="currentColor" stroke="none"/></>,
+  menu: <path d="M4 6.5h16M4 12h10M4 17.5h16"/>,
+  receipt: <><path d="M5.5 3h13v18l-2.2-1.4-2.1 1.4-2.2-1.4-2.2 1.4-2.1-1.4-2.2 1.4z"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4"/></>,
+  list: <path d="M8.5 6.5H20M8.5 12H20M8.5 17.5H20M4 6.5h.1M4 12h.1M4 17.5h.1"/>,
+  grid: <><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></>,
+  printer: <><path d="M7 8V3.5h10V8M7 17H4.5v-7A2 2 0 0 1 6.5 8h11a2 2 0 0 1 2 2v7H17"/><path d="M7 14h10v6.5H7z"/></>,
+  sunrise: <><path d="M3 18h18M6.3 18a5.7 5.7 0 0 1 11.4 0M12 3.5v5M9.5 6 12 3.5 14.5 6M4.2 11.2l1.5 1M19.8 11.2l-1.5 1M3 21.5h18"/></>,
+  'moon-stars': <><path d="M18.5 14.8A7.5 7.5 0 0 1 9.2 5.5a7.6 7.6 0 1 0 9.3 9.3Z"/><path d="m17 3 .6 1.4L19 5l-1.4.6L17 7l-.6-1.4L15 5l1.4-.6zM20.5 9l.4.9.9.4-.9.4-.4.9-.4-.9-.9-.4.9-.4z"/></>,
+  thermometer: <><path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0Z"/><path d="M12 16.5V9"/></>,
+  'arrow-up-right': <path d="M7 17 17 7M8.5 7H17v8.5"/>,
+  key: <><circle cx="7.5" cy="15.5" r="4"/><path d="m10.5 12.5 9-9M16 7l3 3M14 9l2 2"/></>,
 }
 
 export interface AppIconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
@@ -159,13 +170,13 @@ const CONTINENT_SHAPES = {
 } as const
 
 const continentMeta: Record<string, { key: keyof typeof CONTINENT_SHAPES; color: string }> = {
-  europa: { key: 'europe', color: '#176BFF' }, europe: { key: 'europe', color: '#176BFF' },
-  'ameryka polnocna': { key: 'northAmerica', color: '#FF6B3D' }, 'north america': { key: 'northAmerica', color: '#FF6B3D' },
-  'ameryka poludniowa': { key: 'southAmerica', color: '#16A66A' }, 'south america': { key: 'southAmerica', color: '#16A66A' },
-  azja: { key: 'asia', color: '#8B5CF6' }, asia: { key: 'asia', color: '#8B5CF6' },
-  afryka: { key: 'africa', color: '#F59E0B' }, africa: { key: 'africa', color: '#F59E0B' },
-  'australia i oceania': { key: 'oceania', color: '#20B8B1' }, oceania: { key: 'oceania', color: '#20B8B1' },
-  antarktyda: { key: 'antarctica', color: '#38BDF8' }, antarctica: { key: 'antarctica', color: '#38BDF8' },
+  europa: { key: 'europe', color: '#2C64A8' }, europe: { key: 'europe', color: '#2C64A8' },
+  'ameryka polnocna': { key: 'northAmerica', color: '#CF6A2E' }, 'north america': { key: 'northAmerica', color: '#CF6A2E' },
+  'ameryka poludniowa': { key: 'southAmerica', color: '#3E8A46' }, 'south america': { key: 'southAmerica', color: '#3E8A46' },
+  azja: { key: 'asia', color: '#8A4FB5' }, asia: { key: 'asia', color: '#8A4FB5' },
+  afryka: { key: 'africa', color: '#B7791F' }, africa: { key: 'africa', color: '#B7791F' },
+  'australia i oceania': { key: 'oceania', color: '#138A83' }, oceania: { key: 'oceania', color: '#138A83' },
+  antarktyda: { key: 'antarctica', color: '#5B8DB8' }, antarctica: { key: 'antarctica', color: '#5B8DB8' },
 }
 
 export function ContinentIcon({ name, size = 44 }: { name: string; size?: number }) {

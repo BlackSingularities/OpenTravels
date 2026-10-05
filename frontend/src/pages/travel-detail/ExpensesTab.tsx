@@ -189,7 +189,7 @@ export default function ExpensesTab({ travelId }: Props) {
               const color = catCfg?.color ?? '#718096'
               return (
                 <div key={e.id ?? i} className="transport-card">
-                  <div className="transport-card-header" style={{ background: `linear-gradient(135deg, ${color}, ${color}cc)` }}>
+                  <div className="transport-card-header" style={{ '--tone': color } as React.CSSProperties}>
                     <div className="transport-card-icon">
                       <CreditCard size={15} />
                     </div>

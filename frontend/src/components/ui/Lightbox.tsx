@@ -1,6 +1,5 @@
 ﻿import { useEffect, useCallback } from 'react'
 import { MapContainer, TileLayer, CircleMarker } from 'react-leaflet'
-import 'leaflet/dist/leaflet.css'
 import {
   X, Camera, Aperture, Timer, Gauge, ChevronLeft, ChevronRight,
   MapPin, Calendar, Tag, Route, Image as ImageIcon,
@@ -11,7 +10,7 @@ import { photosApi } from '../../api/index'
 import { queryKeys } from '../../config/queryKeys'
 import { imgUrl } from '../../utils/imageUrl'
 import { formatDate } from '../../utils/formatters'
-import { getMapProvider } from '../../config/mapProviders'
+import { useMapTiles } from '../../hooks/useMapTiles'
 
 function parseCoordinates(raw?: string): [number, number] | null {
   if (!raw) return null
@@ -31,8 +30,8 @@ function DetailRow({ icon, label, value }: { icon: React.ReactNode; label: strin
 }
 
 function PhotoLightboxMap({ coordinates }: { coordinates: [number, number] }) {
-  const providerKey = useUIStore(s => s.mapProvider)
-  const provider = getMapProvider(providerKey)
+  const provider = useMapTiles()
+  const providerKey = provider.key
 
   return (
     <MapContainer
