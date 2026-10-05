@@ -290,10 +290,28 @@ const Hero = memo(function Hero({ travel, journey }: { travel: Travel; journey: 
 
 // ── day navigator ───────────────────────────────────────────────────────────
 
-function DayNav({ days, active, max, onJump }: { days: JourneyDay[]; active: string | null; max: number; onJump: (date: string) => void }) {
-  const listRef = useRef<HTMLOListElement>(null)
+/** Where the day is spent: the night's stay, else the last city it touches. */
+const dayCity = (d: JourneyDay): string => d.night?.stay.acc.city || d.cities[d.cities.length - 1]?.city || ''
 
-  // keep the active chip in view without yanking the page
+/** Consecutive days in the same city → one band over the day strip. */
+function cityBands(days: JourneyDay[]): Array<{ city: string; from: number; span: number }> {
+  const bands: Array<{ city: string; from: number; span: number }> = []
+  days.forEach((d, i) => {
+    const city = d.inRange ? dayCity(d) : ''
+    const last = bands[bands.length - 1]
+    if (last && last.city === city) last.span++
+    else bands.push({ city, from: i + 1, span: 1 })
+  })
+  return bands
+}
+
+const MOVE_KINDS = new Set(['flight', 'transport', 'car'])
+
+function DayNav({ days, active, max, onJump }: { days: JourneyDay[]; active: string | null; max: number; onJump: (date: string) => void }) {
+  const listRef = useRef<HTMLDivElement>(null)
+  const bands = useMemo(() => cityBands(days), [days])
+
+  // keep the active day in view without yanking the page
   useEffect(() => {
     const list = listRef.current
     const chip = list?.querySelector<HTMLElement>('[aria-current="true"]')
@@ -304,23 +322,36 @@ function DayNav({ days, active, max, onJump }: { days: JourneyDay[]; active: str
 
   return (
     <nav className="jr-daynav" aria-label="Dni podróży">
-      <ol ref={listRef}>
-        {days.map(d => (
-          <li key={d.date}>
+      <div ref={listRef} className="jr-dn" style={{ '--n': days.length } as React.CSSProperties}>
+        {bands.map(b => (
+          <span key={b.from} className={`jr-dn-city${b.city ? '' : ' is-blank'}`} style={{ gridColumn: `${b.from} / span ${b.span}` }}>
+            {b.city && <span>{b.city}</span>}
+          </span>
+        ))}
+        {days.map((d, i) => {
+          const moves = d.items.filter(it => MOVE_KINDS.has(it.kind))
+          const flies = moves.some(it => it.kind === 'flight')
+          const first = i === 0 || d.date.slice(5, 7) !== days[i - 1].date.slice(5, 7)
+          return (
             <button
+              key={d.date}
               type="button"
               aria-current={active === d.date}
-              className={`${d.inRange ? '' : 'is-outside'}${d.items.length + d.photos.length === 0 ? ' is-empty' : ''}`}
+              className={`jr-dn-day${d.inRange ? '' : ' is-outside'}${d.items.length + d.photos.length === 0 ? ' is-empty' : ''}`}
+              style={{ gridColumn: i + 1, '--h': max > 0 ? d.cost.total / max : 0 } as React.CSSProperties}
               onClick={() => onJump(d.date)}
-              title={`${formatDate(d.date, 'EEEE, d MMMM')}${d.cost.total ? ` — ${plnShort(d.cost.total)}` : ''}`}
+              title={`${d.inRange ? `Dzień ${d.index} · ` : ''}${formatDate(d.date, 'EEEE, d MMMM')}${d.cost.total ? ` — ${plnShort(d.cost.total)}` : ''}`}
             >
-              <span className="jr-daynav-bar" style={{ '--h': max > 0 ? d.cost.total / max : 0 } as React.CSSProperties} />
-              <span className="jr-daynav-n num">{d.inRange ? d.index : '·'}</span>
-              <span className="jr-daynav-d num">{formatDate(d.date, 'dd.MM')}</span>
+              <span className="jr-dn-wd">{first ? formatDate(d.date, 'LLL') : formatDate(d.date, 'EEEEEE')}</span>
+              <span className="jr-dn-n num">{Number(d.date.slice(8, 10))}</span>
+              <span className="jr-dn-mark" aria-hidden="true">
+                {flies ? <AppIcon name="plane" size={11} /> : moves.length > 0 ? <AppIcon name="route" size={11} /> : d.photos.length > 0 ? <i /> : null}
+              </span>
+              <span className="jr-dn-cost" aria-hidden="true" />
             </button>
-          </li>
-        ))}
-      </ol>
+          )
+        })}
+      </div>
     </nav>
   )
 }
