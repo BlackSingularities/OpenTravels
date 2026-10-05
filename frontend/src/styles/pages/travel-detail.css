@@ -393,33 +393,8 @@
     .transport-badge span, .activity-item span { white-space: normal; }
   }
 
-  /* ── timeline tab (horizontal axis) ──────────────────────────── */
-  .timeline-modern-container { padding: var(--s-5); border-radius: var(--r-lg); background: var(--surface); box-shadow: 0 0 0 1px var(--rule), var(--e-1); }
-  .timeline-filter-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-3); }
-  .timeline-stats { display: flex; gap: var(--s-4); }
-  .timeline-stat { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }
-  .timeline-stat svg { color: var(--copper); }
-  .timeline-collapse-toggle { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px var(--rule-strong); font-size: var(--fs-xs); font-weight: 600; color: var(--ink-2); }
-  .timeline-collapse-toggle:hover { background: var(--ink); color: var(--ink-inverse); box-shadow: none; }
-  .timeline-axis-container { position: relative; overflow-x: auto; padding: var(--s-6) 0 var(--s-3); }
-  .timeline-axis-wrapper { position: relative; display: flex; gap: var(--s-8); padding-top: 84px; min-width: max-content; }
-  .timeline-axis-line {
-    position: absolute; top: calc(var(--s-6) + 34px); left: 40px; right: 40px;
-    height: 2px;
-    background: repeating-linear-gradient(90deg, var(--copper) 0 8px, transparent 8px 12px);
-  }
-  .timeline-day-block { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 280px; }
-  .timeline-day-marker { position: absolute; top: -84px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-  .timeline-day-dot { width: 18px; height: 18px; border-radius: 50%; background: var(--copper); box-shadow: 0 0 0 4px var(--surface), 0 0 0 6px var(--copper-line); z-index: 2; }
-  .timeline-day-label { text-align: center; }
-  .timeline-day-number { font-size: var(--fs-2xl); font-weight: 800; font-stretch: var(--stretch-tight); line-height: 1; }
-  .timeline-day-name { margin-top: 2px; font-size: var(--fs-xs); color: var(--ink-3); }
-  .timeline-weather-chip { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: var(--fs-xs); color: var(--ink-2); white-space: nowrap; }
-  .timeline-weather-icon { display: grid; place-items: center; width: 28px; height: 28px; }
-  .timeline-weather-temp { font-weight: 700; color: var(--ink); }
-  .timeline-weather-desc { color: var(--ink-3); }
   .weather-symbol { display: block; overflow: visible; }
-  .timeline-events-column { position: relative; display: flex; flex-direction: column; gap: 8px; width: 100%; padding-top: 10px; }
+
   .timeline-event-card {
     position: relative;
     display: flex; gap: 12px;
@@ -431,33 +406,11 @@
     transition: box-shadow var(--t-base);
   }
   .timeline-event-card:hover { box-shadow: 0 0 0 1px var(--rule-strong), var(--e-2), inset 3px 0 0 var(--event-color, var(--copper)); }
-  .timeline-event-indicator { display: none; }
-  .timeline-event-icon { display: grid; place-items: center; width: 38px; height: 38px; flex-shrink: 0; border-radius: 50%; color: #fff; }
-  .timeline-event-body { flex: 1; min-width: 0; }
-  .timeline-event-header { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
-  .timeline-event-type-badge { padding: 1px 8px; border-radius: var(--r-pill); font-size: var(--fs-2xs); font-weight: 700; }
-  .timeline-event-time { display: inline-flex; align-items: center; gap: 3px; font-size: var(--fs-xs); color: var(--ink-3); font-variant-numeric: tabular-nums; }
-  .timeline-event-title { font-size: var(--fs-sm); font-weight: 650; line-height: 1.3; margin-bottom: 2px; }
-  .timeline-event-subtitle { font-size: var(--fs-xs); color: var(--ink-3); margin-bottom: 4px; }
-  .timeline-event-description { font-size: var(--fs-xs); color: var(--ink-2); line-height: 1.55; margin-top: 4px; }
-  .timeline-event-meta { margin-top: 4px; font-size: var(--fs-xs); font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-  .timeline-event-photos { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 8px; }
-  .timeline-event-photo { width: calc(25% - 3px); aspect-ratio: 1; overflow: hidden; border-radius: var(--r-xs); }
-  .timeline-event-photo img { width: 100%; height: 100%; object-fit: cover; }
-  .timeline-activity-emoji { display: grid; place-items: center; }
+
   .timeline-event-card.collapsed { padding: 8px 10px; }
-  .timeline-event-card.collapsed .timeline-event-icon { width: 28px; height: 28px; }
-  .timeline-event-card.collapsed :is(.timeline-event-subtitle, .timeline-event-meta, .timeline-event-photos, .timeline-event-type-badge, .timeline-event-time) { display: none; }
-  .timeline-event-card.collapsed .timeline-event-title { margin: 0; }
+
   @media (max-width: 767px) {
-    .timeline-modern-container { padding: var(--s-3); }
-    .timeline-axis-container { overflow-x: visible; padding-top: 0; }
-    .timeline-axis-wrapper { flex-direction: column; gap: var(--s-6); padding-top: 0; min-width: 0; }
-    .timeline-axis-line { display: none; }
-    .timeline-day-block { min-width: 0; width: 100%; align-items: stretch; }
-    .timeline-day-marker { position: static; flex-direction: row; align-items: center; gap: 10px; margin-bottom: 8px; }
-    .timeline-day-label { display: flex; align-items: baseline; gap: 6px; text-align: left; }
-    .timeline-weather-chip { align-self: flex-start; }
+
     .timeline-event-card { max-width: none; }
   }
 

@@ -11,7 +11,6 @@ import { getTransportIcon } from '../utils/transportIcons'
 import { TRANSPORT_CONFIG } from '../config/constants'
 import AppIcon from '../components/icons/AppIcon'
 import OverviewTab from './travel-detail/OverviewTab'
-import TimelineTab from './travel-detail/TimelineTab'
 import PhotosTab from './travel-detail/PhotosTab'
 import TransportTab from './travel-detail/TransportTab'
 import ExpensesTab from './travel-detail/ExpensesTab'
@@ -25,7 +24,6 @@ const TABS = [
   { id: 'overview', label: 'Przegląd' },
   { id: 'journey', label: 'Dzień po dniu' },
   { id: 'summary', label: 'Podsumowanie' },
-  { id: 'timeline', label: 'Harmonogram' },
   { id: 'photos', label: 'Zdjęcia' },
   { id: 'transport', label: 'Transport' },
   { id: 'expenses', label: 'Wydatki' },
@@ -235,7 +233,6 @@ export default function TravelDetailPage() {
           </Suspense>
         )}
         {activeTab === 'summary' && <SummaryTab travel={travel} travelId={travelId!} />}
-        {activeTab === 'timeline' && <TimelineTab travelId={travelId!} startDate={travel.startDate} endDate={travel.endDate} />}
         {activeTab === 'photos' && <PhotosTab travelId={travelId!} />}
         {activeTab === 'transport' && <TransportTab travelId={travelId!} />}
         {activeTab === 'expenses' && <ExpensesTab travelId={travelId!} />}

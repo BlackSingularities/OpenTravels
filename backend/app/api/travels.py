@@ -280,8 +280,7 @@ async def get_travel_timeline(travel_id: str, current_user: User = Depends(get_c
     return build_timeline(travel, ds.get_flights_by_travel_id(travel_id),
                           ds.get_car_trips_by_travel_id(travel_id),
                           ds.get_other_transports_by_travel_id(travel_id),
-                          ds.get_expense_items_by_travel_id(travel_id),
-                          with_source=True)
+                          ds.get_expense_items_by_travel_id(travel_id))
 
 
 @router.get("/{travel_id}/photos")

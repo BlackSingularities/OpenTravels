@@ -43,19 +43,3 @@ export function entityFromExpense(expense: any): OpenEntity | null {
     default: return null
   }
 }
-
-/** Timeline events (`/api/travels/{id}/timeline`): activities and purchases are the record itself, the rest carry `sourceRecord`. */
-export function entityFromTimelineEvent(event: any): OpenEntity | null {
-  switch (event?.type) {
-    case 'activity': return { kind: 'activity', record: event }
-    case 'purchase': return { kind: 'purchase', record: event }
-    case 'flight': return event.sourceRecord ? { kind: 'transport', record: { ...event.sourceRecord, type: 'flight' } } : null
-    case 'transport':
-      if (!event.sourceRecord) return null
-      return { kind: 'transport', record: event.transportType === 'car' ? { ...event.sourceRecord, type: 'car' } : event.sourceRecord }
-    case 'accommodation-checkin':
-    case 'accommodation-checkout':
-      return event.sourceRecord ? { kind: 'accommodation', record: event.sourceRecord } : null
-    default: return null
-  }
-}

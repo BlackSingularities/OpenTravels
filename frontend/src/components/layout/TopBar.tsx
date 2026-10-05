@@ -71,7 +71,6 @@ export default function TopBar() {
     toggleSidebar, sidebarOpen, darkMode, toggleDarkMode,
     galleryLayout, setGalleryLayout,
     transportLayout, setTransportLayout,
-    timelineLayout, setTimelineLayout,
     expensesLayout, setExpensesLayout,
     accommodationsLayout, setAccommodationsLayout,
     attractionsLayout, setAttractionsLayout,
@@ -137,7 +136,6 @@ export default function TopBar() {
   const travelTabLayout: { value: Layout; set: (l: Layout) => void } | null =
     !isTravelDetail ? null
       : activeTab === 'transport' ? { value: transportLayout, set: setTransportLayout }
-      : activeTab === 'timeline' ? { value: timelineLayout, set: setTimelineLayout }
       : activeTab === 'expenses' ? { value: expensesLayout, set: setExpensesLayout }
       : null
 
@@ -209,9 +207,7 @@ export default function TopBar() {
             <Segmented
               value={pageLayout.value}
               onChange={pageLayout.set}
-              options={activeTab === 'timeline'
-                ? [{ value: 'grid', icon: 'route', label: 'Oś czasu' }, GRID_TABLE[1]]
-                : GRID_TABLE}
+              options={GRID_TABLE}
             />
           )}
 

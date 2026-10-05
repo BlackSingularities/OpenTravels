@@ -13,7 +13,6 @@ interface UIStore {
   lightboxPhotoIds: string[]
   galleryLayout: 'thumbnails' | 'list'
   transportLayout: 'grid' | 'table'
-  timelineLayout: 'grid' | 'table'
   expensesLayout: 'grid' | 'table'
   accommodationsLayout: 'grid' | 'table'
   attractionsLayout: 'grid' | 'table'
@@ -25,7 +24,6 @@ interface UIStore {
   setMapProvider: (provider: MapProviderKey) => void
   setGalleryLayout: (l: 'thumbnails' | 'list') => void
   setTransportLayout: (l: 'grid' | 'table') => void
-  setTimelineLayout: (l: 'grid' | 'table') => void
   setExpensesLayout: (l: 'grid' | 'table') => void
   setAccommodationsLayout: (l: 'grid' | 'table') => void
   setAttractionsLayout: (l: 'grid' | 'table') => void
@@ -44,7 +42,6 @@ const rawGalleryLayout = localStorage.getItem('gallery-layout')
 const savedGalleryLayout: 'thumbnails' | 'list' =
   rawGalleryLayout === 'list' ? 'list' : 'thumbnails'
 const savedTransportLayout = (localStorage.getItem('transport-layout') as 'grid' | 'table') || 'grid'
-const savedTimelineLayout = (localStorage.getItem('timeline-layout') as 'grid' | 'table') || 'grid'
 const savedExpensesLayout = (localStorage.getItem('expenses-layout') as 'grid' | 'table') || 'grid'
 const savedAccommodationsLayout = (localStorage.getItem('accommodations-layout') as 'grid' | 'table') || 'grid'
 const savedAttractionsLayout = (localStorage.getItem('attractions-layout') as 'grid' | 'table') || 'grid'
@@ -61,7 +58,6 @@ export const useUIStore = create<UIStore>((set) => ({
   lightboxPhotoIds: [],
   galleryLayout: savedGalleryLayout,
   transportLayout: savedTransportLayout,
-  timelineLayout: savedTimelineLayout,
   expensesLayout: savedExpensesLayout,
   accommodationsLayout: savedAccommodationsLayout,
   attractionsLayout: savedAttractionsLayout,
@@ -91,10 +87,6 @@ export const useUIStore = create<UIStore>((set) => ({
   setTransportLayout: (l) => {
     localStorage.setItem('transport-layout', l)
     set({ transportLayout: l })
-  },
-  setTimelineLayout: (l) => {
-    localStorage.setItem('timeline-layout', l)
-    set({ timelineLayout: l })
   },
   setExpensesLayout: (l) => {
     localStorage.setItem('expenses-layout', l)
