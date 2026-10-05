@@ -75,7 +75,7 @@ function summarize(stats: Statistics | undefined, travels: TravelSummary[]): Sum
     countries: new Set(travels.flatMap(t => t.countries)).size,
     cities: travels.reduce((s, t) => s + (t.citiesCount ?? 0), 0),
     days: travels.reduce((s, t) => s + (t.durationDays ?? 0), 0),
-    photos: travels.some(t => t.photoCount != null) ? travels.reduce((s, t) => s + (t.photoCount ?? 0), 0) : undefined,
+    photos: travels.some(t => (t.photoCount ?? 0) > 0) ? travels.reduce((s, t) => s + (t.photoCount ?? 0), 0) : undefined,
   }
 }
 

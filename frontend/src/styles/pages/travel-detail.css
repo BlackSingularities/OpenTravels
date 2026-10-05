@@ -10,7 +10,7 @@
   }
 
   /* ── head: manifest + actions + tabs ─────────────────────────── */
-  .td-head { display: grid; gap: var(--s-4); }
+  .td-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
   .td-head-row { display: flex; align-items: stretch; gap: var(--s-3); }
   .td-head-actions { display: flex; flex-direction: column; gap: 8px; justify-content: center; }
   .td-head-actions > a { justify-content: flex-start; }

@@ -4,7 +4,7 @@
    earlier one, whatever the selector specificity. Third-party CSS sits in
    `vendor` so our overrides never need !important.
    ════════════════════════════════════════════════════════════════════════ */
-@layer vendor, reset, tokens, base, legacy, shell, components, pages, utilities;
+@layer vendor, reset, tokens, base, shell, components, pages, utilities;
 
 @import '@fontsource-variable/archivo/wdth.css';
 @import '@fontsource-variable/archivo/wdth-italic.css';

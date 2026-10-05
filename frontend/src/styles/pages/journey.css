@@ -20,7 +20,8 @@
   .jr-picker-select select { font-size: var(--fs-md); font-weight: 600; min-height: 42px; }
   .jr-picker-nav { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 
-  .jr { display: grid; gap: var(--s-5); view-transition-name: journey; }
+  .jr { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-5); view-transition-name: journey; }
+  .jr > * { min-width: 0; }
   .jr-loading { gap: var(--s-4); }
 
   ::view-transition-old(journey) { animation: 200ms var(--ease-out) both jr-vt-out; }

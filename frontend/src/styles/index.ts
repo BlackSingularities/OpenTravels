@@ -1,11 +1,9 @@
-// Stylesheet manifest. Order matters only for the legacy files (same layer);
-// everything else is ordered by the @layer statement in layers.css.
+// Stylesheet manifest. Cascade order comes from the @layer statement in
+// layers.css, so the import order below only matters inside one layer.
 // Imported from TS rather than CSS @import so Vite's HMR tracks every file.
 import './layers.css'
 import './tokens.css'
 import './base.css'
-import './legacy/14-editor.css'
-import './legacy/18-admin.css'
 import './shell.css'
 import './components.css'
 import './pages/dashboard.css'
@@ -18,4 +16,6 @@ import './pages/statistics.css'
 import './pages/explore.css'
 import './pages/plans.css'
 import './pages/misc.css'
+import './pages/editor.css'
+import './pages/admin.css'
 import './utilities.css'
