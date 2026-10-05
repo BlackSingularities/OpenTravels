@@ -115,8 +115,6 @@ function splitSentences(text: string): string[] {
 
 const FACT = /^([A-ZĄĆĘŁŃÓŚŹŻa-ząćęłńóśźż][^:]{1,38}):\s+(.+?)\.?$/
 
-/** Free-text notes. "Label: value" sentences become a small fact grid,
- *  the rest a list of points; a one-liner stays a plain line. */
 // every fact label gets an icon, picked from what it talks about
 const FACT_ICONS: Array<[RegExp, AppIconName]> = [
   [/metr|stacj|przystan|peron/i, 'metro'],
@@ -146,17 +144,31 @@ export function withoutVenue(name: string, venue?: string | null): string {
   return kept.length && kept.length < parts.length ? kept.join(' – ') : name
 }
 
-function Note({ text, className = 'jr-ticket-note' }: { text?: string | null; className?: string }) {
-  if (!text?.trim()) return null
-  const sentences = splitSentences(text)
-  if (sentences.length < 2) return <p className={className}>{text}</p>
+function parseNote(text?: string | null): { plain?: string; facts: Array<[string, string]>; points: string[] } {
   const facts: Array<[string, string]> = []
   const points: string[] = []
+  if (!text?.trim()) return { facts, points }
+  const sentences = splitSentences(text)
+  if (sentences.length < 2) return { plain: text, facts, points }
   for (const sentence of sentences) {
     const m = sentence.match(FACT)
     if (m && m[2].length <= 90) facts.push([m[1], m[2]])
     else points.push(sentence.replace(/\.$/, ''))
   }
+  return { facts, points }
+}
+
+/** Note facts as ticket field rows — tickets show them next to Data / Śr. prędkość. */
+const noteFields = (text?: string | null): FieldRow[] =>
+  parseNote(text).facts.map(([k, v]) => [factIcon(k), k, v])
+
+/** Free-text notes. "Label: value" sentences become a small fact grid,
+ *  the rest a list of points; a one-liner stays a plain line. */
+function Note({ text, className = 'jr-ticket-note', withFacts = true }: { text?: string | null; className?: string; withFacts?: boolean }) {
+  const { plain, facts: all, points } = parseNote(text)
+  if (plain) return <p className={className}>{plain}</p>
+  const facts = withFacts ? all : []
+  if (!points.length && !facts.length) return null
   return (
     <div className={`${className} jr-note`}>
       {points.length > 0 && (
@@ -243,8 +255,8 @@ export function FlightPass({ item, onOpen, gps }: TicketProps<'flight'>) {
             </span>
           </div>
         </div>
-        <Fields rows={fields} />
-        <Note text={f.notes} />
+        <Fields rows={[...fields, ...noteFields(f.notes)]} />
+        <Note text={f.notes} withFacts={false} />
       </div>
       {layer && <RouteMap layers={[layer]} className="jr-ticket-map" />}
       <CostStub cost={item.cost} label="Bilet"
@@ -295,8 +307,9 @@ export function RideTicket({ item, onOpen, gps }: TicketProps<'transport'>) {
         <Fields rows={[
           ['calendar', 'Data', formatDate(item.date, 'd MMM yyyy')],
           ['compass', 'Śr. prędkość', avgSpeed(distanceKm, minutes)],
+          ...noteFields(t.notes),
         ]} />
-        <Note text={t.notes} />
+        <Note text={t.notes} withFacts={false} />
       </div>
       {layer && <RouteMap layers={[layer]} className="jr-ticket-map" />}
       <CostStub cost={item.cost} label="Bilet"
@@ -348,8 +361,9 @@ export function CarStrip({ item, onOpen, gps }: TicketProps<'car'>) {
           ['wallet', 'Koszt / 100 km', per100 ? formatCurrency(Math.round(per100)) : null],
           ['people', 'Kierowca', c.driver],
           ['car', 'Auto', c.owner],
+          ...noteFields(c.notes),
         ]} />
-        <Note text={c.notes} />
+        <Note text={c.notes} withFacts={false} />
       </div>
       {layer && <RouteMap layers={[layer]} className="jr-ticket-map" />}
       <CostStub cost={item.cost} label="Przejazd">
