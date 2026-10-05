@@ -10,6 +10,7 @@ import { transportApi } from '../../api/index'
 import { mediaUrl } from '../../config/env'
 import { useMapTiles } from '../../hooks/useMapTiles'
 import StructuredNote from '../ui/StructuredNote'
+import AppIcon, { type AppIconName } from '../icons/AppIcon'
 
 // ── Transport icon ────────────────────────────────────────────────
 function TransportIcon({ type, size = 22 }: { type: string; size?: number }) {
@@ -26,11 +27,25 @@ function TransportIcon({ type, size = 22 }: { type: string; size?: number }) {
 }
 
 // ── Single field in expense-modal-grid ───────────────────────────
+// every field carries an icon, like the journey tickets and the other detail modals
+const FIELD_ICONS: Record<string, AppIconName> = {
+  'Data': 'calendar', 'Wylot': 'plane', 'Przylot': 'plane', 'Odjazd': 'clock', 'Przyjazd': 'clock',
+  'Wyjazd': 'clock', 'Wypłynięcie': 'clock', 'Dopłynięcie': 'clock', 'Dojście': 'clock',
+  'Czas': 'clock', 'Czas lotu': 'clock', 'Czas podróży': 'clock', 'Dystans': 'distance',
+  'Linia lotnicza': 'plane', 'Nr lotu': 'ticket', 'Nr pociągu': 'ticket', 'Nr autobusu': 'ticket',
+  'Samolot': 'plane', 'Rejestracja': 'key', 'Znak wywoławczy': 'wifi', 'Miejsce': 'ticket', 'Klasa': 'crown',
+  'Przewoźnik': 'city', 'Operator': 'city', 'Typ': 'route', 'Typ pojazdu': 'car', 'Pojazd': 'car',
+  'Typ promu': 'ferry', 'Pojemność': 'people', 'Model samochodu': 'car', 'Czyj samochód': 'people',
+  'Kierowca': 'people', 'Kask': 'shield', 'Dni wynajmu': 'calendar',
+  'Cena': 'wallet', 'Cena całkowita': 'wallet', 'Koszt': 'wallet', 'Koszt paliwa': 'wallet', 'Koszt/dzień': 'wallet',
+  'Podróż': 'trips',
+}
+
 function ModalField({ label, value, hint }: { label: string; value?: string | number | null; hint?: string }) {
   if (value == null || value === '' || value === 0) return null
   return (
     <div className="expense-modal-field">
-      <div className="expense-modal-field-label">{label}</div>
+      <div className="expense-modal-field-label"><AppIcon name={FIELD_ICONS[label] ?? 'info'} size={12} />{label}</div>
       <div className="expense-modal-field-value" title={hint} style={hint ? { fontStyle: 'italic', opacity: 0.8 } : undefined}>
         {String(value)}
       </div>
@@ -406,7 +421,7 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
           {travelName && (
             <div className="expense-modal-section">
               <div className="expense-modal-field">
-                <div className="expense-modal-field-label">Podróż</div>
+                <div className="expense-modal-field-label"><AppIcon name="trips" size={12} />Podróż</div>
                 <div className="expense-modal-field-value">
                   {travelId
                     ? <Link to={`/travel/${travelId}`} style={{ color: 'var(--accent-primary)', textDecoration: 'underline' }} onClick={onClose}>{travelName}</Link>

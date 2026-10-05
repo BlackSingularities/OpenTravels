@@ -388,6 +388,8 @@
     border-radius: var(--r-md);
     color: #fff;
   }
+  /* AppModal passes no colours of its own — without this the white glyph sits on white */
+  .app-modal-icon { background: var(--copper-soft); color: var(--copper-ink); }
   .expense-modal-title-section { flex: 1; min-width: 0; }
   .expense-modal-title {
     margin: 0 0 4px;
