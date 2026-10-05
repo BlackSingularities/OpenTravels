@@ -285,9 +285,17 @@ export function buildJourney({ travel, flights, carTrips, other, expenseItems, p
   const allDates = [...items.map(i => i.date), ...photoDates].filter(isDate).sort()
   const first = [start, allDates[0]].filter(Boolean).sort()[0]
   const last = [end, allDates[allDates.length - 1]].filter(Boolean).sort().reverse()[0]
+  // Every day of the trip itself is shown (empty ones included, they are part
+  // of the itinerary); days before or after it only when something happened
+  // on them — a visa bought two weeks earlier must not drag in two weeks of
+  // empty days.
+  const contentDates = new Set(allDates)
   const dates: string[] = []
   if (first && last) {
-    for (let d = first; d <= last && dates.length < 400; d = addDays(d, 1)) dates.push(d)
+    for (let d = first; d <= last && dates.length < 400; d = addDays(d, 1)) {
+      const inTrip = (!start || d >= start) && (!end || d <= end)
+      if (inTrip || contentDates.has(d)) dates.push(d)
+    }
   }
 
   const weatherByDate = new Map(weather.map(w => [w.date, w]))

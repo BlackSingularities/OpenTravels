@@ -49,7 +49,7 @@
   .gpx-premium-lock > a { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: var(--r-sm); background: var(--copper); color: #fff; font-size: var(--fs-xs); font-weight: 650; white-space: nowrap; }
 
   /* ── account ─────────────────────────────────────────────────── */
-  .account-page { max-width: 1300px; margin: 0 auto; padding: var(--s-6) var(--gutter) var(--s-16); }
+  .account-page { padding: var(--s-6) var(--gutter) var(--s-16); }
   .account-loading { display: grid; place-content: center; justify-items: center; gap: 8px; min-height: 62vh; }
   .account-loading > svg { width: 34px; height: 34px; color: var(--copper); }
   .account-loading > span { color: var(--ink-2); font-size: var(--fs-sm); }

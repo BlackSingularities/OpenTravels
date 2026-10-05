@@ -219,7 +219,7 @@
   }
 
   /* ── page scaffolding ────────────────────────────────────────── */
-  .page-container, .view-container { padding: var(--s-6) var(--gutter) var(--s-12); max-width: var(--content-max); margin-inline: auto; }
+  .page-container, .view-container { width: 100%; padding: var(--s-6) var(--gutter) var(--s-12); }
 
   .view-header {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;

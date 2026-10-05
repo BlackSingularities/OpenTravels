@@ -79,7 +79,7 @@
     --sidebar-width: 252px;
     --sidebar-rail: 68px;
     --topbar-height: 58px;
-    --content-max: 1680px;
+    --content-max: none; /* pages use the full width of the window */
     --gutter: clamp(14px, 2.2vw, 32px);
 
     /* ── type ── */
