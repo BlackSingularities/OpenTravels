@@ -232,7 +232,7 @@ export function FlightPass({ item, onOpen, gps }: TicketProps<'flight'>) {
       <button type="button" className="jr-ticket-hit" onClick={onOpen} aria-label={`Szczegóły lotu ${fromCode}–${toCode}`} />
       <div className="jr-ticket-main">
         <header className="jr-ticket-head">
-          <span className="jr-ticket-kind"><AppIcon name="plane" size={14} /> Karta pokładowa</span>
+          <span className="jr-ticket-kind"><AppIcon name="plane" size={14} /> Samolot</span>
           <span className="jr-ticket-carrier">{[f.airline, f.flightNumber].filter(Boolean).join(' ') || 'Lot'}</span>
         </header>
         <div className="jr-pass-route">
