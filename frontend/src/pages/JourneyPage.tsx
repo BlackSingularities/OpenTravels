@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { travelsApi } from '../api/travels'
@@ -7,11 +7,12 @@ import JourneyView from '../features/journey/JourneyView'
 import EmptyState from '../components/ui/EmptyState'
 import AppIcon from '../components/icons/AppIcon'
 import CountryFlag from '../components/ui/CountryFlag'
-import { pluralize } from '../utils/formatters'
+import { formatDate, pluralize } from '../utils/formatters'
 import type { TravelSummary } from '../types'
 
-const daysBetween = (a: string, b: string) =>
-  Math.round((new Date(b.slice(0, 10)).getTime() - new Date(a.slice(0, 10)).getTime()) / 86400000)
+const DAY = 86400000
+const ms = (d?: string) => (d ? new Date(d.slice(0, 10)).getTime() : NaN)
+const daysBetween = (a: string, b: string) => Math.round((ms(b) - ms(a)) / DAY)
 
 /** Mounts a travel's journey only when it comes near the viewport, so the
  *  continuous timeline does not fetch every travel up front. Once loaded it
@@ -38,10 +39,54 @@ function LazyTravel({ travel, eager }: { travel: TravelSummary; eager: boolean }
   )
 }
 
+/**
+ * Every trip on one time axis: segment position = start date, length =
+ * duration (with a floor so a weekend stays clickable). Years are ticks.
+ */
+function TimeRuler({ trips, active, onJump }: { trips: TravelSummary[]; active: string | null; onJump: (id: string) => void }) {
+  const dated = trips.filter(t => !Number.isNaN(ms(t.startDate)))
+  if (dated.length < 2) return null
+  const min = Math.min(...dated.map(t => ms(t.startDate)))
+  const max = Math.max(...dated.map(t => ms(t.endDate || t.startDate)))
+  const pad = (max - min) * 0.015
+  const lo = min - pad
+  const span = max + pad - lo
+  const pct = (t: number) => ((t - lo) / span) * 100
+  const years: number[] = []
+  for (let y = new Date(min).getFullYear() + 1; y <= new Date(max).getFullYear(); y++) years.push(y)
+
+  return (
+    <div className="jrs-ruler" role="list" aria-label="Wszystkie podróże na osi czasu">
+      <div className="jrs-ruler-track">
+        {years.map(y => (
+          <span key={y} className="jrs-ruler-year" style={{ left: `${pct(new Date(y, 0, 1).getTime())}%` }}>
+            <i className="num">{y}</i>
+          </span>
+        ))}
+        {dated.map(t => {
+          const left = pct(ms(t.startDate))
+          const width = Math.max(pct(ms(t.endDate || t.startDate) + DAY) - left, 0.55)
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="listitem"
+              className={`jrs-ruler-trip${active === t.id ? ' is-active' : ''}`}
+              style={{ left: `${left}%`, width: `${width}%` }}
+              onClick={() => onJump(t.id)}
+              aria-label={`${t.name}, ${formatDate(t.startDate, 'd MMM yyyy')}`}
+              data-label={`${t.name} · ${formatDate(t.startDate, 'MMM yyyy')}`}
+            />
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 export default function JourneyPage() {
   const { travelId } = useParams<{ travelId?: string }>()
   const [active, setActive] = useState<string | null>(null)
-  const barRef = useRef<HTMLOListElement>(null)
 
   const { data: travels = [], isLoading } = useQuery<TravelSummary[]>({
     queryKey: queryKeys.travels.all(),
@@ -66,13 +111,6 @@ export default function JourneyPage() {
     return () => io.disconnect()
   }, [sorted])
 
-  // keep the active chip visible in the bar
-  useEffect(() => {
-    const chip = barRef.current?.querySelector<HTMLElement>('[aria-current="true"]')
-    const bar = barRef.current
-    if (chip && bar) bar.scrollTo({ left: chip.offsetLeft - bar.clientWidth / 2 + chip.clientWidth / 2, behavior: 'smooth' })
-  }, [active])
-
   // /journey/:travelId opens the timeline at that travel
   useEffect(() => {
     if (!travelId || !sorted.length) return
@@ -82,7 +120,35 @@ export default function JourneyPage() {
     return () => window.clearTimeout(t)
   }, [travelId, sorted.length])
 
-  const jump = (id: string) => document.getElementById(`trip-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const jump = useCallback((id: string) => {
+    document.getElementById(`trip-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [])
+
+  const current = sorted.find(t => t.id === active) ?? sorted[0]
+  const idx = current ? sorted.indexOf(current) : -1
+  const newer = idx > 0 ? sorted[idx - 1] : null
+  const older = idx >= 0 && idx < sorted.length - 1 ? sorted[idx + 1] : null
+
+  // keyboard: J / K walk days, [ / ] walk trips
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement
+      if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) || el.isContentEditable) return
+      const key = e.key.toLowerCase()
+      if (key === ']' && older) { e.preventDefault(); jump(older.id) }
+      if (key === '[' && newer) { e.preventDefault(); jump(newer.id) }
+      if (key === 'j' || key === 'k') {
+        const probe = window.innerHeight * 0.3
+        const days = [...document.querySelectorAll<HTMLElement>('.jr-day')]
+        const target = key === 'j'
+          ? days.find(d => d.getBoundingClientRect().top > probe + 8)
+          : [...days].reverse().find(d => d.getBoundingClientRect().top < probe - 8)
+        if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [jump, newer, older])
 
   if (isLoading) {
     return <div className="jr-page"><div className="skeleton" style={{ height: 360, borderRadius: 18 }} /></div>
@@ -100,33 +166,47 @@ export default function JourneyPage() {
 
   return (
     <div className="jr-page jrs">
-      <nav className="jrs-bar" aria-label="Podróże na osi czasu">
-        <ol ref={barRef}>
-          {sorted.map(t => (
-            <li key={t.id}>
-              <button type="button" aria-current={active === t.id} onClick={() => jump(t.id)} title={t.name}>
-                <span className="jrs-bar-year num">{t.startDate?.slice(0, 4)}</span>
-                <span className="jrs-bar-name">
-                  {t.countries[0] && <CountryFlag country={t.countries[0]} />}
-                  {t.name}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ol>
-      </nav>
+      <header className="jrs-head">
+        <div className="jrs-current" aria-live="polite">
+          <span className="jrs-current-count num">{idx + 1}<i>/{sorted.length}</i></span>
+          <div className="jrs-current-text" key={current?.id}>
+            <strong>
+              {current?.countries.slice(0, 3).map(c => <CountryFlag key={c} country={c} />)}
+              {current?.name}
+            </strong>
+            <span className="num">
+              {formatDate(current?.startDate, 'd MMM')} – {formatDate(current?.endDate, 'd MMM yyyy')}
+              {current?.durationDays ? `, ${pluralize(current.durationDays, 'dzień', 'dni', 'dni')}` : ''}
+            </span>
+          </div>
+        </div>
+
+        <TimeRuler trips={sorted} active={current?.id ?? null} onJump={jump} />
+
+        <div className="jrs-nav">
+          <button type="button" className="icon-btn" disabled={!newer} onClick={() => newer && jump(newer.id)} title={newer ? `Nowsza: ${newer.name} ( [ )` : undefined} aria-label="Nowsza podróż">
+            <AppIcon name="chevron-up" size={16} />
+          </button>
+          <button type="button" className="icon-btn" disabled={!older} onClick={() => older && jump(older.id)} title={older ? `Starsza: ${older.name} ( ] )` : undefined} aria-label="Starsza podróż">
+            <AppIcon name="chevron-down" size={16} />
+          </button>
+          <span className="jrs-keys" title="Skróty klawiszowe"><kbd>J</kbd><kbd>K</kbd> dni <kbd>[</kbd><kbd>]</kbd> podróże</span>
+        </div>
+      </header>
 
       {sorted.map((t, i) => {
-        const older = sorted[i + 1]
-        const gap = older?.endDate && t.startDate ? daysBetween(older.endDate, t.startDate) : null
+        const prevOlder = sorted[i + 1]
+        const gap = prevOlder?.endDate && t.startDate ? daysBetween(prevOlder.endDate, t.startDate) : null
         return (
           <section key={t.id} id={`trip-${t.id}`} data-id={t.id} className="jrs-travel" aria-label={t.name}>
             <LazyTravel travel={t} eager={i === 0 || i === targetIndex} />
-            {older && (
-              <div className="jrs-gap" aria-hidden={gap == null}>
+            {prevOlder && (
+              <div className="jrs-gap">
                 <span className="jrs-gap-line" />
                 <span className="jrs-gap-label">
-                  {gap != null && gap > 0 ? <>{pluralize(gap, 'dzień', 'dni', 'dni')} przerwy między podróżami</> : 'Wcześniejsza podróż'}
+                  <AppIcon name="home" size={14} />
+                  {gap != null && gap > 0 ? <>{pluralize(gap, 'dzień', 'dni', 'dni')} przerwy</> : 'Wcześniejsza podróż'}
+                  <em>{prevOlder.name}</em>
                 </span>
                 <span className="jrs-gap-line" />
               </div>

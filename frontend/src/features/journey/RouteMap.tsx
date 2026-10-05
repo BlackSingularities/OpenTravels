@@ -6,12 +6,14 @@ import { useMapTiles } from '../../hooks/useMapTiles'
 export type LatLng = [number, number]
 
 export interface MapLayer {
+  id?: string
   points: LatLng[]
   color: string
   dashed?: boolean
 }
 
 export interface MapPin {
+  id?: string
   at: LatLng
   color: string
   label?: string
@@ -59,21 +61,37 @@ export function greatCircle(from: LatLng, to: LatLng, steps = 64): LatLng[] {
   return out
 }
 
-function Fit({ points }: { points: LatLng[] }) {
+function Fit({ points, focus }: { points: LatLng[]; focus: LatLng[] | null }) {
   const map = useMap()
+  const first = useRef(true)
   useEffect(() => {
-    if (!points.length) return
+    const target = focus && focus.length ? focus : points
+    if (!target.length) return
     try {
-      if (points.length === 1) map.setView(points[0], 13)
-      else map.fitBounds(L.latLngBounds(points), { padding: [18, 18], maxZoom: 14 })
+      // first frame snaps into place; later changes (hovering an item) fly
+      if (first.current) {
+        first.current = false
+        if (target.length === 1) map.setView(target[0], 13)
+        else map.fitBounds(L.latLngBounds(target), { padding: [22, 22], maxZoom: 14 })
+      } else if (target.length === 1) {
+        map.flyTo(target[0], Math.max(map.getZoom(), 12), { duration: 0.6 })
+      } else {
+        map.flyToBounds(L.latLngBounds(target), { padding: [26, 26], maxZoom: 14, duration: 0.6 })
+      }
     } catch { /* map not sized yet */ }
-  }, [map, points])
+  }, [map, points, focus])
   return null
 }
 
 /** Small non-interactive map. Leaflet is mounted only once the box scrolls
  *  near the viewport — a long journey can carry dozens of these. */
-export default function RouteMap({ layers, pins = [], className = '' }: { layers: MapLayer[]; pins?: MapPin[]; className?: string }) {
+export default function RouteMap({ layers, pins = [], className = '', activeId = null }: {
+  layers: MapLayer[]
+  pins?: MapPin[]
+  className?: string
+  /** Item to highlight — the map flies to it and dims everything else. */
+  activeId?: string | null
+}) {
   const ref = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(false)
   const tiles = useMapTiles()
@@ -88,6 +106,12 @@ export default function RouteMap({ layers, pins = [], className = '' }: { layers
   }, [visible])
 
   const all = useMemo(() => [...layers.flatMap(l => l.points), ...pins.map(p => p.at)], [layers, pins])
+  const focus = useMemo(() => {
+    if (!activeId) return null
+    const pts = [...layers.filter(l => l.id === activeId).flatMap(l => l.points), ...pins.filter(p => p.id === activeId).map(p => p.at)]
+    return pts.length ? pts : null
+  }, [activeId, layers, pins])
+  const dim = (id?: string) => !!focus && id !== activeId
 
   return (
     <div ref={ref} className={`jr-map ${className}`.trim()} aria-hidden="true">
@@ -106,18 +130,33 @@ export default function RouteMap({ layers, pins = [], className = '' }: { layers
           style={{ width: '100%', height: '100%' }}
         >
           <TileLayer key={tiles.key} url={tiles.url} />
-          <Fit points={all} />
+          <Fit points={all} focus={focus} />
           {layers.map((l, i) => (
-            <Polyline key={i} positions={l.points} pathOptions={{ color: l.color, weight: 3, opacity: 0.9, dashArray: l.dashed ? '6 7' : undefined }} />
+            <Polyline
+              key={i}
+              positions={l.points}
+              className={l.dashed ? undefined : 'jr-map-route'}
+              pathOptions={{
+                color: l.color,
+                weight: focus && l.id === activeId ? 5 : 3,
+                opacity: dim(l.id) ? 0.22 : 0.92,
+                dashArray: l.dashed ? '6 7' : undefined,
+              }}
+            />
           ))}
           {layers.map((l, i) => l.points.length > 1 && (
-            <CircleMarker key={`s${i}`} center={l.points[0]} radius={4} pathOptions={{ color: '#fff', weight: 2, fillColor: l.color, fillOpacity: 1 }} />
+            <CircleMarker key={`s${i}`} center={l.points[0]} radius={4} pathOptions={{ color: '#fff', weight: 2, fillColor: l.color, fillOpacity: dim(l.id) ? 0.25 : 1, opacity: dim(l.id) ? 0.25 : 1 }} />
           ))}
           {layers.map((l, i) => l.points.length > 1 && (
-            <CircleMarker key={`e${i}`} center={l.points[l.points.length - 1]} radius={5} pathOptions={{ color: l.color, weight: 2, fillColor: '#fff', fillOpacity: 1 }} />
+            <CircleMarker key={`e${i}`} center={l.points[l.points.length - 1]} radius={5} pathOptions={{ color: l.color, weight: 2, fillColor: '#fff', fillOpacity: dim(l.id) ? 0.25 : 1, opacity: dim(l.id) ? 0.25 : 1 }} />
           ))}
           {pins.map((p, i) => (
-            <CircleMarker key={`p${i}`} center={p.at} radius={5} pathOptions={{ color: '#fff', weight: 2, fillColor: p.color, fillOpacity: 1 }} />
+            <CircleMarker
+              key={`p${i}`}
+              center={p.at}
+              radius={focus && p.id === activeId ? 8 : 5}
+              pathOptions={{ color: '#fff', weight: 2, fillColor: p.color, fillOpacity: dim(p.id) ? 0.25 : 1, opacity: dim(p.id) ? 0.3 : 1 }}
+            />
           ))}
         </MapContainer>
       )}
