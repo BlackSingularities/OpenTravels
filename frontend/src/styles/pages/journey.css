@@ -1521,7 +1521,8 @@
   /* receipt photo: a full-height strip on the left, like the stay photo */
   .jr-receipt.has-thumb { grid-template-columns: 104px minmax(0, 1fr) var(--stub); }
   .jr-receipt.has-thumb .jr-receipt-thumb {
-    width: 100%; height: 0; min-height: calc(100% + 7px); margin-bottom: -7px; /* never sizes the row */
+    position: absolute; left: 0; top: 0; bottom: 0; /* out of flow: never sizes the card */
+    width: 104px; height: 100%;
     border-radius: var(--r-md) 0 0 0;
     object-fit: cover;
   }
@@ -1532,4 +1533,19 @@
   .jr-receipt-main { row-gap: 4px; }
   .jr-receipt.has-thumb::after { left: 124px; }
   @media (max-width: 860px) { .jr-receipt.has-thumb::after { left: 108px; } }
+}
+
+@layer pages {
+  .jr-receipt.has-thumb .jr-receipt-main { grid-column: 2; }
+  @media (max-width: 860px) { .jr-receipt.has-thumb .jr-receipt-thumb { width: 88px; } }
+
+  /* every card opens its detail modal; controls inside stay clickable above the hit area */
+  .jr-card, .jr-receipt { cursor: pointer; }
+  .jr-card .jr-ticket-hit, .jr-receipt .jr-ticket-hit { border-radius: var(--r-md); }
+  .jr-card-more, .jr-card-photo, .jr-card a { position: relative; z-index: 4; }
+  .jr-card:hover, .jr-receipt:hover { box-shadow: 0 0 0 1px var(--rule-strong), var(--e-2); }
+
+  .jr-modal-images { display: flex; flex-wrap: wrap; gap: 8px; }
+  .jr-modal-images button { width: 96px; height: 96px; border-radius: var(--r-sm); overflow: hidden; cursor: zoom-in; background: var(--fill); }
+  .jr-modal-images img { width: 100%; height: 100%; object-fit: cover; }
 }

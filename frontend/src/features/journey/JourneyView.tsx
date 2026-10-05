@@ -10,6 +10,7 @@ import { formatCurrency, formatDate, pluralize } from '../../utils/formatters'
 import { getTransportIcon } from '../../utils/transportIcons'
 import { useCountUp } from '../../hooks/useCountUp'
 import { TransportModal } from '../../components/transport/TransportModal'
+import { JourneyDetailModal, type JourneyDetail } from './JourneyDetailModal'
 import AppIcon from '../../components/icons/AppIcon'
 import WeatherIcon from '../../components/icons/WeatherIcon'
 import CountryFlag from '../../components/ui/CountryFlag'
@@ -20,7 +21,7 @@ import type { CarTrip, ExpenseItem, Flight, OtherTransport, Photo, Travel } from
 import {
   buildJourney, COST_CATEGORIES, type Journey, type JourneyDay, type JourneyItem, type WeatherDay,
 } from './buildJourney'
-import { ActivityCard, ArrivalRow, CarStrip, CheckoutRow, FlightPass, PurchaseReceipt, RideTicket, StayCard, formatMinutes, km } from './tickets'
+import { ActivityCard, ArrivalRow, CarStrip, CheckoutRow, FlightPass, PurchaseReceipt, RideTicket, StayCard, activityDetail, formatMinutes, km, purchaseDetail, stayDetail } from './tickets'
 
 /** Recorded GPS tracks keyed like journey item ids: flight-<id>, ride-<id>, car-<id>. */
 type GpsIndex = Map<string, LatLng[]>
@@ -411,7 +412,8 @@ const DayRail = memo(function DayRail({ day }: { day: JourneyDay }) {
   )
 })
 
-const ItemView = memo(function ItemView({ item, photosById, gps, onOpenTransport, onOpenPhoto, onOpenImage }: {
+const ItemView = memo(function ItemView({ item, photosById, gps, onOpenTransport, onOpenDetail, onOpenPhoto, onOpenImage }: {
+  onOpenDetail: (detail: JourneyDetail) => void
   item: JourneyItem
   gps: GpsIndex
   photosById: Map<string, Photo>
@@ -423,11 +425,11 @@ const ItemView = memo(function ItemView({ item, photosById, gps, onOpenTransport
     case 'flight': return <FlightPass item={item} gps={gps.get(item.id)} onOpen={() => onOpenTransport({ ...item.flight, type: 'flight' })} />
     case 'transport': return <RideTicket item={item} gps={gps.get(item.id)} onOpen={() => onOpenTransport({ ...item.ride })} />
     case 'car': return <CarStrip item={item} gps={gps.get(item.id)} onOpen={() => onOpenTransport({ ...item.car, type: 'car' })} />
-    case 'checkin': return <StayCard item={item} onOpenPhoto={onOpenImage} />
+    case 'checkin': return <StayCard item={item} onOpenPhoto={onOpenImage} onOpen={() => onOpenDetail(stayDetail(item))} />
     case 'checkout': return <CheckoutRow item={item} />
     case 'arrival': return <ArrivalRow item={item} />
-    case 'activity': return <ActivityCard item={item} photosById={photosById} onOpenPhoto={onOpenPhoto} />
-    case 'purchase': return <PurchaseReceipt item={item} />
+    case 'activity': return <ActivityCard item={item} photosById={photosById} onOpenPhoto={onOpenPhoto} onOpen={() => onOpenDetail(activityDetail(item, photosById))} />
+    case 'purchase': return <PurchaseReceipt item={item} onOpen={() => onOpenDetail(purchaseDetail(item))} />
   }
 })
 
@@ -498,7 +500,8 @@ function dayMapData(day: JourneyDay, gps: GpsIndex) {
   return { layers, pins, any: layers.length + pins.length > 0, ids: new Set([...layers.map(l => l.id), ...pins.map(p => p.id)]) }
 }
 
-const Day = memo(function Day({ day, photosById, gps, onOpenTransport, onOpenPhoto, onOpenImage }: {
+const Day = memo(function Day({ day, photosById, gps, onOpenTransport, onOpenDetail, onOpenPhoto, onOpenImage }: {
+  onOpenDetail: (detail: JourneyDetail) => void
   day: JourneyDay
   photosById: Map<string, Photo>
   gps: GpsIndex
@@ -529,7 +532,7 @@ const Day = memo(function Day({ day, photosById, gps, onOpenTransport, onOpenPho
             >
               <ItemMarker item={item} />
               <span className="jr-item-time num">{item.time ?? ''}</span>
-              <ItemView item={item} photosById={photosById} gps={gps} onOpenTransport={onOpenTransport} onOpenPhoto={onOpenPhoto} onOpenImage={onOpenImage} />
+              <ItemView item={item} photosById={photosById} gps={gps} onOpenTransport={onOpenTransport} onOpenDetail={onOpenDetail} onOpenPhoto={onOpenPhoto} onOpenImage={onOpenImage} />
             </li>
           ))}
         </ol>
@@ -632,6 +635,7 @@ export default function JourneyView({ travelId, variant = 'full' }: { travelId: 
   const openLightbox = useUIStore(s => s.openLightbox)
   const [selected, setSelected] = useState<object | null>(null)
   const [image, setImage] = useState<string | null>(null)
+  const [detail, setDetail] = useState<JourneyDetail | null>(null)
   const [active, setActive] = useState<string | null>(null)
   const feedRef = useRef<HTMLDivElement>(null)
   const fillRef = useRef<HTMLSpanElement>(null)
@@ -780,6 +784,7 @@ export default function JourneyView({ travelId, variant = 'full' }: { travelId: 
               photosById={photosById}
               gps={gps}
               onOpenTransport={setSelected}
+              onOpenDetail={setDetail}
               onOpenPhoto={openLightbox}
               onOpenImage={setImage}
             />
@@ -790,6 +795,7 @@ export default function JourneyView({ travelId, variant = 'full' }: { travelId: 
       {variant === 'full' && <TripReceipt travel={travel} journey={journey} />}
 
       {selected && <TransportModal item={selected} travelName={travel.name} travelId={travelId} onClose={() => setSelected(null)} />}
+      {detail && <JourneyDetailModal detail={detail} travelName={travel.name} travelId={travelId} onClose={() => setDetail(null)} onOpenImage={setImage} />}
       {image && (
         <div className="jr-viewer" role="dialog" aria-label="Podgląd zdjęcia" onClick={() => setImage(null)}>
           <img src={image} alt="" />

@@ -12,6 +12,7 @@ import CountryFlag from '../../components/ui/CountryFlag'
 import MarkdownText from '../../components/ui/MarkdownText'
 import RouteMap, { greatCircle, toLatLng, type LatLng } from './RouteMap'
 import type { Photo } from '../../types'
+import type { JourneyDetail } from './JourneyDetailModal'
 
 // ── shared bits ─────────────────────────────────────────────────────────────
 
@@ -386,7 +387,7 @@ const AMENITIES: Array<[keyof Stay['acc'], string]> = [
   ['washingMachine', 'Pralka'], ['balcony', 'Balkon'], ['elevator', 'Winda'],
 ]
 
-export function StayCard({ item, onOpenPhoto }: { item: Extract<JourneyItem, { kind: 'checkin' }>; onOpenPhoto?: (src: string) => void }) {
+export function StayCard({ item, onOpenPhoto, onOpen }: { item: Extract<JourneyItem, { kind: 'checkin' }>; onOpenPhoto?: (src: string) => void; onOpen?: () => void }) {
   const { stay } = item
   const acc = stay.acc
   const photo = acc.photos?.[0]
@@ -395,6 +396,7 @@ export function StayCard({ item, onOpenPhoto }: { item: Extract<JourneyItem, { k
   const lateIn = acc.actualCheckIn && acc.checkIn && acc.actualCheckIn !== acc.checkIn
   return (
     <article className={`jr-ticket jr-stay${pin ? ' has-map' : ''}${photo ? ' has-photo' : ''}`} style={{ '--tone': 'var(--cat-stay)' } as React.CSSProperties}>
+      {onOpen && <button type="button" className="jr-ticket-hit" onClick={onOpen} aria-label={`Szczegóły noclegu ${acc.name}`} />}
       {photo && (
         <button type="button" className="jr-stay-photo" onClick={() => onOpenPhoto?.(imgUrl(photo) ?? photo)} aria-label={`Zdjęcie: ${acc.name}`}>
           <img src={imgUrl(photo)} alt="" loading="lazy" />
@@ -467,8 +469,9 @@ export function ArrivalRow({ item }: { item: Extract<JourneyItem, { kind: 'arriv
 
 // ── activity ────────────────────────────────────────────────────────────────
 
-export function ActivityCard({ item, photosById, onOpenPhoto }: {
+export function ActivityCard({ item, photosById, onOpenPhoto, onOpen }: {
   item: Extract<JourneyItem, { kind: 'activity' }>
+  onOpen?: () => void
   photosById: Map<string, Photo>
   onOpenPhoto: (photoId: string, ids: string[]) => void
 }) {
@@ -480,6 +483,7 @@ export function ActivityCard({ item, photosById, onOpenPhoto }: {
   const linked = getLinkedTransports(a)
   return (
     <article className={`jr-card jr-activity is-${item.category}`}>
+      {onOpen && <button type="button" className="jr-ticket-hit" onClick={onOpen} aria-label={`Szczegóły: ${a.name}`} />}
       <div className="jr-card-body">
         <header className="jr-ticket-head">
           <span className="jr-ticket-kind"><Icon size={14} /> {capitalize([a.category, a.subcategory].filter(Boolean).join(', ')) || 'Aktywność'}</span>
@@ -534,11 +538,12 @@ export function ActivityCard({ item, photosById, onOpenPhoto }: {
 
 // ── purchase: receipt ───────────────────────────────────────────────────────
 
-export function PurchaseReceipt({ item }: { item: Extract<JourneyItem, { kind: 'purchase' }> }) {
+export function PurchaseReceipt({ item, onOpen }: { item: Extract<JourneyItem, { kind: 'purchase' }>; onOpen?: () => void }) {
   const p = item.item
   const thumb = imgUrl(p.thumbnailPath || p.imagePath)
   return (
     <article className={`jr-receipt${thumb ? ' has-thumb' : ''}`}>
+      {onOpen && <button type="button" className="jr-ticket-hit" onClick={onOpen} aria-label={`Szczegóły: ${p.name}`} />}
       {thumb && <img className="jr-receipt-thumb" src={thumb} alt="" loading="lazy" />}
       <div className="jr-receipt-main">
         <header className="jr-ticket-head">
@@ -558,4 +563,55 @@ export function PurchaseReceipt({ item }: { item: Extract<JourneyItem, { kind: '
       <CostStub cost={item.cost} label="Razem" />
     </article>
   )
+}
+
+// ── detail modal payloads ───────────────────────────────────────────────────
+
+const costText = (cost?: Money): string | null => {
+  if (!cost || !cost.amount) return null
+  return cost.pln != null ? formatCurrency(cost.pln) : formatCurrency(cost.amount, cost.currency)
+}
+const urls = (list: Array<string | null | undefined>) => list.map(x => (x ? imgUrl(x) : null)).filter(Boolean) as string[]
+
+export function stayDetail(item: Extract<JourneyItem, { kind: 'checkin' }>): JourneyDetail {
+  const acc = item.stay.acc
+  return {
+    section: 'accommodation',
+    data: acc as unknown as Record<string, unknown>,
+    title: acc.name,
+    subtitle: [acc.city, `${item.stay.nights} ${item.stay.nights === 1 ? 'noc' : item.stay.nights < 5 ? 'noce' : 'nocy'}`].filter(Boolean).join(' · '),
+    icon: <AppIcon name="bed" size={24} />,
+    color: 'var(--cat-stay)',
+    cost: costText(item.stay.cost),
+    images: urls(acc.photos ?? []),
+  }
+}
+
+export function activityDetail(item: Extract<JourneyItem, { kind: 'activity' }>, photosById: Map<string, Photo>): JourneyDetail {
+  const a = item.item
+  const Icon = getActivityIcon(a.category)
+  return {
+    section: 'timeline',
+    data: a as unknown as Record<string, unknown>,
+    title: a.name,
+    subtitle: a.location || a.address || undefined,
+    icon: <Icon size={24} />,
+    color: 'var(--cat-activity)',
+    cost: costText(item.cost),
+    images: urls((a.photos ?? []).map(ref => { const ph = photosById.get(ref); return ph ? ph.imagePath : ref })),
+  }
+}
+
+export function purchaseDetail(item: Extract<JourneyItem, { kind: 'purchase' }>): JourneyDetail {
+  const p = item.item
+  return {
+    section: 'souvenir',
+    data: p as unknown as Record<string, unknown>,
+    title: p.name,
+    subtitle: p.shop || p.location || undefined,
+    icon: <AppIcon name="gift" size={24} />,
+    color: 'var(--cat-shopping)',
+    cost: costText(item.cost),
+    images: urls([p.imagePath]),
+  }
 }
