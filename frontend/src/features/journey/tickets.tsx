@@ -61,6 +61,8 @@ function CostStub({ cost, label = 'Koszt', note, children }: {
 }) {
   const hasPrice = cost && cost.amount != null && cost.amount > 0
   const rate = cost ? rateLine(cost) : null
+  // nothing paid and nothing to explain → an empty stub, no "bez kosztu" filler
+  if (!hasPrice && !note && !children) return <div className="jr-stub is-empty" />
   return (
     <div className="jr-stub">
       <span className="jr-stub-label">{label}</span>
@@ -73,7 +75,7 @@ function CostStub({ cost, label = 'Koszt', note, children }: {
           {cost!.pln == null && cost!.currency !== 'PLN' && <span className="jr-stub-orig">brak kursu PLN</span>}
         </>
       ) : (
-        <strong className="jr-stub-amount is-empty">{note ?? 'bez kosztu'}</strong>
+        note && <strong className="jr-stub-amount is-empty">{note}</strong>
       )}
       {children}
     </div>
@@ -525,7 +527,7 @@ export function ActivityCard({ item, photosById, onOpenPhoto }: {
           </div>
         )}
       </div>
-      <CostStub cost={item.cost} label={a.sharedCost ? 'Z przejazdem' : 'Koszt'} note="bez opłat" />
+      <CostStub cost={item.cost} label={a.sharedCost ? 'Z przejazdem' : 'Koszt'} />
     </article>
   )
 }
@@ -536,14 +538,14 @@ export function PurchaseReceipt({ item }: { item: Extract<JourneyItem, { kind: '
   const p = item.item
   const thumb = imgUrl(p.thumbnailPath || p.imagePath)
   return (
-    <article className="jr-receipt">
-      <div className={`jr-receipt-main${thumb ? ' has-thumb' : ''}`}>
-        {thumb && <img className="jr-receipt-thumb" src={thumb} alt="" loading="lazy" />}
+    <article className={`jr-receipt${thumb ? ' has-thumb' : ''}`}>
+      {thumb && <img className="jr-receipt-thumb" src={thumb} alt="" loading="lazy" />}
+      <div className="jr-receipt-main">
+        <header className="jr-ticket-head">
+          <span className="jr-ticket-kind"><AppIcon name="gift" size={14} /> {capitalize(purchaseCategoryLabel(p.category)) || 'Zakup'}</span>
+          {(p.shop || p.location) && <span className="jr-ticket-carrier">{p.shop || p.location}</span>}
+        </header>
         <div className="jr-receipt-body">
-          <header className="jr-ticket-head">
-            <span className="jr-ticket-kind"><AppIcon name="gift" size={14} /> {capitalize(purchaseCategoryLabel(p.category)) || 'Zakup'}</span>
-            {(p.shop || p.location) && <span className="jr-ticket-carrier">{p.shop || p.location}</span>}
-          </header>
           <h4>{withoutVenue(p.name, p.shop || p.location)}</h4>
           <p className="jr-card-meta">
             {p.country && <span><CountryFlag country={p.country} /> {p.country}</span>}

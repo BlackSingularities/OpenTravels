@@ -1372,8 +1372,6 @@
   .jr-card-title { display: grid; gap: 2px; }
   .jr-card-title h4, .jr-receipt-body h4 { font-size: var(--fs-lg); font-weight: 700; line-height: 1.3; }
   .jr-receipt-main { grid-template-columns: minmax(0, 1fr); padding: 16px 18px 12px 20px; }
-  .jr-receipt-main.has-thumb { grid-template-columns: minmax(0, 1fr) auto; }
-  .jr-receipt-main.has-thumb .jr-receipt-thumb { order: 2; }
   .jr-receipt-body { gap: 4px; }
   /* purchases (food, shopping…) get the same top tab */
   .jr-receipt::after {
@@ -1515,4 +1513,23 @@
     padding-right: 110px; min-height: 28px; align-items: center;
     font-weight: 600; color: var(--ink-2);
   }
+}
+
+@layer pages {
+  /* receipt: category + shop span the card, so the shop lines up with the content edge above the photo */
+  .jr-receipt-main > .jr-ticket-head { grid-column: 1 / -1; }
+  /* receipt photo: a full-height strip on the left, like the stay photo */
+  .jr-receipt.has-thumb { grid-template-columns: 104px minmax(0, 1fr) var(--stub); }
+  .jr-receipt.has-thumb .jr-receipt-thumb {
+    width: 100%; height: calc(100% + 7px); margin-bottom: -7px;
+    border-radius: var(--r-md) 0 0 0;
+    object-fit: cover;
+  }
+  @media (max-width: 860px) {
+    .jr-receipt.has-thumb { grid-template-columns: 88px minmax(0, 1fr); }
+    .jr-receipt.has-thumb .jr-stub { grid-column: 1 / -1; }
+  }
+  .jr-receipt-main { row-gap: 4px; }
+  .jr-receipt.has-thumb::after { left: 124px; }
+  @media (max-width: 860px) { .jr-receipt.has-thumb::after { left: 108px; } }
 }
