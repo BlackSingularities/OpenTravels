@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react'
 import { MapContainer, TileLayer, Polyline, CircleMarker, Popup, useMap } from 'react-leaflet'
 import L from 'leaflet'
-import 'leaflet/dist/leaflet.css'
 import { X, Maximize2, Minimize2, Plane, Train, Bus, Car, Ship, Bike, FileText, Footprints } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -9,8 +8,7 @@ import { TRANSPORT_CONFIG } from '../../config/constants'
 import { formatDate, formatCurrency, transportDisplayPrice } from '../../utils/formatters'
 import { transportApi } from '../../api/index'
 import { mediaUrl } from '../../config/env'
-import { useUIStore } from '../../stores/uiStore'
-import { getMapProvider } from '../../config/mapProviders'
+import { useMapTiles } from '../../hooks/useMapTiles'
 
 // ── Transport icon ────────────────────────────────────────────────
 function TransportIcon({ type, size = 22 }: { type: string; size?: number }) {
@@ -60,8 +58,8 @@ function BoundsFitter({ from, to, route }: {
 // ── Route map ────────────────────────────────────────────────────
 function TransportRouteMap({ item, typeKey }: { item: any; typeKey: string }) {
   const [fullscreen, setFullscreen] = useState(false)
-  const providerKey = useUIStore(s => s.mapProvider)
-  const provider = getMapProvider(providerKey)
+  const provider = useMapTiles()
+  const providerKey = provider.key
 
   // Extract coordinates
   let fromCoords: [number, number] | null = null

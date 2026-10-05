@@ -1,0 +1,209 @@
+@layer legacy {
+/* ================================================
+   GENERATOR PLANÓW (PlannerPage / PlanViewPage)
+   ================================================ */
+.planner-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.planner-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+  gap: var(--spacing-lg);
+  align-items: start;
+}
+/* Grid items default to min-width:auto, so a wide child (a chart's measured
+   width, a long chip row) can push its track past the viewport. */
+.planner-grid > * { min-width: 0; }
+.planner-form { display: grid; gap: var(--spacing-md); }
+.planner-field-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--spacing-md);
+}
+.planner-pace-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: var(--spacing-2xs);
+}
+.planner-pace {
+  display: grid;
+  gap: 2px;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--radius-md, 10px);
+  border: 1px solid var(--border-color);
+  background: var(--bg-tertiary);
+  cursor: pointer;
+  text-align: left;
+}
+.planner-pace strong { font-size: 0.85rem; color: var(--text-primary); }
+.planner-pace span { font-size: 0.72rem; color: var(--text-muted); }
+.planner-pace.active {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 1px var(--accent-primary) inset;
+}
+.planner-generate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md) var(--spacing-lg);
+  font-size: 0.95rem;
+}
+.planner-hint { font-size: 0.8rem; color: var(--text-muted); margin: 0; }
+
+.planner-profile { display: grid; gap: var(--spacing-md); align-content: start; }
+.planner-profile h5,
+.plan-bullets h5,
+.plan-fit h5,
+.plan-checklist-group h5,
+.plan-phrases h5 {
+  margin: 0.4rem 0 0.1rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.planner-signals {
+  margin: 0;
+  padding-left: var(--spacing-lg);
+  display: grid;
+  gap: var(--spacing-xs);
+  font-size: 0.83rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.planner-profile-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: var(--spacing-2xs);
+}
+.planner-profile-stats > div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.1rem 0.4rem;
+  padding: var(--spacing-sm) var(--spacing-sm);
+  border-radius: var(--radius-md, 10px);
+  background: var(--bg-tertiary);
+  color: var(--accent-primary);
+}
+.planner-profile-stats strong { font-size: 0.95rem; color: var(--text-primary); }
+.planner-profile-stats span { grid-column: 2; font-size: 0.68rem; color: var(--text-muted); }
+.planner-chips { display: flex; flex-wrap: wrap; gap: var(--spacing-xs); min-width: 0; }
+.planner-chips > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  font-size: 0.73rem;
+}
+.planner-chips b { color: var(--text-primary); }
+
+/* Country flags — `getFlagEmoji()` yields flag-icons classes, never a character,
+   so it must be rendered on an element (see components/ui/CountryFlag.tsx). */
+.country-flag { flex-shrink: 0; border-radius: 2px; }
+.country-flag-badge {
+  flex-shrink: 0;
+  padding: 0 var(--spacing-xs);
+  border-radius: 3px;
+  background: var(--bg-tertiary);
+  color: var(--text-muted);
+  font-size: 0.68em;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.planner-plan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: var(--spacing-sm);
+}
+.planner-plan-card {
+  position: relative;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md, 10px);
+  background: var(--bg-secondary);
+}
+.planner-plan-open {
+  display: grid;
+  gap: var(--spacing-xs);
+  width: 100%;
+  padding: 0.75rem 2.2rem 0.75rem 0.85rem;
+  background: none;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+}
+.planner-plan-open strong { color: var(--text-primary); font-size: 0.9rem; }
+.planner-plan-open small { color: var(--text-muted); font-size: 0.7rem; }
+.planner-plan-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2xs);
+  font-size: 0.73rem;
+  color: var(--text-secondary);
+}
+.planner-plan-badge {
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+  background: var(--accent-primary);
+  color: #fff;
+  font-size: 0.65rem;
+}
+.planner-plan-delete {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: none;
+  border: none;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  padding: 3px;
+}
+.planner-plan-delete:hover { color: var(--color-danger, #ef4444); }
+
+/* Loading states mirror the final planner layout, preventing empty sections
+   and large layout jumps while the API responses are still in flight. */
+.planner-loading-block { display: grid; gap: var(--spacing-md); }
+.planner-loading-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.expense-card-image {
+  width: 100%;
+  height: 132px;
+  display: block;
+  object-fit: cover;
+  border-bottom: 1px solid var(--border-color);
+}
+.expense-modal-image {
+  width: 100%;
+  max-height: 340px;
+  display: block;
+  object-fit: contain;
+  border-radius: 14px;
+  margin-bottom: var(--spacing-lg);
+  background: var(--bg-tertiary);
+}
+.expense-table-name { display: inline-flex; align-items: center; gap: var(--spacing-md); }
+.expense-table-thumb {
+  width: 38px; height: 38px; border-radius: 9px; object-fit: cover; flex: 0 0 auto;
+  border: 1px solid var(--border-color);
+}
+.photo-thumb-missing {
+  width: 100%; height: 100%; display: grid; place-items: center;
+  color: var(--text-muted); background: var(--bg-tertiary);
+}
+
+}

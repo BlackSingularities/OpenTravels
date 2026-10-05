@@ -1,0 +1,411 @@
+@layer legacy {
+/* ================================================
+   EXPENSES PAGE
+   ================================================ */
+.expenses-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: var(--spacing-sm); margin-bottom: var(--spacing-xl);
+}
+.expense-card {
+  background: var(--bg-tertiary); border-radius: var(--radius-lg);
+  border: 1px solid var(--border-color); overflow: hidden;
+  transition: box-shadow 0.2s, transform 0.15s;
+}
+.expense-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+.expense-card-header {
+  display: flex; align-items: center; gap: var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-md); color: white;
+  height: 52px; box-sizing: border-box;
+}
+.expense-card-icon { font-size: 1.1rem; line-height: 1; flex-shrink: 0; }
+.expense-card-cat { font-size: 0.78rem; font-weight: 700; opacity: 0.9; line-height: 1.15; }
+.expense-card-body { padding: var(--spacing-md) var(--spacing-lg); }
+.expense-card-title {
+  font-size: 0.9rem; font-weight: 600; color: var(--text-primary);
+  margin: 0 0 var(--spacing-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.expense-card-meta {
+  display: flex; align-items: center; gap: var(--spacing-sm); flex-wrap: wrap;
+  font-size: 0.75rem; color: var(--text-muted); margin-bottom: var(--spacing-sm);
+}
+.expense-card-meta span { display: flex; align-items: center; gap: var(--spacing-xs); }
+.expense-card-footer {
+  border-top: 1px solid var(--border-color); padding-top: var(--spacing-sm);
+  display: flex; align-items: baseline; gap: var(--spacing-sm);
+}
+.expense-card-amount { font-size: 0.9rem; font-weight: 700; color: var(--accent-primary); }
+.expense-card-pln { font-size: 0.72rem; color: var(--text-muted); }
+
+/* Stats sections (Statistics + Expenses pages) */
+.stats-section { margin-bottom: var(--spacing-2xl); }
+.stats-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.stats-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: var(--spacing-xl);
+  padding: 1.35rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-color);
+  background:
+    linear-gradient(135deg, rgba(37,99,235,0.14), rgba(16,185,129,0.1)),
+    var(--bg-tertiary);
+  box-shadow: var(--shadow-sm);
+}
+.stats-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2xs);
+  color: var(--accent-primary);
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.stats-hero h2 {
+  margin: var(--spacing-2xs) 0 var(--spacing-xs);
+  color: var(--text-primary);
+  font-size: 1.7rem;
+  line-height: 1.15;
+}
+.stats-hero p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+.stats-hero-total {
+  min-width: 230px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-end;
+  padding: var(--spacing-lg);
+  border-radius: var(--radius-lg);
+  background: rgba(255,255,255,0.08);
+  border: 1px solid var(--glass-border);
+}
+.stats-hero-total span,
+.stats-hero-total small {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.stats-hero-total strong {
+  color: var(--text-primary);
+  font-size: 1.55rem;
+  line-height: 1.1;
+}
+.stats-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--spacing-md);
+}
+.stats-metric-grid.featured {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.metric-card {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  min-height: 92px;
+  padding: var(--spacing-lg);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-color);
+  background: var(--bg-tertiary);
+  box-shadow: var(--shadow-sm);
+}
+.metric-icon {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  color: white;
+}
+.metric-card.tone-blue .metric-icon { background: #2563eb; }
+.metric-card.tone-green .metric-icon { background: #10b981; }
+.metric-card.tone-amber .metric-icon { background: #f59e0b; }
+.metric-card.tone-rose .metric-icon { background: #ef4444; }
+.metric-card.tone-violet .metric-icon { background: #8b5cf6; }
+.metric-card.tone-cyan .metric-icon { background: #06b6d4; }
+.metric-copy {
+  min-width: 0;
+}
+.metric-label {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.metric-value {
+  margin-top: 0.15rem;
+  color: var(--text-primary);
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.metric-sub {
+  margin-top: 0.2rem;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stats-panel-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+.stats-section-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-lg);
+  align-items: flex-end;
+  padding: 0 0.15rem;
+}
+.stats-section-heading h3 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 1rem;
+}
+.stats-section-heading span {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+.season-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--spacing-md);
+}
+.season-card {
+  padding: var(--spacing-lg);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-color);
+  background: var(--bg-tertiary);
+}
+.season-card span,
+.season-card small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.season-card strong {
+  display: block;
+  color: var(--text-primary);
+  font-size: 1.45rem;
+  line-height: 1.1;
+  margin: 0.2rem 0;
+}
+.season-card.spring { border-color: rgba(16,185,129,0.35); }
+.season-card.summer { border-color: rgba(245,158,11,0.38); }
+.season-card.autumn { border-color: rgba(239,68,68,0.32); }
+.season-card.winter { border-color: rgba(6,182,212,0.35); }
+.stats-charts-grid {
+  align-items: stretch;
+}
+.chart-card {
+  min-height: 320px;
+}
+.stats-chart-split {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(220px, 1.05fr);
+  gap: var(--spacing-lg);
+  align-items: center;
+}
+.breakdown-list.compact {
+  max-height: 250px;
+  overflow: auto;
+}
+.breakdown-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.stats-insights {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-md);
+}
+.insight-card {
+  padding: var(--spacing-lg);
+  border-radius: var(--radius-lg);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+}
+.insight-card span,
+.insight-card small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+.insight-card strong {
+  display: block;
+  color: var(--text-primary);
+  font-size: 1rem;
+  margin: var(--spacing-xs) 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.skeleton-block {
+  animation: pulse 2s infinite;
+}
+@media (max-width: 1200px) {
+  .stats-metric-grid,
+  .stats-metric-grid.featured {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stats-chart-split {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 700px) {
+  .stats-hero,
+  .stats-section-heading {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .stats-hero-total {
+    align-items: flex-start;
+    min-width: 0;
+  }
+  .stats-metric-grid,
+  .stats-metric-grid.featured,
+  .season-strip,
+  .stats-insights {
+    grid-template-columns: 1fr;
+  }
+}
+.stats-section-title {
+  display: flex; align-items: center; gap: var(--spacing-sm);
+  font-size: 1rem; font-weight: 700; color: var(--text-primary);
+  margin-bottom: var(--spacing-lg); padding-bottom: var(--spacing-sm);
+  border-bottom: 2px solid var(--border-color);
+}
+.stats-row {
+  display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-lg);
+}
+@media (max-width: 700px) { .stats-row { grid-template-columns: 1fr; } }
+
+.charts-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--spacing-lg);
+}
+@media (max-width: 900px) { .charts-grid { grid-template-columns: 1fr; } }
+.stats-card {
+  background: var(--bg-tertiary); border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg); padding: var(--spacing-lg);
+}
+.stats-card-title {
+  display: flex; align-items: center; gap: var(--spacing-2xs);
+  font-size: 0.82rem; font-weight: 700; color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: 0.04em;
+  margin-bottom: var(--spacing-md);
+}
+
+/* Pie chart legend */
+.stats-legend {
+  display: flex; flex-wrap: wrap; gap: var(--spacing-sm) var(--spacing-lg);
+  margin-top: var(--spacing-md);
+}
+.stats-legend-item {
+  display: flex; align-items: center; gap: var(--spacing-2xs);
+  font-size: 0.75rem; color: var(--text-secondary);
+}
+.stats-legend-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+
+/* Category breakdown bars */
+.breakdown-list { display: flex; flex-direction: column; gap: var(--spacing-sm); }
+.breakdown-item { }
+.breakdown-row {
+  display: flex; align-items: center; gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-xs);
+}
+.breakdown-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.breakdown-name { flex: 1; font-size: 0.8rem; color: var(--text-primary); }
+.breakdown-pct { font-size: 0.72rem; color: var(--text-muted); width: 36px; text-align: right; }
+.breakdown-amount { font-size: 0.78rem; font-weight: 600; color: var(--text-primary); width: 80px; text-align: right; }
+.breakdown-bar {
+  height: 4px; background: var(--bg-secondary);
+  border-radius: 2px; overflow: hidden;
+}
+.breakdown-fill { height: 100%; border-radius: 2px; transition: width 0.4s ease; }
+
+/* Airport rankings (Statistics page) */
+.airport-ranking { display: flex; flex-direction: column; gap: var(--spacing-2xs); }
+.airport-row {
+  display: flex; align-items: center; gap: var(--spacing-sm);
+  padding: var(--spacing-xs) 0;
+}
+.airport-rank { font-size: 0.72rem; color: var(--text-muted); width: 18px; text-align: right; flex-shrink: 0; }
+.airport-bar-wrap {
+  flex: 1; height: 6px; background: var(--bg-secondary);
+  border-radius: 3px; overflow: hidden;
+}
+.airport-bar-fill {
+  height: 100%; background: var(--accent-primary);
+  border-radius: 3px; transition: width 0.4s ease;
+}
+.airport-code { font-size: 0.82rem; font-weight: 700; color: var(--text-primary); width: 42px; flex-shrink: 0; }
+.airport-visits { font-size: 0.72rem; color: var(--text-muted); width: 28px; text-align: right; flex-shrink: 0; }
+
+/* Continent breakdown */
+.continent-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1.25rem;
+}
+.continent-row { min-width: 0; }
+.continent-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: var(--spacing-sm);
+}
+.continent-name { font-size: 0.85rem; font-weight: 600; color: var(--text-primary); }
+.continent-count { font-size: 0.72rem; color: var(--text-muted); }
+.continent-chips { display: flex; flex-wrap: wrap; gap: var(--spacing-2xs); }
+.continent-flag-chip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: var(--spacing-xs) var(--spacing-sm);
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  cursor: default;
+  transition: background 0.15s;
+}
+.continent-flag-chip:hover { background: var(--glass-bg-light); }
+.continent-flag-emoji { font-size: 1.35rem; line-height: 1; }
+.continent-flag-label {
+  font-size: 0.6rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  max-width: 52px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.continent-flag-fallback {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  line-height: 1.35rem;
+}
+@media (max-width: 767px) {
+  .continent-list { grid-template-columns: 1fr; }
+}
+
+}

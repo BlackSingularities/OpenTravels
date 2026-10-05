@@ -1,29 +1,56 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo, useRef, useDeferredValue } from 'react'
 import { NavLink, useNavigate, Link, useLocation } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import { useUIStore } from '../../stores/uiStore'
 import { useAuthStore } from '../../stores/authStore'
 import { MAP_PROVIDERS, type MapProviderKey } from '../../config/mapProviders'
 import { useSubscription } from '../premium/PremiumGate'
 import type { FeatureKey } from '../../api/subscription'
+import { travelsApi } from '../../api/travels'
+import { queryKeys } from '../../config/queryKeys'
+import type { TravelSummary } from '../../types'
 import BrandLogo from '../brand/BrandLogo'
+import CountryFlag from '../ui/CountryFlag'
 import AppIcon, { type AppIconName } from '../icons/AppIcon'
 
-const navItems: { to: string; icon: AppIconName; label: string; end?: boolean; feature?: FeatureKey }[] = [
-  { to: '/dashboard', icon: 'dashboard', label: 'Dashboard', end: true },
-  { to: '/gallery', icon: 'gallery', label: 'Galeria' },
-  { to: '/map', icon: 'map', label: 'Mapa' },
-  { to: '/transport', icon: 'plane', label: 'Transport' },
-  { to: '/accommodations', icon: 'hotel', label: 'Noclegi' },
-  { to: '/attractions', icon: 'attraction', label: 'Aktywności i zakupy' },
-  { to: '/expenses', icon: 'expense', label: 'Wydatki' },
-  { to: '/countries', icon: 'countries', label: 'Kraje' },
-  { to: '/planner', icon: 'planner', label: 'Generator planów', feature: 'planner' },
+type NavEntry = { to: string; icon: AppIconName; label: string; end?: boolean; feature?: FeatureKey; badge?: string }
+
+const NAV_GROUPS: { title: string; items: NavEntry[] }[] = [
+  {
+    title: 'Podróże',
+    items: [
+      { to: '/dashboard', icon: 'dashboard', label: 'Pulpit', end: true },
+      { to: '/journey', icon: 'route', label: 'Oś podróży', badge: 'nowe' },
+      { to: '/map', icon: 'map', label: 'Mapa świata' },
+      { to: '/gallery', icon: 'gallery', label: 'Galeria' },
+    ],
+  },
+  {
+    title: 'Rejestr',
+    items: [
+      { to: '/transport', icon: 'plane', label: 'Transport' },
+      { to: '/accommodations', icon: 'hotel', label: 'Noclegi' },
+      { to: '/attractions', icon: 'attraction', label: 'Aktywności i zakupy' },
+      { to: '/expenses', icon: 'expense', label: 'Wydatki' },
+      { to: '/countries', icon: 'countries', label: 'Kraje' },
+    ],
+  },
 ]
 
-function SettingsModal({ onClose }: { onClose: () => void }) {
+const isMobile = () => window.innerWidth < 1024
+
+function SettingsPopover({ onClose }: { onClose: () => void }) {
   const { darkMode, toggleDarkMode, mapProvider, setMapProvider } = useUIStore()
-  const { logout } = useAuthStore()
+  const { logout, isDemo } = useAuthStore()
   const navigate = useNavigate()
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    ref.current?.querySelector<HTMLElement>('button, select')?.focus()
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
 
   const handleLogout = () => {
     logout()
@@ -33,305 +60,330 @@ function SettingsModal({ onClose }: { onClose: () => void }) {
 
   return (
     <>
-      <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 2000, background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(4px)' }} />
-      <div style={{
-        position: 'fixed', bottom: 80, left: 16, zIndex: 2001, width: 280,
-        background: 'var(--bg-primary)', border: '1px solid var(--glass-border)',
-        borderRadius: 'var(--radius-xl)', boxShadow: '0 20px 60px rgba(0,0,0,0.25)', overflow: 'hidden',
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px 12px', borderBottom: '1px solid var(--glass-border)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary)' }}>
-            <AppIcon name="settings" size={16} style={{ color: 'var(--accent-primary)' }} />
-            Ustawienia
-          </div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-tertiary)', display: 'flex', padding: 4, borderRadius: 6 }}>
+      <div className="settings-scrim" onClick={onClose} />
+      <div className="settings-popover" role="dialog" aria-label="Ustawienia" ref={ref}>
+        <header className="settings-popover-head">
+          <span>Ustawienia</span>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Zamknij ustawienia">
             <AppIcon name="close" size={16} />
           </button>
-        </div>
-        <div style={{ padding: '8px 8px 12px', display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <button
-            onClick={toggleDarkMode}
-            style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 'var(--radius-lg)', border: 'none', background: 'none', cursor: 'pointer', color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: 500, width: '100%', textAlign: 'left' }}
-            onMouseEnter={e => (e.currentTarget.style.background = 'var(--glass-bg-light)')}
-            onMouseLeave={e => (e.currentTarget.style.background = 'none')}
-          >
-            <AppIcon name={darkMode ? 'sun' : 'moon'} size={18} style={{ color: darkMode ? '#f59e0b' : 'var(--accent-primary)' }} />
-            <span>{darkMode ? 'Jasny motyw' : 'Ciemny motyw'}</span>
-          </button>
-          <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: 600 }}>
-              <AppIcon name="map" size={18} style={{ color: 'var(--accent-primary)' }} />
-              Dostawca map
-            </label>
-            <select
-              value={mapProvider}
-              onChange={e => setMapProvider(e.target.value as MapProviderKey)}
-              style={{
-                width: '100%',
-                padding: '9px 10px',
-                borderRadius: 'var(--radius-lg)',
-                border: '1px solid var(--glass-border)',
-                background: 'var(--bg-secondary)',
-                color: 'var(--text-primary)',
-                fontSize: '0.875rem',
-                outline: 'none',
-              }}
-            >
-              {Object.entries(MAP_PROVIDERS).map(([key, provider]) => (
-                <option key={key} value={key}>{provider.name}</option>
-              ))}
-            </select>
+        </header>
+
+        <div className="settings-popover-row">
+          <span className="settings-popover-label">Motyw</span>
+          <div className="segmented" role="radiogroup" aria-label="Motyw">
+            <button type="button" role="radio" aria-checked={!darkMode} className={!darkMode ? 'is-active' : ''} onClick={() => darkMode && toggleDarkMode()}>
+              <AppIcon name="sun" size={14} /> Jasny
+            </button>
+            <button type="button" role="radio" aria-checked={darkMode} className={darkMode ? 'is-active' : ''} onClick={() => !darkMode && toggleDarkMode()}>
+              <AppIcon name="moon" size={14} /> Ciemny
+            </button>
           </div>
-          <div style={{ height: 1, background: 'var(--glass-border)', margin: '4px 8px' }} />
-          <button
-            onClick={handleLogout}
-            style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 'var(--radius-lg)', border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-danger)', fontSize: '0.875rem', fontWeight: 500, width: '100%', textAlign: 'left' }}
-            onMouseEnter={e => (e.currentTarget.style.background = 'rgba(239,68,68,0.07)')}
-            onMouseLeave={e => (e.currentTarget.style.background = 'none')}
-          >
-            <AppIcon name="logout" size={18} />
-            <span>Wyloguj</span>
-          </button>
         </div>
+
+        <label className="settings-popover-row">
+          <span className="settings-popover-label">Podkład mapy</span>
+          <select className="field-select" value={mapProvider} onChange={e => setMapProvider(e.target.value as MapProviderKey)}>
+            {Object.entries(MAP_PROVIDERS).map(([key, provider]) => (
+              <option key={key} value={key}>{provider.name}</option>
+            ))}
+          </select>
+        </label>
+
+        {!isDemo && (
+          <button type="button" className="settings-popover-logout" onClick={handleLogout}>
+            <AppIcon name="logout" size={16} /> Wyloguj
+          </button>
+        )}
       </div>
     </>
   )
 }
 
+/** Quick jump to a travel. Filters the cached travel list as you type;
+ *  ↑/↓ move the highlight, Enter opens it. Ctrl/⌘+K focuses the field. */
+function TravelJump({ onNavigate }: { onNavigate: () => void }) {
+  const { token } = useAuthStore()
+  const navigate = useNavigate()
+  const [query, setQuery] = useState('')
+  const [open, setOpen] = useState(false)
+  const [cursor, setCursor] = useState(0)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const deferred = useDeferredValue(query)
+
+  const { data: travels = [] } = useQuery<TravelSummary[]>({
+    queryKey: queryKeys.travels.all(),
+    queryFn: () => travelsApi.list(),
+    enabled: !!token,
+  })
+
+  const results = useMemo(() => {
+    const q = deferred.trim().toLocaleLowerCase('pl-PL')
+    if (!q) return []
+    return travels
+      .filter(t =>
+        t.name.toLocaleLowerCase('pl-PL').includes(q) ||
+        t.countries.some(c => c.toLocaleLowerCase('pl-PL').includes(q)) ||
+        (t.startDate ?? '').startsWith(q),
+      )
+      .slice(0, 7)
+  }, [travels, deferred])
+
+  useEffect(() => { setCursor(0) }, [deferred])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        inputRef.current?.focus()
+        inputRef.current?.select()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const go = (travel: TravelSummary) => {
+    navigate(`/travel/${travel.id}`)
+    setQuery('')
+    setOpen(false)
+    inputRef.current?.blur()
+    onNavigate()
+  }
+
+  return (
+    <div className="travel-jump" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false) }}>
+      <AppIcon name="search" size={15} className="travel-jump-icon" />
+      <input
+        ref={inputRef}
+        type="search"
+        name="sidebar-travel-search"
+        role="combobox"
+        aria-expanded={open && results.length > 0}
+        aria-controls="travel-jump-list"
+        aria-label="Szukaj podróży"
+        autoComplete="off"
+        spellCheck={false}
+        data-1p-ignore="true"
+        data-lpignore="true"
+        placeholder="Szukaj podróży"
+        value={query}
+        onFocus={() => setOpen(true)}
+        onChange={e => { setQuery(e.target.value); setOpen(true) }}
+        onKeyDown={e => {
+          if (e.key === 'ArrowDown') { e.preventDefault(); setCursor(c => Math.min(c + 1, results.length - 1)) }
+          if (e.key === 'ArrowUp') { e.preventDefault(); setCursor(c => Math.max(c - 1, 0)) }
+          if (e.key === 'Enter' && results[cursor]) { e.preventDefault(); go(results[cursor]) }
+          if (e.key === 'Escape') { setQuery(''); setOpen(false) }
+        }}
+      />
+      <kbd className="travel-jump-kbd" aria-hidden="true">Ctrl K</kbd>
+      {open && deferred.trim() && (
+        <ul className="travel-jump-list" id="travel-jump-list" role="listbox">
+          {results.length === 0 && <li className="travel-jump-empty">Brak podróży pasujących do „{deferred.trim()}”</li>}
+          {results.map((travel, i) => (
+            <li key={travel.id} role="option" aria-selected={i === cursor}>
+              <button
+                type="button"
+                className={`travel-jump-item${i === cursor ? ' is-active' : ''}`}
+                onMouseEnter={() => setCursor(i)}
+                onClick={() => go(travel)}
+              >
+                <span className="travel-jump-flags">
+                  {travel.countries.slice(0, 2).map(c => <CountryFlag key={c} country={c} />)}
+                </span>
+                <span className="travel-jump-name">{travel.name}</span>
+                <span className="travel-jump-year">{travel.startDate?.slice(0, 4)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+function NavItem({ entry, locked, onClick }: { entry: NavEntry; locked?: boolean; onClick: () => void }) {
+  return (
+    <NavLink
+      to={entry.to}
+      end={entry.end}
+      className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+      onClick={onClick}
+      title={entry.label}
+    >
+      <AppIcon name={entry.icon} size={18} />
+      <span className="nav-item-label">{entry.label}</span>
+      {entry.badge && <span className="nav-item-badge">{entry.badge}</span>}
+      {locked && <span className="nav-item-lock" title="Wymaga planu Premium"><AppIcon name="lock" size={12} /></span>}
+    </NavLink>
+  )
+}
+
 export default function Sidebar() {
-  const { sidebarOpen, setSidebarOpen } = useUIStore()
+  const { sidebarOpen, setSidebarOpen, toggleSidebar } = useUIStore()
   const { isAdmin, isDemo } = useAuthStore()
-  const [searchQuery, setSearchQuery] = useState('')
   const [settingsOpen, setSettingsOpen] = useState(false)
   const { data: subscription } = useSubscription()
   const location = useLocation()
-  const statsOpen = location.pathname.startsWith('/statistics')
-  const toolsRoutes = ['/admin', '/editor']
-  const toolsOnRoute = toolsRoutes.some(r => location.pathname.startsWith(r))
+  const statsOnRoute = location.pathname.startsWith('/statistics')
+  const toolsOnRoute = ['/admin', '/editor'].some(r => location.pathname.startsWith(r))
+  const [statsExpanded, setStatsExpanded] = useState(statsOnRoute)
   const [toolsExpanded, setToolsExpanded] = useState(toolsOnRoute)
 
-  useEffect(() => {
-    if (toolsOnRoute) setToolsExpanded(true)
-  }, [toolsOnRoute])
+  useEffect(() => { if (toolsOnRoute) setToolsExpanded(true) }, [toolsOnRoute])
+  useEffect(() => { if (statsOnRoute) setStatsExpanded(true) }, [statsOnRoute])
 
-  const closeOnMobile = () => window.innerWidth < 1024 && setSidebarOpen(false)
+  const closeOnMobile = () => { if (isMobile()) setSidebarOpen(false) }
+  const features = subscription?.features
+  const planLabel = isDemo ? 'Demo' : subscription?.isAdmin ? 'Admin' : subscription?.isPremium ? 'Premium' : 'Free'
 
   return (
     <>
-      <aside className={`sidebar${sidebarOpen ? ' open' : ''}`}>
-        {/* Header */}
+      <aside className={`sidebar${sidebarOpen ? ' open' : ''}`} aria-label="Nawigacja główna">
         <div className="sidebar-header">
-          <BrandLogo to="/" subtitle="ATLAS PODRÓŻY" />
+          <BrandLogo to="/" subtitle="Atlas podróży" inverted />
+          <button
+            type="button"
+            className="sidebar-collapse-btn"
+            onClick={toggleSidebar}
+            aria-label={sidebarOpen ? 'Zwiń menu' : 'Rozwiń menu'}
+            title={sidebarOpen ? 'Zwiń menu' : 'Rozwiń menu'}
+          >
+            <AppIcon name={sidebarOpen ? 'chevron-left' : 'chevron-right'} size={16} />
+          </button>
         </div>
 
-        {/* Demo banner */}
         {isDemo && (
-          <div style={{
-            margin: '0 8px 4px', padding: '10px 12px', borderRadius: 'var(--radius-lg)',
-            background: 'linear-gradient(135deg, rgba(224,138,87,0.18), rgba(215,104,61,0.10))',
-            border: '1px solid rgba(224,138,87,0.3)', fontSize: '0.75rem',
-            color: 'var(--text-secondary)', lineHeight: 1.4,
-          }}>
-            <div style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: 2 }}>Tryb demonstracyjny</div>
-            Przeglądasz przykładowe dane. Zarejestruj się, aby dodawać własne podróże.
+          <div className="sidebar-demo-note">
+            <strong>Tryb demonstracyjny</strong>
+            <span>Przeglądasz przykładowe podróże. Załóż konto, żeby dodać własne.</span>
           </div>
         )}
 
-        {/* Search */}
-        <div className="search-container">
-          <AppIcon name="search" size={14} className="search-icon" />
-          <input
-            type="search"
-            name="sidebar-travel-search"
-            role="searchbox"
-            aria-label="Szukaj podróży"
-            autoComplete="off"
-            autoCorrect="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            data-1p-ignore="true"
-            data-lpignore="true"
-            placeholder="Szukaj podróży..."
-            value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-          />
-        </div>
+        <TravelJump onNavigate={closeOnMobile} />
 
-        {/* Navigation */}
         <nav className="sidebar-nav">
-          {navItems.map(({ to, icon, label, end, feature }) => {
-            const locked = feature ? !subscription?.features?.[feature] : false
-            return (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
-              onClick={closeOnMobile}
-            >
-              <AppIcon name={icon} size={18} />
-              <span>{label}</span>
-              {locked && <span title="Premium"><AppIcon name="lock" size={13} className="nav-premium-lock" /></span>}
-            </NavLink>
-          )})}
-          <div className={`nav-group${statsOpen ? ' open' : ''}`}>
-            <NavLink
-              to="/statistics"
-              className={({ isActive }) => `nav-item nav-group-trigger${statsOpen || isActive ? ' active' : ''}`}
-              onClick={closeOnMobile}
-            >
-              <AppIcon name="statistics" size={18} />
-              <span>Statystyki</span>
-              {!subscription?.features?.statistics && <span title="Wymaga konta"><AppIcon name="lock" size={13} className="nav-premium-lock" /></span>}
-              <AppIcon name="chevron-down" size={14} className="nav-group-chevron" />
-            </NavLink>
-            <div className="nav-subitems">
-              <div>
-                <NavLink
-                  to="/statistics"
-                  end
-                  className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`}
+          {NAV_GROUPS.map(group => (
+            <div className="nav-section" key={group.title}>
+              <div className="nav-section-title">{group.title}</div>
+              {group.items.map(entry => (
+                <NavItem
+                  key={entry.to}
+                  entry={entry}
+                  locked={entry.feature ? !features?.[entry.feature] : false}
                   onClick={closeOnMobile}
-                >
-                  <AppIcon name="statistics" size={15} />
-                  <span>Ogólne</span>
-                </NavLink>
-                <NavLink
-                  to="/statistics/transport"
-                  className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`}
-                  onClick={closeOnMobile}
-                >
-                  <AppIcon name="distance" size={15} />
-                  <span>Transport</span>
-                </NavLink>
+                />
+              ))}
+            </div>
+          ))}
+
+          <div className="nav-section">
+            <div className="nav-section-title">Analiza i plany</div>
+            <div className={`nav-group${statsExpanded ? ' open' : ''}`}>
+              <button
+                type="button"
+                className={`nav-item nav-group-trigger${statsOnRoute ? ' active' : ''}`}
+                onClick={() => setStatsExpanded(v => !v)}
+                aria-expanded={statsExpanded}
+                title="Statystyki"
+              >
+                <AppIcon name="statistics" size={18} />
+                <span className="nav-item-label">Statystyki</span>
+                {!features?.statistics && <span className="nav-item-lock" title="Wymaga konta"><AppIcon name="lock" size={12} /></span>}
+                <AppIcon name="chevron-down" size={14} className="nav-group-chevron" />
+              </button>
+              <div className="nav-subitems">
+                <div>
+                  <NavLink to="/statistics" end className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`} onClick={closeOnMobile}>
+                    <span>Ogólne</span>
+                  </NavLink>
+                  <NavLink to="/statistics/transport" className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`} onClick={closeOnMobile}>
+                    <span>Transport i lotniska</span>
+                  </NavLink>
+                </div>
               </div>
             </div>
+            <NavItem
+              entry={{ to: '/planner', icon: 'planner', label: 'Generator planów', feature: 'planner' }}
+              locked={!features?.planner}
+              onClick={closeOnMobile}
+            />
           </div>
         </nav>
 
-        {/* Footer */}
         <div className="sidebar-footer">
           {isDemo ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <Link
-                to="/register"
-                onClick={closeOnMobile}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 10,
-                  padding: '10px 12px', borderRadius: 'var(--radius-lg)',
-                  background: 'linear-gradient(135deg, #d76f3f, #e69a67)',
-                  color: 'white', fontWeight: 600, fontSize: '0.875rem',
-                  textDecoration: 'none',
-                }}
-              >
+            <>
+              <Link to="/register" onClick={closeOnMobile} className="sidebar-cta" title="Zarejestruj się">
                 <AppIcon name="user-plus" size={18} />
-                <span>Zarejestruj się</span>
+                <span className="nav-item-label">Załóż konto</span>
               </Link>
-              <Link
-                to="/login"
-                onClick={closeOnMobile}
-                className="nav-item"
-                style={{ textDecoration: 'none' }}
-              >
+              <Link to="/login" onClick={closeOnMobile} className="nav-item" title="Zaloguj się">
                 <AppIcon name="login" size={18} />
-                <span>Zaloguj się</span>
+                <span className="nav-item-label">Zaloguj się</span>
               </Link>
-              <button
-                onClick={() => setSettingsOpen(o => !o)}
-                className={`nav-item${settingsOpen ? ' active' : ''}`}
-                style={{ width: '100%', border: 'none', cursor: 'pointer', textAlign: 'left' }}
-              >
-                <AppIcon name="settings" size={18} />
-                <span>Ustawienia</span>
-              </button>
-              <Link to="/account" onClick={closeOnMobile} className="nav-item" style={{ textDecoration: 'none' }}>
-                <AppIcon name="crown" size={18} />
-                <span>Plany Premium</span>
-                <span className="nav-plan-pill">DEMO</span>
-              </Link>
-            </div>
+            </>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <div className={`nav-group${toolsExpanded ? ' open' : ''}`}>
-                <button
-                  onClick={() => setToolsExpanded(v => !v)}
-                  className={`nav-item nav-group-trigger${toolsOnRoute ? ' active' : ''}`}
-                  style={{ width: '100%', border: 'none', cursor: 'pointer', textAlign: 'left' }}
-                >
-                  <AppIcon name="folder" size={18} />
-                  <span>Narzędzia</span>
-                  <AppIcon name="chevron-down" size={14} className="nav-group-chevron" />
-                </button>
-                <div className="nav-subitems">
-                  <div>
-                    {isAdmin && (
-                      <NavLink
-                        to="/admin"
-                        className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`}
-                        onClick={closeOnMobile}
-                      >
-                        <AppIcon name="shield" size={15} />
-                        <span>Admin</span>
-                      </NavLink>
-                    )}
-                    <NavLink
-                      to="/editor"
-                      end
-                      className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`}
-                      onClick={closeOnMobile}
-                    >
-                      <AppIcon name="folder" size={15} />
-                      <span>Edytor</span>
+            <div className={`nav-group${toolsExpanded ? ' open' : ''}`}>
+              <button
+                type="button"
+                onClick={() => setToolsExpanded(v => !v)}
+                className={`nav-item nav-group-trigger${toolsOnRoute ? ' active' : ''}`}
+                aria-expanded={toolsExpanded}
+                title="Edycja danych"
+              >
+                <AppIcon name="edit" size={18} />
+                <span className="nav-item-label">Edycja danych</span>
+                <AppIcon name="chevron-down" size={14} className="nav-group-chevron" />
+              </button>
+              <div className="nav-subitems">
+                <div>
+                  <NavLink to="/editor" end className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`} onClick={closeOnMobile}>
+                    <span>Edytor podróży</span>
+                  </NavLink>
+                  <NavLink to="/editor/ai" className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`} onClick={closeOnMobile}>
+                    <span>Edytor AI</span>
+                    {!features?.ai_editor && <AppIcon name="lock" size={11} className="nav-item-lock" />}
+                  </NavLink>
+                  <NavLink to="/editor/bulk" className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`} onClick={closeOnMobile}>
+                    <span>Edytor zbiorczy</span>
+                    {!features?.bulk_editor && <AppIcon name="lock" size={11} className="nav-item-lock" />}
+                  </NavLink>
+                  <NavLink to="/editor/photos" className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`} onClick={closeOnMobile}>
+                    <span>Edytor zdjęć</span>
+                    {!features?.bulk_editor && <AppIcon name="lock" size={11} className="nav-item-lock" />}
+                  </NavLink>
+                  {isAdmin && (
+                    <NavLink to="/admin" className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`} onClick={closeOnMobile}>
+                      <span>Panel administratora</span>
                     </NavLink>
-                    <NavLink
-                      to="/editor/ai"
-                      className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`}
-                      onClick={closeOnMobile}
-                    >
-                      <AppIcon name="ai" size={15} />
-                      <span>Edytor AI</span>
-                      {!subscription?.features?.ai_editor && <span title="Premium"><AppIcon name="lock" size={13} className="nav-premium-lock" /></span>}
-                    </NavLink>
-                    <NavLink
-                      to="/editor/bulk"
-                      className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`}
-                      onClick={closeOnMobile}
-                    >
-                      <AppIcon name="folder" size={15} />
-                      <span>Edytor zbiorczy</span>
-                      {!subscription?.features?.bulk_editor && <span title="Premium"><AppIcon name="lock" size={13} className="nav-premium-lock" /></span>}
-                    </NavLink>
-                    <NavLink
-                      to="/editor/photos"
-                      className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`}
-                      onClick={closeOnMobile}
-                    >
-                      <AppIcon name="photo" size={15} />
-                      <span>Edytor zdjęć</span>
-                      {!subscription?.features?.bulk_editor && <span title="Premium"><AppIcon name="lock" size={13} className="nav-premium-lock" /></span>}
-                    </NavLink>
-                  </div>
+                  )}
                 </div>
               </div>
-              <button
-                onClick={() => setSettingsOpen(o => !o)}
-                className={`nav-item${settingsOpen ? ' active' : ''}`}
-                style={{ width: '100%', border: 'none', cursor: 'pointer', textAlign: 'left' }}
-              >
-                <AppIcon name="settings" size={18} />
-                <span>Ustawienia</span>
-              </button>
-              <Link to="/account" onClick={closeOnMobile} className="nav-item" style={{ textDecoration: 'none' }}>
-                <AppIcon name="crown" size={18} />
-                <span>Plan i limit AI</span>
-                <span className="nav-plan-pill">{subscription?.isAdmin ? 'ADMIN' : subscription?.isPremium ? 'PREMIUM' : 'FREE'}</span>
-              </Link>
             </div>
           )}
+
+          <div className="sidebar-footer-row">
+            <Link to="/account" onClick={closeOnMobile} className="nav-item sidebar-plan" title="Plan i limit AI">
+              <AppIcon name="crown" size={18} />
+              <span className="nav-item-label">{isDemo ? 'Plany Premium' : 'Plan i limit AI'}</span>
+              <span className="nav-plan-pill">{planLabel}</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(o => !o)}
+              className={`sidebar-settings-btn${settingsOpen ? ' active' : ''}`}
+              aria-label="Ustawienia"
+              title="Ustawienia"
+            >
+              <AppIcon name="settings" size={18} />
+            </button>
+          </div>
         </div>
       </aside>
 
-      {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
+      {settingsOpen && <SettingsPopover onClose={() => setSettingsOpen(false)} />}
     </>
   )
 }

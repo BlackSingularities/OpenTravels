@@ -14,20 +14,23 @@ export const MAP_PROVIDERS = {
     url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
     attribution: '© OpenTopoMap',
   },
+  // CARTO basemaps now answer every keyless request with an "API KEY REQUIRED"
+  // tile, so the light/dark/voyager slots point at keyless Esri equivalents.
+  // Keys stay the same so a provider saved in localStorage keeps working.
   dark: {
     name: 'Ciemna',
-    url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-    attribution: '© CARTO',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+    attribution: '© Esri',
   },
   light: {
     name: 'Jasna',
-    url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-    attribution: '© CARTO',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+    attribution: '© Esri',
   },
   voyager: {
-    name: 'Voyager',
-    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-    attribution: '© CARTO',
+    name: 'Kolorowa',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+    attribution: '© Esri',
   },
   cyclosm: {
     name: 'Rowerowa',
@@ -68,7 +71,7 @@ export const MAP_PROVIDERS = {
 
 export type MapProviderKey = keyof typeof MAP_PROVIDERS
 
-export const DEFAULT_MAP_PROVIDER: MapProviderKey = 'voyager'
+export const DEFAULT_MAP_PROVIDER: MapProviderKey = 'light'
 
 export function isMapProviderKey(value: string | null): value is MapProviderKey {
   return !!value && value in MAP_PROVIDERS

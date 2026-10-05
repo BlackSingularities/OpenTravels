@@ -1,0 +1,263 @@
+/* ════════════════════════════════════════════════════════════════════════
+   Podróżownik — design tokens
+   Palette is lifted from the brand mark: navy chart ink, copper route,
+   teal river. Paper is a cool chart grey, never cream.
+   Every component reads semantic tokens; the legacy aliases at the bottom
+   keep inline styles written against the old names on-palette.
+   ════════════════════════════════════════════════════════════════════════ */
+
+@layer tokens {
+  :root {
+    color-scheme: light;
+
+    /* ── surfaces ── */
+    --paper: #eceff2;
+    --paper-deep: #e2e7ec;
+    --surface: #ffffff;
+    --surface-2: #f6f8fa;
+    --surface-3: #eef2f5;
+    --fill: #e6ebf0;
+    --fill-strong: #d7dee6;
+    --overlay: rgba(9, 22, 35, 0.48);
+
+    /* ── ink ── */
+    --ink: #0e2235;
+    --ink-2: #43566a;
+    --ink-3: #6b7c8e;
+    --ink-4: #98a6b4;
+    --ink-inverse: #f4f7fa;
+
+    /* ── rules ── */
+    --rule: #d8dfe6;
+    --rule-soft: #e5eaef;
+    --rule-strong: #b9c4cf;
+
+    /* ── brand ── */
+    --navy: #0e2235;
+    --navy-2: #16304a;
+    --navy-3: #1f3d5c;
+    --copper: #cf6a2e;
+    --copper-ink: #a54d18;
+    --copper-soft: #fbeee5;
+    --copper-line: rgba(207, 106, 46, 0.35);
+    --teal: #138a83;
+    --teal-ink: #0c6c66;
+    --teal-soft: #e2f3f1;
+
+    /* ── state ── */
+    --ok: #2f7d4f;
+    --ok-soft: #e4f2e9;
+    --warn: #b7791f;
+    --warn-soft: #fbf1df;
+    --bad: #c2392d;
+    --bad-soft: #fbe8e6;
+    --info: #2c64a8;
+    --info-soft: #e5eef9;
+
+    /* ── semantic roles ── */
+    --accent: var(--copper);
+    --accent-ink: var(--copper-ink);
+    --accent-soft: var(--copper-soft);
+    --link: var(--teal-ink);
+    --focus: #2c7be5;
+
+    /* ── categories (journey + expenses) ── */
+    --cat-transport: #c2392d;
+    --cat-stay: #2c64a8;
+    --cat-food: #3e8a46;
+    --cat-activity: #b7791f;
+    --cat-shopping: #8a4fb5;
+    --cat-other: #6b7c8e;
+
+    /* ── shell ── */
+    --rail: #0e2235;
+    --rail-2: #142c44;
+    --rail-ink: #e8eef4;
+    --rail-ink-2: #9fb1c3;
+    --rail-ink-3: #6d849b;
+    --rail-rule: rgba(159, 177, 195, 0.16);
+    --sidebar-width: 252px;
+    --sidebar-rail: 68px;
+    --topbar-height: 58px;
+    --content-max: 1680px;
+    --gutter: clamp(14px, 2.2vw, 32px);
+
+    /* ── type ── */
+    --font-sans: 'Archivo Variable', 'Archivo', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-wide: var(--font-sans);
+    --stretch-wide: 118%;
+    --stretch-normal: 100%;
+    --stretch-narrow: 82%;
+    --stretch-tight: 70%;
+
+    --fs-2xs: 0.6875rem;  /* 11 */
+    --fs-xs: 0.75rem;     /* 12 */
+    --fs-sm: 0.8125rem;   /* 13 */
+    --fs-md: 0.9375rem;   /* 15 */
+    --fs-lg: 1.0625rem;   /* 17 */
+    --fs-xl: 1.25rem;     /* 20 */
+    --fs-2xl: 1.5rem;     /* 24 */
+    --fs-3xl: 1.875rem;   /* 30 */
+    --fs-4xl: 2.375rem;   /* 38 */
+    --fs-5xl: 3rem;       /* 48 */
+    --fs-6xl: 4rem;       /* 64 */
+    --fs-7xl: 5.5rem;     /* 88 */
+
+    /* ── space (4px grid) ── */
+    --s-1: 4px;
+    --s-2: 8px;
+    --s-3: 12px;
+    --s-4: 16px;
+    --s-5: 20px;
+    --s-6: 24px;
+    --s-8: 32px;
+    --s-10: 40px;
+    --s-12: 48px;
+    --s-16: 64px;
+
+    /* ── shape — radius follows hierarchy, not one value for everything ── */
+    --r-xs: 3px;    /* tags, flags */
+    --r-sm: 5px;    /* controls */
+    --r-md: 8px;    /* inner tiles */
+    --r-lg: 12px;   /* panels */
+    --r-xl: 18px;   /* hero blocks, modals */
+    --r-pill: 999px;
+
+    /* ── depth — rules carry structure; shadow only for things that float ── */
+    --e-0: 0 0 0 1px var(--rule);
+    --e-1: 0 1px 0 rgba(14, 34, 53, 0.04), 0 1px 2px rgba(14, 34, 53, 0.06);
+    --e-2: 0 2px 4px rgba(14, 34, 53, 0.05), 0 8px 24px -6px rgba(14, 34, 53, 0.14);
+    --e-3: 0 4px 10px rgba(14, 34, 53, 0.08), 0 24px 60px -12px rgba(14, 34, 53, 0.28);
+
+    /* ── motion ── */
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
+    --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+    --t-fast: 140ms;
+    --t-base: 220ms;
+    --t-slow: 420ms;
+
+    /* ════ legacy aliases (inline styles + untouched components) ════ */
+    --bg-primary: var(--surface);
+    --bg-secondary: var(--surface-2);
+    --bg-tertiary: var(--fill);
+    --bg-card: var(--surface);
+    --text-primary: var(--ink);
+    --text-secondary: var(--ink-2);
+    --text-muted: var(--ink-3);
+    --text-tertiary: var(--ink-3);
+    --text-light: var(--ink-4);
+    --accent-primary: var(--copper);
+    --accent-primary-light: #e08a55;
+    --accent-primary-dark: var(--copper-ink);
+    --accent-secondary: var(--teal);
+    --accent-tertiary: var(--navy);
+    --accent-coral: var(--copper);
+    --accent-coral-soft: var(--copper-soft);
+    --accent-success: var(--ok);
+    --color-primary: var(--copper);
+    --color-success: var(--ok);
+    --color-warning: var(--warn);
+    --color-danger: var(--bad);
+    --color-info: var(--info);
+    --border-color: var(--rule);
+    --border-light: var(--rule-soft);
+    --input-bg: var(--surface);
+    --input-border: var(--rule-strong);
+    --glass-bg-light: var(--surface);
+    --glass-bg-medium: var(--surface-2);
+    --glass-bg-heavy: var(--surface);
+    --glass-bg-subtle: var(--surface-3);
+    --glass-border: var(--rule);
+    --glass-border-strong: var(--rule-strong);
+    --shadow-xs: var(--e-1);
+    --shadow-sm: var(--e-1);
+    --shadow-md: var(--e-2);
+    --shadow-lg: var(--e-2);
+    --shadow-xl: var(--e-3);
+    --shadow-primary: 0 8px 24px -8px rgba(207, 106, 46, 0.45);
+    --shadow-success: 0 8px 24px -8px rgba(19, 138, 131, 0.4);
+    --blur-xs: 4px;
+    --blur-sm: 8px;
+    --blur-md: 12px;
+    --blur-lg: 16px;
+    --blur-xl: 24px;
+    --radius-xs: var(--r-xs);
+    --radius-sm: var(--r-xs);
+    --radius-md: var(--r-sm);
+    --radius-lg: var(--r-md);
+    --radius-xl: var(--r-lg);
+    --radius-2xl: var(--r-xl);
+    --radius-full: var(--r-pill);
+    --transition-fast: var(--t-fast) var(--ease-out);
+    --transition-base: var(--t-base) var(--ease-out);
+    --spacing-2xs: 6px;
+    --spacing-xs: 4px;
+    --spacing-sm: 8px;
+    --spacing-md: 12px;
+    --spacing-lg: 16px;
+    --spacing-xl: 24px;
+    --spacing-2xl: 32px;
+    --sidebar-accent: var(--copper);
+    --sidebar-accent-bright: #e8894f;
+  }
+
+  .dark {
+    color-scheme: dark;
+
+    --paper: #0a1622;
+    --paper-deep: #08121c;
+    --surface: #0f1f2e;
+    --surface-2: #132637;
+    --surface-3: #172c3f;
+    --fill: #1b3247;
+    --fill-strong: #234059;
+    --overlay: rgba(3, 9, 15, 0.66);
+
+    --ink: #e7eef4;
+    --ink-2: #aebdcb;
+    --ink-3: #8193a5;
+    --ink-4: #5d7187;
+    --ink-inverse: #0e2235;
+
+    --rule: #203547;
+    --rule-soft: #1a2e40;
+    --rule-strong: #2d475e;
+
+    --copper: #e8874f;
+    --copper-ink: #f0a273;
+    --copper-soft: rgba(232, 135, 79, 0.14);
+    --copper-line: rgba(232, 135, 79, 0.42);
+    --teal: #38beb3;
+    --teal-ink: #5fd2c8;
+    --teal-soft: rgba(56, 190, 179, 0.13);
+
+    --ok: #58b67c;
+    --ok-soft: rgba(88, 182, 124, 0.14);
+    --warn: #e0a440;
+    --warn-soft: rgba(224, 164, 64, 0.14);
+    --bad: #ec6a5c;
+    --bad-soft: rgba(236, 106, 92, 0.14);
+    --info: #6aa5ec;
+    --info-soft: rgba(106, 165, 236, 0.14);
+    --focus: #6aa5ec;
+
+    --cat-transport: #ec6a5c;
+    --cat-stay: #6aa5ec;
+    --cat-food: #6cbf74;
+    --cat-activity: #e0a440;
+    --cat-shopping: #b78ae0;
+    --cat-other: #8193a5;
+
+    --rail: #07111b;
+    --rail-2: #0d1c2a;
+    --rail-rule: rgba(159, 177, 195, 0.1);
+
+    --e-1: 0 1px 0 rgba(0, 0, 0, 0.3);
+    --e-2: 0 2px 4px rgba(0, 0, 0, 0.3), 0 10px 28px -8px rgba(0, 0, 0, 0.55);
+    --e-3: 0 4px 12px rgba(0, 0, 0, 0.4), 0 28px 70px -12px rgba(0, 0, 0, 0.7);
+
+    --accent-primary-light: #f0a273;
+    --shadow-primary: 0 8px 24px -8px rgba(232, 135, 79, 0.5);
+  }
+}
