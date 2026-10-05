@@ -6,7 +6,7 @@ import { create } from 'zustand'
  * AppLayout) picks the right modal, so a flight, a stay or a purchase looks the
  * same whether it was clicked on the journey, in Wydatki or in its own registry.
  */
-export type EntityKind = 'transport' | 'accommodation' | 'activity' | 'purchase'
+export type EntityKind = 'transport' | 'accommodation' | 'activity' | 'purchase' | 'country'
 
 export interface OpenEntity {
   kind: EntityKind

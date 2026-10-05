@@ -5,6 +5,7 @@ import { normalizeTransportType } from '../../config/constants'
 import { TransportModal } from '../transport/TransportModal'
 import { AccommodationModal } from '../accommodation/AccommodationModal'
 import { ExpenseItemModal } from '../expenses/ExpenseItemModal'
+import { CountryModal } from '../countries/CountryModal'
 
 /** The single place record detail modals are rendered from — see `entityModalStore`. */
 export default function EntityModalHost() {
@@ -20,6 +21,8 @@ export default function EntityModalHost() {
     }
     case 'accommodation':
       return <AccommodationModal acc={record} onClose={closeEntity} />
+    case 'country':
+      return <CountryModal country={record} onClose={closeEntity} />
     case 'activity':
     case 'purchase':
       return <ExpenseItemModal item={{ ...record, kind, travelId: travelId ?? record.travelId, travelName: travelName ?? record.travelName }} onClose={closeEntity} onDelete={onDelete} />
