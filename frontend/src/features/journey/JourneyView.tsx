@@ -206,14 +206,30 @@ const Hero = memo(function Hero({ travel, journey }: { travel: Travel; journey: 
   const days = journey.days.filter(d => d.inRange).length || journey.days.length
   const t = journey.totals
   const stays = new Set(journey.route.filter(r => r.kind === 'stay').map(r => r.city)).size
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return localStorage.getItem('jr-hero-collapsed') === '1' } catch { return false }
+  })
+  const toggle = () => setCollapsed(v => {
+    try { localStorage.setItem('jr-hero-collapsed', v ? '0' : '1') } catch { /* ignore */ }
+    return !v
+  })
   return (
-    <header className="jr-hero">
+    <header className={`jr-hero${collapsed ? ' is-collapsed' : ''}`}>
+      <button type="button" className="jr-hero-toggle" onClick={toggle} aria-expanded={!collapsed}
+        title={collapsed ? 'Rozwiń podsumowanie' : 'Zwiń podsumowanie'}>
+        <AppIcon name={collapsed ? 'chevron-down' : 'chevron-up'} size={16} />
+        <span>{collapsed ? 'Rozwiń' : 'Zwiń'}</span>
+      </button>
+      {collapsed ? (
+        <div className="jr-hero-mini">
+          <span>{days} {days === 1 ? 'dzień' : 'dni'} · {t.nights} {t.nights === 1 ? 'noc' : 'nocy'}</span>
+          {t.distanceKm > 0 && <span>{km(t.distanceKm)}</span>}
+          {t.costPln > 0 && <span>{plnShort(t.costPln)}</span>}
+          {t.photos > 0 && <span>{t.photos} zdjęć</span>}
+        </div>
+      ) : (<>
       <div className="jr-hero-head">
         <div className="jr-hero-intro">
-          <span className="jr-hero-flags">
-            {(travel.countries ?? []).map(c => <span key={c}><CountryFlag country={c} /> {c}</span>)}
-          </span>
-          <h1 className="jr-hero-title" title={travel.name}>{travel.name}</h1>
           {travel.description && <div className="jr-hero-lead"><MarkdownText text={travel.description} /></div>}
           <RouteRibbon journey={journey} />
         </div>
@@ -267,6 +283,7 @@ const Hero = memo(function Hero({ travel, journey }: { travel: Travel; journey: 
       </div>
 
       <CostBar journey={journey} />
+      </>)}
     </header>
   )
 })

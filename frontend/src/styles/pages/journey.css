@@ -1402,3 +1402,109 @@
   .jr-note-facts dt { font-size: var(--fs-2xs); color: var(--ink-3); }
   .jr-note-facts dd { margin: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
 }
+
+@layer pages {
+  /* ── pass / ride centre: route in the mode colour, a solid badge sitting
+     exactly on the arc apex (flight) or on the line (ride) ─────────── */
+  .jr-pass-path { gap: 4px; }
+  .jr-pass-path svg { height: 36px; }
+  .jr-pass-path path,
+  .jr-pass-route.is-ride .jr-pass-path path {
+    stroke: color-mix(in srgb, var(--tone) 55%, transparent);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+  }
+  .jr-pass .jr-pass-path path { stroke-dasharray: 1 4.5; stroke-width: 2.25; }
+  .jr-pass-plane,
+  .jr-pass-route.is-ride .jr-pass-plane {
+    width: 28px; height: 28px; margin-left: -14px;
+    background: var(--tone);
+    color: #fff;
+    box-shadow: 0 0 0 4px var(--surface), 0 2px 6px color-mix(in srgb, var(--tone) 35%, transparent);
+  }
+  /* arc apex ≈ 12.6px down the 36px box; the straight line sits at 18px */
+  .jr-pass .jr-pass-plane { top: -1px; }
+  .jr-pass-route.is-ride .jr-pass-plane { top: 4px; }
+  .jr-pass .jr-pass-plane svg { transform: rotate(90deg); }
+  .jr-pass:hover .jr-pass-plane { transform: translateX(14px); }
+  .jr-pass-dur,
+  .jr-pass-route.is-ride .jr-pass-dur {
+    margin-top: 0;
+    font-size: var(--fs-xs); font-weight: 600;
+    color: var(--ink-2);
+  }
+}
+
+@layer pages {
+  /* badge shares the svg's grid cell so it follows the line, whatever the ticket height */
+  .jr-pass-path { grid-template-rows: 36px auto; }
+  .jr-pass-path svg { grid-area: 1 / 1; }
+  .jr-pass-path .jr-pass-dur { grid-area: 2 / 1; }
+  .jr-pass-plane,
+  .jr-pass-route.is-ride .jr-pass-plane,
+  .jr-pass .jr-pass-plane {
+    position: relative;
+    grid-area: 1 / 1;
+    left: auto; top: auto;
+    margin: 0;
+    align-self: start;
+    justify-self: center;
+  }
+  .jr-pass .jr-pass-plane { margin-top: -1.4px; }            /* arc apex at 12.6px */
+  .jr-pass-route.is-ride .jr-pass-plane { margin-top: 4px; } /* line at 18px */
+}
+
+@layer pages {
+  /* the arc rule above targets the route svg only — keep the badge glyph its own size */
+  .jr-pass-path .jr-pass-plane svg { width: 16px; height: 16px; overflow: hidden; grid-area: auto; }
+}
+@layer pages {
+  .jr-pass-path .jr-pass-plane svg path,
+  .jr-pass-path .jr-pass-plane svg rect,
+  .jr-pass-path .jr-pass-plane svg circle { stroke: currentColor; stroke-dasharray: none; stroke-width: 1.8; vector-effect: none; }
+  .jr-pass-path .jr-pass-plane svg [stroke="none"] { stroke: none; }
+
+  /* facts panel: rows always filled, no grey hole when the count doesn't divide */
+  .jr-facts { display: flex; flex-wrap: wrap; }
+  .jr-fact { flex: 1 1 220px; }
+}
+
+@layer pages {
+  /* hero without title: route centred in its column, level with the month sheets */
+  .jr-hero { position: relative; }
+  .jr-hero-head { grid-template-rows: auto 1fr; align-items: center; }
+  .jr-hero-lead { grid-column: 1; grid-row: 1; }
+  .jr-hero-intro .jr-route-wrap,
+  .jr--stream .jr-hero-intro .jr-route-wrap {
+    grid-column: 1; grid-row: 1 / 3;
+    align-self: center; justify-self: center;
+    margin: 0; padding-top: 0;
+  }
+  .jr-hero-lead + .jr-route-wrap { grid-row: 2; }
+  .jr-cal { grid-column: 2; grid-row: 1 / 3; align-self: center; margin: 0; }
+  @container jr-hero (max-width: 1560px) {
+    .jr-cal { grid-row: 1 / 3; margin: 0; }
+    .jr-hero-intro .jr-route-wrap { grid-column: 1; }
+  }
+  @container jr-hero (max-width: 760px) {
+    .jr-hero-lead { grid-row: 1; }
+    .jr-cal { grid-column: 1; grid-row: 2; margin-top: var(--s-4); }
+    .jr-hero-intro .jr-route-wrap, .jr-hero-lead + .jr-route-wrap { grid-row: 3; padding-top: var(--s-4); }
+  }
+
+  /* collapsible */
+  .jr-hero-toggle {
+    position: absolute; top: var(--s-3); right: var(--s-3); z-index: 2;
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 10px; border: 1px solid var(--line, #ddd); border-radius: 999px;
+    background: var(--surface); color: var(--ink-2);
+    font-size: var(--fs-xs); font-weight: 600; cursor: pointer;
+  }
+  .jr-hero-toggle:hover { color: var(--ink); }
+  .jr-hero.is-collapsed { padding-block: var(--s-3); }
+  .jr-hero-mini {
+    display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-6);
+    padding-right: 110px; min-height: 28px; align-items: center;
+    font-weight: 600; color: var(--ink-2);
+  }
+}
