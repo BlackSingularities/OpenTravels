@@ -1063,3 +1063,11 @@
     .top-bar-slot .jrs-current { padding-left: 0; border-left: 0; }
   }
 }
+
+@layer pages {
+  /* day chips centred under the header; scroll when they don't fit */
+  .jr-daynav ol { justify-content: safe center; }
+  /* the journey header already names the page — no title in the top bar */
+  .top-bar:has(.jrs-head) .top-bar-title-stack { display: none; }
+  .top-bar:has(.jrs-head) .top-bar-slot .jrs-current { padding-left: 0; border-left: 0; }
+}
