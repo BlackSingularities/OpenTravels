@@ -9,6 +9,7 @@ import { formatDate, formatCurrency, transportDisplayPrice } from '../../utils/f
 import { transportApi } from '../../api/index'
 import { mediaUrl } from '../../config/env'
 import { useMapTiles } from '../../hooks/useMapTiles'
+import StructuredNote from '../ui/StructuredNote'
 
 // ── Transport icon ────────────────────────────────────────────────
 function TransportIcon({ type, size = 22 }: { type: string; size?: number }) {
@@ -178,7 +179,14 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
     return () => document.removeEventListener('keydown', handler)
   }, [onClose])
 
+  // the trip date: its own field, else the departure's date part
+  function tripDate(t: any): string | null {
+    const raw = t.date || (typeof t.departureTime === 'string' && t.departureTime.length > 5 ? t.departureTime : '')
+    return raw ? formatDate(raw.slice(0, 10)) : null
+  }
+
   function fmtDur(minutes: number | string): string | null {
+    if (typeof minutes === 'string' && /^\d+$/.test(minutes.trim())) minutes = Number(minutes)
     if (typeof minutes === 'string') {
       const m = minutes.match(/(\d+)h\s*(\d*)/)
       if (m) minutes = parseInt(m[1]) * 60 + parseInt(m[2] || '0')
@@ -231,7 +239,7 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
         const dep = t.departureTime ? formatDate(t.departureTime, 'dd-MM-yyyy HH:mm') : null
         const arr = t.arrivalTime ? formatDate(t.arrivalTime, 'dd-MM-yyyy HH:mm') : null
         return (<>
-          <ModalField label="Data" value={formatDate(t.date)} />
+          <ModalField label="Data" value={tripDate(t)} />
           <ModalField label="Odjazd" value={dep || t.departureTime} />
           <ModalField label="Przyjazd" value={arr || t.arrivalTime} />
           <ModalField label="Czas podróży" value={fmtDur(t.duration)} />
@@ -265,7 +273,7 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
         const dep = t.departureTime ? formatDate(t.departureTime, 'dd-MM-yyyy HH:mm') : null
         const arr = t.arrivalTime ? formatDate(t.arrivalTime, 'dd-MM-yyyy HH:mm') : null
         return (<>
-          <ModalField label="Data" value={formatDate(t.date)} />
+          <ModalField label="Data" value={tripDate(t)} />
           <ModalField label="Odjazd" value={dep || t.departureTime} />
           <ModalField label="Przyjazd" value={arr || t.arrivalTime} />
           <ModalField label="Czas podróży" value={fmtDur(t.duration)} />
@@ -279,7 +287,7 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
         const dep = t.departureTime ? formatDate(t.departureTime, 'dd-MM-yyyy HH:mm') : null
         const arr = t.arrivalTime ? formatDate(t.arrivalTime, 'dd-MM-yyyy HH:mm') : null
         return (<>
-          <ModalField label="Data" value={formatDate(t.date)} />
+          <ModalField label="Data" value={tripDate(t)} />
           <ModalField label="Wypłynięcie" value={dep || t.departureTime} />
           <ModalField label="Dopłynięcie" value={arr || t.arrivalTime} />
           <ModalField label="Czas podróży" value={fmtDur(t.duration)} />
@@ -293,7 +301,7 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
         const dep = t.departureTime ? formatDate(t.departureTime, 'dd-MM-yyyy HH:mm') : null
         const arr = t.arrivalTime ? formatDate(t.arrivalTime, 'dd-MM-yyyy HH:mm') : null
         return (<>
-          <ModalField label="Data" value={formatDate(t.date)} />
+          <ModalField label="Data" value={tripDate(t)} />
           <ModalField label="Odjazd" value={dep || t.departureTime} />
           <ModalField label="Przyjazd" value={arr || t.arrivalTime} />
           <ModalField label="Czas podróży" value={fmtDur(t.duration)} />
@@ -311,7 +319,7 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
         const dep = t.departureTime ? formatDate(t.departureTime, 'dd-MM-yyyy HH:mm') : null
         const arr = t.arrivalTime ? formatDate(t.arrivalTime, 'dd-MM-yyyy HH:mm') : null
         return (<>
-          <ModalField label="Data" value={formatDate(t.date)} />
+          <ModalField label="Data" value={tripDate(t)} />
           <ModalField label="Odjazd" value={dep || t.departureTime} />
           <ModalField label="Przyjazd" value={arr || t.arrivalTime} />
           <ModalField label="Czas podróży" value={fmtDur(t.duration)} />
@@ -411,7 +419,7 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
           {/* Notes */}
           {item.notes && (
             <div className="expense-modal-section">
-              <div className="expense-modal-description">{item.notes}</div>
+              <StructuredNote text={item.notes} />
             </div>
           )}
 
@@ -430,7 +438,8 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                   {allTickets.map((url, i) => {
                     const resolved = mediaUrl(url) ?? url
-                    const filename = url.split('/').pop() ?? `bilet-${i + 1}`
+                    // signed media URLs end in ?expires=…&sig=… — judge the file by its path
+                    const filename = decodeURIComponent(url.split('?')[0].split('/').pop() ?? '') || `bilet-${i + 1}`
                     const isPdf = filename.toLowerCase().endsWith('.pdf')
                     return isPdf ? (
                       <a

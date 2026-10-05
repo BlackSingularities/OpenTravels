@@ -10,6 +10,7 @@ import { getLinkedTransports } from '../../utils/linkedTransports'
 import AppIcon, { type AppIconName } from '../../components/icons/AppIcon'
 import CountryFlag from '../../components/ui/CountryFlag'
 import MarkdownText from '../../components/ui/MarkdownText'
+import Note, { factIcon, parseNote } from '../../components/ui/StructuredNote'
 import RouteMap, { greatCircle, toLatLng, type LatLng } from './RouteMap'
 import type { Photo } from '../../types'
 
@@ -97,42 +98,6 @@ function Fields({ rows }: { rows: FieldRow[] }) {
   )
 }
 
-// ── notes: long free text laid out as facts + short points ─────────────────
-
-// abbreviations that end a "sentence" only seemingly: before a number (ok. 10)
-// or before a proper name (ul. Długa, St. George)
-const ABBR_NUM = /(?:^|\s)(?:ok|np|nr|godz|min|tj|ew|wg|ca|approx)\.$/i
-const ABBR_NAME = /(?:^|\s)(?:ul|al|pl|os|św|im|St|Dr|Mr|Mrs|Ms)\.$/
-
-function splitSentences(text: string): string[] {
-  const raw = text.replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s+(?=[A-ZĄĆĘŁŃÓŚŹŻ0-9„"(])/)
-  const out: string[] = []
-  for (const part of raw) {
-    const prev = out[out.length - 1]
-    if (prev && (ABBR_NAME.test(prev) || (ABBR_NUM.test(prev) && /^\d/.test(part)))) out[out.length - 1] += ` ${part}`
-    else out.push(part)
-  }
-  return out.map(x => x.trim()).filter(Boolean)
-}
-
-const FACT = /^([A-ZĄĆĘŁŃÓŚŹŻa-ząćęłńóśźż][^:]{1,38}):\s+(.+?)\.?$/
-
-// every fact label gets an icon, picked from what it talks about
-const FACT_ICONS: Array<[RegExp, AppIconName]> = [
-  [/metr|stacj|przystan|peron/i, 'metro'],
-  [/bilet|wejści|rezerwac|voucher/i, 'ticket'],
-  [/potwierdz|numer|kod|id\b|nr\b/i, 'key'],
-  [/godzin|czas|otwar|zamkn/i, 'clock'],
-  [/data|termin|dzień/i, 'calendar'],
-  [/adres|lokalizac|miejsc|wejście/i, 'pin'],
-  [/cen|koszt|opłat|płatn|kwot/i, 'wallet'],
-  [/osob|dorosł|dzieck|pasażer|gości/i, 'people'],
-  [/telefon|mail|kontakt/i, 'mail'],
-  [/wifi|internet/i, 'wifi'],
-  [/strona|link|www/i, 'link'],
-]
-const factIcon = (label: string): AppIconName => FACT_ICONS.find(([re]) => re.test(label))?.[1] ?? 'info'
-
 // "Royal Ontario Museum – General Admission" next to the venue "Royal Ontario Museum" → "General Admission"
 export function withoutVenue(name: string, venue?: string | null): string {
   const v = venue?.trim().toLowerCase()
@@ -146,46 +111,10 @@ export function withoutVenue(name: string, venue?: string | null): string {
   return kept.length && kept.length < parts.length ? kept.join(' – ') : name
 }
 
-function parseNote(text?: string | null): { plain?: string; facts: Array<[string, string]>; points: string[] } {
-  const facts: Array<[string, string]> = []
-  const points: string[] = []
-  if (!text?.trim()) return { facts, points }
-  const sentences = splitSentences(text)
-  if (sentences.length < 2) return { plain: text, facts, points }
-  for (const sentence of sentences) {
-    const m = sentence.match(FACT)
-    if (m && m[2].length <= 90) facts.push([m[1], m[2]])
-    else points.push(sentence.replace(/\.$/, ''))
-  }
-  return { facts, points }
-}
-
 /** Note facts as ticket field rows — tickets show them next to Data / Śr. prędkość. */
 const noteFields = (text?: string | null): FieldRow[] =>
   parseNote(text).facts.map(([k, v]) => [factIcon(k), k, v])
 
-/** Free-text notes. "Label: value" sentences become a small fact grid,
- *  the rest a list of points; a one-liner stays a plain line. */
-function Note({ text, className = 'jr-ticket-note', withFacts = true }: { text?: string | null; className?: string; withFacts?: boolean }) {
-  const { plain, facts: all, points } = parseNote(text)
-  if (plain) return <p className={className}>{plain}</p>
-  const facts = withFacts ? all : []
-  if (!points.length && !facts.length) return null
-  return (
-    <div className={`${className} jr-note`}>
-      {points.length > 0 && (
-        <ul className={`jr-note-points${points.length > 2 ? ' is-cols' : ''}`}>
-          {points.map((pt, i) => <li key={i}>{pt}</li>)}
-        </ul>
-      )}
-      {facts.length > 0 && (
-        <dl className="jr-note-facts">
-          {facts.map(([k, v], i) => <div key={i}><dt><AppIcon name={factIcon(k)} size={11} />{k}</dt><dd className="num">{v}</dd></div>)}
-        </dl>
-      )}
-    </div>
-  )
-}
 
 const cityOf = (endpoint: unknown): string => {
   if (!endpoint) return ''
@@ -258,7 +187,7 @@ export function FlightPass({ item, onOpen, gps }: TicketProps<'flight'>) {
           </div>
         </div>
         <Fields rows={[...fields, ...noteFields(f.notes)]} />
-        <Note text={f.notes} withFacts={false} />
+        <Note className="jr-ticket-note" text={f.notes} withFacts={false} />
       </div>
       {layer && <RouteMap layers={[layer]} className="jr-ticket-map" />}
       <CostStub cost={item.cost} label="Bilet"
@@ -311,7 +240,7 @@ export function RideTicket({ item, onOpen, gps }: TicketProps<'transport'>) {
           ['compass', 'Śr. prędkość', avgSpeed(distanceKm, minutes)],
           ...noteFields(t.notes),
         ]} />
-        <Note text={t.notes} withFacts={false} />
+        <Note className="jr-ticket-note" text={t.notes} withFacts={false} />
       </div>
       {layer && <RouteMap layers={[layer]} className="jr-ticket-map" />}
       <CostStub cost={item.cost} label="Bilet"
@@ -365,7 +294,7 @@ export function CarStrip({ item, onOpen, gps }: TicketProps<'car'>) {
           ['car', 'Auto', c.owner],
           ...noteFields(c.notes),
         ]} />
-        <Note text={c.notes} withFacts={false} />
+        <Note className="jr-ticket-note" text={c.notes} withFacts={false} />
       </div>
       {layer && <RouteMap layers={[layer]} className="jr-ticket-map" />}
       <CostStub cost={item.cost} label="Przejazd">
@@ -501,7 +430,7 @@ export function ActivityCard({ item, photosById, onOpenPhoto, onOpen }: {
             {open ? 'Zwiń opis' : 'Czytaj całość'}
           </button>
         )}
-        <Note text={a.notes} />
+        <Note className="jr-ticket-note" text={a.notes} />
         {(linked.length > 0 || (a.tags?.length ?? 0) > 0) && (
           <div className="jr-chips">
             {linked.map(l => (

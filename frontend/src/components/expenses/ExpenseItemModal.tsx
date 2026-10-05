@@ -10,6 +10,7 @@ import { formatDate, formatPriceWithPln } from '../../utils/formatters'
 import { ATTRACTION_SUBCATEGORY_LABELS, purchaseCategoryLabel } from '../../config/constants'
 import { imgUrl, modelUrl } from '../../utils/imageUrl'
 import MarkdownText from '../ui/MarkdownText'
+import StructuredNote from '../ui/StructuredNote'
 import AppModal from '../ui/AppModal'
 import { getLinkedTransports } from '../../utils/linkedTransports'
 import { getFlagEmoji } from '../../utils/countryFlags'
@@ -164,7 +165,7 @@ export function ExpenseItemModal({ item, onClose, onDelete }: { item: any; onClo
             <div className="expense-modal-section"><MarkdownText className="expense-modal-description" text={item.description} /></div>
           )}
           {item.notes && (
-            <div className="expense-modal-section"><MarkdownText className="expense-modal-description" text={item.notes} /></div>
+            <div className="expense-modal-section"><StructuredNote text={item.notes} /></div>
           )}
 
           <div className="expense-modal-section">

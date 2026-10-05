@@ -11,6 +11,7 @@ import { imgUrl } from '../../utils/imageUrl'
 import { accommodationNights, effectiveCheckIn, effectiveCheckOut } from '../../utils/accommodation'
 import { withBase } from '../../config/env'
 import ImageWithFallback from '../ui/ImageWithFallback'
+import StructuredNote from '../ui/StructuredNote'
 
 const PROVIDER_LOGO: Record<string, string> = {
   airbnb: withBase('/icons/platforms/airbnb.svg'),
@@ -216,6 +217,10 @@ export function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => 
                   ))}
                 </div>
               </div>
+            )}
+
+            {acc.notes && (
+              <div className="expense-modal-section"><StructuredNote text={acc.notes} /></div>
             )}
 
             {acc.travelName && (

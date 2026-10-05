@@ -425,15 +425,7 @@
   }
   .expense-modal-field-label svg { width: 12px; height: 12px; }
   .expense-modal-field-value { font-size: var(--fs-sm); font-weight: 600; color: var(--ink); line-height: 1.3; overflow-wrap: anywhere; }
-  .expense-modal-description {
-    position: relative;
-    padding: var(--s-4) var(--s-4) var(--s-4) var(--s-5);
-    border-left: 3px solid var(--copper);
-    border-radius: 0 var(--r-md) var(--r-md) 0;
-    background: var(--surface-2);
-    font-size: var(--fs-md); line-height: 1.65; color: var(--ink-2);
-    white-space: pre-line;
-  }
+  .expense-modal-description { font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.6; }
 
   .activity-modal-photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .activity-modal-photo { display: block; aspect-ratio: 1; border-radius: var(--r-md); overflow: hidden; background: var(--fill); }
@@ -660,4 +652,28 @@
   .markdown-text blockquote { padding-left: 12px; border-left: 3px solid var(--copper); color: var(--ink-2); font-style: italic; }
   .markdown-text code { padding: 1px 5px; border-radius: var(--r-xs); background: var(--fill); font-size: 0.9em; }
   .markdown-text a { color: var(--link); text-decoration: underline; text-underline-offset: 2px; }
+}
+
+@layer components {
+  /* structured notes (components/ui/StructuredNote): points + a fact row */
+  .note { display: grid; gap: 10px; }
+  .note-points { margin: 0; padding: 0; list-style: none; }
+  .note-points.is-cols { columns: 2 300px; column-gap: 28px; }
+  .note-points li {
+    position: relative;
+    break-inside: avoid;
+    padding: 1px 0 3px 14px;
+    line-height: 1.5;
+  }
+  .note-points li::before {
+    content: '';
+    position: absolute; left: 2px; top: 0.68em;
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--tone, var(--accent-c, var(--copper))) 70%, transparent);
+  }
+  .note-facts { display: flex; flex-wrap: wrap; gap: 8px 26px; margin: 0; }
+  .note-facts > div { min-width: 0; max-width: 100%; }
+  .note-facts dt { display: flex; align-items: center; gap: 4px; font-size: var(--fs-2xs); color: var(--ink-3); }
+  .note-facts dd { margin: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
 }
