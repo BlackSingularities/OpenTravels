@@ -9,7 +9,7 @@ import { useAuthStore } from '../stores/authStore'
 import { formatCurrency, formatDate, formatDistance, pluralize } from '../utils/formatters'
 import { getTransportIcon } from '../utils/transportIcons'
 import { TRANSPORT_CONFIG } from '../config/constants'
-import AppIcon from '../components/icons/AppIcon'
+import AppIcon, { type AppIconName } from '../components/icons/AppIcon'
 import OverviewTab from './travel-detail/OverviewTab'
 import PhotosTab from './travel-detail/PhotosTab'
 import TransportTab from './travel-detail/TransportTab'
@@ -20,14 +20,14 @@ import type { Travel } from '../types'
 
 const JourneyView = lazy(() => import('../features/journey/JourneyView'))
 
-const TABS = [
-  { id: 'overview', label: 'Przegląd' },
-  { id: 'journey', label: 'Dzień po dniu' },
-  { id: 'summary', label: 'Podsumowanie' },
-  { id: 'photos', label: 'Zdjęcia' },
-  { id: 'transport', label: 'Transport' },
-  { id: 'expenses', label: 'Wydatki' },
-  { id: 'map', label: 'Mapa' },
+const TABS: Array<{ id: string; label: string; icon: AppIconName }> = [
+  { id: 'overview', label: 'Przegląd', icon: 'dashboard' },
+  { id: 'journey', label: 'Dzień po dniu', icon: 'route' },
+  { id: 'summary', label: 'Podsumowanie', icon: 'file' },
+  { id: 'photos', label: 'Zdjęcia', icon: 'camera' },
+  { id: 'transport', label: 'Transport', icon: 'plane' },
+  { id: 'expenses', label: 'Wydatki', icon: 'wallet' },
+  { id: 'map', label: 'Mapa', icon: 'map' },
 ]
 
 const VALID_TABS = new Set(TABS.map(t => t.id))
@@ -158,6 +158,7 @@ function Tabs({ active, onSelect }: { active: string; onSelect: (id: string) => 
             onClick={() => onSelect(tab.id)}
             type="button"
           >
+            <AppIcon name={tab.icon} size={15} />
             {tab.label}
           </button>
         ))}

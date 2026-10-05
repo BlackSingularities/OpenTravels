@@ -516,3 +516,12 @@
   .trip-calendar-day-additional-cities { text-align: center; }
   .trip-calendar-day-photos, .activity-item-photos { justify-content: center; }
 }
+
+@layer pages {
+  /* travel tabs: centred, each with its icon */
+  .travel-detail-tabs .travel-tabs { justify-content: safe center; }
+  .travel-detail-tabs .tab-button { display: inline-flex; align-items: center; gap: 7px; }
+  .travel-detail-tabs .tab-button svg { color: var(--ink-4); transition: color var(--t-fast); }
+  .travel-detail-tabs .tab-button:hover svg { color: var(--ink-2); }
+  .travel-detail-tabs .tab-button.active svg { color: var(--copper); }
+}

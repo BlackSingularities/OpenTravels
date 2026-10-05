@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import {
   BookOpen, CalendarDays, CloudRain, Coins, Compass, Footprints, Globe2, Landmark,
-  MapPin, Printer, Route, Sparkles, Users, UtensilsCrossed,
+  MapPin, Route, Sparkles, Users, UtensilsCrossed,
 } from 'lucide-react'
 import {
   Bar, BarChart, CartesianGrid, Cell, ComposedChart, Legend, Line, Pie, PieChart,
@@ -324,13 +324,8 @@ export default function SummaryTab({ travel, travelId }: Props) {
 
   return (
     <div className="summary-tab">
-      {/* ── on screen: just the lead and the print action — the travel header lives in the top bar ── */}
-      <div className="summary-screen-head">
-        {summary.lead ? <p className="summary-lead">{summary.lead}</p> : <span />}
-        <button type="button" className="btn-secondary summary-print" onClick={() => window.print()}>
-          <Printer size={14} /> Drukuj / PDF
-        </button>
-      </div>
+      {/* ── on screen: just the lead — the travel header lives in the top bar ── */}
+      {summary.lead && <div className="summary-screen-head"><p className="summary-lead">{summary.lead}</p></div>}
 
       {/* ── print only: title, dates and countries head the PDF ── */}
       <header className="summary-hero">

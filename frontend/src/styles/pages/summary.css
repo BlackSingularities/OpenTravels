@@ -36,7 +36,6 @@
     box-shadow: inset 0 0 0 1px var(--rule-soft);
     font-size: var(--fs-xs); color: var(--ink-2);
   }
-  .summary-print { white-space: nowrap; }
 
   .summary-metric-grid {
     display: grid;
@@ -208,7 +207,6 @@
 
   @media (max-width: 640px) {
     .summary-hero { flex-direction: column; }
-    .summary-print { width: 100%; }
     .summary-bar-list li { grid-template-columns: 1fr auto; }
     .summary-bar-track { grid-column: 1 / -1; }
     .summary-step-toolbar { flex-direction: column; align-items: stretch; }
@@ -216,7 +214,7 @@
   }
 
   @media print {
-    .sidebar, .top-bar, .td-head, .summary-print, .summary-toggle { display: none !important; }
+    .sidebar, .top-bar, .td-head, .summary-toggle { display: none !important; }
     .app-layout, .main-area, .main-content { display: block !important; height: auto !important; overflow: visible !important; margin: 0 !important; }
     .summary-place, .summary-section { break-inside: avoid; }
   }
