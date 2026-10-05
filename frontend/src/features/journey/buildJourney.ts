@@ -83,6 +83,8 @@ export interface JourneyDay {
   night?: { stay: Stay; nightNo: number }
   cost: { total: number; byCategory: Record<CostCategory, number>; stayShare: number }
   hasUnconverted: boolean
+  /** Distance and time spent moving that day (legs departing on it). */
+  transit: { km: number; minutes: number; legs: number }
 }
 
 export interface RouteStop {
@@ -111,6 +113,8 @@ export interface Journey {
     photos: number
     maxDayCost: number
     busiestDay?: string
+    longestLeg?: { label: string; km: number; mode: string }
+    transitMinutes: number
   }
 }
 
@@ -346,7 +350,23 @@ export function buildJourney({ travel, flights, carTrips, other, expenseItems, p
 
     const cities = cityDates.get(date) ?? (night ? [{ city: night.stay.acc.city, country: night.stay.acc.country }] : [])
 
+    const transit = { km: 0, minutes: 0, legs: 0 }
+    for (const it of dayItems) {
+      if (it.kind === 'flight') {
+        transit.legs++; transit.km += num(it.flight.distance) ?? 0; transit.minutes += num(it.flight.duration) ?? 0
+      } else if (it.kind === 'transport') {
+        transit.legs++
+        transit.km += num(it.ride.distance) ?? num(it.ride.gpxStats?.distanceKm) ?? 0
+        transit.minutes += num(it.ride.duration) ?? num(it.ride.gpxStats?.durationMin) ?? 0
+      } else if (it.kind === 'car') {
+        transit.legs++
+        transit.km += num(it.car.distance) ?? num(it.car.gpxStats?.distanceKm) ?? 0
+        transit.minutes += num(it.car.gpxStats?.durationMin) ?? 0
+      }
+    }
+
     return {
+      transit,
       date,
       index: start ? daysBetween(start, date) + 1 : dates.indexOf(date) + 1,
       inRange: (!start || date >= start) && (!end || date <= end),
@@ -420,11 +440,19 @@ export function buildJourney({ travel, flights, carTrips, other, expenseItems, p
     other.reduce((s, t) => s + (num(t.distance) ?? num(t.gpxStats?.distanceKm) ?? 0), 0) +
     carTrips.reduce((s, c) => s + (num(c.distance) ?? 0), 0)
 
+  const legs = [
+    ...flights.map(f => ({ km: num(f.distance) ?? 0, mode: 'flight', label: `${cityOf(f.from)} → ${cityOf(f.to)}` })),
+    ...other.map(t => ({ km: num(t.distance) ?? num(t.gpxStats?.distanceKm) ?? 0, mode: normalizeTransportType(t.type), label: `${t.from} → ${t.to}` })),
+    ...carTrips.map(c => ({ km: num(c.distance) ?? num(c.gpxStats?.distanceKm) ?? 0, mode: 'car', label: `${c.from} → ${c.to}` })),
+  ].sort((a, b) => b.km - a.km)
+
   return {
     days,
     stays,
     route,
     totals: {
+      longestLeg: legs[0]?.km ? legs[0] : undefined,
+      transitMinutes: days.reduce((s, d) => s + d.transit.minutes, 0),
       costPln,
       byCategory,
       distanceKm,
