@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { MapContainer, TileLayer, Polyline, CircleMarker, useMap } from 'react-leaflet'
+import { MapContainer, TileLayer, Polyline, CircleMarker, Marker, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import { useMapTiles } from '../../hooks/useMapTiles'
 
@@ -17,6 +17,23 @@ export interface MapPin {
   at: LatLng
   color: string
   label?: string
+  /** Shown as a small thumbnail instead of a dot (day photos). */
+  image?: string
+  onClick?: () => void
+}
+
+// thumbnails are cached per URL — react-leaflet replaces the icon whenever the object changes
+const THUMBS = new Map<string, L.DivIcon>()
+function thumbIcon(src: string): L.DivIcon {
+  let icon = THUMBS.get(src)
+  if (!icon) {
+    const img = document.createElement('img')
+    img.src = src
+    img.alt = ''
+    icon = L.divIcon({ className: 'jr-map-thumb', html: img.outerHTML, iconSize: [30, 30], iconAnchor: [15, 15] })
+    THUMBS.set(src, icon)
+  }
+  return icon
 }
 
 /** Coordinates come as [lat, lng] arrays or legacy "lat, lng" strings. */
@@ -152,7 +169,16 @@ export default function RouteMap({ layers, pins = NO_PINS, className = '', activ
           {layers.map((l, i) => l.points.length > 1 && (
             <CircleMarker key={`e${i}`} center={l.points[l.points.length - 1]} radius={5} pathOptions={{ color: l.color, weight: 2, fillColor: '#fff', fillOpacity: dim(l.id) ? 0.25 : 1, opacity: dim(l.id) ? 0.25 : 1 }} />
           ))}
-          {pins.map((p, i) => (
+          {pins.filter(p => p.image).map((p, i) => (
+            <Marker
+              key={`t${i}`}
+              position={p.at}
+              icon={thumbIcon(p.image!)}
+              opacity={dim(p.id) ? 0.35 : 1}
+              eventHandlers={p.onClick ? { click: p.onClick } : undefined}
+            />
+          ))}
+          {pins.filter(p => !p.image).map((p, i) => (
             <CircleMarker
               key={`p${i}`}
               center={p.at}

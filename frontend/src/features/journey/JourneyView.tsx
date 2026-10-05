@@ -362,14 +362,13 @@ function DayNav({ days, active, max, onJump }: { days: JourneyDay[]; active: str
 const DayPhotos = memo(function DayPhotos({ photos, onOpen }: { photos: Photo[]; onOpen: (id: string, ids: string[]) => void }) {
   if (!photos.length) return null
   const ids = photos.map(p => p.id)
-  const shown = photos.slice(0, 7)
+  // every photo of the day; past three rows the grid scrolls (styles cap the height)
   return (
-    <div className="jr-photos" data-count={Math.min(shown.length, 7)}>
-      {shown.map((p, i) => (
+    <div className={`jr-photos${photos.length > 9 ? ' is-scroll' : ''}`} data-count={Math.min(photos.length, 7)}>
+      {photos.map(p => (
         <button key={p.id} type="button" className="jr-photo" onClick={() => onOpen(p.id, ids)} aria-label={p.description || p.location || 'Zdjęcie'}>
           <img src={imgUrl(p.thumbnailPath || p.imagePath)} alt="" loading="lazy" />
           {p.mediaType === 'video' && <span className="jr-photo-video"><AppIcon name="play" size={18} /></span>}
-          {i === shown.length - 1 && photos.length > shown.length && <span className="jr-photo-more">+{photos.length - shown.length}</span>}
         </button>
       ))}
     </div>
@@ -499,7 +498,7 @@ const PIN = { stay: '#2c64a8', activity: '#b7791f', food: '#3e8a46', shopping: '
 
 /** Everything that happened on a day on one map: every leg (GPS track or
  *  line), each activity / purchase with coordinates and the place you slept. */
-function dayMapData(day: JourneyDay, gps: GpsIndex) {
+function dayMapData(day: JourneyDay, gps: GpsIndex, onOpenPhoto?: (id: string, ids: string[]) => void) {
   const layers: MapLayer[] = []
   const pins: MapPin[] = []
   for (const it of day.items) {
@@ -527,6 +526,13 @@ function dayMapData(day: JourneyDay, gps: GpsIndex) {
   }
   const sleep = day.night ? toLatLng(day.night.stay.acc.coordinates) : null
   if (sleep && !pins.some(p => p.at[0] === sleep[0] && p.at[1] === sleep[1])) pins.push({ at: sleep, color: PIN.stay })
+  // photos taken where they have a position — as thumbnails, clickable into the lightbox
+  const ids = day.photos.map(p => p.id)
+  for (const ph of day.photos) {
+    const at = toLatLng(ph.coordinates)
+    const src = imgUrl(ph.thumbnailPath || ph.imagePath)
+    if (at && src) pins.push({ id: `photo-${ph.id}`, at, color: '#fff', image: src, onClick: onOpenPhoto ? () => onOpenPhoto(ph.id, ids) : undefined })
+  }
   return { layers, pins, any: layers.length + pins.length > 0, ids: new Set([...layers.map(l => l.id), ...pins.map(p => p.id)]) }
 }
 
@@ -539,7 +545,7 @@ const Day = memo(function Day({ day, photosById, gps, onOpen, onOpenPhoto, onOpe
   onOpenImage: (src: string) => void
 }) {
   const empty = day.items.length === 0 && day.photos.length === 0
-  const map = useMemo(() => dayMapData(day, gps), [day, gps])
+  const map = useMemo(() => dayMapData(day, gps, onOpenPhoto), [day, gps, onOpenPhoto])
   // hovering / focusing an item highlights it on the day map
   const [hoverId, setHoverId] = useState<string | null>(null)
   const hasAside = map.any || day.photos.length > 0
@@ -593,6 +599,7 @@ const Day = memo(function Day({ day, photosById, gps, onOpen, onOpenPhoto, onOpe
                 {map.pins.some(p => p.color === PIN.stay) && <i style={{ '--c': PIN.stay } as React.CSSProperties}>nocleg</i>}
                 {map.pins.some(p => p.color === PIN.activity || p.color === PIN.food) && <i style={{ '--c': PIN.activity } as React.CSSProperties}>aktywności</i>}
                 {map.pins.some(p => p.color === PIN.shopping) && <i style={{ '--c': PIN.shopping } as React.CSSProperties}>zakupy</i>}
+                {map.pins.some(p => p.image) && <i style={{ '--c': 'var(--ink-4)' } as React.CSSProperties}>zdjęcia</i>}
               </span>
             </figcaption>
             <RouteMap layers={map.layers} pins={map.pins} activeId={hoverId} className="jr-daymap-map" />

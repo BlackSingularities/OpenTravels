@@ -1554,3 +1554,23 @@
 @layer pages {
   .jr-item-error { margin: 0; padding: 10px 14px; border-radius: var(--r-md); background: var(--surface-2); font-size: var(--fs-xs); color: var(--ink-3); }
 }
+
+@layer pages {
+  /* day photos on the day map: small round-cornered thumbnails */
+  .jr-map-thumb { background: none; border: 0; }
+  .jr-map-thumb img {
+    display: block; width: 30px; height: 30px;
+    border-radius: 7px; object-fit: cover;
+    box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(9, 22, 35, 0.4);
+    cursor: zoom-in;
+    transition: transform var(--t-fast) var(--ease-out);
+  }
+  .jr-map-thumb:hover img { transform: scale(1.35); }
+  .jr-map-thumb:hover { z-index: 1000 !important; }
+
+  /* all of the day's photos; past three rows the grid scrolls */
+  .jr-photos.is-scroll { max-height: calc(3 * clamp(70px, 8vw, 104px) + 12px); overflow-y: auto; scrollbar-width: thin; padding-right: 2px; }
+  @media (min-width: 1500px) {
+    .jr-day-aside .jr-photos.is-scroll { max-height: calc(var(--aside-w) - 4px); }
+  }
+}
