@@ -1521,7 +1521,7 @@
   /* receipt photo: a full-height strip on the left, like the stay photo */
   .jr-receipt.has-thumb { grid-template-columns: 104px minmax(0, 1fr) var(--stub); }
   .jr-receipt.has-thumb .jr-receipt-thumb {
-    width: 100%; height: calc(100% + 7px); margin-bottom: -7px;
+    width: 100%; height: 0; min-height: calc(100% + 7px); margin-bottom: -7px; /* never sizes the row */
     border-radius: var(--r-md) 0 0 0;
     object-fit: cover;
   }
