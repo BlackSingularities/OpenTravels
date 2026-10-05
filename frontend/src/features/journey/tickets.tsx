@@ -294,15 +294,27 @@ export function CarStrip({ item, onOpen, gps }: TicketProps<'car'>) {
           <span className="jr-ticket-kind"><AppIcon name="car" size={14} /> Samochód</span>
           {c.vehicle && <span className="jr-ticket-carrier">{c.vehicle}</span>}
         </header>
-        <div className="jr-car-road">
-          <span className="jr-ride-place">{c.from}</span>
-          <span className="jr-car-asphalt" aria-hidden="true"><span>{km(distanceKm) ?? ''}</span></span>
-          <span className="jr-ride-place is-dest">{c.to}</span>
+        <div className="jr-pass-route is-ride">
+          <div className="jr-pass-end">
+            <span className="jr-pass-code num">{item.time ?? '—'}</span>
+            <span className="jr-pass-place">{c.from}</span>
+          </div>
+          <div className="jr-pass-path" aria-hidden="true">
+            <svg viewBox="0 0 200 40" preserveAspectRatio="none">
+              <path d="M4 20 L196 20" pathLength={100} />
+            </svg>
+            <span className="jr-pass-plane"><AppIcon name="car" size={16} /></span>
+            <span className="jr-pass-dur num">
+              {[c.gpxStats?.durationMin ? formatMinutes(c.gpxStats.durationMin) : null, km(distanceKm)].filter(Boolean).join(' · ')}
+            </span>
+          </div>
+          <div className="jr-pass-end is-dest">
+            <span className="jr-pass-code num">{item.endTime ?? '—'}</span>
+            <span className="jr-pass-place">{c.to}</span>
+          </div>
         </div>
         <Fields rows={[
-          ['clock', 'Wyjazd', item.time],
-          ['clock', 'Przyjazd', item.endTime],
-          ['clock', 'Czas jazdy', c.gpxStats?.durationMin ? formatMinutes(c.gpxStats.durationMin) : null],
+          ['calendar', 'Data', formatDate(item.date, 'd MMM yyyy')],
           ['compass', 'Śr. prędkość', avgSpeed(distanceKm, c.gpxStats?.durationMin)],
           ['wallet', 'Koszt / 100 km', per100 ? formatCurrency(Math.round(per100)) : null],
           ['people', 'Kierowca', c.driver],

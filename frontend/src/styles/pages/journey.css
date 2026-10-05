@@ -421,29 +421,6 @@
   /* ride ticket */
   .jr-ride-place { font-size: var(--fs-md); font-weight: 650; overflow-wrap: anywhere; }
 
-  /* car: a strip of asphalt */
-  .jr-car-road { display: grid; grid-template-columns: minmax(0, auto) minmax(80px, 1fr) minmax(0, auto); align-items: center; gap: 12px; }
-  .jr-car-road .is-dest { text-align: right; }
-  .jr-car-asphalt {
-    position: relative;
-    display: grid; place-items: center;
-    height: 22px;
-    border-radius: 4px;
-    background:
-      linear-gradient(90deg, transparent 0 4%, #f4f1e8 4% 4.6%, transparent 4.6%) 0 50% / 26px 2px repeat-x,
-      #2b3640;
-  }
-  .jr-car-asphalt span {
-    position: relative;
-    padding: 0 8px;
-    border-radius: var(--r-pill);
-    background: var(--surface);
-    color: var(--ink);
-    font-size: var(--fs-xs); font-weight: 700; line-height: 18px;
-    box-shadow: 0 0 0 1px var(--rule);
-  }
-  .jr-car-asphalt span:empty { display: none; }
-
   /* stay key card */
   .jr-stay { grid-template-columns: 132px minmax(0, 1fr) var(--stub); }
   .jr-stay-photo { position: relative; z-index: 4; overflow: hidden; border-radius: var(--r-lg) 0 0 var(--r-lg); cursor: zoom-in; }
@@ -951,7 +928,6 @@
   .jr-map .leaflet-interactive { transition: stroke-opacity var(--t-base), fill-opacity var(--t-base), stroke-width var(--t-base); }
 
   /* keep long bands readable on wide screens */
-  .jr-car-road { max-width: 720px; }
   .jr-pass-route { max-width: 760px; }
 
   @media (prefers-reduced-motion: reduce) {
@@ -1328,7 +1304,7 @@
   .jr-pass-place { margin-top: 4px; font-size: var(--fs-md); font-weight: 650; overflow-wrap: anywhere; }
   .jr-pass-route.is-ride .jr-pass-path path { stroke: color-mix(in srgb, var(--tone) 45%, transparent); stroke-width: 2; stroke-dasharray: none; }
   .jr-pass-route.is-ride .jr-pass-plane { top: 5px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--tone) 40%, transparent); }
-  .jr-ride:hover .jr-pass-plane { transform: translateX(14px); }
+  .jr-ride:hover .jr-pass-plane, .jr-car:hover .jr-pass-plane { transform: translateX(14px); }
   .jr-pass-route.is-ride .jr-pass-dur { margin-top: 2px; }
   /* the line runs from one time to the other — place names sit in their own row and never size it */
   .jr-pass-route.is-ride { row-gap: 2px; }
