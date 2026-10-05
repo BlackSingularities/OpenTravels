@@ -22,7 +22,7 @@ async def list_expenses(
     current_user: User = Depends(get_current_user),
 ):
     ds = get_data_service(current_user.id)
-    expenses = build_all_expenses(ds.travels, ds.flights, ds.car_trips, ds.other_transports, ds.expense_items)
+    expenses = build_all_expenses(ds.travels, ds.flights, ds.car_trips, ds.other_transports, ds.expense_items, with_source=True)
 
     if travel_id:
         expenses = [e for e in expenses if e.get("travelId") == travel_id]

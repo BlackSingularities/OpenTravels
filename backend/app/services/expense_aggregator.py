@@ -270,29 +270,35 @@ def build_all_expenses(
     car_trips: list,
     other_transports: list,
     expense_items: list,
+    with_source: bool = False,
 ) -> List[dict]:
+    """Flatten every priced record into expense rows.
+
+    ``with_source`` attaches the originating record as ``sourceRecord`` so the
+    frontend can open that record's own detail modal; leave it off for
+    internal consumers (statistics, AI prompts) that only need the figures.
+    """
     expenses = []
+
+    def add(exp: Optional[dict], record: dict) -> None:
+        if not exp:
+            return
+        if with_source:
+            exp["sourceRecord"] = record
+        expenses.append(exp)
 
     for travel in travels:
         for acc in travel.get("accommodation", []):
-            exp = _accommodation_expense(acc, travel["id"])
-            if exp:
-                expenses.append(exp)
+            add(_accommodation_expense(acc, travel["id"]), {**acc, "travelId": travel["id"]})
 
     for flight in flights:
-        exp = _flight_expense(flight)
-        if exp:
-            expenses.append(exp)
+        add(_flight_expense(flight), flight)
 
     for car in car_trips:
-        exp = _car_trip_expense(car)
-        if exp:
-            expenses.append(exp)
+        add(_car_trip_expense(car), car)
 
     for t in other_transports:
-        exp = _other_transport_expense(t)
-        if exp:
-            expenses.append(exp)
+        add(_other_transport_expense(t), t)
 
     for item in expense_items:
         exp = _activity_expense(item) if item.get("kind") == "activity" else \

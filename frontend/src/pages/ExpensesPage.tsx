@@ -1,6 +1,5 @@
-import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useSearchParams, Link } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { expensesApi, travelsApi } from '../api/index'
 import { queryKeys } from '../config/queryKeys'
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts'
@@ -9,8 +8,8 @@ import { EXPENSE_CATEGORIES } from '../config/constants'
 import { CreditCard, MapPin, Calendar, Tag, Wallet, Search, Plane, Building2, UtensilsCrossed, Ticket, Gift, Bookmark, Briefcase, Car, Train, Bus, Ship, Bike, Calculator } from 'lucide-react'
 import EmptyState from '../components/ui/EmptyState'
 import Pagination from '../components/ui/Pagination'
-import AppModal from '../components/ui/AppModal'
 import MediaImage from '../components/ui/MediaImage'
+import { useEntityModal, entityFromExpense } from '../stores/entityModalStore'
 import { useUIStore } from '../stores/uiStore'
 
 // Detect transport subtype from expense name prefix and return clean display name
@@ -56,85 +55,6 @@ function ExpenseIcon({ category, name = '', size = 16 }: { category?: string; na
     case 'inne':           return <Bookmark {...p} />
     default:               return <CreditCard {...p} />
   }
-}
-
-function field(label: string, value: React.ReactNode, icon?: React.ReactNode) {
-  if (value == null || value === '' || value === false) return null
-  return (
-    <div className="expense-modal-field">
-      <div className="expense-modal-field-label">{icon}{label}</div>
-      <div className="expense-modal-field-value">{value}</div>
-    </div>
-  )
-}
-
-// ── Expense Modal ─────────────────────────────────────────────────────────────
-
-function ExpenseModal({ expense, travelName, travelId, onClose }: {
-  expense: any
-  travelName: string
-  travelId: any
-  onClose: () => void
-}) {
-  const cfg = EXPENSE_CATEGORIES[expense.category]
-
-  return (
-    <AppModal
-      onClose={onClose}
-      title={expense.name}
-      icon={<ExpenseIcon category={expense.category} name={expense.name} size={22} />}
-    >
-          {(expense.thumbnailPath || expense.imagePath) && (
-            <MediaImage
-              sources={[expense.imagePath, expense.thumbnailPath]}
-              alt={expense.name}
-              className="expense-modal-image"
-            />
-          )}
-          <div className="expense-modal-amount" style={{ color: cfg?.color ?? 'var(--accent-primary)', marginBottom: '1rem' }}>
-              {expense.currency !== 'PLN' && expense.amountPln
-                ? formatCurrency(expense.amountPln)
-                : formatCurrency(expense.amount, expense.currency)}
-              {expense.currency !== 'PLN' && expense.amountPln && (
-                <span style={{ opacity: 0.65, fontSize: '0.82rem', marginLeft: 6, fontWeight: 600 }}>
-                  (≈ {formatCurrency(expense.amount, expense.currency)})
-                </span>
-              )}
-          </div>
-          <div className="expense-modal-section">
-            <div className="expense-modal-grid">
-              {field('Kategoria', cfg?.label ?? expense.category, <Tag size={12} />)}
-              {field('Data', expense.date ? formatDate(expense.date) : null, <Calendar size={12} />)}
-              {field('Lokalizacja', expense.location, <MapPin size={12} />)}
-              {field('Metoda płatności', expense.paymentMethod, <Wallet size={12} />)}
-            </div>
-          </div>
-
-          {expense.description && (
-            <div className="expense-modal-section">
-              <div className="expense-modal-description">{expense.description}</div>
-            </div>
-          )}
-
-          {travelName && (
-            <div className="expense-modal-section">
-              <div className="expense-modal-links">
-                <Link
-                  to={`/travel/${travelId}`}
-                  className="expense-modal-link"
-                  onClick={onClose}
-                >
-                  <Plane size={18} />
-                  <div>
-                    <div className="font-weight-600">{travelName}</div>
-                    <div className="font-size-0-75">Kliknij, aby przejść do podróży</div>
-                  </div>
-                </Link>
-              </div>
-            </div>
-          )}
-    </AppModal>
-  )
 }
 
 // ── Expenses Table ───────────────────────────────────────────────────────────
@@ -199,7 +119,11 @@ function ExpensesTable({ items, travelsMap, onRowClick }: {
 // ── Main Page ─────────────────────────────────────────────────────────────────
 
 export default function ExpensesPage() {
-  const [selected, setSelected] = useState<any>(null)
+  const openEntity = useEntityModal(s => s.openEntity)
+  const showExpense = (e: any) => {
+    const entity = entityFromExpense(e)
+    if (entity) openEntity({ ...entity, travelId: e.travelId, travelName: travelsMap[String(e.travelId)]?.name })
+  }
   const { expensesLayout } = useUIStore()
   const [searchParams, setSearchParams] = useSearchParams()
   const page     = Number(searchParams.get('page') ?? 1)
@@ -388,7 +312,7 @@ export default function ExpensesPage() {
       ) : expenses.length === 0 ? (
         <EmptyState icon={CreditCard} title="Brak wydatków" description="Zmień kryteria filtrowania" />
       ) : expensesLayout === 'table' ? (
-        <ExpensesTable items={expenses} travelsMap={travelsMap} onRowClick={setSelected} />
+        <ExpensesTable items={expenses} travelsMap={travelsMap} onRowClick={showExpense} />
       ) : (
         <div className="transport-grid">
           {expenses.map((e: any) => {
@@ -399,7 +323,7 @@ export default function ExpensesPage() {
               ? parseTransportName(e.name).displayName
               : e.name
             return (
-              <div key={e.id} className="transport-card" onClick={() => setSelected(e)} style={{ cursor: 'pointer' }}>
+              <div key={e.id} className="transport-card" onClick={() => showExpense(e)} style={{ cursor: 'pointer' }}>
                 <div className="transport-card-header" style={{ '--tone': color } as React.CSSProperties}>
                   <div className="transport-card-icon">
                     <ExpenseIcon category={e.category} name={e.name} size={16} />
@@ -448,14 +372,6 @@ export default function ExpensesPage() {
         <Pagination page={page} totalPages={data.totalPages} onPageChange={p => setFilter('page', String(p))} />
       )}
 
-      {selected && (
-        <ExpenseModal
-          expense={selected}
-          travelName={travelsMap[String(selected.travelId)]?.name ?? ''}
-          travelId={selected.travelId}
-          onClose={() => setSelected(null)}
-        />
-      )}
     </div>
   )
 }

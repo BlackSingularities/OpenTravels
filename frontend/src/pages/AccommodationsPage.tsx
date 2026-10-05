@@ -14,7 +14,8 @@ import { accommodationNights, effectiveCheckIn, effectiveCheckOut } from '../uti
 import ImageWithFallback from '../components/ui/ImageWithFallback'
 import EmptyState from '../components/ui/EmptyState'
 import { useUIStore } from '../stores/uiStore'
-import { providerLogo, accommodationAddress, formatNumericDate, stayDateRange, pricePerNightPln, AccommodationModal } from '../components/accommodation/AccommodationModal'
+import { providerLogo, accommodationAddress, formatNumericDate, stayDateRange, pricePerNightPln } from '../components/accommodation/AccommodationModal'
+import { useEntityModal } from '../stores/entityModalStore'
 
 function AccommodationsTable({ items, onRowClick }: { items: any[]; onRowClick: (acc: any) => void }) {
   return (
@@ -55,7 +56,8 @@ function AccommodationsTable({ items, onRowClick }: { items: any[]; onRowClick: 
 }
 
 export default function AccommodationsPage() {
-  const [selected, setSelected] = useState<any>(null)
+  const openEntity = useEntityModal(s => s.openEntity)
+  const showStay = (acc: any) => openEntity({ kind: 'accommodation', record: acc })
   const { accommodationsLayout } = useUIStore()
   const [search, setSearch] = useState('')
   const [country, setCountry] = useState('')
@@ -169,16 +171,15 @@ export default function AccommodationsPage() {
       ) : filtered.length === 0 ? (
         <EmptyState icon={Building2} title="Brak noclegów" description="Nie znaleziono żadnych noclegów" />
       ) : accommodationsLayout === 'table' ? (
-        <AccommodationsTable items={filtered} onRowClick={setSelected} />
+        <AccommodationsTable items={filtered} onRowClick={showStay} />
       ) : (
         <div className="souvenirs-container grid accommodations-container">
           {filtered.map((acc: any, i: number) => (
-            <AccommodationCard key={acc.id ?? `${acc.travelId}-${i}`} acc={acc} onClick={() => setSelected(acc)} />
+            <AccommodationCard key={acc.id ?? `${acc.travelId}-${i}`} acc={acc} onClick={() => showStay(acc)} />
           ))}
         </div>
       )}
 
-      {selected && <AccommodationModal acc={selected} onClose={() => setSelected(null)} />}
     </div>
   )
 }

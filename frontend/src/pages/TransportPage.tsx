@@ -12,7 +12,7 @@ import { formatDate, transportDisplayPrice } from '../utils/formatters'
 import EmptyState from '../components/ui/EmptyState'
 import Pagination from '../components/ui/Pagination'
 import { TRANSPORT_CONFIG } from '../config/constants'
-import { TransportModal } from '../components/transport/TransportModal'
+import { useEntityModal } from '../stores/entityModalStore'
 import { FlightCard } from '../components/transport/FlightCard'
 import { useUIStore } from '../stores/uiStore'
 
@@ -274,7 +274,7 @@ export default function TransportPage() {
   const [minPrice, setMinPrice] = useState('')
   const [maxPrice, setMaxPrice] = useState('')
   const [page, setPage] = useState(1)
-  const [selected, setSelected] = useState<any>(null)
+  const openEntity = useEntityModal(s => s.openEntity)
   const [searchParams, setSearchParams] = useSearchParams()
   const openIdHandled = useRef(false)
 
@@ -309,7 +309,7 @@ export default function TransportPage() {
     if (!openId || openIdHandled.current || isLoading) return
     openIdHandled.current = true
     const match = allTransport.find(t => String(t.id) === openId)
-    if (match) setSelected(match)
+    if (match) showTransport(match)
     setSearchParams(prev => { prev.delete('openId'); return prev }, { replace: true })
   }, [openId, allTransport, isLoading, setSearchParams])
 
@@ -403,8 +403,7 @@ export default function TransportPage() {
   const changeTab = (key: string) => { setTab(key); setPage(1) }
 
   const getTravelName = (travelId: any) => travelsMap[String(travelId)]?.name || ''
-
-  const selectedTravel = selected ? travelsMap[String(selected.travelId)] : null
+  const showTransport = (item: any) => openEntity({ kind: 'transport', record: item, travelId: item.travelId, travelName: getTravelName(item.travelId) })
 
   return (
     <div className="page-container" style={{ maxWidth: 'none' }}>
@@ -549,13 +548,13 @@ export default function TransportPage() {
                   key={item.id ?? i}
                   item={item}
                   travelName={getTravelName(item.travelId)}
-                  onClick={() => setSelected(item)}
+                  onClick={() => showTransport(item)}
                 />
               : <TransportCard
                   key={item.id ?? i}
                   item={item}
                   travelName={getTravelName(item.travelId)}
-                  onClick={() => setSelected(item)}
+                  onClick={() => showTransport(item)}
                 />
           ))}
         </div>
@@ -563,7 +562,7 @@ export default function TransportPage() {
         <TransportTable
           items={paginated}
           getTravelName={getTravelName}
-          onRowClick={setSelected}
+          onRowClick={showTransport}
         />
       )}
 
@@ -572,15 +571,6 @@ export default function TransportPage() {
         <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
       )}
 
-      {/* Modal */}
-      {selected && (
-        <TransportModal
-          item={selected}
-          travelName={selectedTravel?.name || ''}
-          travelId={selected.travelId}
-          onClose={() => setSelected(null)}
-        />
-      )}
     </div>
   )
 }

@@ -3,6 +3,7 @@ import { useUIStore } from '../../stores/uiStore'
 import Sidebar from './Sidebar'
 import TopBar from './TopBar'
 import Lightbox from '../ui/Lightbox'
+import EntityModalHost from '../entities/EntityModalHost'
 import AppIcon from '../icons/AppIcon'
 
 const FULLWIDTH_ROUTES = ['/map']
@@ -36,6 +37,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
+      <EntityModalHost />
       <Lightbox />
     </div>
   )

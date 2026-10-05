@@ -79,8 +79,19 @@ def build_timeline(
     car_trips: list,
     other_transports: list,
     expense_items: Optional[list] = None,
+    with_source: bool = False,
 ) -> List[dict]:
+    """Day-ordered events of one travel.
+
+    ``with_source`` attaches the originating record as ``sourceRecord`` to the
+    events built from picked fields (flights, transports, stays), so the
+    frontend can open that record's own detail modal. Activities and purchases
+    already carry their whole record.
+    """
     timeline = []
+
+    def source(record: dict) -> dict:
+        return {"sourceRecord": record} if with_source else {}
 
     # Activities + purchases from the unified "expenses" table (data.kind).
     for item in (expense_items or []):
@@ -111,6 +122,7 @@ def build_timeline(
             "currency": flight.get("currency", "PLN"),
             "pricePln": _price_pln(flight, "price", "currency", date_str),
             "notes": flight.get("notes"),
+            **source(flight),
             "_sortKey": _sort_key(date_str, time_str),
         })
 
@@ -133,6 +145,7 @@ def build_timeline(
             "currency": t.get("currency", "PLN"),
             "pricePln": _price_pln(t, "price", "currency", date_str),
             "notes": t.get("notes"),
+            **source(t),
             "_sortKey": _sort_key(date_str, time_str),
         })
 
@@ -172,6 +185,7 @@ def build_timeline(
             "currency": trip_currency if not _to_float(fuel_cost) or trip_currency == fuel_currency else "PLN",
             "pricePln": car_price_pln,
             "notes": car.get("notes"),
+            **source(car),
             "_sortKey": _sort_key(date_str, time_str),
         })
 
@@ -195,6 +209,7 @@ def build_timeline(
             "currency": acc.get("currency", "PLN"),
             "pricePln": _price_pln(acc, "price", "currency", ci_date),
             "coordinates": acc.get("coordinates"),
+            **source(acc),
             "_sortKey": _sort_key(ci_date, ci_time or "14:00"),
         })
         timeline.append({
@@ -204,6 +219,7 @@ def build_timeline(
             "name": acc.get("name"),
             "address": acc.get("address"),
             "coordinates": acc.get("coordinates"),
+            **source(acc),
             "_sortKey": _sort_key(co_date, co_time or "11:00"),
         })
 

@@ -9,9 +9,7 @@ import { useUIStore } from '../../stores/uiStore'
 import { formatCurrency, formatDate, pluralize } from '../../utils/formatters'
 import { getTransportIcon } from '../../utils/transportIcons'
 import { useCountUp } from '../../hooks/useCountUp'
-import { TransportModal } from '../../components/transport/TransportModal'
-import { AccommodationModal } from '../../components/accommodation/AccommodationModal'
-import { ExpenseItemModal } from '../../components/expenses/ExpenseItemModal'
+import { useEntityModal, type OpenEntity } from '../../stores/entityModalStore'
 import AppIcon from '../../components/icons/AppIcon'
 import WeatherIcon from '../../components/icons/WeatherIcon'
 import CountryFlag from '../../components/ui/CountryFlag'
@@ -413,27 +411,23 @@ const DayRail = memo(function DayRail({ day }: { day: JourneyDay }) {
   )
 })
 
-/** Non-transport record opened in its existing detail modal. */
-type Detail = { kind: 'stay' | 'activity' | 'purchase'; record: any }
-
-const ItemView = memo(function ItemView({ item, photosById, gps, onOpenTransport, onOpenDetail, onOpenPhoto, onOpenImage }: {
-  onOpenDetail: (detail: Detail) => void
+const ItemView = memo(function ItemView({ item, photosById, gps, onOpen, onOpenPhoto, onOpenImage }: {
   item: JourneyItem
   gps: GpsIndex
   photosById: Map<string, Photo>
-  onOpenTransport: (record: object) => void
+  onOpen: (entity: OpenEntity) => void
   onOpenPhoto: (id: string, ids: string[]) => void
   onOpenImage: (src: string) => void
 }) {
   switch (item.kind) {
-    case 'flight': return <FlightPass item={item} gps={gps.get(item.id)} onOpen={() => onOpenTransport({ ...item.flight, type: 'flight' })} />
-    case 'transport': return <RideTicket item={item} gps={gps.get(item.id)} onOpen={() => onOpenTransport({ ...item.ride })} />
-    case 'car': return <CarStrip item={item} gps={gps.get(item.id)} onOpen={() => onOpenTransport({ ...item.car, type: 'car' })} />
-    case 'checkin': return <StayCard item={item} onOpenPhoto={onOpenImage} onOpen={() => onOpenDetail({ kind: 'stay', record: item.stay.acc })} />
+    case 'flight': return <FlightPass item={item} gps={gps.get(item.id)} onOpen={() => onOpen({ kind: 'transport', record: { ...item.flight, type: 'flight' } })} />
+    case 'transport': return <RideTicket item={item} gps={gps.get(item.id)} onOpen={() => onOpen({ kind: 'transport', record: item.ride })} />
+    case 'car': return <CarStrip item={item} gps={gps.get(item.id)} onOpen={() => onOpen({ kind: 'transport', record: { ...item.car, type: 'car' } })} />
+    case 'checkin': return <StayCard item={item} onOpenPhoto={onOpenImage} onOpen={() => onOpen({ kind: 'accommodation', record: item.stay.acc })} />
     case 'checkout': return <CheckoutRow item={item} />
     case 'arrival': return <ArrivalRow item={item} />
-    case 'activity': return <ActivityCard item={item} photosById={photosById} onOpenPhoto={onOpenPhoto} onOpen={() => onOpenDetail({ kind: 'activity', record: { ...item.item, kind: 'activity', photoItems: (item.item.photos ?? []).map(ref => photosById.get(ref)).filter(Boolean) } })} />
-    case 'purchase': return <PurchaseReceipt item={item} onOpen={() => onOpenDetail({ kind: 'purchase', record: { ...item.item, kind: 'purchase' } })} />
+    case 'activity': return <ActivityCard item={item} photosById={photosById} onOpenPhoto={onOpenPhoto} onOpen={() => onOpen({ kind: 'activity', record: { ...item.item, photoItems: (item.item.photos ?? []).map(ref => photosById.get(ref)).filter(Boolean) } })} />
+    case 'purchase': return <PurchaseReceipt item={item} onOpen={() => onOpen({ kind: 'purchase', record: item.item })} />
   }
 })
 
@@ -504,12 +498,11 @@ function dayMapData(day: JourneyDay, gps: GpsIndex) {
   return { layers, pins, any: layers.length + pins.length > 0, ids: new Set([...layers.map(l => l.id), ...pins.map(p => p.id)]) }
 }
 
-const Day = memo(function Day({ day, photosById, gps, onOpenTransport, onOpenDetail, onOpenPhoto, onOpenImage }: {
-  onOpenDetail: (detail: Detail) => void
+const Day = memo(function Day({ day, photosById, gps, onOpen, onOpenPhoto, onOpenImage }: {
   day: JourneyDay
   photosById: Map<string, Photo>
   gps: GpsIndex
-  onOpenTransport: (record: object) => void
+  onOpen: (entity: OpenEntity) => void
   onOpenPhoto: (id: string, ids: string[]) => void
   onOpenImage: (src: string) => void
 }) {
@@ -536,7 +529,7 @@ const Day = memo(function Day({ day, photosById, gps, onOpenTransport, onOpenDet
             >
               <ItemMarker item={item} />
               <span className="jr-item-time num">{item.time ?? ''}</span>
-              <ItemView item={item} photosById={photosById} gps={gps} onOpenTransport={onOpenTransport} onOpenDetail={onOpenDetail} onOpenPhoto={onOpenPhoto} onOpenImage={onOpenImage} />
+              <ItemView item={item} photosById={photosById} gps={gps} onOpen={onOpen} onOpenPhoto={onOpenPhoto} onOpenImage={onOpenImage} />
             </li>
           ))}
         </ol>
@@ -637,14 +630,15 @@ function TripReceipt({ travel, journey }: { travel: Travel; journey: Journey }) 
  *  hero, no closing receipt (the hero already carries the totals). */
 export default function JourneyView({ travelId, variant = 'full' }: { travelId: string; variant?: 'full' | 'stream' }) {
   const openLightbox = useUIStore(s => s.openLightbox)
-  const [selected, setSelected] = useState<object | null>(null)
   const [image, setImage] = useState<string | null>(null)
-  const [detail, setDetail] = useState<Detail | null>(null)
+  const openEntity = useEntityModal(st => st.openEntity)
   const [active, setActive] = useState<string | null>(null)
   const feedRef = useRef<HTMLDivElement>(null)
   const fillRef = useRef<HTMLSpanElement>(null)
 
   const travelQ = useQuery<Travel>({ queryKey: queryKeys.travels.detail(travelId), queryFn: () => travelsApi.get(travelId) })
+  const travelName = travelQ.data?.name
+  const openItem = useCallback((entity: OpenEntity) => openEntity({ ...entity, travelId, travelName }), [openEntity, travelId, travelName])
   const transportQ = useQuery<{ flights: Flight[]; carTrips: CarTrip[]; other: OtherTransport[] }>({
     queryKey: queryKeys.travels.transport(travelId), queryFn: () => travelsApi.transport(travelId),
   })
@@ -787,8 +781,7 @@ export default function JourneyView({ travelId, variant = 'full' }: { travelId: 
               day={day}
               photosById={photosById}
               gps={gps}
-              onOpenTransport={setSelected}
-              onOpenDetail={setDetail}
+              onOpen={openItem}
               onOpenPhoto={openLightbox}
               onOpenImage={setImage}
             />
@@ -798,11 +791,6 @@ export default function JourneyView({ travelId, variant = 'full' }: { travelId: 
 
       {variant === 'full' && <TripReceipt travel={travel} journey={journey} />}
 
-      {selected && <TransportModal item={selected} travelName={travel.name} travelId={travelId} onClose={() => setSelected(null)} />}
-      {detail?.kind === 'stay' && <AccommodationModal acc={detail.record} onClose={() => setDetail(null)} />}
-      {(detail?.kind === 'activity' || detail?.kind === 'purchase') && (
-        <ExpenseItemModal item={{ ...detail.record, travelId, travelName: travel.name }} onClose={() => setDetail(null)} />
-      )}
       {image && (
         <div className="jr-viewer" role="dialog" aria-label="Podgląd zdjęcia" onClick={() => setImage(null)}>
           <img src={image} alt="" />

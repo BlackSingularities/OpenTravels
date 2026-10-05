@@ -15,6 +15,7 @@ import { getActivityIcon } from '../../utils/activityIcons'
 import EmptyState from '../../components/ui/EmptyState'
 import MarkdownText from '../../components/ui/MarkdownText'
 import { useUIStore } from '../../stores/uiStore'
+import { useEntityModal, entityFromTimelineEvent } from '../../stores/entityModalStore'
 import type { Photo } from '../../types'
 
 interface Props { travelId: string; startDate?: string; endDate?: string }
@@ -127,6 +128,11 @@ function getEventTimeDisplay(event: any) {
 }
 
 export default function TimelineTab({ travelId, startDate, endDate }: Props) {
+  const openEntity = useEntityModal(s => s.openEntity)
+  const showEvent = (event: any) => {
+    const entity = entityFromTimelineEvent(event)
+    if (entity) openEntity({ ...entity, travelId })
+  }
   const [collapsed, setCollapsed] = useState(false)
   const { timelineLayout } = useUIStore()
 
@@ -234,7 +240,7 @@ export default function TimelineTab({ travelId, startDate, endDate }: Props) {
             }).map((event: any, i: number) => {
               const color = getEventColor(event.type, event.category)
               return (
-                <tr key={i}>
+                <tr key={i} onClick={() => showEvent(event)} style={{ cursor: 'pointer' }}>
                   <td style={{ whiteSpace: 'nowrap' }}>{event.date ?? '—'}</td>
                   <td style={{ whiteSpace: 'nowrap', color: 'var(--text-muted)' }}>{getEventTimeDisplay(event)}</td>
                   <td>
@@ -338,7 +344,8 @@ export default function TimelineTab({ travelId, startDate, endDate }: Props) {
                         data-type={event.type}
                         data-day={dayIndex}
                         data-event={eventIndex}
-                        style={{ '--event-color': color } as React.CSSProperties}
+                        style={{ '--event-color': color, cursor: 'pointer' } as React.CSSProperties}
+                        onClick={() => showEvent(event)}
                       >
                         <div className="timeline-event-indicator" />
                         <div className="timeline-event-icon" style={{ backgroundColor: color }}>

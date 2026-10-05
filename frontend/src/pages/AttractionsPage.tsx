@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useMemo } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { Star, MapPin, CreditCard, Calendar, Landmark, ShoppingBag, Briefcase, Trash2, Link2, Search, Tag } from 'lucide-react'
@@ -11,7 +11,8 @@ import EmptyState from '../components/ui/EmptyState'
 import Pagination from '../components/ui/Pagination'
 import { useUIStore } from '../stores/uiStore'
 import { getLinkedTransports } from '../utils/linkedTransports'
-import { ExpenseItemModal, ItemIcon, categoryLabel, itemColor, type Kind } from '../components/expenses/ExpenseItemModal'
+import { useEntityModal } from '../stores/entityModalStore'
+import { ItemIcon, categoryLabel, itemColor, type Kind } from '../components/expenses/ExpenseItemModal'
 
 
 // ── Table ─────────────────────────────────────────────────────────────────────
@@ -62,7 +63,7 @@ function ItemsTable({ items, onRowClick }: { items: any[]; onRowClick: (item: an
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function AttractionsPage() {
-  const [selected, setSelected] = useState<any>(null)
+  const { openEntity, closeEntity } = useEntityModal()
   const { attractionsLayout } = useUIStore()
   const [searchParams, setSearchParams] = useSearchParams()
   const queryClient = useQueryClient()
@@ -81,12 +82,13 @@ export default function AttractionsPage() {
     queryFn: expenseItemsApi.meta,
   })
 
+  const showItem = (item: any) => openEntity({ kind: item.kind === 'purchase' ? 'purchase' : 'activity', record: item, onDelete: handleDelete })
   const handleDelete = async (item: any) => {
     if (!item.id) return
     if (!(await confirm(`Usunąć "${item.name}"?`))) return
     try {
       await editorApi.deleteExpenseItem(item.id)
-      setSelected(null)
+      closeEntity()
       void queryClient.invalidateQueries({ queryKey: queryKeys.expenseItems.all() })
       if (item.travelId) {
         void queryClient.invalidateQueries({ queryKey: queryKeys.travels.timeline(item.travelId) })
@@ -213,7 +215,7 @@ export default function AttractionsPage() {
       ) : items.length === 0 ? (
         <EmptyState icon={Star} title="Brak wydatków" description="Zmień kryteria filtrowania" />
       ) : attractionsLayout === 'table' ? (
-        <ItemsTable items={items} onRowClick={setSelected} />
+        <ItemsTable items={items} onRowClick={showItem} />
       ) : (
         <div className="transport-grid">
           {items.map((item: any, i: number) => {
@@ -221,7 +223,7 @@ export default function AttractionsPage() {
             return (
               <div key={item.id ?? i} className="transport-card" style={{ cursor: 'pointer', position: 'relative' }}>
                 <div className="transport-card-header" style={{ '--tone': color } as React.CSSProperties}
-                  onClick={() => setSelected(item)}>
+                  onClick={() => showItem(item)}>
                   <div className="transport-card-icon">
                     <ItemIcon kind={item.kind} category={item.category} size={16} />
                   </div>
@@ -230,7 +232,7 @@ export default function AttractionsPage() {
                     <Link2 size={12} style={{ marginLeft: 'auto', opacity: 0.8 }} aria-label="Powiązany transport" />
                   )}
                 </div>
-                <div className="transport-card-body" onClick={() => setSelected(item)}>
+                <div className="transport-card-body" onClick={() => showItem(item)}>
                   <div className="transport-card-meta">
                     {item.location && <span><MapPin size={11} /> {item.location}</span>}
                     {item.date && <span><Calendar size={11} /> {formatDate(item.date)}</span>}
@@ -277,7 +279,6 @@ export default function AttractionsPage() {
         <Pagination page={page} totalPages={data.totalPages} onPageChange={p => setFilter('page', String(p))} />
       )}
 
-      {selected && <ExpenseItemModal item={selected} onClose={() => setSelected(null)} onDelete={handleDelete} />}
     </div>
   )
 }

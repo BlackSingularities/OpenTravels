@@ -7,7 +7,7 @@ import { Plane, Clock, Ruler, Car, Train, Bus, Ship, Bike, Footprints, Calendar,
 import { formatDate, formatDuration, formatDistance, transportDisplayPrice, formatCurrency } from '../../utils/formatters'
 import { TRANSPORT_CONFIG } from '../../config/constants'
 import EmptyState from '../../components/ui/EmptyState'
-import { TransportModal } from '../../components/transport/TransportModal'
+import { useEntityModal } from '../../stores/entityModalStore'
 import { FlightCard } from '../../components/transport/FlightCard'
 
 interface Props { travelId: string }
@@ -134,7 +134,8 @@ function TransportCard({ t, onClick }: { t: any; onClick: () => void }) {
 
 export default function TransportTab({ travelId }: Props) {
   const [activeType, setActiveType] = useState('all')
-  const [selected, setSelected] = useState<any>(null)
+  const openEntity = useEntityModal(s => s.openEntity)
+  const showTransport = (t: any) => openEntity({ kind: 'transport', record: t })
   const { transportLayout } = useUIStore()
 
   const { data, isLoading } = useQuery({
@@ -281,7 +282,7 @@ export default function TransportTab({ travelId }: Props) {
                   ? { text: formatCurrency(Number(t.pricePln), 'PLN'), fromAttraction: false }
                   : transportDisplayPrice(price, t.currency || t.tripCurrency, t.pricePln, t)
                 return (
-                  <tr key={t.id ?? i} onClick={() => setSelected(t)} style={{ cursor: 'pointer' }}>
+                  <tr key={t.id ?? i} onClick={() => showTransport(t)} style={{ cursor: 'pointer' }}>
                     <td style={{ whiteSpace: 'nowrap' }}>{dateStr || '—'}</td>
                     <td>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.78rem', padding: '2px 8px', borderRadius: 99, background: `${cfg.color}22`, color: cfg.color }}>
@@ -308,16 +309,12 @@ export default function TransportTab({ travelId }: Props) {
         <div className="transport-grid">
           {filtered.map((t: any, i: number) => (
             t.type === 'flight'
-              ? <FlightCard key={t.id ?? i} item={t} onClick={() => setSelected(t)} />
-              : <TransportCard key={t.id ?? i} t={t} onClick={() => setSelected(t)} />
+              ? <FlightCard key={t.id ?? i} item={t} onClick={() => showTransport(t)} />
+              : <TransportCard key={t.id ?? i} t={t} onClick={() => showTransport(t)} />
           ))}
         </div>
       )}
 
-      {/* ── Modal ── */}
-      {selected && (
-        <TransportModal item={selected} onClose={() => setSelected(null)} />
-      )}
     </div>
   )
 }
