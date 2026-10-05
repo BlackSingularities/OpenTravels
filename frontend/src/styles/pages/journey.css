@@ -821,3 +821,95 @@
   .jr--stream .jr-day { scroll-margin-top: calc(76px + var(--bar-h)); }
   @media (max-width: 860px) { .jr--stream .jr-rail { top: auto; } }
 }
+
+@layer pages {
+  /* ── one cost column for every item ──────────────────────────────
+     Tickets, activities and receipts share --stub so amounts line up in a
+     single column down the whole day. */
+  .jr-feed { --stub: 168px; --map-w: clamp(180px, 22%, 300px); }
+  .jr-ticket { --stub: inherit; }
+  .jr-ticket.has-map { grid-template-columns: minmax(0, 1fr) var(--map-w) var(--stub); }
+  .jr-stay { grid-template-columns: minmax(0, 1fr) var(--stub); }
+  .jr-stay.has-photo { grid-template-columns: 132px minmax(0, 1fr) var(--stub); }
+  .jr-stay.has-map { grid-template-columns: minmax(0, 1fr) var(--map-w) var(--stub); }
+  .jr-stay.has-photo.has-map { grid-template-columns: 132px minmax(0, 1fr) var(--map-w) var(--stub); }
+  .jr-stay-photo span { position: absolute; left: 8px; bottom: 8px; padding: 1px 8px; border-radius: var(--r-pill); background: rgba(9, 22, 35, 0.7); color: #fff; font-size: var(--fs-2xs); font-weight: 650; }
+
+  .jr-map { position: relative; min-height: 150px; background: var(--paper-deep); overflow: hidden; }
+  .jr-map .leaflet-container { position: absolute; inset: 0; background: var(--paper-deep); pointer-events: none; }
+  .jr-map .leaflet-tile-pane { filter: saturate(0.8) contrast(0.97); }
+  .dark .jr-map .leaflet-tile-pane { filter: saturate(0.6) brightness(0.9); }
+  .jr-map:empty::after {
+    content: ''; position: absolute; inset: 0;
+    background: repeating-linear-gradient(135deg, transparent 0 9px, var(--fill) 9px 10px);
+  }
+  .jr-ticket-map { margin: 12px 0; border-radius: var(--r-md); box-shadow: inset 0 0 0 1px var(--rule-soft); }
+  .jr-ticket-map .leaflet-container { border-radius: var(--r-md); }
+
+  /* activity + receipt: same stub as tickets, no barcode */
+  .jr-card { grid-template-columns: minmax(0, 1fr) var(--stub); }
+  .jr-card .jr-stub { margin: 12px 0; }
+  .jr-receipt {
+    grid-template-columns: minmax(0, 1fr) var(--stub);
+    align-items: stretch;
+    gap: 0;
+    padding: 0 0 7px;
+  }
+  .jr-receipt-main { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; padding: 12px 16px 12px 12px; min-width: 0; }
+  .jr-receipt-thumb.is-empty { display: grid; place-items: center; color: var(--cat-shopping); }
+  .jr-receipt .jr-stub { margin: 10px 0 6px; }
+  .jr-receipt-note { margin-top: 4px; font-size: var(--fs-xs); color: var(--ink-2); }
+
+  /* chips + attachments */
+  .jr-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .jr-chip { display: inline-flex; align-items: center; gap: 5px; padding: 1px 9px; border-radius: var(--r-pill); background: var(--surface-3); color: var(--ink-2); font-size: var(--fs-2xs); font-weight: 600; line-height: 20px; }
+  .jr-chip.is-linked { background: var(--teal-soft); color: var(--teal-ink); }
+  .jr-attachments { position: relative; z-index: 4; display: flex; flex-wrap: wrap; gap: 6px; }
+  .jr-attachment {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px;
+    border-radius: var(--r-sm);
+    box-shadow: inset 0 0 0 1px var(--rule-strong);
+    color: var(--ink-2); font-size: var(--fs-xs); font-weight: 600;
+  }
+  .jr-attachment:hover { background: var(--ink); color: var(--ink-inverse); box-shadow: none; }
+  .jr-attachment em { font-style: normal; font-size: var(--fs-2xs); color: var(--ink-4); }
+  .jr-stay-amenities li.is-link { background: var(--copper-soft); }
+  .jr-stay-amenities li.is-link a { position: relative; z-index: 4; display: inline-flex; align-items: center; gap: 3px; color: var(--copper-ink); }
+
+  /* hero records */
+  .jr-records { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1px; margin-top: var(--s-5); border-radius: var(--r-md); background: var(--rule-soft); box-shadow: 0 0 0 1px var(--rule-soft); overflow: hidden; }
+  .jr-records li { display: grid; align-content: start; gap: 1px; padding: 10px 14px; background: var(--surface); }
+  .jr-records span { font-size: var(--fs-2xs); color: var(--ink-3); }
+  .jr-records strong { font-size: var(--fs-sm); font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .jr-records em { font-style: normal; font-size: var(--fs-xs); color: var(--copper-ink); font-weight: 650; }
+
+  /* rail: movement that day */
+  .jr-rail-transit { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 8px; font-size: var(--fs-xs); color: var(--ink-2); }
+  .jr-rail-transit svg { color: var(--copper); }
+  .jr-rail-transit strong { font-size: var(--fs-sm); font-weight: 650; }
+
+  /* day map */
+  .jr-daymap { margin: 0 0 0 64px; border-radius: var(--r-lg); background: var(--surface); box-shadow: 0 0 0 1px var(--rule), var(--e-1); overflow: hidden; }
+  .jr-daymap figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 14px; border-bottom: 1px solid var(--rule-soft); font-size: var(--fs-xs); }
+  .jr-daymap-title { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; color: var(--ink); }
+  .jr-daymap-title svg { color: var(--copper); }
+  .jr-daymap-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--ink-3); }
+  .jr-daymap-legend i { display: inline-flex; align-items: center; gap: 5px; font-style: normal; }
+  .jr-daymap-legend i::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+  .jr-daymap-map { height: clamp(220px, 26vw, 340px); min-height: 0; }
+
+  @media (max-width: 1100px) { .jr-feed { --stub: 140px; } }
+  @media (max-width: 860px) {
+    .jr-daymap { margin-left: 0; }
+    .jr-ticket.has-map, .jr-stay.has-map, .jr-stay.has-photo.has-map { grid-template-columns: minmax(0, 1fr) var(--stub); }
+    .jr-ticket.has-map .jr-ticket-map { grid-column: 1 / -1; grid-row: 2; margin: 0 16px 12px; height: 160px; }
+    .jr-stay.has-photo .jr-stay-photo { grid-column: 1 / -1; height: 160px; border-radius: var(--r-lg) var(--r-lg) 0 0; }
+    .jr-stay.has-photo { grid-template-columns: minmax(0, 1fr) var(--stub); }
+  }
+  @media (max-width: 560px) {
+    .jr-ticket.has-map, .jr-stay, .jr-stay.has-map, .jr-stay.has-photo, .jr-stay.has-photo.has-map, .jr-card, .jr-receipt { grid-template-columns: minmax(0, 1fr); }
+    .jr-ticket.has-map .jr-ticket-map { grid-row: auto; }
+    .jr-card .jr-stub, .jr-receipt .jr-stub { margin: 0 16px 12px; }
+  }
+}

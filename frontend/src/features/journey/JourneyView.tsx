@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { travelsApi } from '../../api/travels'
-import { weatherApi } from '../../api/index'
+import { weatherApi, mapApi } from '../../api/index'
+import { TRANSPORT_CONFIG } from '../../config/constants'
+import RouteMap, { greatCircle, toLatLng, type LatLng, type MapLayer, type MapPin } from './RouteMap'
 import { queryKeys } from '../../config/queryKeys'
 import { useUIStore } from '../../stores/uiStore'
 import { formatCurrency, formatDate, pluralize } from '../../utils/formatters'
@@ -18,7 +20,10 @@ import type { CarTrip, ExpenseItem, Flight, OtherTransport, Photo, Travel } from
 import {
   buildJourney, COST_CATEGORIES, type Journey, type JourneyDay, type JourneyItem, type WeatherDay,
 } from './buildJourney'
-import { ActivityCard, ArrivalRow, CarStrip, CheckoutRow, FlightPass, PurchaseReceipt, RideTicket, StayCard } from './tickets'
+import { ActivityCard, ArrivalRow, CarStrip, CheckoutRow, FlightPass, PurchaseReceipt, RideTicket, StayCard, formatMinutes, km } from './tickets'
+
+/** Recorded GPS tracks keyed like journey item ids: flight-<id>, ride-<id>, car-<id>. */
+type GpsIndex = Map<string, LatLng[]>
 
 const plnShort = (v: number) => formatCurrency(Math.round(v))
 
@@ -126,6 +131,30 @@ function Hero({ travel, journey }: { travel: Travel; journey: Journey }) {
       </dl>
 
       <CostBar journey={journey} />
+
+      <ul className="jr-records">
+        {t.busiestDay && t.maxDayCost > 0 && (
+          <li><span>Najdroższy dzień</span><strong className="num">{formatDate(t.busiestDay, 'd MMM')}, {plnShort(t.maxDayCost)}</strong></li>
+        )}
+        {t.longestLeg && (
+          <li><span>Najdłuższy odcinek</span><strong>{t.longestLeg.label}</strong><em className="num">{km(t.longestLeg.km)}</em></li>
+        )}
+        {t.transitMinutes > 0 && (
+          <li><span>Łącznie w drodze</span><strong className="num">{formatMinutes(t.transitMinutes)}</strong></li>
+        )}
+        {t.flights > 0 && (
+          <li><span>Loty</span><strong className="num">{t.flights}</strong></li>
+        )}
+        {t.rides > 0 && (
+          <li><span>Inne przejazdy</span><strong className="num">{t.rides}</strong></li>
+        )}
+        {(t.activities + t.purchases) > 0 && (
+          <li><span>Aktywności i zakupy</span><strong className="num">{t.activities} / {t.purchases}</strong></li>
+        )}
+        {t.nights > 0 && t.byCategory.stay > 0 && (
+          <li><span>Średnio za noc</span><strong className="num">{plnShort(t.byCategory.stay / t.nights)}</strong></li>
+        )}
+      </ul>
     </header>
   )
 }
@@ -236,6 +265,13 @@ function DayRail({ day }: { day: JourneyDay }) {
           </span>
         </div>
       )}
+      {day.transit.legs > 0 && (day.transit.km > 0 || day.transit.minutes > 0) && (
+        <p className="jr-rail-transit">
+          <AppIcon name="route" size={14} />
+          {day.transit.km > 0 && <strong className="num">{km(day.transit.km)}</strong>}
+          {day.transit.minutes > 0 && <span className="num">{formatMinutes(day.transit.minutes)} w drodze</span>}
+        </p>
+      )}
       <ul className="jr-rail-counts">
         {counts.move > 0 && <li><AppIcon name="route" size={13} /> {pluralize(counts.move, 'przejazd', 'przejazdy', 'przejazdów')}</li>}
         {counts.acts > 0 && <li><AppIcon name="attraction" size={13} /> {pluralize(counts.acts, 'aktywność', 'aktywności', 'aktywności')}</li>}
@@ -246,17 +282,18 @@ function DayRail({ day }: { day: JourneyDay }) {
   )
 }
 
-function ItemView({ item, photosById, onOpenTransport, onOpenPhoto, onOpenImage }: {
+function ItemView({ item, photosById, gps, onOpenTransport, onOpenPhoto, onOpenImage }: {
   item: JourneyItem
+  gps: GpsIndex
   photosById: Map<string, Photo>
   onOpenTransport: (record: object) => void
   onOpenPhoto: (id: string, ids: string[]) => void
   onOpenImage: (src: string) => void
 }) {
   switch (item.kind) {
-    case 'flight': return <FlightPass item={item} onOpen={() => onOpenTransport({ ...item.flight, type: 'flight' })} />
-    case 'transport': return <RideTicket item={item} onOpen={() => onOpenTransport({ ...item.ride })} />
-    case 'car': return <CarStrip item={item} onOpen={() => onOpenTransport({ ...item.car, type: 'car' })} />
+    case 'flight': return <FlightPass item={item} gps={gps.get(item.id)} onOpen={() => onOpenTransport({ ...item.flight, type: 'flight' })} />
+    case 'transport': return <RideTicket item={item} gps={gps.get(item.id)} onOpen={() => onOpenTransport({ ...item.ride })} />
+    case 'car': return <CarStrip item={item} gps={gps.get(item.id)} onOpen={() => onOpenTransport({ ...item.car, type: 'car' })} />
     case 'checkin': return <StayCard item={item} onOpenPhoto={onOpenImage} />
     case 'checkout': return <CheckoutRow item={item} />
     case 'arrival': return <ArrivalRow item={item} />
@@ -267,14 +304,51 @@ function ItemView({ item, photosById, onOpenTransport, onOpenPhoto, onOpenImage 
 
 const SLIM = new Set(['checkout', 'arrival'])
 
-function Day({ day, photosById, onOpenTransport, onOpenPhoto, onOpenImage }: {
+const PIN = { stay: '#2c64a8', activity: '#b7791f', food: '#3e8a46', shopping: '#8a4fb5' }
+
+/** Everything that happened on a day on one map: every leg (GPS track or
+ *  line), each activity / purchase with coordinates and the place you slept. */
+function dayMapData(day: JourneyDay, gps: GpsIndex) {
+  const layers: MapLayer[] = []
+  const pins: MapPin[] = []
+  for (const it of day.items) {
+    if (it.kind === 'flight') {
+      const a = toLatLng(it.flight.from?.coordinates)
+      const b = toLatLng(it.flight.to?.coordinates)
+      const track = gps.get(it.id)
+      if (track && track.length > 1) layers.push({ points: track, color: TRANSPORT_CONFIG.flight.color })
+      else if (a && b) layers.push({ points: greatCircle(a, b), color: TRANSPORT_CONFIG.flight.color })
+    } else if (it.kind === 'transport' || it.kind === 'car') {
+      const rec = it.kind === 'car' ? it.car : it.ride
+      const color = (TRANSPORT_CONFIG[it.kind === 'car' ? 'car' : it.mode] ?? TRANSPORT_CONFIG.other).color
+      const track = gps.get(it.id)
+      const a = toLatLng(rec.fromCoordinates)
+      const b = toLatLng(rec.toCoordinates)
+      if (track && track.length > 1) layers.push({ points: track, color })
+      else if (a && b) layers.push({ points: [a, b], color, dashed: true })
+    } else if (it.kind === 'activity' || it.kind === 'purchase') {
+      const at = toLatLng(it.item.coordinates)
+      if (at) pins.push({ at, color: it.kind === 'purchase' ? PIN.shopping : it.category === 'food' ? PIN.food : PIN.activity })
+    } else if (it.kind === 'checkin') {
+      const at = toLatLng(it.stay.acc.coordinates)
+      if (at) pins.push({ at, color: PIN.stay })
+    }
+  }
+  const sleep = day.night ? toLatLng(day.night.stay.acc.coordinates) : null
+  if (sleep && !pins.some(p => p.at[0] === sleep[0] && p.at[1] === sleep[1])) pins.push({ at: sleep, color: PIN.stay })
+  return { layers, pins, worth: layers.length + pins.length >= 2 }
+}
+
+function Day({ day, photosById, gps, onOpenTransport, onOpenPhoto, onOpenImage }: {
   day: JourneyDay
   photosById: Map<string, Photo>
+  gps: GpsIndex
   onOpenTransport: (record: object) => void
   onOpenPhoto: (id: string, ids: string[]) => void
   onOpenImage: (src: string) => void
 }) {
   const empty = day.items.length === 0 && day.photos.length === 0
+  const map = useMemo(() => dayMapData(day, gps), [day, gps])
   return (
     <section className={`jr-day${day.inRange ? '' : ' is-outside'}${empty && !day.night ? ' is-empty' : ''}`} id={`day-${day.date}`} data-date={day.date} aria-label={formatDate(day.date, 'EEEE, d MMMM yyyy')}>
       <span className="jr-node" aria-hidden="true" />
@@ -285,10 +359,24 @@ function Day({ day, photosById, onOpenTransport, onOpenPhoto, onOpenImage }: {
           {day.items.map(item => (
             <li key={item.id} className={`jr-item is-${item.kind}${SLIM.has(item.kind) ? ' is-slim' : ''}`}>
               <span className="jr-item-time num">{item.time ?? ''}</span>
-              <ItemView item={item} photosById={photosById} onOpenTransport={onOpenTransport} onOpenPhoto={onOpenPhoto} onOpenImage={onOpenImage} />
+              <ItemView item={item} photosById={photosById} gps={gps} onOpenTransport={onOpenTransport} onOpenPhoto={onOpenPhoto} onOpenImage={onOpenImage} />
             </li>
           ))}
         </ol>
+        {map.worth && (
+          <figure className="jr-daymap">
+            <figcaption>
+              <span className="jr-daymap-title"><AppIcon name="map" size={14} /> Mapa dnia</span>
+              <span className="jr-daymap-legend">
+                {map.layers.length > 0 && <i style={{ '--c': 'var(--cat-transport)' } as React.CSSProperties}>trasy</i>}
+                {map.pins.some(p => p.color === PIN.stay) && <i style={{ '--c': PIN.stay } as React.CSSProperties}>nocleg</i>}
+                {map.pins.some(p => p.color === PIN.activity || p.color === PIN.food) && <i style={{ '--c': PIN.activity } as React.CSSProperties}>aktywności</i>}
+                {map.pins.some(p => p.color === PIN.shopping) && <i style={{ '--c': PIN.shopping } as React.CSSProperties}>zakupy</i>}
+              </span>
+            </figcaption>
+            <RouteMap layers={map.layers} pins={map.pins} className="jr-daymap-map" />
+          </figure>
+        )}
         <DayPhotos photos={day.photos} onOpen={onOpenPhoto} />
         {day.night && (
           <div className="jr-night">
@@ -399,6 +487,23 @@ export default function JourneyView({ travelId, variant = 'full' }: { travelId: 
     })
   }, [travelQ.data, transportQ.data, itemsQ.data, photosQ.data, weatherQ.data])
 
+  type MapRow = { id: string; hasGPS?: boolean; gpsCoordinates?: LatLng[] }
+  const mapQ = useQuery<{ flights?: MapRow[]; carTrips?: MapRow[]; otherTransports?: MapRow[] }>({
+    queryKey: queryKeys.map.travel(travelId), queryFn: () => mapApi.travel(travelId), staleTime: 10 * 60 * 1000,
+  })
+  const gps = useMemo<GpsIndex>(() => {
+    const index: GpsIndex = new Map()
+    const add = (prefix: string, rows?: MapRow[]) => {
+      for (const r of rows ?? []) {
+        if (r.hasGPS && Array.isArray(r.gpsCoordinates) && r.gpsCoordinates.length > 1) index.set(`${prefix}-${r.id}`, r.gpsCoordinates)
+      }
+    }
+    add('flight', mapQ.data?.flights)
+    add('car', mapQ.data?.carTrips)
+    add('ride', mapQ.data?.otherTransports)
+    return index
+  }, [mapQ.data])
+
   const photosById = useMemo(() => new Map((photosQ.data ?? []).map(p => [p.id, p])), [photosQ.data])
 
   // scroll-spy: the day whose top crossed the upper third is "active"
@@ -490,6 +595,7 @@ export default function JourneyView({ travelId, variant = 'full' }: { travelId: 
               key={day.date}
               day={day}
               photosById={photosById}
+              gps={gps}
               onOpenTransport={setSelected}
               onOpenPhoto={openLightbox}
               onOpenImage={setImage}
