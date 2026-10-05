@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo, type ReactNode } from 'react'
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet'
 import L from 'leaflet'
+import 'leaflet-rotate'
 import { useUIStore } from '../../stores/uiStore'
 import { getMapProvider, MAP_PROVIDERS, type MapProviderKey } from '../../config/mapProviders'
 import { imgUrl } from '../../utils/imageUrl'
@@ -449,6 +450,53 @@ interface Props {
 
 // ─── Main export ──────────────────────────────────────────────────────────────
 
+/** Compass: drag around it to turn the map, click to face north again. The needle
+ *  always points to geographic north. */
+function MapCompass({ map }: { map: L.Map | null }) {
+  const [bearing, setBearing] = useState(0)
+  const drag = useRef<{ cx: number; cy: number; start: number; from: number; moved: boolean } | null>(null)
+
+  useEffect(() => {
+    if (!map) return
+    const sync = () => setBearing(map.getBearing())
+    map.on('rotate', sync)
+    return () => { map.off('rotate', sync) }
+  }, [map])
+
+  const angleAt = (e: React.PointerEvent, cx: number, cy: number) => Math.atan2(e.clientY - cy, e.clientX - cx) * 180 / Math.PI
+
+  return (
+    <button
+      type="button"
+      className="map-icon-btn map-compass"
+      title="Przeciągnij, aby obrócić mapę · kliknij, aby ustawić północ"
+      onPointerDown={e => {
+        const r = e.currentTarget.getBoundingClientRect()
+        const cx = r.left + r.width / 2, cy = r.top + r.height / 2
+        e.currentTarget.setPointerCapture(e.pointerId)
+        drag.current = { cx, cy, start: angleAt(e, cx, cy), from: map?.getBearing() ?? 0, moved: false }
+      }}
+      onPointerMove={e => {
+        const d = drag.current
+        if (!d || !map) return
+        const delta = angleAt(e, d.cx, d.cy) - d.start
+        if (Math.abs(delta) > 2) d.moved = true
+        if (d.moved) map.setBearing(d.from + delta)
+      }}
+      onPointerUp={() => {
+        const d = drag.current
+        drag.current = null
+        if (d && !d.moved) map?.setBearing(0)
+      }}
+    >
+      <svg viewBox="0 0 24 24" style={{ transform: `rotate(${-bearing}deg)` }} aria-hidden="true">
+        <path d="M12 3 15 12H9z" fill="var(--danger, #c0392b)" />
+        <path d="M12 21 9 12h6z" fill="currentColor" opacity="0.45" />
+      </svg>
+    </button>
+  )
+}
+
 export default function WorldMap2D({
   data = {},
   height,
@@ -470,6 +518,7 @@ export default function WorldMap2D({
   const [settingsOpen, setSettingsOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<L.Map | null>(null)
+  const [map, setMap] = useState<L.Map | null>(null)
 
   useEffect(() => {
     const handler = () => setIsFullscreen(!!document.fullscreenElement)
@@ -488,7 +537,7 @@ export default function WorldMap2D({
   }
 
   const toggle = (k: LayerKey) => setVisible(v => ({ ...v, [k]: !v[k] }))
-  const setAll = (val: boolean) => setVisible(Object.fromEntries(LAYERS.map(l => [l.key, val])) as Visible)
+  const zoomBy = (delta: number) => mapRef.current?.setZoom(mapRef.current.getZoom() + delta)
 
   const mapFlights = data.flights ?? data.flightArcs ?? []
   const mapOther = useMemo(() => data.otherTransports ?? [], [data.otherTransports])
@@ -555,11 +604,16 @@ export default function WorldMap2D({
           <AppIcon name="filter" />
         </button>
         <button className="map-icon-btn" title="Wyśrodkuj" onClick={recenter}>
-          <AppIcon name="compass" />
+          <AppIcon name="locate" />
         </button>
         <button className="map-icon-btn" title={isFullscreen ? 'Zamknij pełny ekran' : 'Pełny ekran'} onClick={toggleFullscreen}>
-          <AppIcon name={isFullscreen ? 'close' : 'layers'} />
+          <AppIcon name={isFullscreen ? 'minimize' : 'maximize'} />
         </button>
+        <MapCompass map={map} />
+        <div className="map-zoom">
+          <button type="button" className="map-icon-btn" title="Przybliż" onClick={() => zoomBy(1)}><AppIcon name="plus" /></button>
+          <button type="button" className="map-icon-btn" title="Oddal" onClick={() => zoomBy(-1)}><AppIcon name="minus" /></button>
+        </div>
       </div>
 
       {/* ── Settings panel ─────────────────────────────────── */}
@@ -578,20 +632,13 @@ export default function WorldMap2D({
             <Switch on={!showMarkers} label="Tylko trasy" hint="Ukryj wszystkie znaczniki" onToggle={() => setShowMarkers(m => !m)} />
             <Switch on={gpsOnly} label="Tylko z GPS/CSV" hint="Ukryj przybliżone trasy (bez śladu)" onToggle={() => setGpsOnly(v => !v)} />
           </div>
-          <div className="map-settings__group">
-            <p className="map-settings__title">Warstwy</p>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button className="map-legend__link" onClick={() => setAll(true)}>Zaznacz wszystko</button>
-              <button className="map-legend__link" onClick={() => setAll(false)}>Odznacz wszystko</button>
-            </div>
-          </div>
         </div>
       )}
 
       {/* ── Map ───────────────────────────────────────────── */}
-      <MapContainer center={[30, 15]} zoom={2} style={{ height: '100%', width: '100%' }} attributionControl={false} worldCopyJump>
+      <MapContainer center={[30, 15]} zoom={2} style={{ height: '100%', width: '100%' }} attributionControl={false} zoomControl={false} worldCopyJump rotate rotateControl={false} touchRotate shiftKeyRotate>
         <TileLayer key={provider} attribution={tileProvider.attribution} url={tileProvider.url} />
-        <MapBridge data={data} focusBounds={focusBounds} onMap={m => { mapRef.current = m }} />
+        <MapBridge data={data} focusBounds={focusBounds} onMap={m => { mapRef.current = m; setMap(m) }} />
 
         {visible.flights && mapFlights.map(f => <FlightRoute key={f.id} f={f} showMarkers={showMarkers} gpsOnly={gpsOnly} />)}
         {visible.carTrips && data.carTrips?.map(c => <CarRoute key={c.id} c={c} showMarkers={showMarkers} gpsOnly={gpsOnly} />)}

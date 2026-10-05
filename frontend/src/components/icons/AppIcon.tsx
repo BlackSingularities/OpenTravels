@@ -16,6 +16,7 @@ export type AppIconName =
   | 'redo' | 'save' | 'eye' | 'eye-off' | 'info' | 'alert' | 'upload'
   | 'file' | 'mail' | 'share' | 'link' | 'wifi' | 'tree' | 'video' | 'play'
   | 'menu' | 'receipt' | 'list' | 'grid' | 'printer' | 'sunrise' | 'moon-stars' | 'thermometer' | 'arrow-up-right' | 'key'
+  | 'minus' | 'maximize' | 'minimize' | 'locate'
 
 const transportGlyph = (name: TransportIconName): ReactNode => (
   <g dangerouslySetInnerHTML={{ __html: TRANSPORT_ICON_MARKUP[name] }} />
@@ -88,6 +89,10 @@ const glyphs: Record<AppIconName, ReactNode> = {
   helicopter: transportGlyph('helicopter'),
   motorcycle: transportGlyph('motorcycle'),
   plus: <path d="M12 4v16M4 12h16"/>,
+  minus: <path d="M4 12h16"/>,
+  maximize: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>,
+  minimize: <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>,
+  locate: <><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></>,
   'chevron-up': <path d="m5 15 7-7 7 7"/>,
   'chevron-left': <path d="m15 5-7 7 7 7"/>,
   'chevron-right': <path d="m9 5 7 7-7 7"/>,
