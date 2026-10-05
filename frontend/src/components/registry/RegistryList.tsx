@@ -45,6 +45,11 @@ export interface RegistryListProps<T> {
   empty: { icon: AppIconName; title: string }
 }
 
+// month groups are opt-in; the choice is remembered per browser
+const GROUP_KEY = 'registry:groupByMonth'
+const readGrouped = () => { try { return localStorage.getItem(GROUP_KEY) === '1' } catch { return false } }
+const writeGrouped = (v: boolean) => { try { localStorage.setItem(GROUP_KEY, v ? '1' : '0') } catch { /* private mode */ } }
+
 const monthOf = (date: string) => (/^\d{4}-\d{2}/.test(date) ? date.slice(0, 7) : '')
 
 export default function RegistryList<T>(p: RegistryListProps<T>) {
@@ -54,6 +59,8 @@ export default function RegistryList<T>(p: RegistryListProps<T>) {
   const [sort, setSort] = useState(p.sorts[0].value)
   const [moreOpen, setMoreOpen] = useState(false)
   const [range, setRange] = useState<Record<string, string>>({})
+  const [grouped, setGrouped] = useState(readGrouped)
+  const toggleGrouped = () => setGrouped(g => { writeGrouped(!g); return !g })
 
   const chips = useMemo(
     () => (p.chips ?? []).map(c => ({ ...c, n: p.items.filter(c.match).length })).filter(c => c.n > 0),
@@ -85,14 +92,14 @@ export default function RegistryList<T>(p: RegistryListProps<T>) {
   }, [p.items, p.selects, p.ranges, p.searchText, chips, chip, search, selected, range, sortDef])
 
   const groups = useMemo(() => {
-    if (!sortDef.byDate) return [{ key: 'all', items: filtered }]
+    if (!grouped || !sortDef.byDate) return [{ key: 'all', items: filtered }]
     const map = new Map<string, T[]>()
     for (const item of filtered) {
       const k = monthOf(p.dateOf(item)) || 'none'
       map.set(k, [...(map.get(k) ?? []), item])
     }
     return [...map.entries()].map(([key, items]) => ({ key, items }))
-  }, [filtered, sortDef, p])
+  }, [filtered, sortDef, grouped, p])
 
   const statsLine = <BarStats className="reg-stats" label={p.statsLabel} stats={p.stats(filtered)} />
   const filtersActive = chip !== 'all' || !!search || Object.values(selected).some(Boolean) || rangeCount > 0
@@ -114,6 +121,11 @@ export default function RegistryList<T>(p: RegistryListProps<T>) {
       <select className="filter-select" value={sort} onChange={e => setSort(e.target.value)} aria-label="Sortowanie">
         {p.sorts.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
+      {sortDef.byDate && p.layout === 'grid' && (
+        <button type="button" className={`reg-more${grouped ? ' is-on' : ''}`} onClick={toggleGrouped} aria-pressed={grouped} title="Grupuj po miesiącach">
+          <AppIcon name="calendar" size={13} />Miesiące
+        </button>
+      )}
       {(p.ranges?.length ?? 0) > 0 && (
         <button type="button" className={`reg-more${moreOpen || rangeCount ? ' is-on' : ''}`} onClick={() => setMoreOpen(o => !o)} aria-expanded={moreOpen}>
           <AppIcon name="filter" size={13} />Zakres{rangeCount > 0 && <span className="num">{rangeCount}</span>}
