@@ -14,6 +14,7 @@ import AppIcon from '../../components/icons/AppIcon'
 import WeatherIcon from '../../components/icons/WeatherIcon'
 import CountryFlag from '../../components/ui/CountryFlag'
 import EmptyState from '../../components/ui/EmptyState'
+import ErrorBoundary from '../../components/ui/ErrorBoundary'
 import MarkdownText from '../../components/ui/MarkdownText'
 import { imgUrl } from '../../utils/imageUrl'
 import type { CarTrip, ExpenseItem, Flight, OtherTransport, Photo, Travel } from '../../types'
@@ -560,7 +561,10 @@ const Day = memo(function Day({ day, photosById, gps, onOpen, onOpenPhoto, onOpe
             >
               <ItemMarker item={item} />
               <span className="jr-item-time num">{item.time ?? ''}</span>
-              <ItemView item={item} photosById={photosById} gps={gps} onOpen={onOpen} onOpenPhoto={onOpenPhoto} onOpenImage={onOpenImage} />
+              {/* one malformed record must not take the whole journey down */}
+              <ErrorBoundary fallback={<p className="jr-item-error">Nie udało się wyświetlić tego wpisu.</p>}>
+                <ItemView item={item} photosById={photosById} gps={gps} onOpen={onOpen} onOpenPhoto={onOpenPhoto} onOpenImage={onOpenImage} />
+              </ErrorBoundary>
             </li>
           ))}
         </ol>

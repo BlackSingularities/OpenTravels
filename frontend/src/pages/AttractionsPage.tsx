@@ -53,7 +53,7 @@ function ItemTile({ item, onOpen }: { item: any; onOpen: () => void }) {
         <span className="item-main">
           <span className="reg-title">{item.name}</span>
           {place && <span className="reg-fact"><AppIcon name={item.kind === 'purchase' ? 'store' : 'pin'} size={12} />{place}</span>}
-          {item.description && item.description !== item.name && <span className="reg-text">{item.description.replace(/[#*_>`]/g, '')}</span>}
+          {typeof item.description === 'string' && item.description !== item.name && <span className="reg-text">{item.description.replace(/[#*_>`]/g, '')}</span>}
         </span>
         {img && <span className="item-thumb"><img src={img} alt="" loading="lazy" /></span>}
       </span>

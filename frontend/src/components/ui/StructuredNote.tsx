@@ -37,10 +37,16 @@ const FACT_ICONS: Array<[RegExp, AppIconName]> = [
 ]
 export const factIcon = (label: string): AppIconName => FACT_ICONS.find(([re]) => re.test(label))?.[1] ?? 'info'
 
-export function parseNote(text?: string | null): { plain?: string; facts: Array<[string, string]>; points: string[] } {
+/** Free text as stored: usually a string, but some imports keep a list (e.g. receipt lines). */
+export type NoteValue = string | string[] | null | undefined | unknown
+
+export function parseNote(value?: NoteValue): { plain?: string; facts: Array<[string, string]>; points: string[] } {
   const facts: Array<[string, string]> = []
   const points: string[] = []
-  if (!text?.trim()) return { facts, points }
+  // a list is already a set of points — keep each line as one
+  if (Array.isArray(value)) return { facts, points: value.map(v => String(v ?? '').trim()).filter(Boolean) }
+  const text = value == null ? '' : String(value)
+  if (!text.trim()) return { facts, points }
   const sentences = splitSentences(text)
   if (sentences.length < 2) return { plain: text, facts, points }
   for (const sentence of sentences) {
@@ -53,7 +59,7 @@ export function parseNote(text?: string | null): { plain?: string; facts: Array<
 
 /** Free-text notes. "Label: value" sentences become a small fact grid,
  *  the rest a list of points; a one-liner stays a plain line. */
-export default function StructuredNote({ text, className, withFacts = true }: { text?: string | null; className?: string; withFacts?: boolean }) {
+export default function StructuredNote({ text, className, withFacts = true }: { text?: NoteValue; className?: string; withFacts?: boolean }) {
   const { plain, facts: all, points } = parseNote(text)
   if (plain) return <p className={`note${className ? ` ${className}` : ''}`}>{plain}</p>
   const facts = withFacts ? all : []

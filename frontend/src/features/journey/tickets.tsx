@@ -99,9 +99,9 @@ function Fields({ rows }: { rows: FieldRow[] }) {
 }
 
 // "Royal Ontario Museum – General Admission" next to the venue "Royal Ontario Museum" → "General Admission"
-export function withoutVenue(name: string, venue?: string | null): string {
-  const v = venue?.trim().toLowerCase()
-  if (!v || !name) return name
+export function withoutVenue(name: string, venue?: unknown): string {
+  const v = typeof venue === 'string' ? venue.trim().toLowerCase() : ''
+  if (!v || typeof name !== 'string' || !name) return name
   const parts = name.split(/\s+[–—-]\s+/)
   if (parts.length < 2) return name
   const kept = parts.filter(p => {

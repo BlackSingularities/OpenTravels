@@ -1551,3 +1551,6 @@
   /* tighter hero: the toggle moves to the free bottom-right corner instead of covering the calendar */
   .jr--hero-only .jr-hero:not(.is-collapsed) .jr-hero-toggle { top: auto; bottom: var(--s-3); }
 }
+@layer pages {
+  .jr-item-error { margin: 0; padding: 10px 14px; border-radius: var(--r-md); background: var(--surface-2); font-size: var(--fs-xs); color: var(--ink-3); }
+}
