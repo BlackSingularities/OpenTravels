@@ -97,7 +97,7 @@ function PublicTravelContent({ token }: { token: string }) {
     const status = (error as any)?.response?.status
     return (
         <div style={{ minHeight: '100vh', background: '#0f172a', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 16, padding: 24 }}>
-          <BrandLogo to="/" inverted subtitle="ATLAS PODRÓŻY" />
+          <BrandLogo to="/" inverted subtitle="Atlas podróży" />
           <div style={{ fontSize: 48 }}>{status === 410 ? '' : ''}</div>
         <div style={{ color: '#f1f5f9', fontSize: '1.25rem', fontWeight: 700, textAlign: 'center' }}>
           {status === 410 ? 'Link wygasł' : 'Link nie istnieje'}
@@ -260,7 +260,7 @@ function PublicTravelContent({ token }: { token: string }) {
       {/* Footer */}
       <div style={{ textAlign: 'center', padding: '24px', borderTop: '1px solid #1e293b', color: '#475569', fontSize: '0.8rem' }}>
         <span style={{ display: 'block', marginBottom: 12 }}>Udostępnione przez</span>
-        <BrandLogo to="/" inverted subtitle="ATLAS PODRÓŻY" />
+        <BrandLogo to="/" inverted subtitle="Atlas podróży" />
       </div>
 
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>

@@ -40,7 +40,7 @@ export function FlightCard({ item, travelName, onClick }: {
 
   return (
     <div className="transport-card" onClick={onClick} style={{ cursor: 'pointer' }}>
-      <div className="transport-card-header" style={{ background: `linear-gradient(135deg, ${cfg.color}, ${cfg.color}dd)` }}>
+      <div className="transport-card-header" style={{ '--tone': cfg.color } as React.CSSProperties}>
         <div className="transport-card-icon">
           <Plane size={16} />
         </div>

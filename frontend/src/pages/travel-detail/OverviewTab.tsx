@@ -25,23 +25,24 @@ interface Props { travel: any; travelId: string; onOpenPhotos?: () => void }
 // ─── category config ──────────────────────────────────────────────────────────
 
 const CATEGORY_CFG: Record<string, { icon: LucideIcon; color: string; label: string }> = {
-  transport:        { icon: Plane, color: '#e53e3e', label: 'Transport' },
-  zakwaterowanie:   { icon: Bed, color: '#805ad5', label: 'Zakwaterowanie' },
-  jedzenie:         { icon: Utensils, color: '#dd6b20', label: 'Jedzenie' },
-  atrakcje:         { icon: MapPin, color: '#38a169', label: 'Atrakcje' },
-  zakupy:           { icon: ShoppingBag, color: '#3182ce', label: 'Zakupy' },
-  'pamiątki':       { icon: Gift, color: '#3182ce', label: 'Zakupy' },
-  inne:             { icon: Store, color: '#718096', label: 'Inne' },
+  transport:        { icon: Plane, color: '#c2392d', label: 'Transport' },
+  zakwaterowanie:   { icon: Bed, color: '#2c64a8', label: 'Zakwaterowanie' },
+  jedzenie:         { icon: Utensils, color: '#3e8a46', label: 'Jedzenie' },
+  atrakcje:         { icon: MapPin, color: '#b7791f', label: 'Atrakcje' },
+  zakupy:           { icon: ShoppingBag, color: '#8a4fb5', label: 'Zakupy' },
+  'pamiątki':       { icon: Gift, color: '#8a4fb5', label: 'Zakupy' },
+  inne:             { icon: Store, color: '#6b7c8e', label: 'Inne' },
 }
 const TRANSPORT_CFG: Record<string, { icon: LucideIcon; label: string; color: string }> = {
-  flight:   { icon: Plane, label: 'Loty', color: '#e53e3e' },
-  car:      { icon: Car, label: 'Samochód', color: '#3182ce' },
-  train:    { icon: Train, label: 'Pociągi', color: '#38a169' },
-  bus:      { icon: Bus, label: 'Autobusy', color: '#dd6b20' },
-  ferry:    { icon: Ship, label: 'Promy', color: '#805ad5' },
-  taxi:     { icon: Car, label: 'Taxi', color: '#f59e0b' },
-  'tuk-tuk':{ icon: Car, label: 'Tuk-tuk', color: '#f97316' },
-  scooter:  { icon: Car, label: 'Skuter', color: '#8b5cf6' },
+  // colours follow TRANSPORT_CONFIG so every view agrees on one hue per mode
+  flight:   { icon: Plane, label: 'Loty', color: TRANSPORT_CONFIG.flight.color },
+  car:      { icon: Car, label: 'Samochód', color: TRANSPORT_CONFIG.car.color },
+  train:    { icon: Train, label: 'Pociągi', color: TRANSPORT_CONFIG.train.color },
+  bus:      { icon: Bus, label: 'Autobusy', color: TRANSPORT_CONFIG.bus.color },
+  ferry:    { icon: Ship, label: 'Promy', color: TRANSPORT_CONFIG.ferry.color },
+  taxi:     { icon: Car, label: 'Taxi', color: TRANSPORT_CONFIG.taxi.color },
+  'tuk-tuk':{ icon: Car, label: 'Tuk-tuk', color: TRANSPORT_CONFIG['tuk-tuk'].color },
+  scooter:  { icon: Car, label: 'Skuter', color: TRANSPORT_CONFIG.scooter.color },
 }
 const PROVIDER_LOGO: Record<string, string> = {
   airbnb:  'https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/Airbnb_Logo_B%C3%A9lo.svg/120px-Airbnb_Logo_B%C3%A9lo.svg.png',
@@ -235,7 +236,7 @@ function AccommodationCard({ acc }: { acc: any }) {
           <div className="accommodation-dates-section">
             <div className="accommodation-dates-row">
               <div className="accommodation-date-item">
-                <div className="accommodation-date-label"><LogIn size={10} /> ZAMELDOWANIE</div>
+                <div className="accommodation-date-label"><LogIn size={11} /> Zameldowanie</div>
                 <div className="accommodation-date-value">
                   {formatDate(acc.checkIn, 'dd-MM-yyyy')}
                   {acc.checkIn?.includes('T') && (
@@ -249,7 +250,7 @@ function AccommodationCard({ acc }: { acc: any }) {
                 <div className="accommodation-nights">→ {pluralize(nights, 'noc', 'noce', 'nocy')}</div>
               )}
               <div className="accommodation-date-item">
-                <div className="accommodation-date-label"><LogOut size={10} /> WYMELDOWANIE</div>
+                <div className="accommodation-date-label"><LogOut size={11} /> Wymeldowanie</div>
                 <div className="accommodation-date-value">
                   {formatDate(acc.checkOut, 'dd-MM-yyyy')}
                   {acc.checkOut?.includes('T') && (
@@ -264,7 +265,7 @@ function AccommodationCard({ acc }: { acc: any }) {
         )}
         {acc.price != null && acc.price > 0 && (
           <div className="accommodation-price">
-            <div className="accommodation-price-label">KOSZT ZAKWATEROWANIA</div>
+            <div className="accommodation-price-label">Koszt pobytu</div>
             <div className="accommodation-price-value">{formatPriceWithPln(acc.price, acc.currency, acc.pricePln)}</div>
             {perNight !== null && (
               <div className="accommodation-price-per-night">

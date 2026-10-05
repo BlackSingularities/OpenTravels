@@ -10,30 +10,3 @@
 @import '@fontsource-variable/archivo/wdth-italic.css';
 @import 'leaflet/dist/leaflet.css' layer(vendor);
 @import 'flag-icons/css/flag-icons.min.css' layer(vendor);
-
-@import './tokens.css';
-@import './base.css';
-/* legacy: being rewritten domain by domain; delete a file once its pages are migrated */
-@import './legacy/03-map.css';
-@import './legacy/04-travel-detail.css';
-@import './legacy/05-gallery.css';
-@import './legacy/06-countries.css';
-@import './legacy/07-registry.css';
-@import './legacy/09-expenses.css';
-@import './legacy/10-statistics.css';
-@import './legacy/12-overview.css';
-@import './legacy/13-photos.css';
-@import './legacy/14-editor.css';
-@import './legacy/15-responsive.css';
-@import './legacy/16-privacy.css';
-@import './legacy/17-cookie.css';
-@import './legacy/18-admin.css';
-@import './legacy/19-summary.css';
-@import './legacy/20-planner.css';
-@import './legacy/21-skin-brand.css';
-@import './legacy/22-skin-product.css';
-@import './shell.css';
-@import './components.css';
-@import './pages/dashboard.css';
-@import './pages/journey.css';
-@import './utilities.css';

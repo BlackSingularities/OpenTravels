@@ -45,7 +45,7 @@ const DEMO_ROUTES: [number, number][][] = [
 ]
 
 const dotIcon = L.divIcon({
-  html: `<div style="width:10px;height:10px;border-radius:50%;background:#3b82f6;border:2px solid rgba(255,255,255,0.9);box-shadow:0 2px 8px rgba(59,130,246,0.5)"></div>`,
+  html: `<div style="width:10px;height:10px;border-radius:50%;background:#e8874f;border:2px solid rgba(255,255,255,0.9);box-shadow:0 0 0 4px rgba(232,135,79,0.25)"></div>`,
   className: '',
   iconSize: [10, 10],
   iconAnchor: [5, 5],
@@ -102,11 +102,9 @@ export default function LoginPage() {
     <>
       <style>{`
         .lp-overlay {
-          background: rgba(241, 245, 249, 0.72);
-          backdrop-filter: blur(1px);
-        }
-        .dark .lp-overlay {
-          background: rgba(10, 18, 38, 0.78);
+          background:
+            radial-gradient(60% 70% at 50% 45%, rgba(14, 34, 53, 0.55), rgba(8, 18, 28, 0.92)),
+            linear-gradient(180deg, rgba(14, 34, 53, 0.35), rgba(8, 18, 28, 0.8));
         }
         .lp-card-enter {
           animation: lp-fade-up 0.45s cubic-bezier(0.4, 0, 0.2, 1) both;
@@ -139,15 +137,15 @@ export default function LoginPage() {
             touchZoom={false}
             keyboard={false}
           >
-            <TileLayer url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png" />
+            <TileLayer url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}" />
 
             {DEMO_ROUTES.map((pts, i) => (
               <Polyline
                 key={i}
                 positions={pts as [number, number][]}
-                color="#3b82f6"
+                color="#e8874f"
                 weight={1.5}
-                opacity={0.45}
+                opacity={0.7}
                 dashArray="6 10"
                 interactive={false}
               />
@@ -178,8 +176,8 @@ export default function LoginPage() {
 
             {/* Logo */}
             <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-              <BrandLogo className="auth-brand" subtitle="TWÓJ ATLAS PODRÓŻY" />
-              <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', margin: 0 }}>
+              <BrandLogo className="auth-brand" inverted subtitle="Atlas podróży" />
+              <p style={{ fontSize: '0.875rem', color: 'var(--rail-ink-2)', margin: '0.75rem 0 0' }}>
                 Zaloguj się, aby kontynuować
               </p>
             </div>

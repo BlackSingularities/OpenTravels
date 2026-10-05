@@ -508,7 +508,7 @@ export default function AttractionsPage() {
             const color = itemColor(item)
             return (
               <div key={item.id ?? i} className="transport-card" style={{ cursor: 'pointer', position: 'relative' }}>
-                <div className="transport-card-header" style={{ background: `linear-gradient(135deg, ${color}, ${color}cc)` }}
+                <div className="transport-card-header" style={{ '--tone': color } as React.CSSProperties}
                   onClick={() => setSelected(item)}>
                   <div className="transport-card-icon">
                     <ItemIcon kind={item.kind} category={item.category} size={16} />

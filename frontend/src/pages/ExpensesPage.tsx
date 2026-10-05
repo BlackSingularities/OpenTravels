@@ -400,7 +400,7 @@ export default function ExpensesPage() {
               : e.name
             return (
               <div key={e.id} className="transport-card" onClick={() => setSelected(e)} style={{ cursor: 'pointer' }}>
-                <div className="transport-card-header" style={{ background: `linear-gradient(135deg, ${color}, ${color}cc)` }}>
+                <div className="transport-card-header" style={{ '--tone': color } as React.CSSProperties}>
                   <div className="transport-card-icon">
                     <ExpenseIcon category={e.category} name={e.name} size={16} />
                   </div>

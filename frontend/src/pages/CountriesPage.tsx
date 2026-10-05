@@ -43,7 +43,7 @@ function CountryModal({ country, onClose }: { country: CountryData; onClose: () 
       title={country.name}
       subtitle={country.continent || undefined}
       icon={flagUrl
-        ? <img src={flagUrl} alt={country.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+        ? <span className={`fi fi-${country.code}`} role="img" aria-label={country.name} style={{ display: 'block', width: '100%', height: '100%', backgroundSize: 'cover', backgroundPosition: 'center' }} />
         : <Globe size={22} />}
     >
           <div className="expense-modal-section">
@@ -274,59 +274,41 @@ function CountryCard({ country, onClick }: { country: CountryData; onClick: () =
   const lastYear  = country.lastVisit  ? new Date(country.lastVisit).getFullYear()  : null
 
   return (
-    <div className="travel-card country-card-new" onClick={onClick}>
-      <div className="travel-card-image">
-        {/* Flag as full-bleed background */}
+    <div className="country-card" role="button" tabIndex={0} onClick={onClick} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick() } }}>
+      <div className="country-card-flag">
         {flagUrl ? (
-          <img src={flagUrl} alt={country.name} style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.5s ease' }} loading="lazy" />
+          <span className={`country-card-flag-img fi fi-${country.code}`} role="img" aria-label={country.name} />
         ) : (
-          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, #2b6cb0, #1a365d)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '4rem', opacity: 0.4 }}><Globe size={56} /></div>
+          <div className="country-card-flag-missing"><Globe size={40} /></div>
         )}
-
-        {/* Continent badge — top right */}
-        {country.continent && (
-          <div className="country-continent-badge" style={{ zIndex: 10 }}>{country.continent}</div>
-        )}
-
-        {/* Overlay — title + stats at bottom */}
-        <div className="travel-card-overlay">
-          <div className="travel-card-overlay-content">
-            {firstYear && (
-              <div className="travel-card-year">
-                {firstYear}{lastYear && lastYear !== firstYear ? ` → ${lastYear}` : ''}
-              </div>
-            )}
-            <h3 className="travel-card-title" style={{ fontSize: '1.4rem' }}>{country.name}</h3>
-            <div className="travel-card-stats">
-              <div className="card-stat" title="Wizyty">
-                <span className="card-stat-icon"><Plane size={12} /></span>
-                <span className="card-stat-value">{country.visits}</span>
-              </div>
-              <div className="card-stat" title="Łączne dni">
-                <span className="card-stat-icon"><Calendar size={12} /></span>
-                <span className="card-stat-value">{country.totalDays}d</span>
-              </div>
-              {country.citiesCount > 0 && (
-                <div className="card-stat" title="Odwiedzone miasta">
-                  <span className="card-stat-icon"><Building2 size={12} /></span>
-                  <span className="card-stat-value">{country.citiesCount}</span>
-                </div>
-              )}
-            </div>
-            {country.travels.length > 0 && (
-              <div className="country-travels" style={{ marginTop: '0.4rem' }}>
-                {country.travels.slice(0, 3).map(t => (
-                  <Link key={t.id} to={`/travel/${t.id}`} className="country-travel-chip" onClick={e => e.stopPropagation()}>
-                    {t.name}
-                  </Link>
-                ))}
-                {country.travels.length > 3 && (
-                  <span className="country-travel-chip more">+{country.travels.length - 3}</span>
-                )}
-              </div>
+        {country.continent && <span className="country-continent-badge">{country.continent}</span>}
+      </div>
+      <div className="country-card-body">
+        <div className="country-card-head">
+          <h3 className="country-card-name">{country.name}</h3>
+          {firstYear && (
+            <span className="country-card-years num">
+              {firstYear}{lastYear && lastYear !== firstYear ? `–${lastYear}` : ''}
+            </span>
+          )}
+        </div>
+        <dl className="country-card-stats">
+          <div><dt>Wizyty</dt><dd className="num">{country.visits}</dd></div>
+          <div><dt>Dni</dt><dd className="num">{country.totalDays}</dd></div>
+          <div><dt>Miasta</dt><dd className="num">{country.citiesCount || '—'}</dd></div>
+        </dl>
+        {country.travels.length > 0 && (
+          <div className="country-travels">
+            {country.travels.slice(0, 3).map(t => (
+              <Link key={t.id} to={`/travel/${t.id}`} className="country-travel-chip" onClick={e => e.stopPropagation()}>
+                {t.name}
+              </Link>
+            ))}
+            {country.travels.length > 3 && (
+              <span className="country-travel-chip more">+{country.travels.length - 3}</span>
             )}
           </div>
-        </div>
+        )}
       </div>
     </div>
   )
