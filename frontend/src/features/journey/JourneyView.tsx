@@ -316,27 +316,27 @@ function dayMapData(day: JourneyDay, gps: GpsIndex) {
       const a = toLatLng(it.flight.from?.coordinates)
       const b = toLatLng(it.flight.to?.coordinates)
       const track = gps.get(it.id)
-      if (track && track.length > 1) layers.push({ points: track, color: TRANSPORT_CONFIG.flight.color })
-      else if (a && b) layers.push({ points: greatCircle(a, b), color: TRANSPORT_CONFIG.flight.color })
+      if (track && track.length > 1) layers.push({ id: it.id, points: track, color: TRANSPORT_CONFIG.flight.color })
+      else if (a && b) layers.push({ id: it.id, points: greatCircle(a, b), color: TRANSPORT_CONFIG.flight.color })
     } else if (it.kind === 'transport' || it.kind === 'car') {
       const rec = it.kind === 'car' ? it.car : it.ride
       const color = (TRANSPORT_CONFIG[it.kind === 'car' ? 'car' : it.mode] ?? TRANSPORT_CONFIG.other).color
       const track = gps.get(it.id)
       const a = toLatLng(rec.fromCoordinates)
       const b = toLatLng(rec.toCoordinates)
-      if (track && track.length > 1) layers.push({ points: track, color })
-      else if (a && b) layers.push({ points: [a, b], color, dashed: true })
+      if (track && track.length > 1) layers.push({ id: it.id, points: track, color })
+      else if (a && b) layers.push({ id: it.id, points: [a, b], color, dashed: true })
     } else if (it.kind === 'activity' || it.kind === 'purchase') {
       const at = toLatLng(it.item.coordinates)
-      if (at) pins.push({ at, color: it.kind === 'purchase' ? PIN.shopping : it.category === 'food' ? PIN.food : PIN.activity })
+      if (at) pins.push({ id: it.id, at, color: it.kind === 'purchase' ? PIN.shopping : it.category === 'food' ? PIN.food : PIN.activity })
     } else if (it.kind === 'checkin') {
       const at = toLatLng(it.stay.acc.coordinates)
-      if (at) pins.push({ at, color: PIN.stay })
+      if (at) pins.push({ id: it.id, at, color: PIN.stay })
     }
   }
   const sleep = day.night ? toLatLng(day.night.stay.acc.coordinates) : null
   if (sleep && !pins.some(p => p.at[0] === sleep[0] && p.at[1] === sleep[1])) pins.push({ at: sleep, color: PIN.stay })
-  return { layers, pins, worth: layers.length + pins.length >= 2 }
+  return { layers, pins, any: layers.length + pins.length > 0, ids: new Set([...layers.map(l => l.id), ...pins.map(p => p.id)]) }
 }
 
 function Day({ day, photosById, gps, onOpenTransport, onOpenPhoto, onOpenImage }: {
@@ -349,35 +349,30 @@ function Day({ day, photosById, gps, onOpenTransport, onOpenPhoto, onOpenImage }
 }) {
   const empty = day.items.length === 0 && day.photos.length === 0
   const map = useMemo(() => dayMapData(day, gps), [day, gps])
+  // hovering / focusing an item highlights it on the day map
+  const [hoverId, setHoverId] = useState<string | null>(null)
+  const hasAside = map.any || day.photos.length > 0
   return (
-    <section className={`jr-day${day.inRange ? '' : ' is-outside'}${empty && !day.night ? ' is-empty' : ''}`} id={`day-${day.date}`} data-date={day.date} aria-label={formatDate(day.date, 'EEEE, d MMMM yyyy')}>
+    <section className={`jr-day${day.inRange ? '' : ' is-outside'}${empty && !day.night ? ' is-empty' : ''}${hasAside ? ' has-aside' : ''}`} id={`day-${day.date}`} data-date={day.date} aria-label={formatDate(day.date, 'EEEE, d MMMM yyyy')}>
       <span className="jr-node" aria-hidden="true" />
       <DayRail day={day} />
       <div className="jr-day-body">
         {empty && <p className="jr-day-empty">Ten dzień nie ma zapisanych wydarzeń.</p>}
         <ol className="jr-items">
           {day.items.map(item => (
-            <li key={item.id} className={`jr-item is-${item.kind}${SLIM.has(item.kind) ? ' is-slim' : ''}`}>
+            <li
+              key={item.id}
+              className={`jr-item is-${item.kind}${SLIM.has(item.kind) ? ' is-slim' : ''}${hoverId === item.id ? ' is-hovered' : ''}`}
+              onMouseEnter={() => map.ids.has(item.id) && setHoverId(item.id)}
+              onMouseLeave={() => setHoverId(null)}
+              onFocusCapture={() => map.ids.has(item.id) && setHoverId(item.id)}
+              onBlurCapture={() => setHoverId(null)}
+            >
               <span className="jr-item-time num">{item.time ?? ''}</span>
               <ItemView item={item} photosById={photosById} gps={gps} onOpenTransport={onOpenTransport} onOpenPhoto={onOpenPhoto} onOpenImage={onOpenImage} />
             </li>
           ))}
         </ol>
-        {map.worth && (
-          <figure className="jr-daymap">
-            <figcaption>
-              <span className="jr-daymap-title"><AppIcon name="map" size={14} /> Mapa dnia</span>
-              <span className="jr-daymap-legend">
-                {map.layers.length > 0 && <i style={{ '--c': 'var(--cat-transport)' } as React.CSSProperties}>trasy</i>}
-                {map.pins.some(p => p.color === PIN.stay) && <i style={{ '--c': PIN.stay } as React.CSSProperties}>nocleg</i>}
-                {map.pins.some(p => p.color === PIN.activity || p.color === PIN.food) && <i style={{ '--c': PIN.activity } as React.CSSProperties}>aktywności</i>}
-                {map.pins.some(p => p.color === PIN.shopping) && <i style={{ '--c': PIN.shopping } as React.CSSProperties}>zakupy</i>}
-              </span>
-            </figcaption>
-            <RouteMap layers={map.layers} pins={map.pins} className="jr-daymap-map" />
-          </figure>
-        )}
-        <DayPhotos photos={day.photos} onOpen={onOpenPhoto} />
         {day.night && (
           <div className="jr-night">
             <AppIcon name="moon-stars" size={18} />
@@ -392,6 +387,25 @@ function Day({ day, photosById, gps, onOpenTransport, onOpenPhoto, onOpenImage }
           </div>
         )}
       </div>
+      {hasAside && (
+        <aside className="jr-day-aside" aria-label="Mapa i zdjęcia dnia">
+        {map.any && (
+          <figure className="jr-daymap">
+            <figcaption>
+              <span className="jr-daymap-title"><AppIcon name="map" size={14} /> Mapa dnia</span>
+              <span className="jr-daymap-legend">
+                {map.layers.length > 0 && <i style={{ '--c': 'var(--cat-transport)' } as React.CSSProperties}>trasy</i>}
+                {map.pins.some(p => p.color === PIN.stay) && <i style={{ '--c': PIN.stay } as React.CSSProperties}>nocleg</i>}
+                {map.pins.some(p => p.color === PIN.activity || p.color === PIN.food) && <i style={{ '--c': PIN.activity } as React.CSSProperties}>aktywności</i>}
+                {map.pins.some(p => p.color === PIN.shopping) && <i style={{ '--c': PIN.shopping } as React.CSSProperties}>zakupy</i>}
+              </span>
+            </figcaption>
+            <RouteMap layers={map.layers} pins={map.pins} activeId={hoverId} className="jr-daymap-map" />
+          </figure>
+        )}
+        <DayPhotos photos={day.photos} onOpen={onOpenPhoto} />
+        </aside>
+      )}
     </section>
   )
 }
