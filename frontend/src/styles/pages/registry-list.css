@@ -249,3 +249,11 @@
   .cty-travel:hover { background: var(--copper-soft); color: var(--copper-ink); }
   .cty-travel.is-more { color: var(--ink-3); }
 }
+
+@layer pages {
+  /* flag and provider logo sit straight on the photo — no white plate */
+  .acc-flag, .acc-provider { background: none; box-shadow: none; padding: 0; }
+  .acc-flag .country-flag { width: 24px; height: 17px; border-radius: 2px; box-shadow: 0 1px 4px rgba(9, 22, 35, 0.45); }
+  .acc-provider { width: 28px; height: 28px; }
+  .acc-provider img { filter: drop-shadow(0 1px 3px rgba(9, 22, 35, 0.55)); }
+}
