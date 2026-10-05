@@ -1452,6 +1452,8 @@
   .jr-pass-path .jr-pass-plane svg rect,
   .jr-pass-path .jr-pass-plane svg circle { stroke: currentColor; stroke-dasharray: none; stroke-width: 1.8; vector-effect: none; }
   .jr-pass-path .jr-pass-plane svg [stroke="none"] { stroke: none; }
+  /* filled glyphs (the plane) — the route's fill:none must not reach them */
+  .jr-pass-path .jr-pass-plane svg [fill="currentColor"] { fill: currentColor; }
 
   /* facts panel: rows always filled, no grey hole when the count doesn't divide */
   .jr-facts { display: flex; flex-wrap: wrap; }
