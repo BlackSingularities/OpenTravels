@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Globe } from '../components/icons/appIconAdapter'
@@ -12,7 +12,7 @@ import { withBase } from '../config/env'
 import AppIcon, { ContinentIcon } from '../components/icons/AppIcon'
 import { useUIStore } from '../stores/uiStore'
 import { useCountUp } from '../hooks/useCountUp'
-import { useMediaQuery } from '../hooks/useMediaQuery'
+import { useTopBarSlot } from '../hooks/useTopBarSlot'
 import type { AppIconName } from '../components/icons/AppIcon'
 
 function CountUp({ value }: { value: number }) {
@@ -38,10 +38,8 @@ function pluralizePodrozy(n: number) {
 
 export default function DashboardPage() {
   // wide screens: the summary figures replace the page title in the app top bar
-  const wide = useMediaQuery('(min-width: 1000px)')
-  const [slot, setSlot] = useState<HTMLElement | null>(null)
-  useEffect(() => { setSlot(document.getElementById('topbar-slot')) }, [])
-  const inBar = wide && !!slot
+  const slot = useTopBarSlot()
+  const inBar = !!slot
   const dashboardStatsCollapsed = useUIStore(s => s.dashboardStatsCollapsed)
   const [filterCountry, setFilterCountry] = useState('')
   const [filterYear, setFilterYear] = useState('')

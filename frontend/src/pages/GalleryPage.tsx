@@ -1,5 +1,7 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
+import { createPortal } from 'react-dom'
+import { useTopBarSlot } from '../hooks/useTopBarSlot'
 import { Images, Camera, MapPin, Calendar, Play } from 'lucide-react'
 import { photosApi } from '../api/index'
 import { queryKeys } from '../config/queryKeys'
@@ -12,6 +14,7 @@ import type { PaginatedResponse, Photo } from '../types'
 export default function GalleryPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const { openLightbox, galleryLayout: layout } = useUIStore()
+  const slot = useTopBarSlot()
 
   const travelId = searchParams.get('travel') ?? undefined
   const tag = searchParams.get('tag') ?? undefined
@@ -48,8 +51,7 @@ export default function GalleryPage() {
 
   const photos = data?.pages.flatMap(page => page.items) ?? []
 
-  return (
-    <div className="page-container gallery-page-container">
+  const filters = (
       <div className="dashboard-filters gallery-filter-bar">
         <input
           type="text"
@@ -84,6 +86,12 @@ export default function GalleryPage() {
           }} type="button">Wyczyść</button>
         )}
       </div>
+  )
+
+  return (
+    <div className="page-container gallery-page-container">
+      {/* wide screens: filters sit in the app top bar */}
+      {slot ? createPortal(filters, slot) : filters}
 
       {isLoading ? (
         <div className="photo-masonry-grid photo-masonry-loading">

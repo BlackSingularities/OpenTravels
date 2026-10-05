@@ -175,3 +175,11 @@
     .map-settings { width: calc(100vw - 72px); }
   }
 }
+
+@layer pages {
+  /* Galeria: filters in the app top bar, between the title and the layout switch */
+  .top-bar:has(.gallery-filter-bar) .top-bar-slot { flex: 1 1 auto; min-width: 0; }
+  .top-bar-slot .gallery-filter-bar { width: 100%; flex-wrap: nowrap; margin: 0; gap: 8px; }
+  .top-bar-slot .gallery-search { min-width: 160px; }
+  .top-bar-slot .gallery-filter-bar .filter-select:not(.gallery-search) { flex: 0 1 auto; min-width: 0; }
+}

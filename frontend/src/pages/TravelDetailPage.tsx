@@ -1,6 +1,6 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useMediaQuery } from '../hooks/useMediaQuery'
+import { useTopBarSlot } from '../hooks/useTopBarSlot'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { travelsApi } from '../api/travels'
@@ -175,10 +175,8 @@ export default function TravelDetailPage() {
   const { isDemo } = useAuthStore()
   const activeTab = VALID_TABS.has(tab ?? '') ? tab! : 'overview'
   // wide screens: manifest moves into the app top bar (TopBar renders #topbar-slot)
-  const wide = useMediaQuery('(min-width: 1000px)')
-  const [slot, setSlot] = useState<HTMLElement | null>(null)
-  useEffect(() => { setSlot(document.getElementById('topbar-slot')) }, [])
-  const inBar = wide && !!slot
+  const slot = useTopBarSlot()
+  const inBar = !!slot
 
   const setActiveTab = (id: string) => navigate(`/travel/${travelId}/${id}`, { replace: true })
 
