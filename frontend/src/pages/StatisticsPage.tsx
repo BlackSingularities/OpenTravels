@@ -102,8 +102,7 @@ export default function StatisticsPage() {
 
       <div className="st-grid">
         {/* ── the world ─────────────────────────────────────────── */}
-        <Panel icon="countries" title="Świat" wide
-          lead={<>{pluralize(g.totalCountries ?? 0, 'kraj', 'kraje', 'krajów')} na {pluralize(continents.length, 'kontynencie', 'kontynentach', 'kontynentach')}, {pluralize(g.totalCities ?? 0, 'miasto', 'miasta', 'miast')}</>}>
+        <Panel wide>
           <div className="st-world">
             <div className="st-orbit">
               <span className="st-orbit-label">Przebyty dystans</span>

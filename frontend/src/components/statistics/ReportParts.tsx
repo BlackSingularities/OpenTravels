@@ -8,13 +8,16 @@ import { getCountryCode } from '../../utils/countryUtils'
 const nf = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 0 })
 const cap = (v: string) => v.charAt(0).toUpperCase() + v.slice(1)
 
-export function Panel({ icon, title, lead, wide, children }: { icon: AppIconName; title: string; lead?: ReactNode; wide?: boolean; children: ReactNode }) {
+/** A report section; without `title` it is a bare panel (no header). */
+export function Panel({ icon, title, lead, wide, children }: { icon?: AppIconName; title?: string; lead?: ReactNode; wide?: boolean; children: ReactNode }) {
   return (
     <section className={`st-panel${wide ? ' is-wide' : ''}`}>
-      <header className="st-panel-head">
-        <h2><AppIcon name={icon} size={16} />{title}</h2>
-        {lead && <p>{lead}</p>}
-      </header>
+      {title && (
+        <header className="st-panel-head">
+          <h2>{icon && <AppIcon name={icon} size={16} />}{title}</h2>
+          {lead && <p>{lead}</p>}
+        </header>
+      )}
       {children}
     </section>
   )
