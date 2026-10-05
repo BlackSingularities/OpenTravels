@@ -1205,18 +1205,13 @@
   .jr-facts {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 1px;
+    gap: var(--s-4);
     margin-top: var(--s-2);
-    border-radius: var(--r-lg);
-    background: var(--rule-soft);
-    box-shadow: 0 0 0 1px var(--rule);
-    overflow: hidden;
   }
   .jr-fact {
     display: flex; flex-direction: column;
     gap: var(--s-3);
-    padding: var(--s-4) var(--s-5) var(--s-4);
-    background: var(--surface);
+    padding: 0;
   }
   .jr-fact-title {
     display: flex; align-items: center; gap: 7px;
