@@ -44,9 +44,30 @@ function Figure({ value, label, format }: { value: number; label: string; format
   const v = useCountUp(value, 1500)
   return (
     <div className="jr-figure">
-      <dd className="num">{format ? format(v) : Math.round(v).toLocaleString('pl-PL')}</dd>
-      <dt>{label}</dt>
+      <strong className="num">{format ? format(v) : Math.round(v).toLocaleString('pl-PL')}</strong>
+      <span>{label}</span>
     </div>
+  )
+}
+
+function FactGroup({ icon, title, children }: { icon: React.ComponentProps<typeof AppIcon>['name']; title: string; children: React.ReactNode }) {
+  return (
+    <section className="jr-fact">
+      <h3 className="jr-fact-title"><AppIcon name={icon} size={14} />{title}</h3>
+      {children}
+    </section>
+  )
+}
+
+function FactRows({ rows }: { rows: Array<[boolean, string, React.ReactNode]> }) {
+  const shown = rows.filter(r => r[0])
+  if (!shown.length) return null
+  return (
+    <dl className="jr-fact-rows">
+      {shown.map(([, label, value]) => (
+        <div key={label}><dt>{label}</dt><dd className="num">{value}</dd></div>
+      ))}
+    </dl>
   )
 }
 
@@ -184,6 +205,7 @@ function TripCalendar({ start, end, days }: { start?: string; end?: string; days
 function Hero({ travel, journey }: { travel: Travel; journey: Journey }) {
   const days = journey.days.filter(d => d.inRange).length || journey.days.length
   const t = journey.totals
+  const stays = new Set(journey.route.filter(r => r.kind === 'stay').map(r => r.city)).size
   return (
     <header className="jr-hero">
       <div className="jr-hero-head">
@@ -193,46 +215,58 @@ function Hero({ travel, journey }: { travel: Travel; journey: Journey }) {
           </span>
           <h1 className="jr-hero-title" title={travel.name}>{travel.name}</h1>
           {travel.description && <div className="jr-hero-lead"><MarkdownText text={travel.description} /></div>}
+          <RouteRibbon journey={journey} />
         </div>
         <TripCalendar start={travel.startDate} end={travel.endDate} days={journey.days} />
       </div>
 
-      <RouteRibbon journey={journey} />
-
-      <dl className="jr-figures">
-        <Figure value={days} label={days === 1 ? 'dzień' : 'dni'} />
-        <Figure value={t.nights} label="nocy" />
-        {t.distanceKm > 0 && <Figure value={t.distanceKm} label="km w drodze" />}
-        {t.costPln > 0 && <Figure value={t.costPln} label="koszt całkowity" format={plnShort} />}
-        {t.costPln > 0 && days > 0 && <Figure value={t.costPln / days} label="średnio na dzień" format={plnShort} />}
-        {t.photos > 0 && <Figure value={t.photos} label="zdjęć" />}
-      </dl>
+      <div className="jr-facts">
+        <FactGroup icon="calendar" title="Czas">
+          <div className="jr-fact-big">
+            <Figure value={days} label={days === 1 ? 'dzień' : 'dni'} />
+            <Figure value={t.nights} label={t.nights === 1 ? 'noc' : 'nocy'} />
+          </div>
+          <FactRows rows={[
+            [stays > 0, 'Miasta z noclegiem', String(stays)],
+            [t.transitMinutes > 0, 'Łącznie w drodze', formatMinutes(t.transitMinutes)],
+          ]} />
+        </FactGroup>
+        {t.distanceKm > 0 && (
+          <FactGroup icon="route" title="Droga">
+            <div className="jr-fact-big"><Figure value={t.distanceKm} label="km w drodze" /></div>
+            <FactRows rows={[
+              [!!t.longestLeg, 'Najdłuższy odcinek', t.longestLeg ? <>{t.longestLeg.label} <em>{km(t.longestLeg.km)}</em></> : null],
+              [t.flights > 0, 'Loty', String(t.flights)],
+              [t.rides > 0, 'Inne przejazdy', String(t.rides)],
+            ]} />
+          </FactGroup>
+        )}
+        {t.costPln > 0 && (
+          <FactGroup icon="wallet" title="Koszty">
+            <div className="jr-fact-big"><Figure value={t.costPln} label="łącznie" format={plnShort} /></div>
+            <FactRows rows={[
+              [days > 0, 'Średnio na dzień', plnShort(t.costPln / days)],
+              [!!t.busiestDay && t.maxDayCost > 0, 'Najdroższy dzień', t.busiestDay ? <>{formatDate(t.busiestDay, 'd MMM')} <em>{plnShort(t.maxDayCost)}</em></> : null],
+              [t.nights > 0 && t.byCategory.stay > 0, 'Średnio za noc', plnShort(t.byCategory.stay / Math.max(t.nights, 1))],
+            ]} />
+          </FactGroup>
+        )}
+        {(t.photos + t.activities + t.purchases) > 0 && (
+          <FactGroup icon="camera" title="Na miejscu">
+            <div className="jr-fact-big">
+              {t.photos > 0
+                ? <Figure value={t.photos} label="zdjęć" />
+                : <Figure value={t.activities || t.purchases} label={t.activities ? 'aktywności' : 'zakupów'} />}
+            </div>
+            <FactRows rows={[
+              [t.photos > 0 && t.activities > 0, 'Aktywności', String(t.activities)],
+              [t.purchases > 0 && (t.photos > 0 || t.activities > 0), 'Zakupy', String(t.purchases)],
+            ]} />
+          </FactGroup>
+        )}
+      </div>
 
       <CostBar journey={journey} />
-
-      <ul className="jr-records">
-        {t.busiestDay && t.maxDayCost > 0 && (
-          <li><span>Najdroższy dzień</span><strong className="num">{formatDate(t.busiestDay, 'd MMM')}, {plnShort(t.maxDayCost)}</strong></li>
-        )}
-        {t.longestLeg && (
-          <li><span>Najdłuższy odcinek</span><strong>{t.longestLeg.label}</strong><em className="num">{km(t.longestLeg.km)}</em></li>
-        )}
-        {t.transitMinutes > 0 && (
-          <li><span>Łącznie w drodze</span><strong className="num">{formatMinutes(t.transitMinutes)}</strong></li>
-        )}
-        {t.flights > 0 && (
-          <li><span>Loty</span><strong className="num">{t.flights}</strong></li>
-        )}
-        {t.rides > 0 && (
-          <li><span>Inne przejazdy</span><strong className="num">{t.rides}</strong></li>
-        )}
-        {(t.activities + t.purchases) > 0 && (
-          <li><span>Aktywności i zakupy</span><strong className="num">{t.activities} / {t.purchases}</strong></li>
-        )}
-        {t.nights > 0 && t.byCategory.stay > 0 && (
-          <li><span>Średnio za noc</span><strong className="num">{plnShort(t.byCategory.stay / t.nights)}</strong></li>
-        )}
-      </ul>
     </header>
   )
 }
