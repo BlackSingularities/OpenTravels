@@ -18,7 +18,13 @@ try:
 except ImportError:
     pass
 
-_HEIC_EXTS = {".heic", ".heif"}
+# Formats stored as JPEG: HEIC/HEIF (iPhone) render only in Safari, and AVIF —
+# common in images saved from the web — trips up older browsers, the thumbnail
+# pipeline and every external tool the photo might end up in.
+_CONVERT_TO_JPEG_EXTS = {".heic", ".heif", ".avif"}
+# ISO-BMFF brands at bytes 8..12 of an HEIF-family file — catches files whose
+# name lies (an AVIF saved as "photo.jpg" is common with web downloads).
+_CONVERT_TO_JPEG_BRANDS = {b"avif", b"avis", b"heic", b"heix", b"heim", b"heis", b"hevc", b"hevx", b"mif1", b"msf1"}
 _MAX_ORIGINAL_SIZE = 1 * 1024 * 1024  # 1 MB
 _MAX_ORIGINAL_DIMENSION = 3000  # longest side, px
 
@@ -775,6 +781,12 @@ def delete_accommodation(user_id: int, travel_id: str, acc_id: str) -> bool:
 # Image file operations
 # ---------------------------------------------------------------------------
 
+def _needs_jpeg_conversion(file_bytes: bytes, filename: str) -> bool:
+    if Path(filename).suffix.lower() in _CONVERT_TO_JPEG_EXTS:
+        return True
+    return file_bytes[4:8] == b"ftyp" and file_bytes[8:12] in _CONVERT_TO_JPEG_BRANDS
+
+
 def upload_image(
     user_id: int,
     travel_id: str,
@@ -784,15 +796,15 @@ def upload_image(
 ) -> str:
     safe_name = Path(filename).name
 
-    # HEIC/HEIF (iPhone photos) aren't renderable in an <img> tag by any browser but
-    # Safari, so convert to JPEG up front. Separately, any image over 1 MB (regardless
+    # HEIC/HEIF/AVIF get converted to JPEG up front (see _CONVERT_TO_JPEG_EXTS).
+    # Separately, any image over 1 MB (regardless
     # of format) gets downscaled to at most 3000px on its longest side and heavily
     # recompressed — the stored "original" only needs to be good enough for the
     # lightbox, not archival quality, and keeping multi-MB photos around bloats
     # storage and slows every gallery load.
-    is_heic = Path(safe_name).suffix.lower() in _HEIC_EXTS
+    needs_jpeg = _needs_jpeg_conversion(file_bytes, safe_name)
     is_oversized = len(file_bytes) > _MAX_ORIGINAL_SIZE
-    if is_heic or is_oversized:
+    if needs_jpeg or is_oversized:
         try:
             from PIL import Image, ImageOps
 
@@ -880,6 +892,22 @@ def upload_document(
     uploads tree so the existing static route and signed-URL rewriting apply.
     """
     safe_name = Path(filename).name or "attachment.bin"
+    # Image attachments are previewed in an <img>, so HEIC/AVIF get the same
+    # JPEG conversion as photos; PDFs and everything else stay byte-for-byte.
+    if _needs_jpeg_conversion(file_bytes, safe_name):
+        try:
+            from PIL import Image, ImageOps
+
+            with Image.open(io.BytesIO(file_bytes)) as img:
+                img = ImageOps.exif_transpose(img)
+                if img.mode not in ("RGB", "L"):
+                    img = img.convert("RGB")
+                buf = io.BytesIO()
+                img.save(buf, "JPEG", quality=90)
+                file_bytes = buf.getvalue()
+            safe_name = Path(safe_name).stem + ".jpg"
+        except Exception:
+            pass  # unreadable — keep the original bytes
     unique_name = f"{uuid.uuid4().hex[:12]}_{safe_name}"
 
     dest_dir = settings.images_path / "uploads" / str(user_id) / subfolder

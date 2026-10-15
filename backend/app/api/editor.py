@@ -19,8 +19,8 @@ _MAX_IMAGE_SIZE = 30 * 1024 * 1024  # 30 MB
 _MAX_MODEL_SIZE = 50 * 1024 * 1024  # 50 MB
 _MAX_DOCUMENT_SIZE = 30 * 1024 * 1024  # 30 MB
 _MAX_VIDEO_SIZE = 100 * 1024 * 1024  # 100 MB
-_ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif"}
-_ALLOWED_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".heif"}
+_ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif", "image/avif"}
+_ALLOWED_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".heif", ".avif"}
 _ALLOWED_VIDEO_TYPES = {"video/mp4", "video/webm", "video/quicktime", "video/x-m4v"}
 # Documents (receipts, tickets, PDFs) attachable to activities / expenses / transport.
 _ALLOWED_DOCUMENT_TYPES = _ALLOWED_IMAGE_TYPES | {
@@ -28,7 +28,7 @@ _ALLOWED_DOCUMENT_TYPES = _ALLOWED_IMAGE_TYPES | {
     "application/octet-stream",  # some browsers send this for .pdf
     "text/plain",
 }
-_ALLOWED_DOCUMENT_EXTS = {".pdf", ".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".heif", ".txt"}
+_ALLOWED_DOCUMENT_EXTS = _ALLOWED_IMAGE_EXTS | {".pdf", ".txt"}
 
 
 def _check_image(file: UploadFile, data: bytes) -> None:
