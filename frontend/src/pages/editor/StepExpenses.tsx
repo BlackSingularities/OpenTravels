@@ -16,6 +16,7 @@ import MediaImage from '../../components/ui/MediaImage'
 import { mediaUrl } from '../../config/env'
 import { getLinkedTransports, type LinkedTransportRef } from '../../utils/linkedTransports'
 import { isImageFile } from '../../utils/fileType'
+import FileDropArea from '../../components/ui/FileDropArea'
 
 interface StepExpensesProps {
   travelId: string
@@ -253,7 +254,7 @@ export default function StepExpenses({ travelId }: StepExpensesProps) {
     }))
   }
 
-  const handleUploadPhotos = async (files: FileList | null) => {
+  const handleUploadPhotos = async (files: FileList | File[] | null) => {
     const imageFiles = Array.from(files ?? []).filter(isImageFile)
     if (!imageFiles.length) return
     setUploadingPhotos(true)
@@ -278,8 +279,7 @@ export default function StepExpenses({ travelId }: StepExpensesProps) {
     }
   }
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
+  const handleImageChange = (file: File | undefined) => {
     if (!file) return
     setF('imageFile', file)
     const reader = new FileReader()
@@ -630,7 +630,7 @@ export default function StepExpenses({ travelId }: StepExpensesProps) {
           />
 
           {form.kind === 'activity' ? (
-            <div className="field">
+            <FileDropArea className="field" accept="image/*" disabled={uploadingPhotos} hint="Upuść zdjęcia aktywności" onFiles={files => void handleUploadPhotos(files)}>
               <div className="activity-photo-header">
                 <label>Zdjęcia z galerii</label>
                 <span>{form.photos.length} wybr.</span>
@@ -651,6 +651,7 @@ export default function StepExpenses({ travelId }: StepExpensesProps) {
                   />
                 </label>
               </div>
+              <small className="file-drop-hint">Możesz też przeciągnąć tu jedno lub wiele zdjęć — trafią do galerii i zostaną zaznaczone.</small>
               {photosLoading ? (
                 <div className="empty-state activity-photo-empty">Ładowanie zdjęć...</div>
               ) : galleryPhotos.length === 0 ? (
@@ -674,10 +675,10 @@ export default function StepExpenses({ travelId }: StepExpensesProps) {
                   })}
                 </div>
               )}
-            </div>
+            </FileDropArea>
           ) : (
             <>
-              <div className="field">
+              <FileDropArea className="field" accept="image/*" multiple={false} hint="Upuść zdjęcie" onFiles={files => handleImageChange(files[0])}>
                 <label>Zdjęcie</label>
                 <div className="cover-upload">
                   {imagePreview ? (
@@ -687,7 +688,7 @@ export default function StepExpenses({ travelId }: StepExpensesProps) {
                   )}
                   <label className="btn-upload">
                     Wybierz zdjęcie
-                    <input type="file" accept="image/*" hidden onChange={handleImageChange} />
+                    <input type="file" accept="image/*" hidden onChange={e => { handleImageChange(e.target.files?.[0]); e.currentTarget.value = '' }} />
                   </label>
                   {imagePreview && (
                     <button type="button" className="btn-danger" onClick={() => { setImagePreview(null); setF('imageFile', null) }}>
@@ -695,7 +696,7 @@ export default function StepExpenses({ travelId }: StepExpensesProps) {
                     </button>
                   )}
                 </div>
-              </div>
+              </FileDropArea>
 
               <div style={{
                 borderRadius: 10, border: '1px solid var(--border-color)',

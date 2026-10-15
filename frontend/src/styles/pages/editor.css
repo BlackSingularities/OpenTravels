@@ -299,6 +299,10 @@
   .attachment-chip a:hover { color: var(--accent-primary); text-decoration: underline; }
   .attachment-chip button { display: inline-flex; align-items: center; justify-content: center; border: none; background: transparent; color: var(--text-tertiary); cursor: pointer; padding: 0; flex-shrink: 0; }
   .attachment-chip button:hover { color: var(--bad); }
+  .file-drop-area { position: relative; border-radius: var(--radius-lg); outline: 2px dashed transparent; outline-offset: 4px; transition: outline-color .15s ease, background-color .15s ease; }
+  .file-drop-area.drag-over { outline-color: var(--accent-primary); background: color-mix(in srgb, var(--copper) 6%, transparent); }
+  .file-drop-area.drag-over::after { content: attr(data-drop-hint); position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; background: color-mix(in srgb, var(--bg-card) 82%, transparent); color: var(--accent-primary); font-size: .9rem; font-weight: 700; pointer-events: none; z-index: 2; }
+  .file-drop-hint { display: block; margin-top: 4px; color: var(--text-muted); font-size: .75rem; }
   .attachment-preview-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(138px,1fr)); gap: var(--spacing-sm); margin: var(--spacing-sm) 0 var(--spacing-md); }
   .attachment-preview { position: relative; min-width: 0; overflow: hidden; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--bg-primary); box-shadow: var(--shadow-sm); transition: border-color .2s ease,box-shadow .2s ease,transform .2s ease; }
   .attachment-preview:hover { border-color: color-mix(in srgb,var(--accent-primary) 50%,var(--border-color)); box-shadow: 0 10px 24px color-mix(in srgb, var(--copper) 12%, transparent); transform: translateY(-1px); }

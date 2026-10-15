@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Upload } from '../icons/appIconAdapter'
 import { editorApi } from '../../api/editor'
 import AttachmentPreview from './AttachmentPreview'
+import FileDropArea from './FileDropArea'
 
 const DOC_ACCEPT = 'image/*,.pdf,.txt'
 
@@ -27,7 +28,7 @@ export default function AttachmentsField({
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const handleFiles = async (files: FileList | null) => {
+  const handleFiles = async (files: FileList | File[] | null) => {
     const list = Array.from(files ?? [])
     if (!list.length) return
     setUploading(true)
@@ -47,7 +48,7 @@ export default function AttachmentsField({
   }
 
   return (
-    <div className="field">
+    <FileDropArea className="field" accept={DOC_ACCEPT} disabled={uploading} onFiles={files => void handleFiles(files)}>
       <label>{label}</label>
       {value.length > 0 && (
         <div className="attachment-preview-grid">
@@ -69,8 +70,8 @@ export default function AttachmentsField({
           onChange={e => void handleFiles(e.target.files)}
         />
       </label>
-      {hint && <small style={{ color: 'var(--text-muted)', display: 'block', marginTop: 4 }}>{hint}</small>}
+      <small className="file-drop-hint">{hint ? `${hint} ` : ''}Możesz też przeciągnąć tu jeden lub wiele plików.</small>
       {error && <div style={{ color: 'var(--color-danger)', fontSize: '0.8rem', marginTop: 4 }}>{error}</div>}
-    </div>
+    </FileDropArea>
   )
 }

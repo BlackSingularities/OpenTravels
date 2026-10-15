@@ -6,6 +6,7 @@ import type { OdwiedzoneMiasto, VisitedCity } from '../../types'
 import { imgUrl } from '../../utils/imageUrl'
 import EditorModal from '../../components/ui/EditorModal'
 import TagInput from '../../components/ui/TagInput'
+import FileDropArea from '../../components/ui/FileDropArea'
 
 interface StepBasicInfoProps {
   travelId: string | null
@@ -59,8 +60,7 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
     }
   }, [initialData])
 
-  const handleCoverChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
+  const handleCoverChange = async (file: File | undefined) => {
     if (!file) return
     if (!travelId) {
       setError('Najpierw zapisz podstawowe dane podróży, aby móc dodać okładkę.')
@@ -254,7 +254,7 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
           )}
         </div>
 
-        <div className="field" style={{ marginTop: '1.5rem' }}>
+        <FileDropArea className="field" style={{ marginTop: '1.5rem' }} accept="image/*" multiple={false} disabled={coverUploading} hint="Upuść okładkę" onFiles={files => void handleCoverChange(files[0])}>
           <label>Okładka</label>
           <div className="cover-upload">
             {coverUrl ? (
@@ -268,7 +268,7 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
                 type="file"
                 accept="image/*"
                 hidden
-                onChange={handleCoverChange}
+                onChange={e => { void handleCoverChange(e.target.files?.[0]); e.currentTarget.value = '' }}
                 disabled={coverUploading}
               />
             </label>
@@ -282,7 +282,7 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
               </button>
             )}
           </div>
-        </div>
+        </FileDropArea>
 
         {error && (
           <div style={{ color: 'var(--color-danger)', fontSize: '0.875rem', padding: '0.5rem 0' }}>

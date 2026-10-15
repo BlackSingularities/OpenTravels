@@ -11,6 +11,7 @@ import LocationPicker from '../../components/ui/LocationPicker'
 import EditorModal from '../../components/ui/EditorModal'
 import { imgUrl } from '../../utils/imageUrl'
 import { effectiveCheckIn, effectiveCheckOut } from '../../utils/accommodation'
+import FileDropArea from '../../components/ui/FileDropArea'
 
 interface StepAccommodationProps {
   travelId: string
@@ -174,20 +175,27 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
     setForm(prev => ({ ...prev, [key]: value }))
   }
 
-  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
+  const handlePhotoUpload = async (files: FileList | File[] | null) => {
+    const list = Array.from(files ?? [])
+    if (!list.length) return
     setPhotoUploading(true)
     setError(null)
-    try {
-      const result = await editorApi.uploadImage(travelId, file, 'accommodation')
-      setForm(prev => ({ ...prev, photos: [...prev.photos, result.url] }))
-    } catch {
-      setError('Błąd podczas uploadu zdjęcia noclegu.')
-    } finally {
-      setPhotoUploading(false)
-      if (photoInputRef.current) photoInputRef.current.value = ''
+    let failed = 0
+    // One at a time and appended as each finishes, so the photos keep the
+    // order they were picked in and a failure doesn't drop the others.
+    for (const file of list) {
+      try {
+        const result = await editorApi.uploadImage(travelId, file, 'accommodation')
+        setForm(prev => ({ ...prev, photos: [...prev.photos, result.url] }))
+      } catch {
+        failed += 1
+      }
     }
+    if (failed) setError(failed === list.length && list.length === 1
+      ? 'Błąd podczas uploadu zdjęcia noclegu.'
+      : `Nie udało się wgrać ${failed} z ${list.length} zdjęć noclegu.`)
+    setPhotoUploading(false)
+    if (photoInputRef.current) photoInputRef.current.value = ''
   }
 
   const removePhoto = (url: string) => {
@@ -458,7 +466,7 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
             </div>
           </div>
 
-          <div className="field">
+          <FileDropArea className="field" accept="image/*" disabled={photoUploading} hint="Upuść zdjęcia noclegu" onFiles={files => void handlePhotoUpload(files)}>
             <label>Zdjęcia noclegu</label>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>
               {form.photos.map(url => (
@@ -473,17 +481,19 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
               ))}
             </div>
             <label className="btn-upload">
-              {photoUploading ? 'Wgrywanie...' : '+ Dodaj zdjęcie'}
+              {photoUploading ? 'Wgrywanie...' : '+ Dodaj zdjęcia'}
               <input
                 ref={photoInputRef}
                 type="file"
                 accept="image/*"
+                multiple
                 hidden
-                onChange={handlePhotoUpload}
+                onChange={e => void handlePhotoUpload(e.target.files)}
                 disabled={photoUploading}
               />
             </label>
-          </div>
+            <small className="file-drop-hint">Możesz wybrać lub przeciągnąć tu jedno albo wiele zdjęć naraz.</small>
+          </FileDropArea>
         </EditorModal>
       )}
     </div>

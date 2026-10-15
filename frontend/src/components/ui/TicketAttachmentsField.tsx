@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { Upload } from '../icons/appIconAdapter'
 import AttachmentPreview from './AttachmentPreview'
+import FileDropArea from './FileDropArea'
 
 interface TicketAttachmentsFieldProps {
   existingUrls: string[]
@@ -20,7 +21,7 @@ export default function TicketAttachmentsField({
   const inputRef = useRef<HTMLInputElement>(null)
 
   return (
-    <div className="field">
+    <FileDropArea className="field" accept="image/*,.pdf" onFiles={dropped => onFilesChange([...files, ...dropped])}>
       <label>{label}</label>
       {(existingUrls.length > 0 || files.length > 0) && (
         <div className="attachment-preview-grid">
@@ -56,6 +57,7 @@ export default function TicketAttachmentsField({
           }}
         />
       </label>
-    </div>
+      <small className="file-drop-hint">Możesz też przeciągnąć tu jeden lub wiele plików.</small>
+    </FileDropArea>
   )
 }
