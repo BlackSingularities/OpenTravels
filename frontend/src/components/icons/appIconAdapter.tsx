@@ -53,6 +53,7 @@ export const Dumbbell = make('attraction'); export const Backpack = make('folder
 export const Users = make('people'); export const UserPlus = make('user-plus'); export const UserCheck = make('people')
 export const UserX = make('close'); export const LogIn = make('login'); export const LogOut = make('logout')
 export const Shield = make('shield'); export const ShieldCheck = make('shield'); export const Unlock = make('lock')
+export const KeyRound = make('lock'); export const UserCog = make('settings')
 export const Ban = make('close'); export const CheckCircle = make('check'); export const CheckCircle2 = CheckCircle
 export const XCircle = make('close'); export const AlertCircle = make('alert'); export const AlertTriangle = make('alert'); export const TriangleAlert = AlertTriangle
 export const Info = make('info'); export const Activity = make('statistics'); export const TrendingUp = make('statistics')

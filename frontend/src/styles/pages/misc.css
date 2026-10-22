@@ -44,6 +44,15 @@
   .status-card h2 { font-size: var(--fs-xl); }
   .status-card p { color: var(--ink-2); font-size: var(--fs-sm); }
   .status-card-action { width: 100%; margin-top: var(--s-4); }
+  .reset-form { display: grid; justify-items: center; gap: 10px; width: 100%; }
+  .reset-form .input { width: 100%; }
+  .reset-form .status-card-action { margin-top: var(--s-2); justify-content: center; }
+  .reset-form-pass { position: relative; width: 100%; }
+  .reset-form-pass .input { padding-right: 2.5rem; }
+  .reset-form-eye { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); display: flex; padding: 0; border: none; background: none; color: var(--ink-3); cursor: pointer; }
+  .status-card .reset-form-error { width: 100%; padding: 8px 10px; border-radius: var(--r-md); background: var(--bad-soft); color: var(--bad); text-align: left; }
+  .reset-form-back { font-size: var(--fs-sm); color: var(--ink-3); text-decoration: none; }
+  .reset-form-back:hover { color: var(--ink); }
 
   /* 404 */
   .not-found {

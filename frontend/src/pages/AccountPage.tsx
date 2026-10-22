@@ -4,6 +4,8 @@ import { Check, CircleDollarSign, Crown, Loader2, Sparkles } from 'lucide-react'
 import { subscriptionApi } from '../api/subscription'
 import { useSubscription } from '../components/premium/PremiumGate'
 import { formatAiCredits, usdToAiCredits } from '../utils/aiCredits'
+import { authApi } from '../api/auth'
+import { useAuthStore } from '../stores/authStore'
 
 export default function AccountPage() {
   const queryClient = useQueryClient()
@@ -41,6 +43,49 @@ export default function AccountPage() {
         </div>
         {notice && <div className="account-payment-notice">{notice}</div>}
       </section>
+
+      <ChangePasswordSection />
     </div>
+  )
+}
+
+function ChangePasswordSection() {
+  const { setToken, isDemo } = useAuthStore()
+  const [form, setForm] = useState({ current: '', next: '', repeat: '' })
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  if (isDemo) return null
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (form.next.length < 6) return setResult({ ok: false, text: 'Nowe hasło musi mieć co najmniej 6 znaków.' })
+    if (form.next !== form.repeat) return setResult({ ok: false, text: 'Hasła nie są takie same.' })
+    setBusy(true)
+    try {
+      const data = await authApi.changePassword(form.current, form.next)
+      setToken(data.access_token)
+      setForm({ current: '', next: '', repeat: '' })
+      setResult({ ok: true, text: 'Hasło zmienione. Pozostałe urządzenia zostały wylogowane.' })
+    } catch (err: any) {
+      setResult({ ok: false, text: err.response?.data?.detail || 'Nie udało się zmienić hasła.' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="account-security">
+      <div className="account-section-head"><span>BEZPIECZEŃSTWO</span><h4>Zmiana hasła</h4><p>Po zmianie hasła wszystkie inne sesje zostaną wylogowane.</p></div>
+      <form className="account-security-form" onSubmit={submit}>
+        <input className="input" type="password" placeholder="Obecne hasło" autoComplete="current-password"
+          value={form.current} onChange={e => setForm(f => ({ ...f, current: e.target.value }))} />
+        <input className="input" type="password" placeholder="Nowe hasło" autoComplete="new-password"
+          value={form.next} onChange={e => setForm(f => ({ ...f, next: e.target.value }))} />
+        <input className="input" type="password" placeholder="Powtórz nowe hasło" autoComplete="new-password"
+          value={form.repeat} onChange={e => setForm(f => ({ ...f, repeat: e.target.value }))} />
+        <button className="btn btn-primary" disabled={busy || !form.current || !form.next}>{busy ? 'Zapisywanie…' : 'Zmień hasło'}</button>
+      </form>
+      {result && <div className={`account-security-result account-security-result--${result.ok ? 'ok' : 'err'}`}>{result.text}</div>}
+    </section>
   )
 }

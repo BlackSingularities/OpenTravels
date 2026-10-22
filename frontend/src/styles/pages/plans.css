@@ -78,6 +78,12 @@
   .account-section-head > span { font-size: var(--fs-xs); font-weight: 650; color: var(--copper-ink); }
   .account-section-head h3 { margin: var(--s-3) 0; font-size: clamp(2rem, 4.6vw, 3.8rem); font-stretch: 125%; line-height: 0.98; letter-spacing: -0.035em; }
   .account-section-head p { color: var(--ink-2); }
+  .account-section-head h4 { margin: var(--s-2) 0; font-size: var(--fs-xl); }
+  .account-security { padding: var(--s-8) 0 var(--s-16); border-top: 1px solid var(--rule); }
+  .account-security-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--s-3); max-width: 900px; margin-top: var(--s-4); }
+  .account-security-result { max-width: 900px; margin-top: var(--s-3); padding: 10px 12px; border-radius: var(--r-md); font-size: var(--fs-sm); }
+  .account-security-result--ok { background: var(--ok-soft); color: var(--ok); }
+  .account-security-result--err { background: var(--bad-soft); color: var(--bad); }
   .account-plan-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-3); margin-top: var(--s-8); }
   .account-plan { position: relative; display: flex; flex-direction: column; padding: var(--s-6); border-radius: var(--r-xl); background: var(--surface); box-shadow: 0 0 0 1px var(--rule), var(--e-1); }
   .account-plan.current { box-shadow: 0 0 0 2px var(--copper), var(--e-2); }

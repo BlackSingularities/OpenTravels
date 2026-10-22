@@ -7,7 +7,15 @@ export const authApi = {
   register: (username: string, email: string, password: string) =>
     client.post('/auth/register', { username, email, password }).then(r => r.data),
   activate: (token: string) =>
-    client.get(`/auth/activate?token=${token}`).then(r => r.data),
+    client.get('/auth/activate', { params: { token } }).then(r => r.data),
+  forgotPassword: (email: string) =>
+    client.post('/auth/forgot-password', { email }).then(r => r.data),
+  checkResetToken: (token: string) =>
+    client.get('/auth/reset-password', { params: { token } }).then(r => r.data),
+  resetPassword: (token: string, password: string) =>
+    client.post('/auth/reset-password', { token, password }).then(r => r.data),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    client.post('/auth/change-password', { current_password: currentPassword, new_password: newPassword }).then(r => r.data),
   me: () => client.get('/auth/me').then(r => r.data),
   demo: () => client.get('/auth/demo').then(r => r.data),
 }
@@ -23,6 +31,17 @@ export const adminApi = {
     client.post(`/admin/users/${id}/link`, { owner_user_id: ownerUserId }).then(r => r.data),
   unlinkAccount: (id: number) => client.post(`/admin/users/${id}/unlink`).then(r => r.data),
   deleteUser: (id: number) => client.delete(`/admin/users/${id}`).then(r => r.data),
+  updateUser: (id: number, data: { username?: string; email?: string; is_admin?: boolean }) =>
+    client.patch(`/admin/users/${id}`, data).then(r => r.data),
+  activationLink: (id: number, sendEmail: boolean, regenerate = false) =>
+    client.post(`/admin/users/${id}/activation`, { send_email: sendEmail, regenerate }).then(r => r.data),
+  activateUser: (id: number) => client.post(`/admin/users/${id}/activate`).then(r => r.data),
+  passwordReset: (id: number, sendEmail: boolean) =>
+    client.post(`/admin/users/${id}/password-reset`, { send_email: sendEmail }).then(r => r.data),
+  cancelPasswordReset: (id: number) => client.delete(`/admin/users/${id}/password-reset`).then(r => r.data),
+  setPassword: (id: number, password: string) =>
+    client.post(`/admin/users/${id}/password`, { password }).then(r => r.data),
+  revokeSessions: (id: number) => client.post(`/admin/users/${id}/revoke-sessions`).then(r => r.data),
   getSmtp: () => client.get('/settings/smtp').then(r => r.data),
   saveSmtp: (data: Record<string, unknown>) => client.put('/settings/smtp', data).then(r => r.data),
   testSmtp: () => client.post('/settings/smtp/test').then(r => r.data),

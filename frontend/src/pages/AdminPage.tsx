@@ -4,6 +4,7 @@ import { adminApi } from '../api/auth'
 import { useAuthStore } from '../stores/authStore'
 import { useNavigate } from 'react-router-dom'
 import MediaManager from './admin/MediaManager'
+import UserManageModal, { LinkBox, STATUS_LABEL, userStatus, fmtDateTime, type AdminUser, type LinkResult } from './admin/UserManageModal'
 import { subscriptionApi } from '../api/subscription'
 import { aiCreditsToUsd, usdToAiCredits } from '../utils/aiCredits'
 import {
@@ -11,28 +12,12 @@ import {
   Copy, Mail, AlertCircle, Send, Trash2, Bot, RefreshCw,
   Link2, Unlink, BarChart3, Globe, Camera, Plane, Car, Package,
   Database, Shield, TrendingUp, UserCheck, UserX, Clock,
-  Wifi, HardDrive, Share2, Activity, ArrowRight, Images,
+  Wifi, HardDrive, Share2, Activity, ArrowRight, Images, KeyRound,
 } from 'lucide-react'
 
 type Tab = 'analytics' | 'pending' | 'users' | 'media' | 'smtp' | 'ai'
 
-interface UserInfo {
-  id: number
-  username: string
-  email: string
-  is_active: boolean
-  is_approved: boolean
-  is_admin: boolean
-  data_owner_user_id?: number | null
-  data_owner_username?: string | null
-  created_at: string
-}
-
-interface ApproveResult {
-  status: string
-  email_sent: boolean
-  activation_link?: string
-}
+type UserInfo = AdminUser
 
 interface Analytics {
   users: { total: number; active: number; pending: number; blocked: number; admins: number }
@@ -68,7 +53,8 @@ export default function AdminPage() {
   const navigate = useNavigate()
   const qc = useQueryClient()
   const [tab, setTab] = useState<Tab>('analytics')
-  const [activationLinks, setActivationLinks] = useState<Record<number, string>>({})
+  const [approveResults, setApproveResults] = useState<Record<number, LinkResult & { username: string }>>({})
+  const [manageId, setManageId] = useState<number | null>(null)
   const [copied, setCopied] = useState<number | null>(null)
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null)
   const [linkTargets, setLinkTargets] = useState<Record<number, string>>({})
@@ -118,7 +104,7 @@ export default function AdminPage() {
   const { data: users = [], isLoading: loadingUsers } = useQuery<UserInfo[]>({
     queryKey: ['admin', 'users'],
     queryFn: adminApi.users,
-    enabled: tab === 'users',
+    enabled: tab === 'users' || tab === 'pending',
   })
   const { data: subscriptions = [] } = useQuery<any[]>({
     queryKey: ['admin', 'subscriptions'],
@@ -129,8 +115,9 @@ export default function AdminPage() {
 
   const approve = useMutation({
     mutationFn: (id: number) => adminApi.approve(id),
-    onSuccess: (data: ApproveResult, id) => {
-      if (data.activation_link) setActivationLinks(p => ({ ...p, [id]: data.activation_link! }))
+    onSuccess: (data: LinkResult, id) => {
+      const username = pending.find(u => u.id === id)?.username ?? ''
+      setApproveResults(p => ({ ...p, [id]: { ...data, username } }))
       qc.invalidateQueries({ queryKey: ['admin'] })
     },
   })
@@ -159,7 +146,7 @@ export default function AdminPage() {
   })
 
   const copyLink = (id: number, link: string) => {
-    navigator.clipboard.writeText(link)
+    navigator.clipboard.writeText(link).catch(() => window.prompt('Skopiuj link:', link))
     setCopied(id)
     setTimeout(() => setCopied(null), 2000)
   }
@@ -320,6 +307,34 @@ export default function AdminPage() {
       {/* ── PENDING ───────────────────────────────────────────── */}
       {tab === 'pending' && (
         <div className="admin-section">
+          {Object.entries(approveResults).length > 0 && (
+            <div className="admin-pending-list" style={{ marginBottom: '1rem' }}>
+              {Object.entries(approveResults).map(([id, r]) => (
+                <div key={id} className="admin-card admin-pending-card">
+                  <div className="admin-pending-row">
+                    <div className="admin-user-avatar">{(r.username[0] ?? '?').toUpperCase()}</div>
+                    <div className="admin-pending-info">
+                      <div className="admin-pending-name">
+                        <span>{r.username}</span>
+                        <span className="admin-badge admin-badge--blue">zatwierdzone — czeka na aktywację</span>
+                      </div>
+                    </div>
+                    <div className="admin-pending-actions">
+                      <button className="btn" onClick={() => setManageId(Number(id))}>Zarządzaj</button>
+                      <button className="admin-icon-btn admin-icon-btn--red" title="Ukryj"
+                        onClick={() => setApproveResults(p => { const n = { ...p }; delete n[Number(id)]; return n })}>
+                        <XCircle size={12} />
+                      </button>
+                    </div>
+                  </div>
+                  {r.activation_link && (
+                    <LinkBox label="Link aktywacyjny" link={r.activation_link}
+                      mail={{ sent: r.email_sent, error: r.email_error }} />
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
           {loadingPending ? (
             <div className="admin-loading">Ładowanie…</div>
           ) : pending.length === 0 ? (
@@ -350,18 +365,6 @@ export default function AdminPage() {
                       </button>
                     </div>
                   </div>
-                  {activationLinks[user.id] && (
-                    <div className="admin-activation-link-box">
-                      <Mail size={14} className="admin-activation-icon" />
-                      <div className="admin-activation-content">
-                        <p className="admin-activation-label">SMTP nie skonfigurowane — skopiuj i wyślij ręcznie</p>
-                        <p className="admin-activation-url">{activationLinks[user.id]}</p>
-                      </div>
-                      <button onClick={() => copyLink(user.id, activationLinks[user.id])} className="admin-copy-btn">
-                        {copied === user.id ? <CheckCircle size={14} className="admin-copy-ok" /> : <Copy size={14} />}
-                      </button>
-                    </div>
-                  )}
                 </div>
               ))}
             </div>
@@ -399,13 +402,24 @@ export default function AdminPage() {
                       </td>
                       <td className="admin-table-email">{user.email}</td>
                       <td>
-                        {!user.is_approved
-                          ? <span className="admin-badge admin-badge--amber">oczekuje</span>
-                          : !user.is_active
-                            ? <span className="admin-badge admin-badge--red">zablokowane</span>
-                            : <span className="admin-badge admin-badge--green">aktywne</span>}
+                        {(() => { const s = STATUS_LABEL[userStatus(user)]; return <span className={`admin-badge admin-badge--${s.tone}`}>{s.label}</span> })()}
+                        {user.activation_link && (
+                          <button className="admin-inline-link" title="Kopiuj link aktywacyjny"
+                            onClick={() => copyLink(user.id, user.activation_link!)}>
+                            {copied === user.id ? <><CheckCircle size={11} /> skopiowano</> : <><Copy size={11} /> link aktywacyjny</>}
+                          </button>
+                        )}
+                        {user.reset_link && (
+                          <button className="admin-inline-link" title="Kopiuj link do zmiany hasła"
+                            onClick={() => copyLink(-user.id, user.reset_link!)}>
+                            {copied === -user.id ? <><CheckCircle size={11} /> skopiowano</> : <><Copy size={11} /> link resetu hasła</>}
+                          </button>
+                        )}
                       </td>
-                      <td className="admin-table-date">{fmtDate(user.created_at)}</td>
+                      <td className="admin-table-date">
+                        {fmtDate(user.created_at)}
+                        {user.last_login_at && <span className="admin-table-sub" title="Ostatnie logowanie">log. {fmtDateTime(user.last_login_at)}</span>}
+                      </td>
                       <td>
                         {(() => {
                           const current = subscriptionByUser[user.id]
@@ -447,7 +461,12 @@ export default function AdminPage() {
                         {user.data_owner_username && <p className="admin-link-owner">→ {user.data_owner_username}</p>}
                       </td>
                       <td>
-                        {!user.is_admin && (
+                        <div className="admin-table-actions">
+                          <button className="btn-admin-action btn-admin-action--blue" onClick={() => setManageId(user.id)}>
+                            <KeyRound size={11} /> Zarządzaj
+                          </button>
+                        </div>
+                        {!user.is_admin && userStatus(user) !== 'awaiting_activation' && (
                           <div className="admin-table-actions">
                             {user.is_active
                               ? <ActionBtn onClick={() => block.mutate(user.id)} variant="red" icon={<Ban size={11} />}>Zablokuj</ActionBtn>
@@ -475,6 +494,11 @@ export default function AdminPage() {
           )}
         </div>
       )}
+
+      {manageId !== null && (() => {
+        const managed = users.find(u => u.id === manageId)
+        return managed ? <UserManageModal key={managed.id} user={managed} onClose={() => setManageId(null)} /> : null
+      })()}
 
       {tab === 'media' && <MediaManager />}
       {tab === 'smtp' && <SmtpSettings />}

@@ -14,6 +14,7 @@ def create_access_token(user: User) -> str:
         "username": user.username,
         "is_admin": user.is_admin,
         "is_demo": user.is_demo,
+        "tv": user.token_version,
         "exp": expire,
     }
     return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
@@ -25,6 +26,10 @@ def decode_token(token: str) -> Optional[User]:
         user_id = int(payload.get("sub", 0))
         if not user_id:
             return None
-        return get_user_by_id(user_id)
+        user = get_user_by_id(user_id)
+        # Tokens minted before a password change / "log out everywhere" are dead.
+        if user and int(payload.get("tv", 0)) != user.token_version:
+            return None
+        return user
     except (JWTError, ValueError):
         return None

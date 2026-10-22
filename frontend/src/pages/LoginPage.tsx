@@ -261,6 +261,11 @@ export default function LoginPage() {
                 >
                   {mutation.isPending ? 'Logowanie…' : 'Zaloguj się'}
                 </button>
+                <p style={{ textAlign: 'center', fontSize: '0.8125rem', margin: '0.75rem 0 0' }}>
+                  <Link to="/forgot-password" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>
+                    Nie pamiętasz hasła?
+                  </Link>
+                </p>
               </form>
 
               <p style={{

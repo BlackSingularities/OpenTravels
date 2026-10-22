@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import secrets
+from datetime import datetime, timedelta, timezone
 from dataclasses import dataclass
 from typing import Optional
 from ..database import db
@@ -28,6 +29,12 @@ class User:
     plan_tier: str
     ai_limit_override_usd: Optional[float]
     subscription_started_at: Optional[str]
+    activation_token_expires_at: Optional[str] = None
+    reset_token: Optional[str] = None
+    reset_token_expires_at: Optional[str] = None
+    password_changed_at: Optional[str] = None
+    last_login_at: Optional[str] = None
+    token_version: int = 0
 
 
 def _row_to_user(row) -> User:
@@ -44,7 +51,17 @@ def _row_to_user(row) -> User:
         plan_tier=row["plan_tier"] if "plan_tier" in row.keys() else "free",
         ai_limit_override_usd=row["ai_limit_override_usd"] if "ai_limit_override_usd" in row.keys() else None,
         subscription_started_at=row["subscription_started_at"] if "subscription_started_at" in row.keys() else None,
+        activation_token_expires_at=_opt(row, "activation_token_expires_at"),
+        reset_token=_opt(row, "reset_token"),
+        reset_token_expires_at=_opt(row, "reset_token_expires_at"),
+        password_changed_at=_opt(row, "password_changed_at"),
+        last_login_at=_opt(row, "last_login_at"),
+        token_version=int(_opt(row, "token_version") or 0),
     )
+
+
+def _opt(row, key: str):
+    return row[key] if key in row.keys() else None
 
 
 def hash_password(password: str) -> str:
@@ -149,6 +166,25 @@ def get_pending_users() -> list[User]:
         return [_row_to_user(r) for r in rows]
 
 
+ACTIVATION_TTL_HOURS = 72
+RESET_TTL_HOURS = 24
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _expiry(hours: int) -> str:
+    return (datetime.now(timezone.utc) + timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def is_expired(expires_at: Optional[str]) -> bool:
+    """A missing expiry means a legacy token issued before expiries existed — still valid."""
+    if not expires_at:
+        return False
+    return expires_at <= _now_iso()
+
+
 def approve_user(user_id: int) -> Optional[str]:
     """Approve user, generate activation token, return token."""
     token = secrets.token_urlsafe(32)
@@ -156,9 +192,24 @@ def approve_user(user_id: int) -> Optional[str]:
         conn.execute(
             """UPDATE users SET is_approved=1,
                approved_at=strftime('%Y-%m-%dT%H:%M:%SZ','now'),
-               activation_token=?, approval_token=NULL
+               activation_token=?, activation_token_expires_at=?, approval_token=NULL
                WHERE id=?""",
-            (token, user_id)
+            (token, _expiry(ACTIVATION_TTL_HOURS), user_id)
+        )
+    return token
+
+
+def ensure_activation_token(user_id: int, regenerate: bool = False) -> str:
+    """Return a usable activation token for an approved, not yet activated user —
+    the stored one while it is valid, otherwise a fresh one."""
+    user = get_user_by_id(user_id)
+    if user and user.activation_token and not regenerate and not is_expired(user.activation_token_expires_at):
+        return user.activation_token
+    token = secrets.token_urlsafe(32)
+    with db() as conn:
+        conn.execute(
+            "UPDATE users SET activation_token=?, activation_token_expires_at=? WHERE id=?",
+            (token, _expiry(ACTIVATION_TTL_HOURS), user_id),
         )
     return token
 
@@ -167,10 +218,76 @@ def activate_user(user_id: int) -> None:
     with db() as conn:
         conn.execute(
             """UPDATE users SET is_active=1,
-               activated_at=strftime('%Y-%m-%dT%H:%M:%SZ','now'),
-               activation_token=NULL WHERE id=?""",
+               activated_at=COALESCE(activated_at, strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+               activation_token=NULL, activation_token_expires_at=NULL WHERE id=?""",
             (user_id,)
         )
+
+
+def is_awaiting_activation(user: User) -> bool:
+    return user.is_approved and not user.is_active and not user.activated_at
+
+
+def create_reset_token(user_id: int) -> str:
+    token = secrets.token_urlsafe(32)
+    with db() as conn:
+        conn.execute(
+            "UPDATE users SET reset_token=?, reset_token_expires_at=? WHERE id=?",
+            (token, _expiry(RESET_TTL_HOURS), user_id),
+        )
+    return token
+
+
+def clear_reset_token(user_id: int) -> None:
+    with db() as conn:
+        conn.execute("UPDATE users SET reset_token=NULL, reset_token_expires_at=NULL WHERE id=?", (user_id,))
+
+
+def get_user_by_reset_token(token: str) -> Optional[User]:
+    if not token:
+        return None
+    with db() as conn:
+        row = conn.execute("SELECT * FROM users WHERE reset_token=?", (token,)).fetchone()
+    user = _row_to_user(row) if row else None
+    if not user or not user.reset_token_expires_at or is_expired(user.reset_token_expires_at):
+        return None
+    return user
+
+
+def set_password(user_id: int, password: str) -> None:
+    """Change the password, drop any reset token and invalidate issued JWTs."""
+    with db() as conn:
+        conn.execute(
+            """UPDATE users SET hashed_password=?, reset_token=NULL, reset_token_expires_at=NULL,
+               password_changed_at=strftime('%Y-%m-%dT%H:%M:%SZ','now'),
+               token_version=COALESCE(token_version, 0) + 1 WHERE id=?""",
+            (hash_password(password), user_id),
+        )
+
+
+def revoke_sessions(user_id: int) -> None:
+    with db() as conn:
+        conn.execute("UPDATE users SET token_version=COALESCE(token_version, 0) + 1 WHERE id=?", (user_id,))
+
+
+def record_login(user_id: int) -> None:
+    with db() as conn:
+        conn.execute("UPDATE users SET last_login_at=strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id=?", (user_id,))
+
+
+def update_user_profile(user_id: int, username: Optional[str] = None, email: Optional[str] = None,
+                        is_admin: Optional[bool] = None) -> None:
+    fields, values = [], []
+    if username is not None:
+        fields.append("username=?"); values.append(username)
+    if email is not None:
+        fields.append("email=?"); values.append(email)
+    if is_admin is not None:
+        fields.append("is_admin=?"); values.append(int(is_admin))
+    if not fields:
+        return
+    with db() as conn:
+        conn.execute(f"UPDATE users SET {', '.join(fields)} WHERE id=?", (*values, user_id))
 
 
 def reject_user(user_id: int) -> None:

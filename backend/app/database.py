@@ -175,6 +175,12 @@ def init_db() -> None:
             "ALTER TABLE users ADD COLUMN plan_tier TEXT NOT NULL DEFAULT 'free'",
             "ALTER TABLE users ADD COLUMN ai_limit_override_usd REAL",
             "ALTER TABLE users ADD COLUMN subscription_started_at TEXT",
+            "ALTER TABLE users ADD COLUMN activation_token_expires_at TEXT",
+            "ALTER TABLE users ADD COLUMN reset_token TEXT",
+            "ALTER TABLE users ADD COLUMN reset_token_expires_at TEXT",
+            "ALTER TABLE users ADD COLUMN password_changed_at TEXT",
+            "ALTER TABLE users ADD COLUMN last_login_at TEXT",
+            "ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0",
         ):
             try:
                 conn.execute(statement)

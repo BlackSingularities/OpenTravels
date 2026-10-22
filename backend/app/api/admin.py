@@ -8,8 +8,12 @@ from ..services.user_service import (
     User, get_all_users, get_pending_users, approve_user,
     reject_user, block_user, unblock_user, delete_user, get_user_by_id, get_smtp_settings,
     set_user_data_owner, clear_user_data_owner, get_effective_user_id,
+    ensure_activation_token, activate_user, is_awaiting_activation, is_expired,
+    create_reset_token, clear_reset_token, set_password, revoke_sessions,
+    update_user_profile, get_user_by_username, get_user_by_email,
 )
-from ..services.email_service import send_activation_email
+from ..services.email_service import send_activation_email, send_password_reset_email, smtp_configured
+from starlette.concurrency import run_in_threadpool
 from ..services import media_service
 from ..services import editor_service
 from ..config import settings
@@ -20,6 +24,21 @@ router = APIRouter(prefix="/api/admin", tags=["admin"])
 
 class LinkAccountBody(BaseModel):
     owner_user_id: int
+
+
+class SendLinkBody(BaseModel):
+    send_email: bool = True
+    regenerate: bool = False
+
+
+class SetPasswordBody(BaseModel):
+    password: str
+
+
+class UpdateUserBody(BaseModel):
+    username: Optional[str] = None
+    email: Optional[str] = None
+    is_admin: Optional[bool] = None
 
 
 class MediaPathsBody(BaseModel):
@@ -46,9 +65,37 @@ class DanglingRefsBody(BaseModel):
     items: List[DanglingRefItem]
 
 
+def _status(u: User) -> str:
+    if not u.is_approved:
+        return "pending"
+    if is_awaiting_activation(u):
+        return "awaiting_activation"
+    return "active" if u.is_active else "blocked"
+
+
+def _activation_url(token: str) -> str:
+    return f"{settings.app_base_url}/activate?token={token}"
+
+
+def _reset_url(token: str) -> str:
+    return f"{settings.app_base_url}/reset-password?token={token}"
+
+
 def _user_dict(u: User) -> dict:
     owner = get_user_by_id(u.data_owner_user_id) if u.data_owner_user_id else None
+    awaiting = is_awaiting_activation(u)
+    reset_valid = bool(u.reset_token and u.reset_token_expires_at and not is_expired(u.reset_token_expires_at))
     return {
+        "status": _status(u),
+        # The activation link stays retrievable until it is used: the e-mail may
+        # never arrive, so the admin must be able to pass it on by hand.
+        "activation_link": _activation_url(u.activation_token) if awaiting and u.activation_token else None,
+        "activation_expires_at": u.activation_token_expires_at if awaiting else None,
+        "activation_expired": bool(awaiting and is_expired(u.activation_token_expires_at)),
+        "reset_link": _reset_url(u.reset_token) if reset_valid else None,
+        "reset_expires_at": u.reset_token_expires_at if reset_valid else None,
+        "password_changed_at": u.password_changed_at,
+        "last_login_at": u.last_login_at,
         "id": u.id, "username": u.username, "email": u.email,
         "is_active": u.is_active, "is_approved": u.is_approved, "is_admin": u.is_admin,
         "data_owner_user_id": u.data_owner_user_id,
@@ -210,19 +257,109 @@ async def approve(user_id: int, bg: BackgroundTasks, _: User = Depends(get_admin
         raise HTTPException(409, "Użytkownik jest już zatwierdzony")
 
     token = approve_user(user_id)
-    activation_url = f"{settings.app_base_url}/activate?token={token}"
+    return {"status": "approved", **await _deliver_link(user, _activation_url(token), send_activation_email, True)}
 
-    cfg = get_smtp_settings()
-    if cfg.get("smtp_host") and cfg.get("smtp_user"):
-        bg.add_task(send_activation_email, user.email, user.username, activation_url)
-        return {"status": "approved", "email_sent": True}
-    else:
-        return {
-            "status": "approved",
-            "email_sent": False,
-            "activation_link": activation_url,
-            "message": "SMTP nie skonfigurowane — przekaż link ręcznie",
-        }
+
+async def _deliver_link(user: User, url: str, sender, send_email: bool) -> dict:
+    """Send synchronously so the admin learns whether the e-mail went out;
+    the link is returned either way so it can be copied by hand."""
+    sent, error = False, None
+    if send_email:
+        if smtp_configured():
+            sent, error = await run_in_threadpool(sender, user.email, user.username, url)
+        else:
+            error = "SMTP nie jest skonfigurowane"
+    return {
+        "email_sent": sent,
+        "email_error": error,
+        "link": url,
+        "activation_link": url,
+    }
+
+
+def _require_user(user_id: int) -> User:
+    user = get_user_by_id(user_id)
+    if not user:
+        raise HTTPException(404, "Użytkownik nie istnieje")
+    if user.is_demo:
+        raise HTTPException(403, "Konta demo nie można modyfikować")
+    return user
+
+
+@router.post("/users/{user_id}/activation")
+async def resend_activation(user_id: int, body: SendLinkBody, _: User = Depends(get_admin_user)):
+    user = _require_user(user_id)
+    if not user.is_approved:
+        raise HTTPException(409, "Najpierw zatwierdź konto")
+    if not is_awaiting_activation(user):
+        raise HTTPException(409, "Konto jest już aktywowane")
+    token = ensure_activation_token(user_id, regenerate=body.regenerate)
+    result = await _deliver_link(user, _activation_url(token), send_activation_email, body.send_email)
+    return {**result, "expires_at": get_user_by_id(user_id).activation_token_expires_at}
+
+
+@router.post("/users/{user_id}/activate")
+async def activate_manually(user_id: int, _: User = Depends(get_admin_user)):
+    user = _require_user(user_id)
+    if not user.is_approved:
+        raise HTTPException(409, "Najpierw zatwierdź konto")
+    activate_user(user_id)
+    return {"status": "activated"}
+
+
+@router.post("/users/{user_id}/password-reset")
+async def admin_password_reset(user_id: int, body: SendLinkBody, _: User = Depends(get_admin_user)):
+    user = _require_user(user_id)
+    url = _reset_url(create_reset_token(user_id))
+    result = await _deliver_link(user, url, send_password_reset_email, body.send_email)
+    result.pop("activation_link")
+    return {**result, "expires_at": get_user_by_id(user_id).reset_token_expires_at}
+
+
+@router.delete("/users/{user_id}/password-reset")
+async def admin_cancel_password_reset(user_id: int, _: User = Depends(get_admin_user)):
+    _require_user(user_id)
+    clear_reset_token(user_id)
+    return {"status": "cancelled"}
+
+
+@router.post("/users/{user_id}/password")
+async def admin_set_password(user_id: int, body: SetPasswordBody, admin: User = Depends(get_admin_user)):
+    _require_user(user_id)
+    if len(body.password) < 6:
+        raise HTTPException(422, "Hasło jest za krótkie (min. 6 znaków)")
+    set_password(user_id, body.password)
+    return {"status": "password_set", "self": user_id == admin.id}
+
+
+@router.post("/users/{user_id}/revoke-sessions")
+async def admin_revoke_sessions(user_id: int, admin: User = Depends(get_admin_user)):
+    _require_user(user_id)
+    revoke_sessions(user_id)
+    return {"status": "revoked", "self": user_id == admin.id}
+
+
+@router.patch("/users/{user_id}")
+async def admin_update_user(user_id: int, body: UpdateUserBody, admin: User = Depends(get_admin_user)):
+    user = _require_user(user_id)
+    username = body.username.strip() if body.username is not None else None
+    email = body.email.strip() if body.email is not None else None
+    if username is not None:
+        if len(username) < 2:
+            raise HTTPException(422, "Nazwa użytkownika jest za krótka (min. 2 znaki)")
+        other = get_user_by_username(username)
+        if other and other.id != user_id:
+            raise HTTPException(409, "Ta nazwa użytkownika jest już zajęta")
+    if email is not None:
+        if "@" not in email or "." not in email.split("@")[-1]:
+            raise HTTPException(422, "Nieprawidłowy adres email")
+        other = get_user_by_email(email)
+        if other and other.id != user_id:
+            raise HTTPException(409, "Ten adres email jest już zarejestrowany")
+    if body.is_admin is False and user.id == admin.id:
+        raise HTTPException(403, "Nie możesz odebrać uprawnień administratora samemu sobie")
+    update_user_profile(user_id, username=username, email=email, is_admin=body.is_admin)
+    return _user_dict(get_user_by_id(user_id))
 
 
 @router.post("/users/{user_id}/reject")

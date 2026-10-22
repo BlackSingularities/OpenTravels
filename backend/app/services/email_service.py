@@ -64,10 +64,14 @@ def _html_email(title: str, heading: str, body_html: str, btn_text: str, btn_url
 </html>"""
 
 
-def send_activation_email(to_email: str, username: str, activation_url: str) -> bool:
+def smtp_configured() -> bool:
+    return _smtp_config() is not None
+
+
+def send_activation_email(to_email: str, username: str, activation_url: str) -> tuple[bool, Optional[str]]:
     cfg = _smtp_config()
     if not cfg:
-        return False
+        return False, "SMTP nie jest skonfigurowane"
     subject = "Aktywuj swoje konto — Travels 2.0"
     body = _html_email(
         title=subject,
@@ -75,11 +79,29 @@ def send_activation_email(to_email: str, username: str, activation_url: str) -> 
         body_html=f"""<p>Twoje konto w <strong>Travels 2.0</strong> zostało zatwierdzone
 przez administratora. Kliknij przycisk poniżej, aby aktywować konto i zacząć
 zapisywać swoje przygody!</p>
-<p>Link jest ważny przez <strong>24 godziny</strong>.</p>""",
+<p>Link jest ważny przez <strong>72 godziny</strong>.</p>""",
         btn_text="Aktywuj konto",
         btn_url=activation_url,
     )
-    return _send(cfg, to_email, subject, body)
+    return _send_detailed(cfg, to_email, subject, body)
+
+
+def send_password_reset_email(to_email: str, username: str, reset_url: str) -> tuple[bool, Optional[str]]:
+    cfg = _smtp_config()
+    if not cfg:
+        return False, "SMTP nie jest skonfigurowane"
+    subject = "Ustaw nowe hasło — Travels 2.0"
+    body = _html_email(
+        title=subject,
+        heading=f"Cześć, {username}!",
+        body_html="""<p>Otrzymaliśmy prośbę o ustawienie nowego hasła do Twojego konta
+w <strong>Travels 2.0</strong>. Kliknij przycisk poniżej i wpisz nowe hasło.</p>
+<p>Link jest ważny przez <strong>24 godziny</strong> i działa tylko raz. Jeśli to nie Ty
+prosiłeś o zmianę — zignoruj tę wiadomość, hasło pozostanie bez zmian.</p>""",
+        btn_text="Ustaw nowe hasło",
+        btn_url=reset_url,
+    )
+    return _send_detailed(cfg, to_email, subject, body)
 
 
 def send_registration_notification(admin_email: str, username: str, user_email: str) -> bool:
@@ -105,6 +127,10 @@ def _admin_url() -> str:
 
 
 def _send(cfg: dict, to: str, subject: str, html: str) -> bool:
+    return _send_detailed(cfg, to, subject, html)[0]
+
+
+def _send_detailed(cfg: dict, to: str, subject: str, html: str) -> tuple[bool, Optional[str]]:
     try:
         msg = MIMEMultipart("alternative")
         msg["Subject"] = subject
@@ -127,7 +153,7 @@ def _send(cfg: dict, to: str, subject: str, html: str) -> bool:
                 s.starttls(context=ssl.create_default_context())
                 s.login(user, password)
                 s.sendmail(msg["From"], [to], msg.as_string())
-        return True
+        return True, None
     except Exception as e:
         logger.error("[email] send failed: %s", e)
-        return False
+        return False, str(e) or e.__class__.__name__

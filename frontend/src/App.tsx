@@ -13,6 +13,7 @@ import BrandLogo from './components/brand/BrandLogo'
 const LoginPage = lazy(() => import('./pages/LoginPage'))
 const RegisterPage = lazy(() => import('./pages/RegisterPage'))
 const ActivatePage = lazy(() => import('./pages/ActivatePage'))
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
 const AdminPage = lazy(() => import('./pages/AdminPage'))
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
 const GalleryPage = lazy(() => import('./pages/GalleryPage'))
@@ -123,6 +124,8 @@ export default function App() {
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/activate" element={<ActivatePage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage key="reset" />} />
+              <Route path="/forgot-password" element={<ResetPasswordPage key="forgot" />} />
               <Route path="/privacy" element={<PrivacyPolicyPage />} />
               <Route path="/shared/:token" element={<PublicTravelPage />} />
               <Route element={<PrivateRoute />}>
