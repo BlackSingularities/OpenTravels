@@ -1,0 +1,94 @@
+/* ════════════════════════════════════════════════════════════════════════
+   Phones — fixes that cut across pages. Imported after every page sheet,
+   so inside the `pages` layer these rules win over the desktop ones.
+   ════════════════════════════════════════════════════════════════════════ */
+
+@layer pages {
+  /* iOS zooms the page into any focused field under 16px and never zooms
+     back out. Many fields set a smaller size inline, hence !important. */
+  @media (pointer: coarse) {
+    input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
+    select,
+    textarea { font-size: 16px !important; }
+  }
+
+  /* notch / home indicator */
+  .top-bar { padding-top: env(safe-area-inset-top); height: calc(var(--topbar-height) + env(safe-area-inset-top)); }
+  .sidebar { padding-bottom: env(safe-area-inset-bottom); }
+  .main-content { padding-bottom: env(safe-area-inset-bottom); }
+
+  /* touch targets: 40px for icon buttons on touch screens */
+  @media (pointer: coarse) {
+    .icon-btn, .sidebar-toggle-btn { width: 40px; height: 40px; flex-basis: 40px; }
+    .top-bar-pager .icon-btn { width: 36px; height: 36px; }
+    .item-row-action { width: 36px; height: 36px; }
+  }
+
+  /* editor wizard: the step bar sticks to the top of the scrolling area
+     (.main-content), which already starts below the app top bar */
+  .editor-topnav, .editor-topnav[class] { top: 0; }
+
+  /* scrolling tab strips: soft fade on the edges hints there is more */
+  @media (max-width: 760px) {
+    .travel-tabs, .editor-topnav, .editor-index-steps-list {
+      -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 22px), transparent 100%);
+      mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 22px), transparent 100%);
+      scroll-padding-inline: 24px;
+    }
+    .travel-detail-tabs .travel-tabs { justify-content: flex-start; }
+  }
+
+  @media (max-width: 640px) {
+    /* top bar: title gets the room, secondary controls shrink */
+    .top-bar { gap: var(--s-1); padding-inline: 10px; }
+    .top-bar-main { gap: var(--s-1); }
+    .top-bar-right { gap: 2px; }
+    .top-bar:has(.td-bar) .top-bar-main { max-width: none; }
+
+    /* bottom sheets keep clear of the home indicator */
+    .expense-modal-content, .detail-modal { max-height: calc(100dvh - 24px); padding-bottom: env(safe-area-inset-bottom); }
+
+    /* editor index: no "pick a travel" placeholder under the list */
+    .editor-index-shell:not(.has-selection) .editor-index-content { display: none; }
+    .editor-index-content > div { padding: var(--s-4) var(--s-3) !important; }
+    .editor-main { padding: var(--s-4) var(--s-3); }
+    .editor-topnav { padding-inline: var(--s-3); }
+
+    /* world map: filter bar stops left of the tool column */
+    .map-filter-bar { right: 60px; }
+
+    /* travel expenses tab */
+    .expenses-overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .overview-card { padding: var(--s-3); gap: 10px; }
+  }
+
+  @media (max-width: 420px) {
+    /* prev / next travel arrows go — the travel is picked from the list */
+    .top-bar-pager { display: none; }
+  }
+
+  /* journey header in the top bar: count, name, dates on one line each */
+  @media (max-width: 640px) {
+    .top-bar-slot .jrs-head { gap: var(--s-2); }
+    .top-bar-slot .jrs-current { gap: 8px; }
+    .top-bar-slot .jrs-current-count { font-size: var(--fs-lg); }
+    .top-bar-slot .jrs-current-text strong { font-size: var(--fs-sm); }
+    .top-bar-slot .jrs-current-text span { font-size: var(--fs-2xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .top-bar-slot .jrs-nav .icon-btn { width: 34px; height: 34px; flex-basis: 34px; }
+    /* hero toggle: its own row instead of floating over the description */
+    .jr-hero:not(.is-collapsed) .jr-hero-toggle { position: static; float: right; margin: 0 0 var(--s-2) var(--s-2); }
+  }
+
+  /* journey tickets in a narrow column: one column, map full width,
+     price stub becomes a perforated strip at the bottom */
+  @container jr-body (max-width: 480px) {
+    .jr-ticket.has-map, .jr-stay.has-map, .jr-stay.has-photo.has-map { grid-template-columns: minmax(0, 1fr); }
+    .jr-ticket.has-map .jr-ticket-map { grid-column: 1; grid-row: auto; margin: 0 16px 12px; height: 160px; }
+    .jr-stay.has-photo.has-map .jr-ticket-map { grid-column: 1; }
+    .jr-stay.has-photo.has-map .jr-stay-photo { grid-row: auto; }
+    .jr-ticket.has-map .jr-stub { grid-column: 1; grid-row: auto; }
+    .jr-pass-route { column-gap: 8px; }
+    .jr-pass-dur { white-space: normal; text-align: center; line-height: 1.25; }
+    .jr-pass-code { font-size: 1.6rem; }
+  }
+}

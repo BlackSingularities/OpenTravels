@@ -88,9 +88,8 @@ export default function ExpensesTab({ travelId }: Props) {
           <ResponsiveContainer width="100%" height={240}>
             <PieChart>
               <Pie
-                data={pieData} cx="50%" cy="50%" outerRadius={85} dataKey="value"
-                label={({ percent }) => `${((percent ?? 0) * 100).toFixed(0)}%`}
-                labelLine={false}
+                data={pieData} cx="50%" cy="50%" innerRadius="52%" outerRadius="82%" dataKey="value"
+                paddingAngle={1}
               >
                 {pieData.map((entry, i) => (
                   <Cell key={i} fill={entry.color} />
@@ -98,9 +97,12 @@ export default function ExpensesTab({ travelId }: Props) {
               </Pie>
               <Tooltip formatter={(value) => [formatCurrency(value as number), 'Kwota']} />
               <Legend
-                formatter={(value) => (
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{value}</span>
-                )}
+                formatter={(value, entry) => {
+                  // percent sits in the legend — labels around the pie collide on phones
+                  const v = (entry.payload as { value?: number } | undefined)?.value ?? 0
+                  const pct = total > 0 ? Math.round((v / total) * 100) : 0
+                  return <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{value} {pct}%</span>
+                }}
               />
             </PieChart>
           </ResponsiveContainer>
