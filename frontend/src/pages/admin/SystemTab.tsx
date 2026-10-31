@@ -1,0 +1,134 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { RefreshCw } from 'lucide-react'
+import AdminPanel, { AdminEmpty, AdminLoading, Meter } from './AdminPanel'
+import {
+  CACHE_SOURCE_LABEL, fmtAgo, fmtBytes, fmtDateTimeShort, fmtNum, fmtUptime, useAdminSystem,
+} from './adminData'
+import type { Ping } from '../AdminPage'
+
+const TABLE_LABEL: Record<string, string> = {
+  users: 'Konta', travels: 'Podróże', photos: 'Zdjęcia', flights: 'Loty', car_trips: 'Przejazdy autem',
+  other_transports: 'Inne przejazdy', expenses: 'Wydatki i aktywności', souvenirs: 'Pamiątki',
+  travel_plans: 'Plany podróży', share_tokens: 'Linki udostępniania', ai_usage: 'Operacje AI',
+  external_cache: 'Cache zewnętrznych API', app_settings: 'Ustawienia aplikacji',
+}
+
+// Storage areas take the chart series order; the remainder of the disk is a neutral fill.
+const AREA_TONE: Record<string, string> = {
+  db: 'var(--navy-3)', uploads: 'var(--copper)', images: 'var(--teal)',
+  gpx: 'var(--info)', models3d: 'var(--cat-shopping)', tickets: 'var(--warn)',
+}
+
+export default function SystemTab({ ping }: { ping: Ping }) {
+  const qc = useQueryClient()
+  const { data: s, isLoading, isFetching } = useAdminSystem()
+  if (isLoading || !s) return <AdminLoading />
+
+  const appBytes = s.storage.reduce((sum, x) => sum + x.bytes, 0)
+  const tables = Object.entries(s.database.tables).sort((a, b) => b[1] - a[1])
+  const maxRows = Math.max(...tables.map(t => t[1]), 1)
+
+  return (
+    <div className="adm-stack">
+      <dl className="adm-figures">
+        <div className={`adm-tone--${ping.state === 'ok' ? 'ok' : ping.state === 'checking' ? 'ink' : ping.state === 'slow' ? 'warn' : 'bad'}`}>
+          <dt>Odpowiedź API</dt><dd className="num">{ping.ms !== null ? <>{ping.ms}<small> ms</small></> : ping.state === 'error' ? 'brak' : '…'}</dd>
+        </div>
+        <div><dt>Zapytania do bazy</dt><dd className="num">{s.database.queryMs.toLocaleString('pl-PL')}<small> ms</small></dd></div>
+        <div><dt>Działa od</dt><dd className="num" title={fmtDateTimeShort(s.app.startedAt)}>{fmtUptime(s.app.uptimeSeconds)}</dd></div>
+        <div><dt>Pliki aplikacji</dt><dd className="num">{fmtBytes(appBytes)}</dd></div>
+        <div><dt>Wolne miejsce</dt><dd className="num">{s.disk ? fmtBytes(s.disk.free) : '—'}</dd></div>
+        <div><dt>Wersja</dt><dd className="num">{s.app.version}</dd></div>
+      </dl>
+
+      <AdminPanel
+        title="Dysk"
+        aside={
+          <button type="button" className="btn-quiet" disabled={isFetching} onClick={() => qc.invalidateQueries({ queryKey: ['admin', 'system'] })}>
+            <RefreshCw size={14} className={isFetching ? 'admin-spin' : undefined} /> Przelicz
+          </button>
+        }
+      >
+        {s.disk && (
+          <div className="adm-disk">
+            <div className="adm-disk-bar" role="img" aria-label={`Zajęte ${fmtBytes(s.disk.used)} z ${fmtBytes(s.disk.total)}`}>
+              {s.storage.filter(x => x.bytes > 0).map(x => (
+                <span key={x.key} style={{ flexGrow: x.bytes, background: AREA_TONE[x.key] }} title={`${x.label}: ${fmtBytes(x.bytes)}`} />
+              ))}
+              <span className="adm-disk-other" style={{ flexGrow: Math.max(s.disk.used - appBytes, 0) }} title={`Inne pliki na dysku: ${fmtBytes(s.disk.used - appBytes)}`} />
+              <span className="adm-disk-free" style={{ flexGrow: s.disk.free }} title={`Wolne: ${fmtBytes(s.disk.free)}`} />
+            </div>
+            <p className="adm-hint num">
+              Zajęte {fmtBytes(s.disk.used)} z {fmtBytes(s.disk.total)} ({Math.round((s.disk.used / s.disk.total) * 100)}%). Aplikacja zajmuje {fmtBytes(appBytes)}.
+            </p>
+          </div>
+        )}
+        <table className="adm-table adm-table--compact adm-table--bare">
+          <thead><tr><th>Obszar</th><th className="r">Pliki</th><th className="r">Rozmiar</th><th>Udział</th></tr></thead>
+          <tbody>
+            {s.storage.map(x => (
+              <tr key={x.key}>
+                <td><span className="adm-swatch" style={{ background: AREA_TONE[x.key] }} />{x.label}</td>
+                <td className="r num adm-muted">{x.files === null ? '—' : fmtNum(x.files)}</td>
+                <td className="r num">{fmtBytes(x.bytes)}</td>
+                <td style={{ width: '30%' }}><Meter value={x.bytes} max={appBytes} tone={AREA_TONE[x.key]} label={x.label} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </AdminPanel>
+
+      <div className="adm-grid adm-grid--2">
+        <AdminPanel title="Baza danych" aside={<span className="adm-hint num">{fmtBytes(s.database.sizeBytes)}</span>}>
+          <dl className="adm-facts adm-facts--list">
+            <div><dt>Tryb dziennika</dt><dd className="num">{s.database.journalMode.toUpperCase()}</dd></div>
+            <div><dt>Plik WAL</dt><dd className="num">{fmtBytes(s.database.walBytes)}</dd></div>
+            <div><dt>Puste strony do odzyskania</dt><dd className="num">{fmtBytes(s.database.freeBytes)}</dd></div>
+          </dl>
+          <h3 className="adm-subhead">Wiersze w tabelach</h3>
+          <ul className="adm-bars">
+            {tables.map(([name, rows]) => (
+              <li key={name}>
+                <span title={name}>{TABLE_LABEL[name] ?? name}</span>
+                <Meter value={rows} max={maxRows} tone="var(--navy-3)" label={name} />
+                <span className="num">{fmtNum(rows)}</span>
+              </li>
+            ))}
+          </ul>
+        </AdminPanel>
+
+        <div className="adm-stack">
+          <AdminPanel title="Cache zewnętrznych API" flush>
+            {s.cache.length === 0 ? <AdminEmpty>Cache jest pusty.</AdminEmpty> : (
+              <table className="adm-table adm-table--compact">
+                <thead><tr><th>Źródło</th><th className="r">Wpisy</th><th className="r">Rozmiar</th><th>Najnowszy</th></tr></thead>
+                <tbody>
+                  {s.cache.map(c => (
+                    <tr key={c.source}>
+                      <td>{CACHE_SOURCE_LABEL[c.source] ?? c.source}</td>
+                      <td className="r num">{fmtNum(c.entries)}</td>
+                      <td className="r num adm-muted">{fmtBytes(c.bytes)}</td>
+                      <td className="adm-muted adm-nowrap" title={`Najstarszy: ${fmtDateTimeShort(c.oldest)}`}>{fmtAgo(c.newest)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </AdminPanel>
+
+          <AdminPanel title="Środowisko">
+            <dl className="adm-facts adm-facts--list">
+              <div><dt>Adres aplikacji</dt><dd className="adm-ellipsis">{s.app.baseUrl}</dd></div>
+              <div><dt>Uruchomiono</dt><dd className="num">{fmtDateTimeShort(s.app.startedAt)}</dd></div>
+              <div><dt>Python</dt><dd className="num">{s.runtime.python}</dd></div>
+              <div><dt>SQLite</dt><dd className="num">{s.runtime.sqlite}</dd></div>
+              <div><dt>System</dt><dd>{s.runtime.platform}</dd></div>
+              <div><dt>Wyznaczanie tras</dt><dd className="adm-ellipsis" title={s.integrations.brouter}>{s.integrations.brouter}</dd></div>
+              <div><dt>Raportowanie błędów</dt><dd>{s.integrations.sentry ? 'Sentry włączone' : 'wyłączone'}</dd></div>
+            </dl>
+          </AdminPanel>
+        </div>
+      </div>
+    </div>
+  )
+}

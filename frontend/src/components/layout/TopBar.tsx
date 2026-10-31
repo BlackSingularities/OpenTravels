@@ -20,7 +20,7 @@ const PAGE_TITLES: Array<[string, string, string?]> = [
   ['/editor/bulk', 'Edytor zbiorczy', 'Edycja danych'],
   ['/editor', 'Edytor podróży', 'Edycja danych'],
   ['/travel/new', 'Nowa podróż', 'Edycja danych'],
-  ['/admin', 'Panel administratora', 'Edycja danych'],
+  ['/admin', 'Panel administratora'],
   ['/dashboard', 'Pulpit', 'Podróże'],
   ['/journey', 'Oś podróży', 'Podróże'],
   ['/account', 'Plan i limit AI'],

@@ -15,6 +15,7 @@ from ..services.user_service import (
 from ..services.email_service import send_activation_email, send_password_reset_email, smtp_configured
 from starlette.concurrency import run_in_threadpool
 from ..services import media_service
+from ..services import admin_insights_service as insights
 from ..services import editor_service
 from ..config import settings
 from ..database import db
@@ -118,7 +119,10 @@ async def analytics(_: User = Depends(get_admin_user)):
         users_admin    = conn.execute("SELECT COUNT(*) FROM users WHERE is_admin=1 AND is_demo=0").fetchone()[0]
         # Activation funnel: registered → approved → activated
         users_approved   = conn.execute("SELECT COUNT(*) FROM users WHERE is_approved=1 AND is_demo=0").fetchone()[0]
-        users_activated  = conn.execute("SELECT COUNT(*) FROM users WHERE activated_at IS NOT NULL AND is_demo=0").fetchone()[0]
+        # Accounts from before e-mail activation have no activated_at but are active.
+        users_activated  = conn.execute(
+            "SELECT COUNT(*) FROM users WHERE (activated_at IS NOT NULL OR (is_active=1 AND is_approved=1)) AND is_demo=0"
+        ).fetchone()[0]
 
         # ── Content (excluding demo) ──────────────────────────────
         demo_row = conn.execute("SELECT id FROM users WHERE is_demo=1 LIMIT 1").fetchone()
@@ -228,6 +232,7 @@ async def analytics(_: User = Depends(get_admin_user)):
             {"username": r[0], "travel_count": r[1], "photo_count": r[2]}
             for r in top_users
         ],
+        "content_extras": insights.content_extras(),
         "registrations_30d": [{"day": r[0], "count": r[1]} for r in regs],
         "registrations_12m": [{"month": r[0], "count": r[1]} for r in regs_monthly],
         "system": {
@@ -236,6 +241,40 @@ async def analytics(_: User = Depends(get_admin_user)):
             "db_query_ms": db_query_ms,
         },
     }
+
+
+@router.get("/users/stats")
+async def users_stats(_: User = Depends(get_admin_user)):
+    return await run_in_threadpool(insights.user_stats)
+
+
+@router.get("/ai-usage")
+async def ai_usage(_: User = Depends(get_admin_user)):
+    return insights.ai_usage()
+
+
+@router.get("/activity")
+async def activity(limit: int = 60, _: User = Depends(get_admin_user)):
+    return insights.activity(max(1, min(limit, 200)))
+
+
+@router.get("/shares")
+async def shares(_: User = Depends(get_admin_user)):
+    return insights.shares()
+
+
+@router.delete("/shares/{share_id}")
+async def revoke_share(share_id: int, _: User = Depends(get_admin_user)):
+    with db() as conn:
+        deleted = conn.execute("DELETE FROM share_tokens WHERE id = ?", (share_id,)).rowcount
+    if not deleted:
+        raise HTTPException(404, "Link nie istnieje")
+    return {"status": "revoked"}
+
+
+@router.get("/system")
+async def system(_: User = Depends(get_admin_user)):
+    return await run_in_threadpool(insights.system_info)
 
 
 @router.get("/users")
