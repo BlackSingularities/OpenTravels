@@ -351,10 +351,19 @@ def system_info() -> dict[str, Any]:
         ],
         "integrations": {
             "smtp": smtp_configured(),
-            "openrouter": bool(ai_cfg.get("ai_openrouter_api_key")),
+            # "openrouter" = the main AI slot is usable, whichever provider it uses.
+            "openrouter": _main_ai_ready(),
             "openrouterModel": ai_cfg.get("ai_openrouter_model") or None,
             "sentry": bool(settings.sentry_dsn),
             "brouter": settings.brouter_url,
         },
     }
 
+
+def _main_ai_ready() -> bool:
+    from .ai_providers import resolve
+    try:
+        resolve("main")
+        return True
+    except ValueError:
+        return False

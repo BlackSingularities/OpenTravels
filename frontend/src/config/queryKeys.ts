@@ -52,6 +52,12 @@ export const queryKeys = {
     plans: () => ['planner', 'plans'] as const,
     plan: (id: string) => ['planner', 'plans', id] as const,
   },
+  recorder: {
+    all: () => ['recorder'] as const,
+    list: () => ['recorder', 'list'] as const,
+    recording: (id: string) => ['recorder', 'recording', id] as const,
+    track: (id: string) => ['recorder', 'track', id] as const,
+  },
   exchangeRates: () => ['exchange-rates'] as const,
   weather: {
     travel: (id: string) => ['weather', 'travel', id] as const,

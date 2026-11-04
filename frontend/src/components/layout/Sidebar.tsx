@@ -21,6 +21,7 @@ const NAV_GROUPS: { title: string; items: NavEntry[] }[] = [
     items: [
       { to: '/dashboard', icon: 'dashboard', label: 'Pulpit', end: true },
       { to: '/journey', icon: 'route', label: 'Oś podróży' },
+      { to: '/recorder', icon: 'recorder', label: 'Rejestrator' },
       { to: '/map', icon: 'map', label: 'Mapa świata' },
       { to: '/gallery', icon: 'gallery', label: 'Galeria' },
     ],

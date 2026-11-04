@@ -133,6 +133,34 @@ CREATE TABLE IF NOT EXISTS external_cache (
     fetched_at TEXT NOT NULL
 );
 
+-- GPS recordings from the Android "Rejestrator". The JSON blob holds the
+-- metadata, voice-note transcripts, attached photo ids and the analysis draft;
+-- raw fixes live in recording_points (one row per fix — a day of logging is
+-- thousands of rows, far too many for a blob that is rewritten on every edit).
+CREATE TABLE IF NOT EXISTS recordings (
+    id TEXT NOT NULL,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    travel_id TEXT,
+    data TEXT NOT NULL,
+    PRIMARY KEY (id, user_id)
+);
+
+-- src: 'device' (phone GPS), 'gpx' / 'csv' (imported track replacing a window).
+-- (user_id, recording_id, t) is unique so a re-sent upload batch is a no-op.
+CREATE TABLE IF NOT EXISTS recording_points (
+    user_id INTEGER NOT NULL,
+    recording_id TEXT NOT NULL,
+    t REAL NOT NULL,
+    lat REAL NOT NULL,
+    lon REAL NOT NULL,
+    acc REAL,
+    alt REAL,
+    spd REAL,
+    tz_offset INTEGER,
+    src TEXT NOT NULL DEFAULT 'device',
+    PRIMARY KEY (user_id, recording_id, t)
+);
+
 CREATE TABLE IF NOT EXISTS share_tokens (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     token TEXT UNIQUE NOT NULL,
@@ -155,6 +183,7 @@ CREATE INDEX IF NOT EXISTS idx_souvenirs_user_travel ON souvenirs(user_id, trave
 CREATE INDEX IF NOT EXISTS idx_expenses_user_travel ON expenses(user_id, travel_id);
 CREATE INDEX IF NOT EXISTS idx_share_tokens_travel ON share_tokens(travel_id);
 CREATE INDEX IF NOT EXISTS idx_travel_plans_user ON travel_plans(user_id);
+CREATE INDEX IF NOT EXISTS idx_recordings_user ON recordings(user_id);
 CREATE INDEX IF NOT EXISTS idx_ai_usage_user_period ON ai_usage(user_id, period_start);
 """
 

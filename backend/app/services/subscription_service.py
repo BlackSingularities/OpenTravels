@@ -16,7 +16,7 @@ PLANS: dict[str, dict[str, Any]] = {
     "premium_max": {"name": "Premium Max", "pricePln": 99.99, "aiLimitUsd": 15.0},
 }
 
-PREMIUM_FEATURES = {"ai_editor", "planner", "bulk_editor", "gpx_editor", "ai_summary"}
+PREMIUM_FEATURES = {"ai_editor", "planner", "bulk_editor", "gpx_editor", "ai_summary", "recorder_ai"}
 
 
 def _period_start(now: datetime | None = None) -> str:

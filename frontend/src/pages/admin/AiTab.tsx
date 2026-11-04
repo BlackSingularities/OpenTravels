@@ -41,7 +41,7 @@ export default function AiTab() {
       <dl className="adm-figures">
         <div><dt>Kredyty w tym miesiącu</dt><dd className="num">{formatAiCredits(ai.month.usd)}</dd></div>
         <div><dt>Operacje w tym miesiącu</dt><dd className="num">{fmtNum(ai.month.ops)}</dd></div>
-        <div><dt>Koszt OpenRouter</dt><dd className="num">${ai.month.usd.toFixed(2)}</dd></div>
+        <div><dt>Koszt AI</dt><dd className="num">${ai.month.usd.toFixed(2)}</dd></div>
         <div><dt>Średnio na operację</dt><dd className="num">{ai.month.ops ? formatAiCredits(ai.month.usd / ai.month.ops) : '0'} kr.</dd></div>
         <div><dt>Od początku</dt><dd className="num">{formatAiCredits(ai.total.usd)}<small> kr.</small></dd></div>
         <div><dt>Odnowienie limitów</dt><dd className="num">{renews.toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' })}</dd></div>

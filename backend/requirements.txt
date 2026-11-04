@@ -12,3 +12,4 @@ pillow-heif==0.21.0
 slowapi==0.1.9
 sentry-sdk[fastapi]==2.19.2
 timezonefinder>=6.2,<7
+tzdata>=2024.1

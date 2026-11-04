@@ -74,7 +74,7 @@ export default function OverviewTab({ go, ping }: { go: (t: AdminTab) => void; p
     })
     if (system && !system.integrations.openrouter) items.push({
       key: 'openrouter', icon: Bot, tone: 'bad', tab: 'integrations', action: 'Skonfiguruj',
-      text: 'Brak klucza OpenRouter — funkcje AI nie działają',
+      text: 'Brak skonfigurowanego dostawcy AI — funkcje AI nie działają',
     })
     if (ping.state === 'slow' || ping.state === 'error') items.push({
       key: 'ping', icon: Gauge, tone: ping.state === 'error' ? 'bad' : 'warn', tab: 'system', action: 'System',

@@ -377,11 +377,10 @@ def _before_for_change(user_id: int, travel_id: Optional[str], change: dict) -> 
 
 
 async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], prompt: str, apply_policy: str, files: list, purposes: Optional[list] = None) -> dict:
-    cfg = get_ai_settings(mask_secret=False)
-    api_key = cfg.get("ai_openrouter_api_key")
-    model = cfg.get("ai_openrouter_model")
-    if not api_key or not model:
-        raise ValueError("AI settings are not configured")
+    from .ai_providers import chat, resolve
+
+    provider = resolve("main")
+    model = provider["model"]
 
     session_id = uuid.uuid4().hex[:16]
     attachments = []
@@ -484,7 +483,7 @@ async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], pro
 
     payload = {
         "model": model,
-        "temperature": _setting_float(cfg.get("ai_openrouter_temperature"), 0.2),
+        "temperature": provider["temperature"],
         # Explicit cap so OpenRouter doesn't reserve the model's full output
         # allowance (64k on some models) when checking available credits. Larger
         # than before so multi-item requests don't get truncated into broken JSON.
@@ -496,9 +495,9 @@ async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], pro
         ],
         "plugins": [{"id": "file-parser", "pdf": {"engine": "mistral-ocr"}}],
     }
-    response = _chat_completion(payload, api_key)
+    response = chat(provider, payload)
     from .subscription_service import record_usage, response_cost
-    record_usage(user_id, response_cost(response), "ai_editor_draft", {"model": model})
+    record_usage(user_id, response_cost(response), "ai_editor_draft", {"model": model, "provider": provider["id"]})
     choice = (response.get("choices") or [{}])[0]
     message = choice.get("message", {}).get("content") or "{}"
     draft = _extract_json(message)

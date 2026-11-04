@@ -32,6 +32,8 @@ const BulkEditorPage = lazy(() => import('./pages/BulkEditorPage'))
 const AiEditorPage = lazy(() => import('./pages/AiEditorPage'))
 const PhotoEditorPage = lazy(() => import('./pages/PhotoEditorPage'))
 const PlannerPage = lazy(() => import('./pages/PlannerPage'))
+const RecorderPage = lazy(() => import('./pages/RecorderPage'))
+const RecordingPage = lazy(() => import('./pages/RecordingPage'))
 const PlanViewPage = lazy(() => import('./pages/PlanViewPage'))
 const JourneyPage = lazy(() => import('./pages/JourneyPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
@@ -141,6 +143,8 @@ export default function App() {
                 <Route path="editor/ai" element={<PremiumGate feature="ai_editor"><AiEditorPage /></PremiumGate>} />
                 <Route path="planner" element={<PremiumGate feature="planner"><PlannerPage /></PremiumGate>} />
                 <Route path="planner/:planId" element={<PremiumGate feature="planner"><PlanViewPage /></PremiumGate>} />
+                <Route path="recorder" element={<RecorderPage />} />
+                <Route path="recorder/:recordingId" element={<RecordingPage />} />
                 <Route path="account" element={<AccountPage />} />
                 <Route path="travel/new" element={<TravelEditorPage />} />
                 <Route path="travel/:travelId/edit" element={<TravelEditorPage />} />

@@ -5,7 +5,7 @@ export type AppIconName =
   | 'home' | 'dashboard' | 'gallery' | 'map' | 'plane' | 'car' | 'train' | 'bus'
   | 'ferry' | 'metro' | 'tram' | 'taxi' | 'bicycle' | 'walk' | 'hotel' | 'expense'
   | 'food' | 'attraction' | 'camera' | 'countries' | 'trips' | 'planner' | 'ai' | 'route'
-  | 'cable-car' | 'scooter' | 'tuk-tuk' | 'mixed'
+  | 'cable-car' | 'scooter' | 'tuk-tuk' | 'mixed' | 'recorder' | 'mic' | 'phone' | 'external'
   | 'statistics' | 'settings' | 'search' | 'chevron-down' | 'close' | 'moon' | 'sun'
   | 'logout' | 'shield' | 'user-plus' | 'login' | 'folder' | 'bot' | 'wand'
   | 'lock' | 'crown' | 'calendar' | 'clock' | 'city' | 'wallet' | 'people'
@@ -51,6 +51,7 @@ const glyphs: Record<AppIconName, ReactNode> = {
   planner: <><path d="m3.5 5.7 5.3-2.4 6.4 2.4 5.3-2.4v15l-5.3 2.4-6.4-2.4-5.3 2.4z"/><path d="M8.8 3.3v15M15.2 5.7v15"/><path d="M6 14.8c1.6-3.2 4-1.5 5.4-4.1 1.1-2 3.1-2.6 5.4-1.7" strokeDasharray="1.1 2"/><circle cx="6" cy="14.8" r="1.2" fill="currentColor" stroke="none"/><path d="m18.5 6.7.6-1.3.6 1.3 1.3.6-1.3.6-.6 1.3-.6-1.3-1.3-.6z"/></>,
   ai: <><path d="M8 5.5h8A3.5 3.5 0 0 1 19.5 9v6A3.5 3.5 0 0 1 16 18.5H8A3.5 3.5 0 0 1 4.5 15V9A3.5 3.5 0 0 1 8 5.5ZM12 2v3.5M2 11h2.5M19.5 11H22"/><circle cx="9" cy="11" r="1"/><circle cx="15" cy="11" r="1"/><path d="M8.5 15c2.3 1.4 4.7 1.4 7 0"/></>,
   route: transportGlyph('route'),
+  recorder: <><path d="M5 18.5c2.2-1.6 3.3-4.6 5.6-5.4 2.6-.9 4.3 1.6 6.6.4" strokeDasharray="1.2 2.2"/><circle cx="5" cy="18.5" r="1.4" fill="currentColor" stroke="none"/><path d="M17.5 3.8a4.2 4.2 0 0 1 4.2 4.2c0 3-4.2 7.2-4.2 7.2s-4.2-4.2-4.2-7.2a4.2 4.2 0 0 1 4.2-4.2z"/><circle cx="17.5" cy="8" r="1.5"/></>,
   statistics: <><path d="M3.5 3.5v17h17"/><path d="M6.5 17v-4h3v4M11 17V9.5h3V17M15.5 17v-6h3v6"/><path d="m6.5 10 4-3.4 3.4 1.5 4.4-4.1"/><circle cx="6.5" cy="10" r=".8" fill="currentColor" stroke="none"/><circle cx="10.5" cy="6.6" r=".8" fill="currentColor" stroke="none"/><circle cx="13.9" cy="8.1" r=".8" fill="currentColor" stroke="none"/><circle cx="18.3" cy="4" r=".8" fill="currentColor" stroke="none"/></>,
   settings: <><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6 1.7 1.7 0 0 0 10 3V2.8h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z"/></>,
   search: <><circle cx="10.5" cy="10.5" r="6.8"/><path d="m15.5 15.5 5 5"/></>,
@@ -111,6 +112,9 @@ const glyphs: Record<AppIconName, ReactNode> = {
   file: <><path d="M5 3h9l5 5v13H5zM14 3v5h5M8 13h8M8 17h6"/></>,
   mail: <><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></>,
   share: <><circle cx="18" cy="5" r="2.4"/><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="19" r="2.4"/><path d="m8.2 10.9 7.6-4.7M8.2 13.1l7.6 4.7"/></>,
+  mic: <><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></>,
+  phone: <><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></>,
+  external: <><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></>,
   link: <><path d="m9.5 14.5-1 1a4 4 0 1 1-5.7-5.7l3-3a4 4 0 0 1 5.7 0"/><path d="m14.5 9.5 1-1a4 4 0 1 1 5.7 5.7l-3 3a4 4 0 0 1-5.7 0M8.5 15.5l7-7"/></>,
   wifi: <><path d="M3 9c5-4 13-4 18 0M6.5 12.5c3-2.4 8-2.4 11 0M10 16c1.2-.9 2.8-.9 4 0"/><circle cx="12" cy="19" r=".8" fill="currentColor" stroke="none"/></>,
   tree: <><path d="M12 3 7 10h3l-5 7h14l-5-7h3zM12 17v4"/></>,

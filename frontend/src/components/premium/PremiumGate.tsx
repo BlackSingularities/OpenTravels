@@ -10,6 +10,7 @@ const featureCopy: Record<FeatureKey, { title: string; text: string }> = {
   bulk_editor: { title: 'Edytor tabelaryczny jest częścią Premium', text: 'Edytuj wiele komórek jak w arkuszu i zapisz cały zestaw zmian jednym kliknięciem.' },
   gpx_editor: { title: 'Zaawansowane GPX jest częścią Premium', text: 'Importuj ślady i opisuj niestandardowe, mieszane odcinki transportu.' },
   ai_summary: { title: 'Podsumowania AI są częścią Premium', text: 'Generuj narracyjne podsumowania i praktyczne wnioski z podróży.' },
+  recorder_ai: { title: 'Analiza AI rejestracji jest częścią Premium', text: 'Model AI poprawia rodzaje transportu, nazywa miejsca i zamienia notatki głosowe na wpisy.' },
   statistics: { title: 'Statystyki wymagają konta', text: 'Demo pokazuje możliwości aplikacji, ale prywatne statystyki powstają dopiero na Twoim koncie.' },
 }
 

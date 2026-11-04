@@ -1,8 +1,9 @@
-"""Shared OpenRouter access: HTTP, credit-aware retry and JSON repair.
+"""Shared AI access: OpenRouter HTTP with credit-aware retry, JSON repair and
+``complete_json`` - the one-call helper every feature uses.
 
-Extracted from ``ai_editor_service`` so the travel-summary and trip-planner
-services talk to the same endpoint with the same settings, retry behaviour and
-tolerance for messy model output.
+The provider itself is chosen per feature slot in ``ai_providers`` (OpenRouter,
+OpenAI, Anthropic, Gemini, Mistral, local Ollama...); this module keeps the
+OpenRouter specifics and the tolerant JSON parsing.
 """
 import json
 import re
@@ -36,12 +37,12 @@ def json_request(url: str, api_key: Optional[str] = None, payload: Optional[dict
         raise RuntimeError(f"OpenRouter error {exc.code}: {detail}") from exc
 
 
-def chat_completion(payload: dict, api_key: str) -> dict:
+def chat_completion(payload: dict, api_key: str, base: str = OPENROUTER_API) -> dict:
     """Call OpenRouter chat completions, auto-shrinking max_tokens once if the
     account's credit balance can't cover the requested amount — this is a
     balance issue, not a "too much data" issue, so retrying smaller usually
     still produces a usable (if shorter) draft instead of hard failing."""
-    url = f"{OPENROUTER_API}/chat/completions"
+    url = f"{base.rstrip('/')}/chat/completions"
     try:
         return json_request(url, api_key, payload, "POST")
     except RuntimeError as exc:
@@ -67,9 +68,16 @@ def setting_float(value: Any, default: float) -> float:
 
 
 def get_openrouter_config(mask_secret: bool = True) -> dict:
-    cfg = get_ai_settings(mask_secret=mask_secret)
+    """Public AI status for the frontend (name kept for API compatibility)."""
+    from .ai_providers import PROVIDERS, provider_config, is_ready
+
+    cfg = get_ai_settings(mask_secret=False)
+    pid = (cfg.get("ai_main_provider") or "").strip() or "openrouter"
+    p = provider_config(pid if pid in PROVIDERS else "openrouter", cfg)
     return {
-        "apiKeyConfigured": bool(cfg.get("ai_openrouter_api_key") and cfg.get("ai_openrouter_api_key") != "***"),
+        "apiKeyConfigured": is_ready(p),
+        "provider": p["id"],
+        "providerLabel": p["label"],
         "model": cfg.get("ai_openrouter_model") or "",
         "temperature": setting_float(cfg.get("ai_openrouter_temperature"), 0.2),
     }
@@ -94,14 +102,10 @@ def list_openrouter_models() -> list[dict]:
     return models
 
 
-def require_credentials() -> tuple[str, str, float]:
-    """(api_key, model, temperature) or a ValueError the API layer turns into a 400."""
-    cfg = get_ai_settings(mask_secret=False)
-    api_key = cfg.get("ai_openrouter_api_key")
-    model = cfg.get("ai_openrouter_model")
-    if not api_key or not model:
-        raise ValueError("AI settings are not configured")
-    return api_key, model, setting_float(cfg.get("ai_openrouter_temperature"), 0.2)
+def require_credentials(feature: Optional[str] = None) -> dict:
+    """Resolved provider config for a feature slot (see ai_providers.resolve)."""
+    from .ai_providers import resolve
+    return resolve(feature or "main")
 
 
 # ── JSON repair ─────────────────────────────────────────────────────────────
@@ -216,12 +220,18 @@ def complete_json(
     temperature: Optional[float] = None,
     usage_user_id: Optional[int] = None,
     usage_operation: str = "ai",
+    feature: Optional[str] = None,
 ) -> tuple[dict, str]:
-    """Ask the configured model for one JSON object. Returns (parsed, model_id)."""
-    api_key, model, default_temperature = require_credentials()
+    """Ask the configured model for one JSON object. Returns (parsed, model_id).
+
+    ``feature`` selects a per-feature slot (provider + model) from ai_providers."""
+    from .ai_providers import chat
+
+    provider = require_credentials(feature)
+    model = provider["model"]
     payload = {
         "model": model,
-        "temperature": default_temperature if temperature is None else temperature,
+        "temperature": provider["temperature"] if temperature is None else temperature,
         "max_tokens": max_tokens,
         "response_format": {"type": "json_object"},
         "messages": [
@@ -229,9 +239,9 @@ def complete_json(
             {"role": "user", "content": user_prompt},
         ],
     }
-    response = chat_completion(payload, api_key)
+    response = chat(provider, payload)
     if usage_user_id is not None:
         from .subscription_service import record_usage, response_cost
-        record_usage(usage_user_id, response_cost(response), usage_operation, {"model": model})
+        record_usage(usage_user_id, response_cost(response), usage_operation, {"model": model, "provider": provider["id"]})
     content = (response.get("choices") or [{}])[0].get("message", {}).get("content") or ""
     return extract_json(content), model

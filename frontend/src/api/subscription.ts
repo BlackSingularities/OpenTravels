@@ -1,6 +1,6 @@
 import client from './client'
 
-export type FeatureKey = 'ai_editor' | 'planner' | 'bulk_editor' | 'gpx_editor' | 'ai_summary' | 'statistics'
+export type FeatureKey = 'ai_editor' | 'planner' | 'bulk_editor' | 'gpx_editor' | 'ai_summary' | 'recorder_ai' | 'statistics'
 
 export interface SubscriptionStatus {
   tier: string

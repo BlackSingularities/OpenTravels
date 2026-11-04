@@ -40,6 +40,7 @@ from .api.bulk import router as bulk_router
 from .api.geocode import router as geocode_router
 from .api.subscription import router as subscription_router
 from .api.app_release import router as app_release_router
+from .api.recorder import router as recorder_router
 
 # ---------------------------------------------------------------------------
 # Logging
@@ -169,6 +170,7 @@ app.include_router(bulk_router)
 app.include_router(geocode_router)
 app.include_router(subscription_router)
 app.include_router(app_release_router)
+app.include_router(recorder_router)
 
 
 # ---------------------------------------------------------------------------

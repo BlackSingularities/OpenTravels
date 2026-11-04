@@ -48,6 +48,7 @@ export const adminApi = {
   getAi: () => client.get('/settings/ai').then(r => r.data),
   saveAi: (data: Record<string, unknown>) => client.put('/settings/ai', data).then(r => r.data),
   aiModels: () => client.get('/settings/ai/openrouter/models').then(r => r.data),
+  aiProviderModels: (provider: string) => client.get('/settings/ai/models', { params: { provider } }).then(r => r.data),
   analytics: () => client.get('/admin/analytics').then(r => r.data),
   usersStats: () => client.get('/admin/users/stats').then(r => r.data),
   aiUsage: () => client.get('/admin/ai-usage').then(r => r.data),

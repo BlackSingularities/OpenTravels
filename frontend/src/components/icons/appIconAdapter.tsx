@@ -37,6 +37,8 @@ export const Waypoints = make('mixed'); export const Shuffle = make('mixed'); ex
 export const Building = make('city'); export const Building2 = Building; export const Hotel = make('hotel')
 export const Bed = make('bed'); export const BedDouble = Bed; export const Landmark = make('city'); export const Store = make('store')
 export const Trees = make('tree'); export const AirVent = make('route'); export const WashingMachine = make('settings')
+export const Mic = make('mic'); export const Smartphone = make('phone'); export const Radio = make('recorder'); export const MapPinned = make('pin')
+export const ExternalLink = make('external')
 export const Camera = make('camera'); export const Images = make('gallery'); export const Image = make('photo')
 export const ImageOff = make('close'); export const ImagePlus = make('photo'); export const ZoomIn = make('search')
 export const Aperture = make('camera'); export const Palette = make('gallery'); export const Crop = make('filter')

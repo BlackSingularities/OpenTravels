@@ -394,7 +394,7 @@ def encrypt_legacy_sensitive_settings() -> None:
     """One-time, idempotent migration of secrets previously stored as plaintext."""
     with db() as conn:
         rows = conn.execute(
-            "SELECT key, value FROM app_settings WHERE key IN ('smtp_password', 'ai_openrouter_api_key')"
+            "SELECT key, value FROM app_settings WHERE key = 'smtp_password' OR (key LIKE 'ai_%' AND key LIKE '%_api_key')"
         ).fetchall()
         for row in rows:
             value = row["value"] or ""
@@ -409,10 +409,10 @@ def get_ai_settings(mask_secret: bool = False) -> dict:
     with db() as conn:
         rows = conn.execute("SELECT key, value FROM app_settings WHERE key LIKE 'ai_%'").fetchall()
     data = {r["key"]: r["value"] for r in rows}
-    if data.get("ai_openrouter_api_key"):
-        data["ai_openrouter_api_key"] = _decrypt_setting(data["ai_openrouter_api_key"])
-    if mask_secret and data.get("ai_openrouter_api_key"):
-        data["ai_openrouter_api_key"] = "***"
+    # Every provider key (ai_<provider>_api_key) is encrypted at rest.
+    for key in [k for k in data if k.endswith("_api_key")]:
+        if data[key]:
+            data[key] = "***" if mask_secret else _decrypt_setting(data[key])
     return data
 
 
@@ -420,7 +420,7 @@ def save_ai_settings(settings_dict: dict) -> None:
     with db() as conn:
         for key, value in settings_dict.items():
             stored = str(value) if value is not None else ""
-            if key == "ai_openrouter_api_key":
+            if key.endswith("_api_key") and stored:
                 stored = _encrypt_setting(stored)
             conn.execute(
                 "INSERT OR REPLACE INTO app_settings (key, value) VALUES (?,?)",

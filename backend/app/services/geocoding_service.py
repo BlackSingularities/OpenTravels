@@ -156,5 +156,44 @@ class GeocodingService:
         self._save_cache()
         return name
 
+    def reverse_details(self, lat: float, lon: float) -> dict | None:
+        """Reverse geocode → {name, city, country, countryCode, address, category, type}.
+
+        Zoom 18 so a museum or hotel comes back by its own name, not the street.
+        Polish names first (Accept-Language), cached like every other lookup.
+        """
+        try:
+            lat_f, lon_f = round(float(lat), 5), round(float(lon), 5)
+        except (TypeError, ValueError):
+            return None
+        key = f"rd:{lat_f:.5f},{lon_f:.5f}"
+        if key in self._cache:
+            return self._cache[key]  # type: ignore[return-value]
+        params = urllib.parse.urlencode({
+            "lat": lat_f, "lon": lon_f, "format": "jsonv2", "zoom": 18, "addressdetails": 1,
+        })
+        data = self._rate_limited_json(f"{_NOMINATIM_REVERSE_URL}?{params}")
+        if not isinstance(data, dict) or data.get("error"):
+            return None  # not cached — a transient failure shouldn't stick
+        addr = data.get("address") or {}
+        city = (addr.get("city") or addr.get("town") or addr.get("village")
+                or addr.get("municipality") or addr.get("county"))
+        if city:
+            # Portuguese/Spanish parishes come back as "Sintra (Santa Maria e São Miguel, …)".
+            city = city.split(" (")[0].strip()
+        street = " ".join(x for x in [addr.get("road"), addr.get("house_number")] if x)
+        result = {
+            "name": data.get("name") or None,
+            "city": city,
+            "country": addr.get("country"),
+            "countryCode": (addr.get("country_code") or "").upper() or None,
+            "address": ", ".join(x for x in [street, city] if x) or data.get("display_name"),
+            "category": data.get("category"),
+            "type": data.get("type"),
+        }
+        self._cache[key] = result  # type: ignore[assignment]
+        self._save_cache()
+        return result
+
 
 geocoding_service = GeocodingService()
