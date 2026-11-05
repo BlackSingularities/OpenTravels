@@ -89,6 +89,24 @@ async def update_travel(
     return {"ok": True}
 
 
+@router.put("/travels/{travel_id}/plan")
+async def update_travel_plan(
+    travel_id: str,
+    body: Dict[str, Any] = Body(default={}),
+    current_user: User = Depends(get_writable_user),
+):
+    rows = body.get("days", [])
+    if not isinstance(rows, list) or len(rows) > 1000 or any(
+        not isinstance(row, dict) or any(not isinstance(row.get(key, ""), str) for key in ("id", "date", "time", "place", "description"))
+        for row in rows
+    ) or not isinstance(body.get("notes", ""), str):
+        raise HTTPException(422, "Nieprawidłowy format planu")
+    plan = {"days": [{key: row.get(key, "") for key in ("id", "date", "time", "place", "description")} for row in rows], "notes": body.get("notes", "")}
+    if not svc.save_travel_plan(get_effective_user_id(current_user.id), travel_id, plan):
+        raise HTTPException(404, "Travel not found")
+    return {"ok": True}
+
+
 @router.put("/travels/{travel_id}/summary")
 async def update_travel_summary(
     travel_id: str,

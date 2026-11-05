@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { travelsApi } from '../api/travels'
+import TravelPlanTab from '../components/travel/TravelPlanTab'
 import StepBasicInfo from './editor/StepBasicInfo'
 import StepAccommodation from './editor/StepAccommodation'
 import StepTransport from './editor/StepTransport'
@@ -22,6 +23,7 @@ const STEPS: Step[] = [
   { icon: Camera, label: 'Zdjęcia' },
   { icon: BookOpen, label: 'Podsumowanie' },
   { icon: Eye, label: 'Przegląd' },
+  { icon: Clipboard, label: 'Plan' },
 ]
 
 export default function TravelEditorPage() {
@@ -29,7 +31,7 @@ export default function TravelEditorPage() {
   const navigate = useNavigate()
   const isEditing = !!routeTravelId
 
-  const [currentStep, setCurrentStep] = useState<number>(0)
+  const [currentStep, setCurrentStep] = useState<number>(() => new URLSearchParams(window.location.search).get('tab') === 'plan' ? 7 : 0)
   const [travelId, setTravelId] = useState<string | null>(routeTravelId ?? null)
   const [completedSteps, setCompletedSteps] = useState<Set<number>>(new Set())
   const [travelData, setTravelData] = useState<Record<string, unknown> | null>(null)
@@ -111,6 +113,8 @@ export default function TravelEditorPage() {
         return travelId ? (
           <StepTravelSummary key={refreshKey} travelId={travelId} />
         ) : <LockedStep onGo={() => setCurrentStep(0)} />
+      case 7:
+        return travelId ? <TravelPlanTab key={travelId} travelId={travelId} editable /> : <LockedStep onGo={() => setCurrentStep(0)} />
       case 6:
         return <SummaryStep travelId={travelId} travelData={travelData} />
       default:
@@ -131,7 +135,8 @@ export default function TravelEditorPage() {
       )}
 
       <nav className="editor-topnav">
-        {STEPS.map((step, i) => {
+        {[0, 7, 1, 2, 3, 4, 5, 6].map(i => {
+          const step = STEPS[i]
           const Icon = step.icon
           return (
           <button

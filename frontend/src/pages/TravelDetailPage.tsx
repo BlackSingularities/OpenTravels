@@ -10,6 +10,7 @@ import { formatCurrency, formatDate, formatDistance, pluralize } from '../utils/
 import { getTransportIcon } from '../utils/transportIcons'
 import { TRANSPORT_CONFIG } from '../config/constants'
 import AppIcon, { type AppIconName } from '../components/icons/AppIcon'
+import TravelPlanTab from '../components/travel/TravelPlanTab'
 import OverviewTab from './travel-detail/OverviewTab'
 import PhotosTab from './travel-detail/PhotosTab'
 import TransportTab from './travel-detail/TransportTab'
@@ -21,6 +22,7 @@ import type { Travel } from '../types'
 const JourneyView = lazy(() => import('../features/journey/JourneyView'))
 
 const TABS: Array<{ id: string; label: string; icon: AppIconName }> = [
+  { id: 'plan', label: 'Plan', icon: 'file' },
   { id: 'overview', label: 'Przegląd', icon: 'dashboard' },
   { id: 'journey', label: 'Dzień po dniu', icon: 'route' },
   { id: 'summary', label: 'Podsumowanie', icon: 'file' },
@@ -227,6 +229,7 @@ export default function TravelDetailPage() {
       </div>
 
       <div className="tab-content-area" key={activeTab}>
+        {activeTab === 'plan' && <TravelPlanTab key={travelId} travelId={travelId!} />}
         {activeTab === 'overview' && <OverviewTab travel={travel} travelId={travelId!} onOpenPhotos={() => setActiveTab('photos')} />}
         {activeTab === 'journey' && (
           <Suspense fallback={<div className="skeleton" style={{ height: 420 }} />}>

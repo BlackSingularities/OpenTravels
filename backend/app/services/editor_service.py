@@ -100,14 +100,26 @@ def update_travel(user_id: int, item_id: str, data: dict) -> bool:
         ).fetchone()
         if existing_row:
             existing = json.loads(existing_row[0])
-            for key in ("accommodation", "timeline", "visitedCities", "odwiedzone_miasta", "coverImage", "coverThumbnail", "summary"):
-                if key in existing and key not in data:
+            for key in ("accommodation", "timeline", "visitedCities", "odwiedzone_miasta", "coverImage", "coverThumbnail", "summary", "plan"):
+                if key in existing and (key not in data or key == "plan"):
                     data[key] = existing[key]
         cur = conn.execute(
             "UPDATE travels SET data = ? WHERE id = ? AND user_id = ?",
             (json.dumps(data), item_id, user_id),
         )
     return cur.rowcount > 0
+
+
+def save_travel_plan(user_id: int, travel_id: str, plan: dict) -> bool:
+    """Replace only planning data; never create actual expenses or timeline events."""
+    with db() as conn:
+        row = conn.execute("SELECT data FROM travels WHERE id = ? AND user_id = ?", (travel_id, user_id)).fetchone()
+        if not row:
+            return False
+        travel = json.loads(row[0])
+        travel["plan"] = _sanitize(plan)
+        conn.execute("UPDATE travels SET data = ? WHERE id = ? AND user_id = ?", (json.dumps(travel), travel_id, user_id))
+    return True
 
 
 def delete_travel(user_id: int, item_id: str) -> bool:
