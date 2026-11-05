@@ -1,16 +1,45 @@
 @layer pages {
-  .travel-plan { max-width: 1400px; margin: 0 auto; }
+  .travel-plan { width: 100%; min-width: 0; }
+  .travel-plan > .travel-plan-header { padding-bottom: 20px; border-bottom: 1px solid var(--rule); margin-bottom: 20px; }
   .travel-plan-header, .travel-plan-actions { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
-  .travel-plan-header p { max-width: 760px; }
-  .travel-plan fieldset { border: 0; padding: 0; margin: 24px 0; min-width: 0; }
-  .travel-plan-table { overflow-x: auto; margin: 16px 0 28px; }
-  .travel-plan table { width: 100%; border-collapse: collapse; min-width: 680px; }
-  .travel-plan th, .travel-plan td { padding: 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border-color, #475569); white-space: pre-wrap; overflow-wrap: anywhere; }
-  .travel-plan th:nth-child(1) { width: 155px; }
-  .travel-plan th:nth-child(2) { width: 110px; }
-  .travel-plan th:nth-child(3) { width: 24%; }
-  .travel-plan input, .travel-plan textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-primary); color: var(--text-primary); }
-  .travel-plan td textarea { min-height: 86px; resize: vertical; }
-  .travel-plan-notes { min-height: 280px; resize: vertical; }
-  .travel-plan h3 { margin-top: 24px; }
+  .travel-plan-header p { margin-top: 6px; font-size: var(--fs-sm); color: var(--ink-3); }
+  .travel-plan fieldset { display: grid; gap: 24px; border: 0; padding: 0; margin: 20px 0; min-width: 0; }
+  .travel-plan-panel { min-width: 0; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r-lg); overflow: hidden; }
+  .travel-plan-panel > .travel-plan-header { padding: 18px 20px; border-bottom: 1px solid var(--rule-soft); }
+  .travel-plan-panel h3 { display: flex; gap: 8px; align-items: center; font-size: var(--fs-base); font-weight: 650; }
+  .travel-plan-panel h3 > svg { color: var(--copper); }
+  .travel-plan-panel .travel-plan-header p { font-size: var(--fs-xs); }
+  .travel-plan-panel-body { padding: 20px; }
+  .travel-plan-panel-body > p { color: var(--ink-3); font-size: var(--fs-sm); margin-bottom: 10px; }
+  .travel-plan-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 36px 20px; text-align: center; background: var(--surface-2); }
+  .travel-plan-empty-icon { display: grid; place-items: center; width: 56px; height: 56px; border: 1px solid var(--copper-line); border-radius: var(--r-lg); background: var(--copper-soft); color: var(--copper-ink); }
+  .travel-plan-empty h4 { font-size: var(--fs-base); font-weight: 650; }
+  .travel-plan-empty p { max-width: 52ch; font-size: var(--fs-sm); color: var(--ink-3); line-height: 1.6; }
+  .travel-plan-table { overflow-x: auto; }
+  .travel-plan table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .travel-plan th { background: var(--surface-2); color: var(--ink-3); font-size: var(--fs-2xs); font-weight: 650; text-transform: uppercase; letter-spacing: .06em; }
+  .travel-plan th, .travel-plan td { padding: 12px 16px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule-soft); }
+  .travel-plan td.field { display: table-cell; }
+  .travel-plan td { font-size: var(--fs-sm); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .travel-plan tr:last-child td { border-bottom: 0; }
+  .travel-plan th:nth-child(1) { width: 165px; }
+  .travel-plan th:nth-child(2) { width: 140px; }
+  .travel-plan th:nth-child(3) { width: 25%; }
+  .travel-plan th:nth-child(5) { width: 65px; }
+  .travel-plan td.field textarea { min-height: 70px; }
+  .travel-plan td .icon-btn:hover { color: var(--bad); background: var(--bad-soft); }
+  .travel-plan .field .travel-plan-notes { min-height: 160px; line-height: 1.65; }
+  .travel-plan > p { color: var(--ink-3); font-size: var(--fs-xs); }
+  @media (max-width: 850px) {
+    .travel-plan table, .travel-plan tbody, .travel-plan tr, .travel-plan td.field, .travel-plan td { display: block; width: 100%; }
+    .travel-plan thead { display: none; }
+    .travel-plan tbody { padding: 0 16px; }
+    .travel-plan tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--rule); }
+    .travel-plan tr:last-child { border-bottom: 0; }
+    .travel-plan td.field, .travel-plan td { padding: 0; border: 0; min-width: 0; }
+    .travel-plan td::before { content: attr(data-label); display: block; margin-bottom: 6px; font-size: var(--fs-xs); color: var(--ink-3); }
+    .travel-plan td:nth-child(3), .travel-plan td:nth-child(4) { grid-column: 1 / -1; }
+    .travel-plan td:last-child:not(.field) { grid-column: 2; text-align: right; }
+    .travel-plan-panel > .travel-plan-header, .travel-plan-panel-body { padding: 16px; }
+  }
 }
