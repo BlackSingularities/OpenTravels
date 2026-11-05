@@ -144,7 +144,13 @@ export interface OdwiedzoneMiasto {
   daty: string[]
 }
 
+export interface TravelPlan {
+  days: Array<{ id: string; date: string; time: string; place: string; description: string }>
+  notes: string
+}
+
 export interface Travel {
+  plan?: TravelPlan
   id: string
   name: string
   description?: string

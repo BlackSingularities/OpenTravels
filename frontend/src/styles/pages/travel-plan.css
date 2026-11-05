@@ -1,0 +1,16 @@
+@layer pages {
+  .travel-plan { max-width: 1400px; margin: 0 auto; }
+  .travel-plan-header, .travel-plan-actions { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .travel-plan-header p { max-width: 760px; }
+  .travel-plan fieldset { border: 0; padding: 0; margin: 24px 0; min-width: 0; }
+  .travel-plan-table { overflow-x: auto; margin: 16px 0 28px; }
+  .travel-plan table { width: 100%; border-collapse: collapse; min-width: 680px; }
+  .travel-plan th, .travel-plan td { padding: 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border-color, #475569); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .travel-plan th:nth-child(1) { width: 155px; }
+  .travel-plan th:nth-child(2) { width: 110px; }
+  .travel-plan th:nth-child(3) { width: 24%; }
+  .travel-plan input, .travel-plan textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-primary); color: var(--text-primary); }
+  .travel-plan td textarea { min-height: 86px; resize: vertical; }
+  .travel-plan-notes { min-height: 280px; resize: vertical; }
+  .travel-plan h3 { margin-top: 24px; }
+}

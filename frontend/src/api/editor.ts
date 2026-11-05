@@ -9,6 +9,9 @@ export const editorApi = {
   generateSummary: (travelId: string, scope: SummaryScope = 'all', city?: string): Promise<TravelSummary> =>
     client.post(`/editor/travels/${travelId}/summary/generate`, { scope, city }).then(r => r.data),
 
+  updatePlan: (id: string, data: import('../types').TravelPlan) =>
+    client.put(`/editor/travels/${id}/plan`, data).then(r => r.data),
+
   // Travels
   createTravel: (data: Record<string, unknown>) =>
     client.post('/editor/travels', data).then(r => r.data),
