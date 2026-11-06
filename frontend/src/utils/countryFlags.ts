@@ -77,19 +77,43 @@ export const COUNTRY_CODE_MAP: Record<string, string> = {
   'san marino': 'sm',
 }
 
+// Every ISO region the browser knows, by its Polish and English name — so a country missing
+// from the hand-written map above (Iran, Malezja, Zjednoczone Emiraty Arabskie…) still gets a flag.
+let byDisplayName: Map<string, string> | null = null
+const norm = (s: string) => s.trim().toLowerCase().normalize('NFD').replace(/\p{M}+/gu, '').replace(/ł/g, 'l')
+function lookup(country: string): string | undefined {
+  const direct = COUNTRY_CODE_MAP[country.toLowerCase()]
+  if (direct) return direct
+  if (!byDisplayName) {
+    byDisplayName = new Map()
+    try {
+      const names = ['pl', 'en'].map(l => new Intl.DisplayNames([l], { type: 'region' }))
+      const A = 65
+      for (let i = 0; i < 26; i++) for (let j = 0; j < 26; j++) {
+        const code = String.fromCharCode(A + i, A + j)
+        for (const dn of names) {
+          const name = dn.of(code)
+          if (name && name !== code) byDisplayName.set(norm(name), code.toLowerCase())
+        }
+      }
+    } catch { /* old browser — the hand-written map only */ }
+  }
+  return byDisplayName.get(norm(country))
+}
+
 export function getFlagUrl(country: string, _size?: string): string | null {
-  const code = COUNTRY_CODE_MAP[country.toLowerCase()]
+  const code = lookup(country)
   if (!code) return null
   return `https://flagcdn.com/h40/${code}.png`
 }
 
 export function getFlagIsoCode(country: string): string {
-  return COUNTRY_CODE_MAP[country.toLowerCase()] ?? ''
+  return lookup(country) ?? ''
 }
 
 // Returns 'fi fi-{code}' CSS class for flag-icons package, or '' if unknown
 export function getFlagEmoji(country: string): string {
-  const code = COUNTRY_CODE_MAP[country.toLowerCase()]
+  const code = lookup(country)
   if (!code) return ''
   return `fi fi-${code}`
 }
