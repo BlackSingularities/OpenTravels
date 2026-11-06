@@ -581,14 +581,14 @@ const Day = memo(function Day({ day, photosById, gps, onOpen, onOpenPhoto, onOpe
           {day.items.map(item => (
             <li
               key={item.id}
-              className={`jr-item is-${item.kind}${SLIM.has(item.kind) ? ' is-slim' : ''}${hoverId === item.id ? ' is-hovered' : ''}`}
+              className={`jr-item is-${item.kind}${SLIM.has(item.kind) ? ' is-slim' : ''}${item.time ? '' : ' is-untimed'}${hoverId === item.id ? ' is-hovered' : ''}`}
               onMouseEnter={() => map.ids.has(item.id) && setHoverId(item.id)}
               onMouseLeave={() => setHoverId(null)}
               onFocusCapture={() => map.ids.has(item.id) && setHoverId(item.id)}
               onBlurCapture={() => setHoverId(null)}
             >
               <ItemMarker item={item} />
-              <span className="jr-item-time num">{item.time ?? ''}</span>
+              {item.time && <span className="jr-item-time num">{item.time}</span>}
               {/* one malformed record must not take the whole journey down */}
               <ErrorBoundary fallback={<p className="jr-item-error">Nie udało się wyświetlić tego wpisu.</p>}>
                 <ItemView item={item} photosById={photosById} gps={gps} onOpen={onOpen} onOpenPhoto={onOpenPhoto} onOpenImage={onOpenImage} />
