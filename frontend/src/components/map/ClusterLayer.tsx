@@ -18,7 +18,15 @@ export interface PointMarker extends ClusterInput {
  * cell; clicking a group zooms to exactly what it holds, so the drill-down is
  * one click deep and never loses a record.
  */
-export default function ClusterLayer({ points, cell = 58 }: { points: PointMarker[]; cell?: number }) {
+/** Grid cell in screen pixels — about one marker, so only pins that would
+ *  actually sit on top of each other are grouped. */
+const CELL_PX = 32
+/** Fewer than this many pins in a cell are simply drawn side by side. */
+const MIN_GROUP = 3
+/** From city zoom on, nothing is grouped at all. */
+const NO_CLUSTER_FROM_ZOOM = 12
+
+export default function ClusterLayer({ points, cell = CELL_PX }: { points: PointMarker[]; cell?: number }) {
   const map = useMap()
   const [, bump] = useState(0)
 
@@ -30,7 +38,9 @@ export default function ClusterLayer({ points, cell = 58 }: { points: PointMarke
 
   const zoom = map.getZoom()
   const groups = useMemo(
-    () => clusterPoints(points, pos => map.project(L.latLng(pos[0], pos[1]), zoom), cell),
+    () => zoom >= NO_CLUSTER_FROM_ZOOM
+      ? points.map(p => ({ key: p.id, pos: p.pos, items: [p] }))
+      : clusterPoints(points, pos => map.project(L.latLng(pos[0], pos[1]), zoom), cell),
     // `zoom` is what actually changes the projection; map is stable.
     [points, cell, zoom, map],
   )
@@ -43,7 +53,7 @@ export default function ClusterLayer({ points, cell = 58 }: { points: PointMarke
             <Popup>{p.popup}</Popup>
           </Marker>
         )
-        if (group.items.length === 1) return [single(group.items[0])]
+        if (group.items.length < MIN_GROUP) return group.items.map(single)
 
         const bounds = L.latLngBounds(group.items.map(i => L.latLng(i.pos[0], i.pos[1])))
         // Records pinned to the very same coordinates can never be separated by
