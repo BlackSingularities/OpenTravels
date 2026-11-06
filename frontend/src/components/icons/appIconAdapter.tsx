@@ -60,6 +60,7 @@ export const Ban = make('close'); export const CheckCircle = make('check'); expo
 export const XCircle = make('close'); export const AlertCircle = make('alert'); export const AlertTriangle = make('alert'); export const TriangleAlert = AlertTriangle
 export const Info = make('info'); export const Activity = make('statistics'); export const TrendingUp = make('statistics')
 export const BarChart3 = make('statistics'); export const Database = make('layers'); export const HardDrive = make('folder')
+export const Folder = make('folder'); export const FolderOpen = Folder; export const FolderTree = Folder
 export const Wifi = make('wifi'); export const Share2 = make('share'); export const Link2 = make('link'); export const Unlink = make('close')
 export const Mail = make('mail'); export const Send = make('plane'); export const Paperclip = make('link')
 export const FileText = make('file'); export const FileUp = make('upload'); export const Upload = make('upload')

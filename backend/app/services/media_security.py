@@ -6,7 +6,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit, urlunsplit
 from ..config import settings
 
 
-MEDIA_PREFIXES = ("/api/images/", "/api/models3d/", "/api/gpx/", "/api/tickets/")
+MEDIA_PREFIXES = ("/api/images/", "/api/models3d/", "/api/gpx/", "/api/tickets/", "/api/library/media/")
 DEFAULT_TTL_SECONDS = 60 * 60
 
 

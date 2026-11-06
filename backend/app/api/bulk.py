@@ -148,7 +148,14 @@ async def bulk_set_photo_coordinates(
     current_user: User = Depends(get_writable_user),
 ):
     uid = get_effective_user_id(current_user.id)
-    count = svc.bulk_set_photo_coordinates(uid, ids, coordinates)
+    # The photo editor works across both sources, so one call may carry
+    # uploaded ids and NAS-library ids (prefixed "lib:") at the same time.
+    library_ids = [i for i in ids if i.startswith("lib:")]
+    own_ids = [i for i in ids if not i.startswith("lib:")]
+    count = svc.bulk_set_photo_coordinates(uid, own_ids, coordinates) if own_ids else 0
+    if library_ids:
+        from ..services import library_service as lib
+        count += lib.set_coordinates_bulk(uid, library_ids, coordinates)
     return {"updated": count}
 
 

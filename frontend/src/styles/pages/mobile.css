@@ -54,9 +54,6 @@
     .editor-main { padding: var(--s-4) var(--s-3); }
     .editor-topnav { padding-inline: var(--s-3); }
 
-    /* world map: filter bar stops left of the tool column */
-    .map-filter-bar { right: 60px; }
-
     /* travel expenses tab */
     .expenses-overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .overview-card { padding: var(--s-3); gap: 10px; }

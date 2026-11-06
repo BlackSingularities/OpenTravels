@@ -7,8 +7,10 @@ import { getMapProvider, MAP_PROVIDERS, type MapProviderKey } from '../../config
 import { imgUrl } from '../../utils/imageUrl'
 import { TRANSPORT_CONFIG } from '../../config/constants'
 import AppIcon, { type AppIconName } from '../icons/AppIcon'
-import { TRANSPORT_ICON_MARKUP } from '../icons/transportIconGlyphs'
 import MarkerSpiderfy from './MarkerSpiderfy'
+import ClusterLayer, { type PointMarker } from './ClusterLayer'
+import MapDock, { type DockGroup } from './MapDock'
+import { parseCoords as pc, greatCircle, pinIcon, chipIcon, photoIcon, endpointIcon } from './mapVisuals'
 
 delete (L.Icon.Default.prototype as any)._getIconUrl
 L.Icon.Default.mergeOptions({
@@ -92,65 +94,30 @@ const TYPE_LABEL: Record<string, string> = {
   taxi: 'Taxi', metro: 'Metro', tram: 'Tramwaj', walk: 'Spacer', other: 'Inne',
 }
 
-// Leaflet divIcon needs raw markup, so transport glyphs come from the same
-// source used by AppIcon instead of maintaining a second visual set.
-const LEAFLET_GLYPHS: Partial<Record<AppIconName, string>> = {
-  ...TRANSPORT_ICON_MARKUP,
-  compass: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.1 4.9-4.9 2.1 2.1-4.9z"/>',
-  hotel: '<path d="M3.3 20.5V5.2h17.4v15.3M6.5 8.4h2.2M11 8.4h2.2M15.5 8.4h2.2M6.5 12.4h2.2M15.5 12.4h2.2M9.8 20.5v-4.8h4.4v4.8"/>',
-  camera: '<path d="M4.2 7.2h3l1.3-2.3h7l1.3 2.3h3A1.8 1.8 0 0 1 20.6 9v9.2a1.8 1.8 0 0 1-1.8 1.8H4.2a1.8 1.8 0 0 1-1.8-1.8V9a1.8 1.8 0 0 1 1.8-1.8Z"/><circle cx="12" cy="13.5" r="3.5"/>',
-  attraction: '<path d="m12 2.8 2.5 5.1 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/>',
-  food: '<path d="M7.2 3v7.2M4.8 3v4.4c0 1.6 1.1 2.8 2.4 2.8s2.4-1.2 2.4-2.8V3M7.2 10.2V21M16.5 3v18M16.5 3c2.2 1.5 3.2 4.2 2.6 7.4h-2.6"/>',
-  ticket: '<path d="M4 5h16v4a3 3 0 0 0 0 6v4H4v-4a3 3 0 0 0 0-6zM12 7v2M12 11v2M12 15v2"/>',
-  gift: '<rect x="3" y="9" width="18" height="12" rx="1.5"/><path d="M2.5 6h19v4h-19zM12 6v15M12 6H8.7C5.8 6 5 2.5 7.5 2.5 9.5 2.5 12 6 12 6Zm0 0h3.3c2.9 0 3.7-3.5 1.2-3.5C14.5 2.5 12 6 12 6Z"/>',
+const PLACE_TONES = {
+  hotel: '#ff6b3d',
+  activity: '#16a66a',
+  restaurant: '#f59e0b',
+  attraction: '#176bff',
+  photo: '#8b5cf6',
+  souvenir: '#e84f82',
 }
 
-function appSvg(name: AppIconName, px: number, color = '#fff'): string {
-  const glyph = LEAFLET_GLYPHS[name] ?? LEAFLET_GLYPHS.compass
-  return `<svg viewBox="0 0 24 24" width="${px}" height="${px}" fill="none" color="${color}" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${glyph}</svg>`
-}
-
-function mkIcon(name: AppIconName, bg: string, sz = 30) {
-  return L.divIcon({
-    html: `<div style="background:${bg};border-radius:50%;width:${sz}px;height:${sz}px;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 16px rgba(15,61,120,.28);border:2px solid white;">${appSvg(name, Math.round(sz * 0.52))}</div>`,
-    className: '',
-    iconSize: [sz, sz],
-    iconAnchor: [sz / 2, sz / 2],
-  })
-}
-// Small hollow dot for route endpoints — unobtrusive when many routes are shown.
-function endpointIcon(color: string) {
-  return L.divIcon({
-    html: `<div style="width:11px;height:11px;border-radius:50%;background:${color};border:2px solid white;box-shadow:0 1px 3px rgba(0,0,0,0.4);"></div>`,
-    className: '',
-    iconSize: [11, 11],
-    iconAnchor: [5.5, 5.5],
-  })
+const IC = {
+  flightDep: pinIcon('plane', TC.flight, 34),
+  flightArr: pinIcon('plane', '#20b8b1', 34),
+  hotel: pinIcon('hotel', PLACE_TONES.hotel, 34),
+  activity: pinIcon('attraction', PLACE_TONES.activity, 32),
+  restaurant: chipIcon('food', PLACE_TONES.restaurant, 28),
+  attraction: pinIcon('ticket', PLACE_TONES.attraction, 32),
+  souvenir: chipIcon('gift', PLACE_TONES.souvenir, 28),
 }
 const ENDPOINT_ICONS: Record<string, L.DivIcon> = Object.fromEntries(
   Object.entries(TC).map(([k, c]) => [k, endpointIcon(c)])
 )
 
-const IC = {
-  flightDep: mkIcon('plane', TC.flight),
-  flightArr: mkIcon('plane', '#20b8b1'),
-  hotel:     mkIcon('hotel', '#ff6b3d'),
-  camera:    mkIcon('camera', '#8b5cf6', 24),
-  activity:  mkIcon('attraction', '#16a66a'),
-  restaurant:mkIcon('food', '#f59e0b', 24),
-  attraction:mkIcon('ticket', '#176bff', 24),
-  souvenir:  mkIcon('gift', '#e84f82', 24),
-}
-
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function pc(c: any): [number, number] | null {
-  if (!c) return null
-  if (Array.isArray(c) && c.length >= 2) return [+c[0], +c[1]]
-  const parts = String(c).split(',').map(s => parseFloat(s.trim()))
-  if (parts.length >= 2 && !isNaN(parts[0]) && !isNaN(parts[1])) return [parts[0], parts[1]]
-  return null
-}
 function fd(d?: string) {
   if (!d) return ''
   return d.slice(0, 10).split('-').reverse().join('-')
@@ -174,22 +141,22 @@ function hasTrack(hasGPS: boolean | undefined, coords: [number, number][] | unde
 // ─── Layer config ─────────────────────────────────────────────────────────────
 
 const LAYERS = [
-  { key: 'flights',        label: 'Loty',        icon: 'plane',      group: 'transport' },
-  { key: 'carTrips',       label: 'Auta',        icon: 'car',        group: 'transport' },
-  { key: 'trains',         label: 'Pociągi',     icon: 'train',      group: 'transport' },
-  { key: 'buses',          label: 'Autobusy',    icon: 'bus',        group: 'transport' },
-  { key: 'ferries',        label: 'Promy',       icon: 'ferry',      group: 'transport' },
-  { key: 'metros',         label: 'Metro',       icon: 'metro',      group: 'transport' },
-  { key: 'trams',          label: 'Tramwaje',    icon: 'tram',       group: 'transport' },
-  { key: 'taxis',          label: 'Taxi',        icon: 'taxi',       group: 'transport' },
-  { key: 'walks',          label: 'Spacery',     icon: 'walk',       group: 'transport' },
-  { key: 'others',         label: 'Inne',        icon: 'compass',    group: 'transport' },
-  { key: 'accommodations', label: 'Hotele',      icon: 'hotel',      group: 'places' },
-  { key: 'activities',     label: 'Aktywności',  icon: 'attraction', group: 'places' },
-  { key: 'restaurants',    label: 'Restauracje', icon: 'food',       group: 'places' },
-  { key: 'attractions',    label: 'Atrakcje',    icon: 'ticket',     group: 'places' },
-  { key: 'photos',         label: 'Zdjęcia',     icon: 'camera',     group: 'media' },
-  { key: 'souvenirs',      label: 'Zakupy',      icon: 'gift',       group: 'media' },
+  { key: 'flights',        label: 'Loty',        icon: 'plane',      group: 'transport', tone: TC.flight },
+  { key: 'carTrips',       label: 'Auta',        icon: 'car',        group: 'transport', tone: TC.car },
+  { key: 'trains',         label: 'Pociągi',     icon: 'train',      group: 'transport', tone: TC.train },
+  { key: 'buses',          label: 'Autobusy',    icon: 'bus',        group: 'transport', tone: TC.bus },
+  { key: 'ferries',        label: 'Promy',       icon: 'ferry',      group: 'transport', tone: TC.ferry },
+  { key: 'metros',         label: 'Metro',       icon: 'metro',      group: 'transport', tone: TC.metro },
+  { key: 'trams',          label: 'Tramwaje',    icon: 'tram',       group: 'transport', tone: TC.tram },
+  { key: 'taxis',          label: 'Taxi',        icon: 'taxi',       group: 'transport', tone: TC.taxi },
+  { key: 'walks',          label: 'Spacery',     icon: 'walk',       group: 'transport', tone: TC.walk },
+  { key: 'others',         label: 'Inne',        icon: 'compass',    group: 'transport', tone: TC.other },
+  { key: 'accommodations', label: 'Hotele',      icon: 'hotel',      group: 'places',    tone: PLACE_TONES.hotel },
+  { key: 'activities',     label: 'Aktywności',  icon: 'attraction', group: 'places',    tone: PLACE_TONES.activity },
+  { key: 'restaurants',    label: 'Restauracje', icon: 'food',       group: 'places',    tone: PLACE_TONES.restaurant },
+  { key: 'attractions',    label: 'Atrakcje',    icon: 'ticket',     group: 'places',    tone: PLACE_TONES.attraction },
+  { key: 'photos',         label: 'Zdjęcia',     icon: 'camera',     group: 'media',     tone: PLACE_TONES.photo },
+  { key: 'souvenirs',      label: 'Zakupy',      icon: 'gift',       group: 'media',     tone: PLACE_TONES.souvenir },
 ] as const
 type LayerKey = typeof LAYERS[number]['key']
 type Visible = Record<LayerKey, boolean>
@@ -203,17 +170,18 @@ const TRANSPORT_LAYERS: [LayerKey, string][] = [
 
 function cnt(key: LayerKey, d: MapData, byType: (t: string) => Transport[], gpsOnly: boolean): number {
   const only = <T,>(items: T[], test: (i: T) => boolean) => gpsOnly ? items.filter(test) : items
+  const tr = (t: string) => only(byType(t), x => hasTrack(x.hasGPS, x.gpsCoordinates)).length
   switch (key) {
     case 'flights':        return only(d.flights ?? d.flightArcs ?? [], f => hasTrack(f.hasGPS, f.gpsCoordinates)).length
     case 'carTrips':       return only(d.carTrips ?? [], c => hasTrack(c.hasGPS, c.gpsCoordinates)).length
-    case 'trains':         return only(byType('train'), t => hasTrack(t.hasGPS, t.gpsCoordinates)).length
-    case 'buses':          return only(byType('bus'), t => hasTrack(t.hasGPS, t.gpsCoordinates)).length
-    case 'ferries':        return only(byType('ferry'), t => hasTrack(t.hasGPS, t.gpsCoordinates)).length
-    case 'taxis':          return only(byType('taxi'), t => hasTrack(t.hasGPS, t.gpsCoordinates)).length
-    case 'metros':         return only(byType('metro'), t => hasTrack(t.hasGPS, t.gpsCoordinates)).length
-    case 'trams':          return only(byType('tram'), t => hasTrack(t.hasGPS, t.gpsCoordinates)).length
-    case 'walks':          return only(byType('walk'), t => hasTrack(t.hasGPS, t.gpsCoordinates)).length
-    case 'others':         return only(byType('other'), t => hasTrack(t.hasGPS, t.gpsCoordinates)).length
+    case 'trains':         return tr('train')
+    case 'buses':          return tr('bus')
+    case 'ferries':        return tr('ferry')
+    case 'taxis':          return tr('taxi')
+    case 'metros':         return tr('metro')
+    case 'trams':          return tr('tram')
+    case 'walks':          return tr('walk')
+    case 'others':         return tr('other')
     case 'accommodations': return d.accommodationPins?.length ?? 0
     case 'activities':     return d.activities?.length ?? 0
     case 'restaurants':    return d.restaurants?.length ?? 0
@@ -224,10 +192,10 @@ function cnt(key: LayerKey, d: MapData, byType: (t: string) => Transport[], gpsO
   }
 }
 
-const GROUPS = [
-  { label: 'Transport',   keys: ['flights','carTrips','trains','buses','ferries','metros','trams','taxis','walks','others'] as LayerKey[] },
-  { label: 'Miejsca',     keys: ['accommodations','activities','restaurants','attractions'] as LayerKey[] },
-  { label: 'Zapisy', keys: ['photos','souvenirs'] as LayerKey[] },
+const GROUPS: { label: string; keys: LayerKey[] }[] = [
+  { label: 'Transport', keys: ['flights', 'carTrips', 'trains', 'buses', 'ferries', 'metros', 'trams', 'taxis', 'walks', 'others'] },
+  { label: 'Miejsca',   keys: ['accommodations', 'activities', 'restaurants', 'attractions'] },
+  { label: 'Zapisy',    keys: ['photos', 'souvenirs'] },
 ]
 
 // ─── Map instance bridge (for recenter) ─────────────────────────────────────────
@@ -263,26 +231,45 @@ function MapBridge({ data, focusBounds, onMap }: { data: MapData; focusBounds?: 
 interface RouteLineProps {
   positions: [number, number][]
   color: string
-  dashed: boolean
-  gps: boolean
+  /** No recorded track — drawn as an approximation. */
+  approx: boolean
   children: ReactNode
 }
-function RouteLine({ positions, color, dashed, gps, children }: RouteLineProps) {
-  // Solid GPS/CSV tracks get a bold line + white casing for contrast.
-  // Approximated routes (no track) are a thinner dashed line, no casing,
-  // so the dashes stay clearly readable.
-  const weight = gps ? 3.5 : 2
+
+/**
+ * One route, drawn in three passes: a wide translucent glow in the route's own
+ * colour, a white casing that lifts the line off the basemap, and the line
+ * itself. Recorded tracks are solid and heavier; approximated point-to-point
+ * routes are a lighter animated dash, so "this is where I actually went" and
+ * "this is roughly the connection" never read the same.
+ */
+function RouteLine({ positions, color, approx, children }: RouteLineProps) {
+  const [hover, setHover] = useState(false)
+  const base = approx ? 2.2 : 3.4
+  const weight = hover ? base + 1.6 : base
+  const on = {
+    mouseover: () => setHover(true),
+    mouseout: () => setHover(false),
+  }
   return (
     <>
-      {!dashed && <Polyline positions={positions} color="#ffffff" weight={weight + 3} opacity={0.35} />}
+      <Polyline positions={positions} color={color} weight={weight + (approx ? 5 : 8)}
+        opacity={hover ? 0.22 : 0.1} interactive={false} lineCap="round" lineJoin="round"
+        className="route-glow" />
+      {!approx && (
+        <Polyline positions={positions} color="#ffffff" weight={weight + 3} opacity={0.75}
+          interactive={false} lineCap="round" lineJoin="round" />
+      )}
       <Polyline
         positions={positions}
         color={color}
         weight={weight}
-        opacity={dashed ? 0.8 : 0.9}
-        dashArray={dashed ? '4,10' : undefined}
+        opacity={approx ? 0.85 : 0.95}
+        dashArray={approx ? '1,9' : undefined}
         lineCap="round"
         lineJoin="round"
+        className={approx ? 'route-line route-line--approx' : 'route-line route-line--track'}
+        eventHandlers={on}
       >
         <Popup>{children}</Popup>
       </Polyline>
@@ -293,14 +280,14 @@ function RouteLine({ positions, color, dashed, gps, children }: RouteLineProps) 
 function FlightRoute({ f, showMarkers, gpsOnly }: { f: Flight; showMarkers: boolean; gpsOnly: boolean }) {
   const from = pc(f.from.coordinates); const to = pc(f.to.coordinates)
   if (!from || !to) return null
-  // Solid line = has a real GPS/CSV track; dashed = approximated (from→to only).
   const track = hasTrack(f.hasGPS, f.gpsCoordinates)
   if (gpsOnly && !track) return null
-  const pts: [number, number][] = track ? f.gpsCoordinates : [from, to]
-  const dashed = !track
+  // Without a recorded track a flight is drawn on its great circle — the path
+  // the aircraft actually follows — not as a straight line across Mercator.
+  const pts: [number, number][] = track ? f.gpsCoordinates : greatCircle(from, to)
   return (
     <>
-      <RouteLine positions={pts} color={TC.flight} dashed={dashed} gps={!dashed}>
+      <RouteLine positions={pts} color={TC.flight} approx={!track}>
         <div className="map-pop">
           <p className="map-pop__title">
             <AppIcon name="plane" /> {f.airline} {f.flightNumber}
@@ -313,7 +300,7 @@ function FlightRoute({ f, showMarkers, gpsOnly }: { f: Flight; showMarkers: bool
             {f.duration ? <span><AppIcon name="clock" /> {fmin(f.duration)}</span> : null}
             {f.aircraft ? <span><AppIcon name="plane" /> {f.aircraft}</span> : null}
           </div>
-          {dashed && <p className="map-pop__note">* trasa przybliżona (brak GPS)</p>}
+          {!track && <p className="map-pop__note">* trasa przybliżona (ortodroma, brak śladu GPS)</p>}
         </div>
       </RouteLine>
       {showMarkers && (
@@ -336,10 +323,9 @@ function CarRoute({ c, showMarkers, gpsOnly }: { c: CarTrip; showMarkers: boolea
   const track = hasTrack(c.hasGPS, c.gpsCoordinates)
   if (gpsOnly && !track) return null
   const pts: [number, number][] = track ? c.gpsCoordinates! : [from, to]
-  const dashed = !track
   return (
     <>
-      <RouteLine positions={pts} color={TC.car} dashed={dashed} gps={!dashed}>
+      <RouteLine positions={pts} color={TC.car} approx={!track}>
         <div className="map-pop">
           <p className="map-pop__title">
             <AppIcon name="car" /> Przejazd
@@ -352,7 +338,7 @@ function CarRoute({ c, showMarkers, gpsOnly }: { c: CarTrip; showMarkers: boolea
             {c.distance ? <span><AppIcon name="distance" /> {c.distance} km</span> : null}
             {c.duration ? <span><AppIcon name="clock" /> {fmin(c.duration)}</span> : null}
           </div>
-          {dashed && <p className="map-pop__note">* trasa przybliżona (brak GPS)</p>}
+          {!track && <p className="map-pop__note">* trasa przybliżona (brak GPS)</p>}
         </div>
       </RouteLine>
       {showMarkers && (
@@ -371,13 +357,12 @@ function TransportRoute({ t, showMarkers, gpsOnly }: { t: Transport; showMarkers
   const track = hasTrack(t.hasGPS, t.gpsCoordinates)
   if (gpsOnly && !track) return null
   const pts: [number, number][] = track ? t.gpsCoordinates : [from, to]
-  const dashed = !track
   const color = TC[t.type] ?? '#64748b'
   const iconName = TFA[t.type] ?? 'compass'
   const endpoint = ENDPOINT_ICONS[t.type] ?? ENDPOINT_ICONS.other
   return (
     <>
-      <RouteLine positions={pts} color={color} dashed={dashed} gps={!dashed}>
+      <RouteLine positions={pts} color={color} approx={!track}>
         <div className="map-pop">
           <p className="map-pop__title">
             <AppIcon name={iconName} /> {TYPE_LABEL[t.type] ?? 'Transport'}
@@ -390,7 +375,7 @@ function TransportRoute({ t, showMarkers, gpsOnly }: { t: Transport; showMarkers
             {t.price ? <span className="map-pop__price"><AppIcon name="wallet" /> {t.price} {t.currency ?? 'PLN'}</span> : null}
           </div>
           {t.notes && <p className="map-pop__note">{t.notes.length > 90 ? t.notes.slice(0, 90) + '…' : t.notes}</p>}
-          {dashed && <p className="map-pop__note">* trasa przybliżona (brak GPS)</p>}
+          {!track && <p className="map-pop__note">* trasa przybliżona (brak GPS)</p>}
         </div>
       </RouteLine>
       {showMarkers && (
@@ -414,22 +399,10 @@ function AccPopup({ a }: { a: AccPin }) {
       {a.checkIn && <p className="map-pop__sub"><AppIcon name="calendar" /> {fd(a.checkIn)} – {fd(a.checkOut)}</p>}
       <div className="map-pop__meta">
         {a.beds ? <span><AppIcon name="bed" /> {a.beds}</span> : null}
-        {a.wifi ? <span><AppIcon name="route" /> Wi-Fi</span> : null}
+        {a.wifi ? <span><AppIcon name="wifi" /> Wi-Fi</span> : null}
         {a.airConditioning ? <span><AppIcon name="settings" /> Klima</span> : null}
         {a.price ? <span className="map-pop__price"><AppIcon name="wallet" /> {a.price} {a.currency ?? 'PLN'}</span> : null}
       </div>
-    </div>
-  )
-}
-
-// ─── Small UI atoms ─────────────────────────────────────────────────────────────
-
-function Switch({ on, label, hint, onToggle }: { on: boolean; label: string; hint?: string; onToggle: () => void }) {
-  return (
-    <div className="map-switch" onClick={onToggle} role="button" tabIndex={0}
-      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggle() } }}>
-      <span>{label}{hint && <span style={{ display: 'block', fontSize: 10.5, color: 'var(--text-light)' }}>{hint}</span>}</span>
-      <span className={`map-switch__track${on ? ' on' : ''}`}><span className="map-switch__thumb" /></span>
     </div>
   )
 }
@@ -515,7 +488,6 @@ export default function WorldMap2D({
   const [showMarkers, setShowMarkers] = useState(true)
   const [gpsOnly, setGpsOnly] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
-  const [settingsOpen, setSettingsOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<L.Map | null>(null)
   const [map, setMap] = useState<L.Map | null>(null)
@@ -536,7 +508,11 @@ export default function WorldMap2D({
     if (b && mapRef.current) { try { mapRef.current.fitBounds(b, { padding: [60, 60], maxZoom: 15 }) } catch {} }
   }
 
-  const toggle = (k: LayerKey) => setVisible(v => ({ ...v, [k]: !v[k] }))
+  const toggle = (k: string) => setVisible(v => ({ ...v, [k]: !v[k as LayerKey] }))
+  const setGroup = (keys: string[], on: boolean) =>
+    setVisible(v => ({ ...v, ...Object.fromEntries(keys.map(k => [k, on])) }))
+  const only = (key: string) =>
+    setVisible(Object.fromEntries(LAYERS.map(l => [l.key, l.key === key])) as Visible)
   const zoomBy = (delta: number) => mapRef.current?.setZoom(mapRef.current.getZoom() + delta)
 
   const mapFlights = data.flights ?? data.flightArcs ?? []
@@ -550,7 +526,97 @@ export default function WorldMap2D({
   // Sample photos max 2000
   const allPhotos = data.photoPins ?? []
   const step = allPhotos.length > 2000 ? Math.ceil(allPhotos.length / 2000) : 1
-  const photos = allPhotos.filter((_, i) => i % step === 0)
+  const photos = useMemo(() => allPhotos.filter((_, i) => i % step === 0), [allPhotos, step])
+
+  // Every pin on the map, as one clustered layer — so a dense city collapses
+  // into a single badge instead of a pile of overlapping markers.
+  const points = useMemo<PointMarker[]>(() => {
+    if (!showMarkers) return []
+    const out: PointMarker[] = []
+    const push = (
+      list: unknown[] | undefined,
+      key: LayerKey,
+      tone: string,
+      toPos: (x: any) => [number, number] | null,
+      icon: (x: any) => L.DivIcon,
+      popup: (x: any) => ReactNode,
+      priority = 0,
+    ) => {
+      if (!visible[key] || !list) return
+      list.forEach((raw, i) => {
+        const pos = toPos(raw)
+        if (!pos) return
+        out.push({ id: `${key}:${(raw as any)?.id ?? i}`, pos, tone, icon: icon(raw), popup: popup(raw), priority })
+      })
+    }
+
+    push(data.accommodationPins, 'accommodations', PLACE_TONES.hotel,
+      (a: AccPin) => pc(a.coordinates), () => IC.hotel, (a: AccPin) => <AccPopup a={a} />, 40)
+
+    push(data.activities, 'activities', PLACE_TONES.activity,
+      (a: PlacePin) => pc(a.coordinates), () => IC.activity,
+      (a: PlacePin) => (
+        <div className="map-pop">
+          <p className="map-pop__title"><AppIcon name="attraction" /> {a.name}</p>
+          {a.location && <p className="map-pop__sub">{a.location}</p>}
+          <div className="map-pop__meta">
+            {a.date ? <span><AppIcon name="calendar" /> {fd(a.date)}</span> : null}
+            {a.price ? <span className="map-pop__price"><AppIcon name="wallet" /> {a.price} {a.currency ?? 'PLN'}</span> : null}
+          </div>
+        </div>
+      ), 30)
+
+    push(data.attractions, 'attractions', PLACE_TONES.attraction,
+      (a: PlacePin) => pc(a.coordinates), () => IC.attraction,
+      (a: PlacePin) => (
+        <div className="map-pop">
+          <p className="map-pop__title"><AppIcon name="ticket" /> {a.name}</p>
+          {a.location && <p className="map-pop__sub">{a.location}</p>}
+          <div className="map-pop__meta">
+            {a.date ? <span><AppIcon name="calendar" /> {fd(a.date)}</span> : null}
+            {a.price ? <span className="map-pop__price"><AppIcon name="wallet" /> {a.price} {a.currency ?? 'PLN'}</span> : null}
+          </div>
+        </div>
+      ), 30)
+
+    push(data.restaurants, 'restaurants', PLACE_TONES.restaurant,
+      (r: PlacePin) => pc(r.coordinates), () => IC.restaurant,
+      (r: PlacePin) => (
+        <div className="map-pop">
+          <p className="map-pop__title"><AppIcon name="food" /> {r.name}</p>
+          {r.location && <p className="map-pop__sub">{r.location}</p>}
+          {r.date && <p className="map-pop__sub"><AppIcon name="calendar" /> {fd(r.date)}</p>}
+        </div>
+      ), 20)
+
+    push(photos, 'photos', PLACE_TONES.photo,
+      (p: PhotoPin) => pc(p.coordinates),
+      (p: PhotoPin) => photoIcon(p.thumbnailPath ? imgUrl(p.thumbnailPath) : undefined, PLACE_TONES.photo),
+      (p: PhotoPin) => (
+        <div className="map-pop">
+          {p.thumbnailPath && <img className="map-pop__img" src={imgUrl(p.thumbnailPath)} alt="" />}
+          <p className="map-pop__title"><AppIcon name="camera" /> {p.title || p.location || 'Zdjęcie'}</p>
+          {p.date && <p className="map-pop__sub"><AppIcon name="calendar" /> {fd(p.date)}</p>}
+        </div>
+      ), 10)
+
+    push(data.souvenirs, 'souvenirs', PLACE_TONES.souvenir,
+      (s: SouvenirPin) => pc(s.coordinates), () => IC.souvenir,
+      (s: SouvenirPin) => (
+        <div className="map-pop">
+          {s.thumbnailPath && <img className="map-pop__img" src={imgUrl(s.thumbnailPath)} alt={s.name} />}
+          <p className="map-pop__title"><AppIcon name="gift" /> {s.name}</p>
+          {s.location && <p className="map-pop__sub">{s.location}</p>}
+          {s.shop && <p className="map-pop__sub"><AppIcon name="store" /> {s.shop}</p>}
+          <div className="map-pop__meta">
+            {s.date ? <span><AppIcon name="calendar" /> {fd(s.date)}</span> : null}
+            {s.price ? <span className="map-pop__price"><AppIcon name="wallet" /> {s.price} {s.currency ?? 'PLN'}</span> : null}
+          </div>
+        </div>
+      ), 20)
+
+    return out
+  }, [data, photos, visible, showMarkers])
 
   // Live stats over visible layers (respects the GPS-only toggle, same as the routes actually drawn)
   const stats = useMemo(() => {
@@ -569,41 +635,28 @@ export default function WorldMap2D({
     return { routes, km, places, countries: data.visitedCountries?.length ?? 0 }
   }, [visible, mapFlights, data, byType, gpsOnly])
 
+  const dockGroups = useMemo<DockGroup[]>(
+    () => GROUPS.map(g => ({
+      label: g.label,
+      layers: g.keys
+        .map(k => {
+          const layer = LAYERS.find(l => l.key === k)!
+          return { key: k, label: layer.label, icon: layer.icon as AppIconName, tone: layer.tone, count: cnt(k, data, byType, gpsOnly), on: visible[k] }
+        })
+        .filter(l => l.count > 0),
+    })).filter(g => g.layers.length > 0),
+    [data, byType, gpsOnly, visible],
+  )
+
   const mapH = height ?? '100%'
   const hasFilters = availableYears.length > 0 || availableTravels.length > 0
 
   return (
     <div ref={containerRef} className={hasFilters ? 'map2d-root map2d-with-filters' : 'map2d-root'} style={{ position: 'relative', height: mapH, width: '100%', background: 'var(--bg-tertiary)' }}>
 
-      {/* ── Filters (top-left) ─────────────────────────────── */}
-      {hasFilters && (
-        <div className="map-panel map-filter-bar">
-          {availableYears.length > 0 && (
-            <select className="map-select" value={yearFilter ?? ''} onChange={e => onYearFilter?.(e.target.value ? parseInt(e.target.value) : undefined)}>
-              <option value="">Wszystkie lata</option>
-              {availableYears.map(y => <option key={y} value={y}>{y}</option>)}
-            </select>
-          )}
-          {availableTravels.length > 0 && (
-            <select className="map-select map-select--travel" value={travelIdFilter ?? ''} onChange={e => onTravelFilter?.(e.target.value || undefined)}>
-              <option value="">Wszystkie podróże</option>
-              {availableTravels.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-            </select>
-          )}
-          {(yearFilter || travelIdFilter) && (
-            <button className="map-clear-btn" title="Wyczyść filtry" onClick={() => { onYearFilter?.(undefined); onTravelFilter?.(undefined) }}>
-              <AppIcon name="close" />
-            </button>
-          )}
-        </div>
-      )}
-
       {/* ── Toolbar (top-right) ────────────────────────────── */}
-      <div className="map-toolbar" style={{ position: 'absolute', top: 12, right: 12, zIndex: 1001 }}>
-        <button className={`map-icon-btn${settingsOpen ? ' active' : ''}`} title="Warstwy i podkład" onClick={() => setSettingsOpen(o => !o)}>
-          <AppIcon name="filter" />
-        </button>
-        <button className="map-icon-btn" title="Wyśrodkuj" onClick={recenter}>
+      <div className="map-toolbar">
+        <button className="map-icon-btn" title="Wyśrodkuj na zapisanych miejscach" onClick={recenter}>
           <AppIcon name="locate" />
         </button>
         <button className="map-icon-btn" title={isFullscreen ? 'Zamknij pełny ekran' : 'Pełny ekran'} onClick={toggleFullscreen}>
@@ -616,25 +669,6 @@ export default function WorldMap2D({
         </div>
       </div>
 
-      {/* ── Settings panel ─────────────────────────────────── */}
-      {settingsOpen && (
-        <div className="map-panel map-settings" style={{ position: 'absolute', top: 12, right: 60, zIndex: 1001 }}>
-          <div className="map-settings__group">
-            <p className="map-settings__title">Podkład mapy</p>
-            <select className="map-select" style={{ width: '100%' }} value={provider} onChange={e => setProvider(e.target.value as MapProviderKey)}>
-              {(Object.keys(MAP_PROVIDERS) as MapProviderKey[]).map(k => (
-                <option key={k} value={k}>{MAP_PROVIDERS[k].name}</option>
-              ))}
-            </select>
-          </div>
-          <div className="map-settings__group">
-            <p className="map-settings__title">Widok</p>
-            <Switch on={!showMarkers} label="Tylko trasy" hint="Ukryj wszystkie znaczniki" onToggle={() => setShowMarkers(m => !m)} />
-            <Switch on={gpsOnly} label="Tylko z GPS/CSV" hint="Ukryj przybliżone trasy (bez śladu)" onToggle={() => setGpsOnly(v => !v)} />
-          </div>
-        </div>
-      )}
-
       {/* ── Map ───────────────────────────────────────────── */}
       <MapContainer center={[30, 15]} zoom={2} style={{ height: '100%', width: '100%' }} attributionControl={false} zoomControl={false} worldCopyJump rotate rotateControl={false} touchRotate shiftKeyRotate>
         <TileLayer key={provider} attribution={tileProvider.attribution} url={tileProvider.url} />
@@ -646,127 +680,45 @@ export default function WorldMap2D({
           visible[key] && byType(type).map(t => <TransportRoute key={t.id} t={t} showMarkers={showMarkers} gpsOnly={gpsOnly} />)
         )}
 
-        {showMarkers && visible.accommodations && data.accommodationPins?.map((a, i) => {
-          const pos = pc(a.coordinates); if (!pos) return null
-          return <Marker key={i} position={pos} icon={IC.hotel}><Popup><AccPopup a={a} /></Popup></Marker>
-        })}
-
-        {showMarkers && visible.activities && data.activities?.map((a, i) => {
-          const pos = pc(a.coordinates); if (!pos) return null
-          return (
-            <Marker key={i} position={pos} icon={IC.activity}>
-              <Popup><div className="map-pop">
-                <p className="map-pop__title"><AppIcon name="attraction" /> {a.name}</p>
-                {a.location && <p className="map-pop__sub">{a.location}</p>}
-                <div className="map-pop__meta">
-                  {a.date ? <span><AppIcon name="calendar" /> {fd(a.date)}</span> : null}
-                  {a.price ? <span className="map-pop__price"><AppIcon name="wallet" /> {a.price} {a.currency ?? 'PLN'}</span> : null}
-                </div>
-              </div></Popup>
-            </Marker>
-          )
-        })}
-
-        {showMarkers && visible.restaurants && data.restaurants?.map((r, i) => {
-          const pos = pc(r.coordinates); if (!pos) return null
-          return (
-            <Marker key={i} position={pos} icon={IC.restaurant}>
-              <Popup><div className="map-pop">
-                <p className="map-pop__title"><AppIcon name="food" /> {r.name}</p>
-                {r.location && <p className="map-pop__sub">{r.location}</p>}
-                {r.date && <p className="map-pop__sub"><AppIcon name="calendar" /> {fd(r.date)}</p>}
-              </div></Popup>
-            </Marker>
-          )
-        })}
-
-        {showMarkers && visible.attractions && data.attractions?.map((a, i) => {
-          const pos = pc(a.coordinates); if (!pos) return null
-          return (
-            <Marker key={i} position={pos} icon={IC.attraction}>
-              <Popup><div className="map-pop">
-                <p className="map-pop__title"><AppIcon name="ticket" /> {a.name}</p>
-                {a.location && <p className="map-pop__sub">{a.location}</p>}
-                <div className="map-pop__meta">
-                  {a.date ? <span><AppIcon name="calendar" /> {fd(a.date)}</span> : null}
-                  {a.price ? <span className="map-pop__price"><AppIcon name="wallet" /> {a.price} {a.currency ?? 'PLN'}</span> : null}
-                </div>
-              </div></Popup>
-            </Marker>
-          )
-        })}
-
-        {showMarkers && visible.photos && photos.map((p, i) => {
-          const pos = pc(p.coordinates); if (!pos) return null
-          return (
-            <Marker key={p.id ?? i} position={pos} icon={IC.camera}>
-              <Popup><div className="map-pop">
-                {p.thumbnailPath && <img className="map-pop__img" src={imgUrl(p.thumbnailPath)} alt="" />}
-                <p className="map-pop__title"><AppIcon name="camera" /> {p.title || p.location || 'Zdjęcie'}</p>
-                {p.date && <p className="map-pop__sub"><AppIcon name="calendar" /> {fd(p.date)}</p>}
-              </div></Popup>
-            </Marker>
-          )
-        })}
-
-        {showMarkers && visible.souvenirs && data.souvenirs?.map((s, i) => {
-          const pos = pc(s.coordinates); if (!pos) return null
-          return (
-            <Marker key={s.id ?? i} position={pos} icon={IC.souvenir}>
-              <Popup><div className="map-pop">
-                {s.thumbnailPath && <img className="map-pop__img" src={imgUrl(s.thumbnailPath)} alt={s.name} />}
-                <p className="map-pop__title"><AppIcon name="gift" /> {s.name}</p>
-                {s.location && <p className="map-pop__sub">{s.location}</p>}
-                {s.shop && <p className="map-pop__sub"><AppIcon name="store" /> {s.shop}</p>}
-                <div className="map-pop__meta">
-                  {s.date ? <span><AppIcon name="calendar" /> {fd(s.date)}</span> : null}
-                  {s.price ? <span className="map-pop__price"><AppIcon name="wallet" /> {s.price} {s.currency ?? 'PLN'}</span> : null}
-                </div>
-              </div></Popup>
-            </Marker>
-          )
-        })}
+        <ClusterLayer points={points} />
         <MarkerSpiderfy />
       </MapContainer>
 
       {/* ── Stats pill (top-center) ────────────────────────── */}
       {(stats.routes > 0 || stats.places > 0) && (
-        <div className="map-panel map-stats" style={{ position: 'absolute', top: 12, left: '50%', transform: 'translateX(-50%)', zIndex: 999 }}>
+        <div className="map-stats">
           {stats.routes > 0 && <span className="map-stats__item"><AppIcon name="route" /> <span className="map-stats__num">{stats.routes}</span> tras</span>}
           {stats.km > 0 && <span className="map-stats__item"><AppIcon name="distance" /> <span className="map-stats__num">{fkm(stats.km)}</span></span>}
           {stats.places > 0 && <span className="map-stats__item"><AppIcon name="pin" /> <span className="map-stats__num">{stats.places}</span> miejsc</span>}
           {stats.countries > 0 && <span className="map-stats__item"><AppIcon name="countries" /> <span className="map-stats__num">{stats.countries}</span></span>}
-          {gpsOnly && <span className="map-stats__item map-stats__badge" title="Ukryto przybliżone trasy bez GPS/CSV">GPS/CSV</span>}
+          {gpsOnly && <span className="map-stats__item map-stats__badge" title="Ukryto przybliżone trasy bez GPS/CSV">tylko ślady</span>}
         </div>
       )}
 
-      {/* ── Layer legend (bottom) ───────────────────────────── */}
-      <div className="map-panel map-legend">
-        <div className="map-legend__head">
-          {GROUPS.map((g, gi) => {
-            const layersToShow = g.keys
-              .map(k => ({ k, layer: LAYERS.find(l => l.key === k)!, n: cnt(k, data, byType, gpsOnly) }))
-              .filter(({ n }) => n > 0)
-            if (layersToShow.length === 0) return null
-            return (
-              <div key={g.label} className="map-legend__row">
-                <span className="map-legend__group-label">{g.label}</span>
-                {layersToShow.map(({ k, layer, n }) => {
-                  const on = visible[k]
-                  return (
-                    <button key={k} className={`map-chip${on ? ' on' : ''}`} onClick={() => toggle(k)}>
-                      <AppIcon name={layer.icon} />
-                      <span className="map-chip__label">{layer.label}</span>
-                      <span className="map-chip__count">{n}</span>
-                    </button>
-                  )
-                })}
-                {gi < GROUPS.length - 1 && <span className="map-legend__sep" />}
-              </div>
-            )
-          })}
-        </div>
-      </div>
+      {/* ── Dock: scope, view switches and layers ──────────── */}
+      <MapDock
+        years={availableYears.map(y => ({ value: String(y), label: String(y) }))}
+        travels={availableTravels.map(t => ({
+          value: t.id,
+          label: t.name,
+          hint: t.startDate ? t.startDate.slice(0, 10).split('-').reverse().join('.') : undefined,
+        }))}
+        year={yearFilter ? String(yearFilter) : undefined}
+        travelId={travelIdFilter}
+        onYear={v => onYearFilter?.(v ? Number(v) : undefined)}
+        onTravel={v => onTravelFilter?.(v || undefined)}
+        groups={dockGroups}
+        onToggleLayer={toggle}
+        onSetGroup={setGroup}
+        onOnly={only}
+        routesOnly={!showMarkers}
+        onRoutesOnly={() => setShowMarkers(m => !m)}
+        gpsOnly={gpsOnly}
+        onGpsOnly={() => setGpsOnly(v => !v)}
+        basemaps={(Object.keys(MAP_PROVIDERS) as MapProviderKey[]).map(k => ({ value: k, label: MAP_PROVIDERS[k].name }))}
+        basemap={provider}
+        onBasemap={v => setProvider(v as MapProviderKey)}
+      />
     </div>
   )
 }

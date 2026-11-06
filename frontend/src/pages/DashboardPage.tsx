@@ -7,6 +7,7 @@ import { statisticsApi } from '../api/index'
 import { queryKeys } from '../config/queryKeys'
 import TravelCard from '../components/travel/TravelCard'
 import EmptyState from '../components/ui/EmptyState'
+import FilterBar, { FilterPill, FilterSearch } from '../components/ui/FilterBar'
 import type { TravelSummary } from '../types'
 import { withBase } from '../config/env'
 import AppIcon, { ContinentIcon } from '../components/icons/AppIcon'
@@ -222,36 +223,19 @@ export default function DashboardPage() {
             )}
           </h2>
           <div className="view-actions">
-            <div className="dashboard-filters">
-              <select
-                value={filterCountry}
-                onChange={e => setFilterCountry(e.target.value)}
-                className="filter-select"
-              >
-                <option value="">Wszystkie kraje</option>
-                {meta?.countries?.map((c: string) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
-              <select
-                value={filterYear}
-                onChange={e => setFilterYear(e.target.value)}
-                className="filter-select"
-              >
-                <option value="">Wszystkie lata</option>
-                {meta?.years?.map((y: string) => (
-                  <option key={y} value={y}>{y}</option>
-                ))}
-              </select>
-              {(filterCountry || filterYear || search) && (
-                <button
-                  className="filter-clear-btn"
-                  onClick={() => { setFilterCountry(''); setFilterYear(''); setSearch('') }}
-                >
-                  Wyczyść
-                </button>
-              )}
-            </div>
+            <FilterBar
+              className="dashboard-filters"
+              lead={<FilterSearch value={search} onChange={setSearch} placeholder="Szukaj podróży…" />}
+              activeCount={[filterCountry, filterYear, search].filter(Boolean).length}
+              onReset={() => { setFilterCountry(''); setFilterYear(''); setSearch('') }}
+            >
+              <FilterPill label="Kraj" icon="countries" value={filterCountry} allLabel="Wszystkie kraje"
+                options={(meta?.countries ?? []).map((c: string) => ({ value: c, label: c }))}
+                onChange={setFilterCountry} />
+              <FilterPill label="Rok" icon="calendar" value={filterYear} allLabel="Wszystkie lata"
+                options={(meta?.years ?? []).map((y: string) => ({ value: y, label: y }))}
+                onChange={setFilterYear} />
+            </FilterBar>
           </div>
         </div>
 

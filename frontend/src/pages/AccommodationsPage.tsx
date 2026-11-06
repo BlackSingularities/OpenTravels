@@ -160,8 +160,8 @@ export default function AccommodationsPage() {
         }}
         chips={chips}
         selects={[
-          { key: 'travel', all: 'Wszystkie podróże', options: (travels as any[]).map(t => ({ value: String(t.id), label: t.name })), value: r => (r.acc.travelId != null ? String(r.acc.travelId) : undefined) },
-          { key: 'country', all: 'Wszystkie kraje', options: distinct(r => r.acc.country).map(c => ({ value: c, label: c })), value: r => r.acc.country },
+          { key: 'travel', label: 'Podróż', all: 'Wszystkie podróże', options: (travels as any[]).map(t => ({ value: String(t.id), label: t.name })), value: r => (r.acc.travelId != null ? String(r.acc.travelId) : undefined) },
+          { key: 'country', label: 'Kraj', all: 'Wszystkie kraje', options: distinct(r => r.acc.country).map(c => ({ value: c, label: c })), value: r => r.acc.country },
         ]}
         sorts={[
           { value: 'new', label: 'Najnowsze', compare: byDateDesc(r => r.checkIn), byDate: true },

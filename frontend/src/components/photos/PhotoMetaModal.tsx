@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Image as ImageIcon, Video, X } from 'lucide-react'
 import { editorApi } from '../../api/editor'
+import { libraryApi } from '../../api/library'
 import { parseCoordInput } from '../../config/constants'
 import { imgUrl } from '../../utils/imageUrl'
 import { coordsToString } from '../../utils/photoCoords'
@@ -107,6 +108,10 @@ export default function PhotoMetaModal({
     setForm(p => ({ ...p, [k]: v }))
 
   const isVideo = photo.mediaType === 'video'
+  // A frame linked from the NAS: the file itself is read-only, so only the
+  // place it was taken (and its name) can be set — everything else comes from
+  // the file and is shown for reference.
+  const isLibrary = photo.source === 'library'
   const imgSrc = photoSrc(photo)
 
   const handleSave = async (e: React.FormEvent) => {
@@ -131,6 +136,13 @@ export default function PhotoMetaModal({
       people: form.people.length ? form.people : undefined,
     }
     try {
+      if (isLibrary) {
+        const libPatch = { coordinates: patch.coordinates ?? null, location: form.location || null }
+        await libraryApi.patchItem(photo.id, libPatch)
+        onSaved({ ...photo, coordinates: libPatch.coordinates ?? undefined, location: libPatch.location ?? undefined } as Photo)
+        onClose()
+        return
+      }
       await editorApi.updatePhoto(photo.id, patch as Record<string, unknown>)
       onSaved({ ...photo, ...patch } as Photo)
       onClose()
@@ -152,9 +164,43 @@ export default function PhotoMetaModal({
       onClose={onClose}
       onSubmit={handleSave}
       saving={saving}
-      saveLabel="Zapisz metadane"
+      saveLabel={isLibrary ? 'Zapisz lokalizację' : 'Zapisz metadane'}
       error={error}
     >
+      {isLibrary ? (
+        <div className="form-row">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+            <div className="editor-modal-section-label">Lokalizacja</div>
+            <LocationPicker
+              label={isVideo ? 'Miejsce nagrania' : 'Miejsce zdjęcia'}
+              coordinates={form.coordinates}
+              address={form.location}
+              onChange={(coords, addr) => {
+                set('coordinates', coords)
+                if (addr) set('location', addr)
+              }}
+            />
+            <p className="library-meta-hint">
+              {photo.gpsSource === 'exif'
+                ? 'Współrzędne odczytane z pliku. Zmiana zostanie zapisana w aplikacji — plik na NAS-ie zostaje nietknięty.'
+                : 'Plik nie ma GPS. Wskaż miejsce, a zdjęcie pojawi się na mapie; plik na NAS-ie zostaje nietknięty.'}
+            </p>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+            <div className="editor-modal-section-label">Plik na NAS-ie</div>
+            <dl className="library-meta-list">
+              <dt>Plik</dt><dd title={photo.relPath}>{photo.relPath || photo.filename}</dd>
+              <dt>Aparat</dt><dd>{photo.camera || '—'}</dd>
+              <dt>Data</dt>
+              <dd>
+                {(photo.date || '').replace('T', ' ').slice(0, 16) || '—'}
+                <small>{photo.dateSource === 'exif' ? ' · z EXIF' : photo.dateSource === 'path' ? ' · z nazwy folderu' : photo.dateSource === 'mtime' ? ' · z daty pliku' : ''}</small>
+              </dd>
+              {photo.width && photo.height ? (<><dt>Rozmiar</dt><dd>{photo.width} × {photo.height}</dd></>) : null}
+            </dl>
+          </div>
+        </div>
+      ) : (
       <div className="form-row">
 
         {/* Left column */}
@@ -234,6 +280,7 @@ export default function PhotoMetaModal({
           </div>
         )}
       </div>
+      )}
     </EditorModal>
   )
 }

@@ -271,13 +271,13 @@ export default function StepPhotos({ travelId }: StepPhotosProps) {
                   </div>
                 )}
 
-                {/* Delete button */}
-                <button
+                {/* Delete button — NAS frames are only linked, there is nothing to delete */}
+                {photo.source !== 'library' && <button
                   className="photo-thumb-delete"
                   type="button"
                   onClick={e => { e.stopPropagation(); handleDelete(photo) }}
                   title="Usuń"
-                ><X size={12} /></button>
+                ><X size={12} /></button>}
 
                 {/* EXIF badge */}
                 {!isVideo && photo.camera && (

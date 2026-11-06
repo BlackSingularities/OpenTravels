@@ -1,0 +1,313 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { FolderTree, HardDrive, MapPin, RefreshCw, Trash2, Link2, AlertTriangle, Check } from 'lucide-react'
+import { libraryApi, type LibraryBrowse, type LibraryFolder, type LibraryStatus } from '../../api/library'
+import { fmtBytes, fmtNum } from './adminData'
+import AdminPanel, { AdminEmpty, AdminLoading, Meter } from './AdminPanel'
+import AppModal from '../../components/ui/AppModal'
+
+/**
+ * Biblioteka zdjęć — the folders on the NAS the application reads.
+ *
+ * Nothing here copies a file. A folder is pointed at, indexed, and from then
+ * on its frames show up in the gallery, on the map (when they carry GPS) and
+ * under the travel whose dates cover them. Removing a folder forgets the index
+ * and leaves the share untouched.
+ */
+
+const fmtDateTime = (iso?: string | null) =>
+  iso ? new Date(iso).toLocaleString('pl-PL', { dateStyle: 'short', timeStyle: 'short' }) : '—'
+
+export default function LibraryTab() {
+  const qc = useQueryClient()
+  const [picker, setPicker] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const { data, isLoading } = useQuery<LibraryStatus>({
+    queryKey: ['library', 'status'],
+    queryFn: libraryApi.status,
+    // while a scan runs the progress has to keep arriving
+    refetchInterval: q => ((q.state.data as LibraryStatus | undefined)?.scan?.running ? 1200 : false),
+  })
+
+  const invalidate = () => {
+    qc.invalidateQueries({ queryKey: ['library'] })
+    qc.invalidateQueries({ queryKey: ['photos'] })
+    qc.invalidateQueries({ queryKey: ['map'] })
+  }
+
+  const addFolder = useMutation({
+    mutationFn: ({ path, label }: { path: string; label: string }) => libraryApi.addFolder(path, label),
+    onSuccess: () => { setError(null); setPicker(false); invalidate() },
+    onError: (e: any) => setError(e?.response?.data?.detail ?? 'Nie udało się dodać folderu'),
+  })
+  const removeFolder = useMutation({
+    mutationFn: (id: string) => libraryApi.removeFolder(id),
+    onSuccess: invalidate,
+  })
+  const toggleFolder = useMutation({
+    mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) => libraryApi.patchFolder(id, { enabled }),
+    onSuccess: invalidate,
+  })
+  const scan = useMutation({
+    mutationFn: (full: boolean) => libraryApi.scan(undefined, full),
+    onSuccess: invalidate,
+  })
+  const rematch = useMutation({
+    mutationFn: () => libraryApi.rematch(),
+    onSuccess: invalidate,
+  })
+
+  const roots = data?.roots ?? []
+  const mounted = roots.some(r => r.exists)
+  const scanState = data?.scan
+  const progress = scanState?.running && scanState.total
+    ? Math.min(100, Math.round(((scanState.done ?? 0) / scanState.total) * 100))
+    : null
+
+  if (isLoading) return <AdminLoading />
+
+  return (
+    <div className="adm-stack">
+      {/* ── where the share is ──────────────────────────────── */}
+      <AdminPanel
+        title="Udział NAS"
+        aside={<span className={`lib-state lib-state--${mounted ? 'ok' : 'bad'}`}>{mounted ? 'podmontowany' : 'niedostępny'}</span>}
+      >
+        <p className="adm-hint">
+          Serwer czyta zdjęcia bezpośrednio z udziału — nic nie jest kopiowane ani przenoszone.
+          Lokalnie zapisują się wyłącznie miniatury{data?.storage ? ` (${fmtNum(data.storage.thumbnails)} plików, ${fmtBytes(data.storage.bytes)})` : ''}.
+        </p>
+        <ul className="lib-roots">
+          {roots.map(root => (
+            <li key={root.path} className={root.exists ? 'is-ok' : 'is-bad'}>
+              {root.exists ? <Check size={14} /> : <AlertTriangle size={14} />}
+              <code>{root.path}</code>
+              <span>{root.exists ? `${fmtNum(root.entries)} pozycji` : 'brak dostępu'}</span>
+            </li>
+          ))}
+        </ul>
+        {!mounted && (
+          <p className="adm-hint adm-alert">
+            Katalog biblioteki nie jest widoczny w kontenerze. Na serwerze domowym udział
+            <code>//nas/Public</code> jest podmontowany w <code>/mnt/nas-public</code>, a folder
+            <code>Fotografia</code> trafia do kontenera jako <code>/library/Fotografia</code>
+            (<code>docker-compose.override.yml</code>) — patrz <code>docs/library.md</code>.
+          </p>
+        )}
+      </AdminPanel>
+
+      {/* ── folders ─────────────────────────────────────────── */}
+      <AdminPanel
+        title="Foldery ze zdjęciami"
+        aside={
+          <div className="lib-actions">
+            <button type="button" className="btn-secondary" onClick={() => { setError(null); setPicker(true) }} disabled={!mounted}>
+              <FolderTree size={14} /> Wskaż folder
+            </button>
+            <button type="button" className="btn-primary" onClick={() => scan.mutate(false)}
+              disabled={!data?.folders.length || !!scanState?.running}>
+              <RefreshCw size={14} className={scanState?.running ? 'app-spin' : undefined} />
+              {scanState?.running ? 'Skanowanie…' : 'Skanuj'}
+            </button>
+          </div>
+        }
+      >
+        {error && <p className="adm-hint adm-alert">{error}</p>}
+
+        {data?.folders.length ? (
+          <ul className="lib-folders">
+            {data.folders.map(folder => (
+              <FolderRow
+                key={folder.id}
+                folder={folder}
+                onToggle={enabled => toggleFolder.mutate({ id: folder.id, enabled })}
+                onRemove={() => removeFolder.mutate(folder.id)}
+              />
+            ))}
+          </ul>
+        ) : (
+          <AdminEmpty>
+            Nie wskazano jeszcze żadnego folderu. Najlepiej dodać osobno każdy aparat
+            (np. <code>/library/Fotografia/DJI Air 3</code>) — wtedy tapety, montaże i bazy
+            programów leżące obok nie trafią do podróży.
+          </AdminEmpty>
+        )}
+        <p className="adm-hint">
+          Biblioteka skanuje się sama co 6 godzin (tylko nowe i zmienione pliki). Przycisk
+          „Skanuj” uruchamia to od razu.
+        </p>
+
+        {scanState?.running && (
+          <div className="lib-progress">
+            <div className="lib-progress-head">
+              <span>{scanState.folder ? `Skanuję: ${scanState.folder}` : 'Skanowanie…'}</span>
+              <span className="num">{fmtNum(scanState.done ?? 0)} / {fmtNum(scanState.total ?? 0)}</span>
+            </div>
+            <Meter value={scanState.done ?? 0} max={scanState.total ?? 1} tone="var(--copper)" label="Postęp skanowania" />
+          </div>
+        )}
+        {!scanState?.running && scanState?.finishedAt && (
+          <p className="adm-hint">
+            Ostatnie skanowanie {fmtDateTime(scanState.finishedAt)}:
+            {' '}dodano <strong>{fmtNum(scanState.added ?? 0)}</strong>,
+            {' '}zaktualizowano <strong>{fmtNum(scanState.updated ?? 0)}</strong>,
+            {' '}usunięto <strong>{fmtNum(scanState.removed ?? 0)}</strong>
+            {scanState.skippedRaw ? <>, pominięto <strong>{fmtNum(scanState.skippedRaw)}</strong> plików RAW</> : null}
+            {scanState.matched != null ? <>, dopasowano do podróży <strong>{fmtNum(scanState.matched)}</strong></> : null}.
+          </p>
+        )}
+        {scanState?.error && <p className="adm-hint adm-alert">Skanowanie przerwane: {scanState.error}</p>}
+        {progress !== null && <span className="sr-only">{progress}%</span>}
+      </AdminPanel>
+
+      {/* ── what is indexed ─────────────────────────────────── */}
+      <AdminPanel
+        title="Zawartość biblioteki"
+        aside={
+          <button type="button" className="btn-secondary" onClick={() => rematch.mutate()} disabled={rematch.isPending}>
+            <Link2 size={14} /> Dopasuj do podróży
+          </button>
+        }
+      >
+        <div className="lib-figures">
+          <Figure icon={<HardDrive size={14} />} label="Plików w bibliotece" value={fmtNum(data?.meta.total ?? 0)} />
+          <Figure icon={<MapPin size={14} />} label="Ze współrzędnymi" value={fmtNum(data?.meta.withGps ?? 0)}
+            hint={`${fmtNum(data?.meta.withoutGps ?? 0)} bez GPS — nie pokazują się na mapie`} />
+          <Figure icon={<Link2 size={14} />} label="Przypisanych do podróży" value={fmtNum(data?.meta.linkedToTravels ?? 0)}
+            hint={`${fmtNum(data?.meta.unlinked ?? 0)} poza datami podróży`} />
+          <Figure icon={<FolderTree size={14} />} label="Aparatów" value={fmtNum(data?.meta.cameras.length ?? 0)}
+            hint={data?.meta.cameras.slice(0, 4).join(', ')} />
+        </div>
+        <p className="adm-hint">
+          Zdjęcia bez GPS są normalnie widoczne w galerii — brakuje im tylko punktu na mapie.
+          Współrzędne można im nadać w <strong>Edycja danych → Zdjęcia</strong>; nadane ręcznie
+          przetrwają każde kolejne skanowanie.
+        </p>
+      </AdminPanel>
+
+      {picker && (
+        <FolderPicker
+          onClose={() => setPicker(false)}
+          onPick={(path, label) => addFolder.mutate({ path, label })}
+          busy={addFolder.isPending}
+        />
+      )}
+    </div>
+  )
+}
+
+function Figure({ icon, label, value, hint }: { icon: React.ReactNode; label: string; value: string; hint?: string }) {
+  return (
+    <div className="lib-figure">
+      <span className="lib-figure-label">{icon} {label}</span>
+      <strong className="num">{value}</strong>
+      {hint && <small>{hint}</small>}
+    </div>
+  )
+}
+
+function FolderRow({ folder, onToggle, onRemove }: {
+  folder: LibraryFolder
+  onToggle: (enabled: boolean) => void
+  onRemove: () => void
+}) {
+  const [confirming, setConfirming] = useState(false)
+  return (
+    <li className={`lib-folder${folder.available ? '' : ' is-missing'}`}>
+      <div className="lib-folder-main">
+        <strong>{folder.label}</strong>
+        <code>{folder.path}</code>
+      </div>
+      <span className="lib-folder-meta num">{fmtNum(folder.items)} plików</span>
+      <span className="lib-folder-meta">{folder.lastScanAt ? fmtDateTime(folder.lastScanAt) : 'nieskanowany'}</span>
+      {!folder.available && <span className="lib-state lib-state--bad">brak dostępu</span>}
+      <label className="lib-folder-switch">
+        <input type="checkbox" checked={folder.enabled} onChange={e => onToggle(e.target.checked)} />
+        <span>aktywny</span>
+      </label>
+      {confirming ? (
+        <span className="lib-folder-confirm">
+          <button type="button" className="btn-danger" onClick={onRemove}>Usuń z indeksu</button>
+          <button type="button" className="btn-secondary" onClick={() => setConfirming(false)}>Anuluj</button>
+        </span>
+      ) : (
+        <button type="button" className="icon-btn" title="Przestań korzystać z tego folderu"
+          onClick={() => setConfirming(true)}>
+          <Trash2 size={14} />
+        </button>
+      )}
+    </li>
+  )
+}
+
+function FolderPicker({ onClose, onPick, busy }: {
+  onClose: () => void
+  onPick: (path: string, label: string) => void
+  busy: boolean
+}) {
+  const [path, setPath] = useState<string | undefined>(undefined)
+  const [label, setLabel] = useState('')
+  const touchedLabel = useRef(false)
+
+  const { data, isFetching, error } = useQuery<LibraryBrowse>({
+    queryKey: ['library', 'browse', path ?? ''],
+    queryFn: () => libraryApi.browse(path),
+  })
+
+  const current = data?.path ?? null
+  const suggested = useMemo(() => (current ? current.split(/[\\/]/).filter(Boolean).pop() ?? '' : ''), [current])
+  useEffect(() => { if (!touchedLabel.current) setLabel(suggested) }, [suggested])
+
+  return (
+    <AppModal onClose={onClose} title="Wskaż folder na NAS-ie" maxWidth={720}>
+      <div className="lib-picker">
+        <p className="adm-hint">
+          Widoczne są tylko katalogi wewnątrz udziału podmontowanego dla aplikacji.
+          Wskaż pojedynczy aparat (zalecane) albo folder z aparatami — wtedy nazwa aparatu
+          bierze się z pierwszego podfolderu.
+        </p>
+
+        <div className="lib-picker-path">
+          <code>{current ?? 'Katalogi główne biblioteki'}</code>
+          {data?.parent && (
+            <button type="button" className="btn-secondary" onClick={() => setPath(data.parent ?? undefined)}>
+              Wyżej
+            </button>
+          )}
+          {current && (
+            <button type="button" className="btn-secondary" onClick={() => setPath(undefined)}>Na górę</button>
+          )}
+        </div>
+
+        {error ? <p className="adm-hint adm-alert">Nie udało się odczytać katalogu.</p> : null}
+
+        <ul className="lib-picker-list">
+          {isFetching && <li className="is-empty">Wczytywanie…</li>}
+          {!isFetching && (data?.entries.length ?? 0) === 0 && <li className="is-empty">Brak podkatalogów</li>}
+          {data?.entries.map(entry => (
+            <li key={entry.path}>
+              <button type="button" onClick={() => setPath(entry.path)}>
+                <FolderTree size={14} /> {entry.name}
+              </button>
+            </li>
+          ))}
+        </ul>
+
+        <label className="field">
+          <span>Nazwa w aplikacji</span>
+          <input value={label} onChange={e => { touchedLabel.current = true; setLabel(e.target.value) }}
+            placeholder="np. Fotografia" />
+        </label>
+
+        <div className="lib-picker-foot">
+          <button type="button" className="btn-secondary" onClick={onClose}>Anuluj</button>
+          <button type="button" className="btn-primary" disabled={!current || busy}
+            onClick={() => current && onPick(current, label)}>
+            {busy ? 'Dodawanie…' : 'Dodaj ten folder'}
+          </button>
+        </div>
+      </div>
+    </AppModal>
+  )
+}

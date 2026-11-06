@@ -118,6 +118,18 @@
   }
   .photo-masonry-item:hover img, .photo-masonry-item:hover video { transform: scale(1.04); }
   .photo-masonry-video-badge { position: absolute; top: 8px; left: 8px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(9, 22, 35, 0.6); color: #fff; }
+  /* frames linked from the NAS, never copied into the application */
+  .photo-masonry-source { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(9, 22, 35, 0.55); color: #fff; opacity: 0.85; }
+  /* metadata modal for a NAS frame — the file facts are reference only */
+  .library-meta-hint { margin: 0; font-size: var(--fs-xs, 0.78rem); color: var(--text-secondary); line-height: 1.45; }
+  .library-meta-list {
+    display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0;
+    padding: 12px 14px; border: 1px solid var(--border-color); border-radius: var(--radius-md, 10px);
+    background: var(--bg-secondary); font-size: 0.85rem;
+  }
+  .library-meta-list dt { color: var(--text-secondary); }
+  .library-meta-list dd { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .library-meta-list dd small { color: var(--text-secondary); }
   .photo-masonry-shade { position: absolute; inset: auto 0 0; height: 50%; background: linear-gradient(to top, rgba(9, 22, 35, 0.72), transparent); opacity: 0; transition: opacity var(--t-base); pointer-events: none; }
   .photo-masonry-caption {
     position: absolute; left: 10px; right: 10px; bottom: 9px;

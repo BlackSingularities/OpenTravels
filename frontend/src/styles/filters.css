@@ -1,0 +1,168 @@
+/* ════════════════════════════════════════════════════════════════════════
+   Filters — one toolbar for every view (components/ui/FilterBar, Popover)
+   The row never overflows: controls that do not fit move into "Więcej", and
+   every panel is portalled to <body> so nothing is clipped by a scroller.
+   ════════════════════════════════════════════════════════════════════════ */
+@layer components {
+
+  /* ── portalled panel ─────────────────────────────────────── */
+  .pop-panel {
+    position: fixed;
+    z-index: 4000;
+    display: flex;
+    flex-direction: column;
+    min-width: 180px;
+    max-width: min(92vw, 420px);
+    padding: 6px;
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--rule), var(--e-3);
+    overflow: hidden;
+    animation: pop-in var(--t-fast) var(--ease-out);
+  }
+  @keyframes pop-in { from { opacity: 0; transform: translateY(-4px) scale(0.985); } }
+  @media (prefers-reduced-motion: reduce) { .pop-panel { animation: none; } }
+
+  /* ── the bar ─────────────────────────────────────────────── */
+  .fbar { display: grid; gap: var(--s-2); width: 100%; min-width: 0; container-type: inline-size; container-name: fbar; }
+  .fbar__main { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; }
+  .fbar__lead { flex: 0 1 auto; min-width: 0; }
+  .fbar__row:empty { display: none; }
+  .fbar__trail { display: flex; align-items: center; gap: 8px; flex: none; }
+  .fbar__row {
+    position: relative;
+    display: flex; align-items: center; gap: 8px;
+    flex: 1 1 auto; min-width: 0;
+    /* measured scroller: items past the fold are absolutely positioned and
+       hidden by FilterBar, so nothing can spill past the right edge */
+    overflow: hidden;
+  }
+  .fbar__item { flex: none; }
+  .fbar__footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; width: 100%; }
+
+  /* ── pill ────────────────────────────────────────────────── */
+  .fb-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 34px; max-width: 100%; padding: 0 10px;
+    border-radius: var(--r-pill);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--rule);
+    font-size: var(--fs-xs); font-weight: 600;
+    color: var(--ink-2);
+    white-space: nowrap;
+    transition: background var(--t-fast), color var(--t-fast), box-shadow var(--t-fast);
+  }
+  .fb-pill svg { flex: none; color: var(--ink-4); }
+  .fb-pill__label { color: var(--ink-3); font-weight: 550; }
+  .fb-pill__label::after { content: ':'; }
+  .fb-pill__value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+  .fb-pill:hover { box-shadow: inset 0 0 0 1px var(--rule-strong); }
+  .fb-pill.is-open { box-shadow: inset 0 0 0 1.5px var(--focus); }
+  .fb-pill.is-set {
+    background: var(--copper-soft);
+    box-shadow: inset 0 0 0 1px var(--copper-line);
+    color: var(--copper-ink);
+  }
+  .fb-pill.is-set svg, .fb-pill.is-set .fb-pill__label, .fb-pill.is-set .fb-pill__value { color: inherit; }
+  .fb-pill__count {
+    display: grid; place-items: center;
+    min-width: 18px; height: 18px; padding: 0 5px;
+    border-radius: var(--r-pill);
+    background: var(--copper); color: #fff;
+    font-size: 10.5px; font-weight: 700;
+  }
+  .fb-pill--toggle .fb-pill__value { font-weight: 650; }
+  .fb-pill--more { flex: none; }
+  /* the number on "Więcej" counts tucked-away controls, not active filters —
+     so it stays neutral; copper is reserved for "something is filtered" */
+  .fb-pill--more .fb-pill__count { background: var(--fill); color: var(--ink-2); }
+
+  .fb-reset {
+    display: inline-flex; align-items: center; gap: 6px; flex: none;
+    height: 34px; padding: 0 10px;
+    border-radius: var(--r-pill);
+    color: var(--bad);
+    font-size: var(--fs-xs); font-weight: 650;
+    transition: background var(--t-fast);
+  }
+  .fb-reset .fb-pill__count { background: var(--bad); }
+  .fb-reset:hover { background: var(--bad-soft); }
+
+  /* ── search ──────────────────────────────────────────────── */
+  .fb-search {
+    display: flex; align-items: center; gap: 8px;
+    height: 34px; min-width: 0; max-width: 100%; padding: 0 10px;
+    border-radius: var(--r-pill);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--rule);
+    color: var(--ink-3);
+  }
+  .fb-search:focus-within { box-shadow: inset 0 0 0 1.5px var(--focus); }
+  .fb-search input {
+    width: 170px; min-width: 64px; flex: 1 1 auto;
+    border: 0; outline: 0; background: transparent;
+    font: inherit; font-size: var(--fs-sm); color: var(--ink);
+  }
+  .fb-search.is-wide input { width: 260px; }
+  .fb-search input::-webkit-search-cancel-button { display: none; }
+  .fb-search > button { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: var(--ink-3); }
+  .fb-search > button:hover { background: var(--fill); color: var(--ink); }
+
+  /* ── menu inside the popover ─────────────────────────────── */
+  .fb-menu__search {
+    display: flex; align-items: center; gap: 8px;
+    margin: 2px 2px 6px; padding: 0 10px;
+    height: 32px;
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+    color: var(--ink-3);
+  }
+  .fb-menu__search input { width: 100%; border: 0; outline: 0; background: transparent; font: inherit; font-size: var(--fs-sm); color: var(--ink); }
+  .fb-menu__list { margin: 0; padding: 0; list-style: none; overflow-y: auto; }
+  .fb-menu__item {
+    display: flex; align-items: center; gap: 8px;
+    width: 100%; padding: 7px 10px;
+    border-radius: var(--r-md);
+    font-size: var(--fs-sm); font-weight: 550; color: var(--ink-2);
+    text-align: left;
+    transition: background var(--t-fast), color var(--t-fast);
+  }
+  .fb-menu__item:hover { background: var(--surface-2); color: var(--ink); }
+  .fb-menu__item.is-on { background: var(--copper-soft); color: var(--copper-ink); font-weight: 650; }
+  .fb-menu__item svg { flex: none; margin-left: auto; }
+  .fb-menu__dot { flex: none; width: 9px; height: 9px; border-radius: 50%; }
+  .fb-menu__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fb-menu__text small { display: block; font-size: var(--fs-2xs); font-weight: 500; color: var(--ink-4); }
+  .fb-menu__count { flex: none; margin-left: auto; font-size: var(--fs-2xs); font-weight: 700; color: var(--ink-4); font-variant-numeric: tabular-nums; }
+  .fb-menu__item.is-on .fb-menu__count { color: inherit; }
+  .fb-menu__item svg + .fb-menu__count, .fb-menu__count + svg { margin-left: 0; }
+  .fb-menu__empty { padding: 10px; font-size: var(--fs-xs); color: var(--ink-3); text-align: center; }
+
+  .fb-more__list { display: grid; gap: 6px; padding: 2px; }
+  .fb-more__item > * { width: 100%; justify-content: flex-start; }
+  .fb-more__item .fb-pill { border-radius: var(--r-md); height: 36px; }
+  .fb-more__item .fb-pill__value { margin-right: auto; }
+
+  @media (max-width: 720px) {
+    .fb-search input { width: 120px; }
+    .fb-search.is-wide input { width: 150px; }
+    .fb-reset span:not(.fb-pill__count) { display: none; }
+  }
+
+  /* Narrow bar (phone, side panel): the search gets its own full-width line
+     and the controls share the line below, so neither is squeezed to a sliver. */
+  @container fbar (max-width: 560px) {
+    .fbar__main { flex-wrap: wrap; row-gap: 8px; }
+    .fbar__lead { flex: 1 1 100%; }
+    .fbar__lead .fb-search { width: 100%; height: 38px; }
+    .fbar__lead .fb-search input, .fbar__lead .fb-search.is-wide input { width: 100%; }
+    .fbar__trail .fb-pill__label { display: none; }
+  }
+}
+
+@layer components {
+  /* dark mode: panels and pills sit on the dark surface set */
+  .dark .pop-panel { background: var(--surface); }
+  .dark .fb-pill.is-set { background: color-mix(in srgb, var(--copper) 22%, var(--surface)); color: #f6d9c6; }
+  .dark .fb-menu__item.is-on { background: color-mix(in srgb, var(--copper) 22%, var(--surface)); color: #f6d9c6; }
+}

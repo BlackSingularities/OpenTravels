@@ -163,9 +163,9 @@ export default function AttractionsPage() {
         }}
         chips={chips}
         selects={[
-          { key: 'kind', all: 'Aktywności i zakupy', options: [{ value: 'activity', label: 'Tylko aktywności' }, { value: 'purchase', label: 'Tylko zakupy' }], value: i => i.kind },
-          { key: 'travel', all: 'Wszystkie podróże', options: (travels as any[]).map(t => ({ value: String(t.id), label: t.name })), value: i => (i.travelId != null ? String(i.travelId) : undefined) },
-          { key: 'country', all: 'Wszystkie kraje', options: countries.map(c => ({ value: c, label: c })), value: i => i.country },
+          { key: 'kind', label: 'Rodzaj', all: 'Aktywności i zakupy', options: [{ value: 'activity', label: 'Tylko aktywności' }, { value: 'purchase', label: 'Tylko zakupy' }], value: i => i.kind },
+          { key: 'travel', label: 'Podróż', all: 'Wszystkie podróże', options: (travels as any[]).map(t => ({ value: String(t.id), label: t.name })), value: i => (i.travelId != null ? String(i.travelId) : undefined) },
+          { key: 'country', label: 'Kraj', all: 'Wszystkie kraje', options: countries.map(c => ({ value: c, label: c })), value: i => i.country },
         ]}
         sorts={[
           { value: 'new', label: 'Najnowsze', compare: byDateDesc(i => String(i.date ?? '')), byDate: true },

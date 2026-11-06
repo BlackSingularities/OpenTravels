@@ -3,11 +3,12 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from ..dependencies import get_current_user
-from ..services.user_service import User
+from ..services.user_service import User, get_effective_user_id
 from ..services.data_service import get_data_service
 from ..services.geocoding_service import geocoding_service
 from ..services.canonical import effective_checkin, effective_checkout, visited_cities
 from ..services.gpx_cache import parse_gpx_trackpoints, parse_fr24_csv_trackpoints
+from ..services import library_service
 from ..config import settings
 
 router = APIRouter(prefix="/api/map", tags=["map"])
@@ -283,6 +284,9 @@ async def get_world_map_data(
     car_trips = _build_car_trips([c for c in ds.car_trips if c.get("travelId") in ids])
     others = _build_transports([t for t in ds.other_transports if t.get("travelId") in ids])
     photo_pins = _build_photo_pins([p for p in ds.photos if p.get("travelId") in ids])
+    # Frames linked from the NAS show up on the same layer — the ones without
+    # a GPS fix are simply not returned (map_pins filters on coordinates).
+    photo_pins += library_service.map_pins(get_effective_user_id(current_user.id), ids)
     acc_pins = _build_acc_pins([a for a in ds.get_accommodations() if a.get("travelId") in ids])
     expense_items = [e for e in ds.expense_items if e.get("travelId") in ids]
     act = _build_activities(expense_items, {t["id"]: t["name"] for t in travels})
@@ -309,6 +313,7 @@ async def get_travel_map_data(travel_id: str, current_user: User = Depends(get_c
     car_trips = _build_car_trips(ds.get_car_trips_by_travel_id(travel_id))
     others = _build_transports(ds.get_other_transports_by_travel_id(travel_id))
     photo_pins = _build_photo_pins(ds.get_photos_by_travel_id(travel_id))
+    photo_pins += library_service.map_pins(get_effective_user_id(current_user.id), {travel_id})
     acc_pins = _build_acc_pins([{**acc, "travelId": travel["id"], "travelName": travel["name"]} for acc in travel.get("accommodation", [])])
     expense_items = ds.get_expense_items_by_travel_id(travel_id)
     act = _build_activities(expense_items, {travel_id: travel["name"]})

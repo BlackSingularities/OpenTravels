@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  LayoutDashboard, Users, Globe, Bot, Images, Gauge, Link2,
+  LayoutDashboard, Users, Globe, Bot, Images, Gauge, Link2, FolderTree,
 } from 'lucide-react'
 import { useAuthStore } from '../stores/authStore'
 import { useTopBarSlot } from '../hooks/useTopBarSlot'
@@ -10,6 +10,7 @@ import { withBase } from '../config/env'
 import BarStats from '../components/ui/BarStats'
 import { formatAiCredits } from '../utils/aiCredits'
 import MediaManager from './admin/MediaManager'
+import LibraryTab from './admin/LibraryTab'
 import OverviewTab from './admin/OverviewTab'
 import UsersTab from './admin/UsersTab'
 import ContentTab from './admin/ContentTab'
@@ -21,11 +22,11 @@ import {
 } from './admin/adminData'
 import { userStatus } from './admin/UserManageModal'
 
-export type AdminTab = 'overview' | 'users' | 'content' | 'ai' | 'media' | 'system' | 'integrations'
+export type AdminTab = 'overview' | 'users' | 'content' | 'ai' | 'media' | 'library' | 'system' | 'integrations'
 
 export type Ping = { ms: number | null; state: 'ok' | 'slow' | 'error' | 'checking' }
 
-const TAB_IDS: AdminTab[] = ['overview', 'users', 'content', 'ai', 'media', 'system', 'integrations']
+const TAB_IDS: AdminTab[] = ['overview', 'users', 'content', 'ai', 'media', 'library', 'system', 'integrations']
 
 /** Round-trip to the readiness probe every 10 s — the one number that says the API is alive. */
 function usePing(): Ping {
@@ -80,6 +81,7 @@ function AdminConsole() {
     { id: 'content', label: 'Treści', icon: Globe, meta: analytics ? `${fmtNum(analytics.content.travels)} podr.` : undefined },
     { id: 'ai', label: 'Zużycie AI', icon: Bot, meta: ai ? `${formatAiCredits(ai.month.usd)} kr.` : undefined },
     { id: 'media', label: 'Media', icon: Images },
+    { id: 'library', label: 'Biblioteka NAS', icon: FolderTree },
     { id: 'system', label: 'System', icon: Gauge, meta: ping.ms !== null ? `${ping.ms} ms` : ping.state === 'error' ? 'błąd' : undefined },
     { id: 'integrations', label: 'Integracje', icon: Link2, meta: integrationsOn !== null ? `${integrationsOn}/2` : undefined, alert: integrationsOn !== null && integrationsOn < 2 ? 2 - integrationsOn : 0 },
   ]
@@ -125,6 +127,7 @@ function AdminConsole() {
         {tab === 'content' && <ContentTab />}
         {tab === 'ai' && <AiTab />}
         {tab === 'media' && <MediaManager />}
+        {tab === 'library' && <LibraryTab />}
         {tab === 'system' && <SystemTab ping={ping} />}
         {tab === 'integrations' && <IntegrationsTab />}
       </main>

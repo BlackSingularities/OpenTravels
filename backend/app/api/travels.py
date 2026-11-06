@@ -2,7 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from typing import Optional
 
 from ..dependencies import get_current_user
-from ..services.user_service import User
+from ..services.user_service import User, get_effective_user_id
+from ..services import library_service
 from ..services.data_service import get_data_service
 from ..services.timeline_builder import build_timeline
 from ..services.expense_aggregator import build_all_expenses
@@ -285,7 +286,13 @@ async def get_travel_timeline(travel_id: str, current_user: User = Depends(get_c
 
 @router.get("/{travel_id}/photos")
 async def get_travel_photos(travel_id: str, current_user: User = Depends(get_current_user)):
-    return get_data_service(current_user.id).get_photos_by_travel_id(travel_id)
+    photos = [{**p, "source": "upload"} for p in get_data_service(current_user.id).get_photos_by_travel_id(travel_id)]
+    # Frames linked from the NAS whose date falls inside the trip (or that were
+    # assigned to it by hand) — pointers only, the files stay on the share.
+    library, _ = library_service.query_items(
+        get_effective_user_id(current_user.id), travel_id=travel_id, order="date_asc"
+    )
+    return photos + library
 
 
 @router.get("/{travel_id}/expenses")

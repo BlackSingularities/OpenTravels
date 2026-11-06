@@ -4,6 +4,7 @@ import { formatDate } from '../../utils/formatters'
 import AppIcon, { type AppIconName } from '../icons/AppIcon'
 import BarStats, { type BarStat } from '../ui/BarStats'
 import EmptyState from '../ui/EmptyState'
+import FilterBar, { FilterPill, FilterSearch, FilterToggle } from '../ui/FilterBar'
 
 /**
  * The registry list shared by Transport, Noclegi, Aktywności i zakupy and
@@ -13,7 +14,7 @@ import EmptyState from '../ui/EmptyState'
  */
 
 export interface RegistryChip<T> { key: string; label: string; color?: string; icon?: ReactNode; match: (item: T) => boolean }
-export interface RegistrySelect<T> { key: string; all: string; options: Array<{ value: string; label: string }>; value: (item: T) => string | undefined }
+export interface RegistrySelect<T> { key: string; /** Short name shown on the pill, e.g. "Kraj". Falls back to `all`. */ label?: string; all: string; options: Array<{ value: string; label: string }>; value: (item: T) => string | undefined }
 export interface RegistrySort<T> { value: string; label: string; compare: (a: T, b: T) => number; /** groups by month while active */ byDate?: boolean }
 export interface RegistryRange<T> { key: string; label: string; kind: 'date' | 'number'; value: (item: T) => string | number | null | undefined }
 export interface RegistryColumn<T> { label: string; cell: (item: T) => ReactNode; num?: boolean }
@@ -105,33 +106,42 @@ export default function RegistryList<T>(p: RegistryListProps<T>) {
   const filtersActive = chip !== 'all' || !!search || Object.values(selected).some(Boolean) || rangeCount > 0
   const reset = () => { setChip('all'); setSearch(''); setSelected({}); setRange({}) }
 
+  const activeCount =
+    (chip !== 'all' ? 1 : 0) + (search ? 1 : 0) +
+    Object.values(selected).filter(Boolean).length + rangeCount
+
   const tools = (
-    <div className="reg-tools">
-      <label className="reg-search">
-        <AppIcon name="search" size={14} />
-        <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder={p.searchPlaceholder} />
-      </label>
+    <FilterBar
+      className="reg-filters"
+      lead={<FilterSearch value={search} onChange={setSearch} placeholder={p.searchPlaceholder} />}
+      trail={
+        <FilterPill label="Sortowanie" icon="statistics" value={sort} allLabel="Domyślne"
+          options={p.sorts.map(s => ({ value: s.value, label: s.label }))}
+          onChange={v => setSort(v || p.sorts[0].value)} />
+      }
+      activeCount={activeCount}
+      onReset={reset}
+    >
       {(p.selects ?? []).filter(s => s.options.length > 1).map(s => (
-        <select key={s.key} className="filter-select" value={selected[s.key] ?? ''} aria-label={s.all}
-          onChange={e => setSelected(v => ({ ...v, [s.key]: e.target.value }))}>
-          <option value="">{s.all}</option>
-          {s.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
+        <FilterPill
+          key={s.key}
+          label={s.label ?? s.all}
+          value={selected[s.key] || undefined}
+          allLabel={s.all}
+          options={s.options}
+          onChange={v => setSelected(prev => ({ ...prev, [s.key]: v }))}
+        />
       ))}
-      <select className="filter-select" value={sort} onChange={e => setSort(e.target.value)} aria-label="Sortowanie">
-        {p.sorts.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-      </select>
       {sortDef.byDate && p.layout === 'grid' && (
-        <button type="button" className={`reg-more${grouped ? ' is-on' : ''}`} onClick={toggleGrouped} aria-pressed={grouped} title="Grupuj po miesiącach">
-          <AppIcon name="calendar" size={13} />Miesiące
-        </button>
+        <FilterToggle label="Miesiące" icon="calendar" active={grouped} onToggle={toggleGrouped}
+          title="Grupuj kafelki po miesiącach" />
       )}
       {(p.ranges?.length ?? 0) > 0 && (
-        <button type="button" className={`reg-more${moreOpen || rangeCount ? ' is-on' : ''}`} onClick={() => setMoreOpen(o => !o)} aria-expanded={moreOpen}>
-          <AppIcon name="filter" size={13} />Zakres{rangeCount > 0 && <span className="num">{rangeCount}</span>}
-        </button>
+        <FilterToggle label="Zakres" icon="filter" active={moreOpen || rangeCount > 0}
+          count={rangeCount || undefined} onToggle={() => setMoreOpen(o => !o)}
+          title="Zakres dat i kwot" />
       )}
-    </div>
+    </FilterBar>
   )
 
   return (
@@ -169,10 +179,7 @@ export default function RegistryList<T>(p: RegistryListProps<T>) {
           </div>
         )}
         {filtersActive && (
-          <p className="reg-result">
-            {filtered.length} z {p.items.length}
-            <button type="button" onClick={reset}>Wyczyść filtry</button>
-          </p>
+          <p className="reg-result">Pasuje <strong>{filtered.length}</strong> z {p.items.length}</p>
         )}
       </div>
 

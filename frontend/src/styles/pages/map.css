@@ -1,0 +1,244 @@
+/* ════════════════════════════════════════════════════════════════════════
+   Mapa świata — markers, routes and the control dock
+   (components/map/WorldMap2D, MapDock, ClusterLayer, mapVisuals)
+   ════════════════════════════════════════════════════════════════════════ */
+@layer pages {
+  /* ── markers ─────────────────────────────────────────────────── */
+  /* Leaflet divIcons. `.mk` is the bare wrapper Leaflet positions; the shapes
+     live inside it so hover transforms never fight Leaflet's own translate. */
+  .mk { background: none; border: 0; }
+
+  .mk-pin {
+    position: relative; display: block;
+    filter: drop-shadow(0 5px 7px rgba(9, 22, 35, 0.32));
+    transform-origin: 50% 100%;
+    transition: transform var(--t-fast) var(--ease-spring);
+  }
+  .mk-pin__shape {
+    position: absolute; inset: 0;
+    background: linear-gradient(158deg, color-mix(in srgb, var(--tone) 78%, #fff) 0%, var(--tone) 60%);
+    /* teardrop: round head pulled to a point at the bottom */
+    clip-path: polygon(50% 100%, 32% 74%, 18% 62%, 7% 48%, 2% 33%, 6% 18%, 18% 6%, 34% 0%, 50% 0%, 66% 0%, 82% 6%, 94% 18%, 98% 33%, 93% 48%, 82% 62%, 68% 74%);
+  }
+  .mk-pin__glyph {
+    position: absolute; left: 0; right: 0; top: 8%;
+    display: grid; place-items: center;
+    height: 56%;
+    color: #fff;
+  }
+  .mk-pin::after {
+    content: ''; position: absolute; left: 50%; bottom: -3px;
+    width: 12px; height: 4px; transform: translateX(-50%);
+    border-radius: 50%; background: rgba(9, 22, 35, 0.22);
+  }
+  .leaflet-marker-icon:hover .mk-pin { transform: scale(1.12) translateY(-2px); }
+
+  .mk-chip {
+    display: grid; place-items: center;
+    border-radius: 50%;
+    background: var(--tone);
+    box-shadow: 0 0 0 2px #fff, 0 4px 10px rgba(9, 22, 35, 0.3);
+    color: #fff;
+    transition: transform var(--t-fast) var(--ease-spring);
+  }
+  .leaflet-marker-icon:hover .mk-chip { transform: scale(1.14); }
+
+  .mk-photo {
+    display: block; overflow: hidden;
+    border-radius: 9px;
+    background: var(--tone);
+    box-shadow: 0 0 0 2px #fff, 0 4px 12px rgba(9, 22, 35, 0.34);
+    transition: transform var(--t-fast) var(--ease-spring);
+  }
+  .mk-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .leaflet-marker-icon:hover .mk-photo { transform: scale(1.22); }
+
+  .mk-dot {
+    display: block; width: 12px; height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: inset 0 0 0 3.5px var(--tone), 0 1px 3px rgba(9, 22, 35, 0.4);
+  }
+
+  .mk-cluster {
+    position: relative;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    background: var(--ring);
+    box-shadow: 0 4px 14px rgba(9, 22, 35, 0.3);
+    transition: transform var(--t-fast) var(--ease-spring);
+  }
+  .mk-cluster::before {
+    content: ''; position: absolute; inset: 4px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
+  }
+  .mk-cluster b {
+    position: relative;
+    font-size: var(--fs-xs); font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .leaflet-marker-icon:hover .mk-cluster { transform: scale(1.1); }
+
+  /* ── routes ──────────────────────────────────────────────────── */
+  .route-line { transition: stroke-width var(--t-fast) var(--ease-out); }
+  /* a travelling dash reads as "approximate connection", never as a track */
+  .route-line--approx { animation: route-drift 2.4s linear infinite; }
+  @keyframes route-drift { to { stroke-dashoffset: -20; } }
+  @media (prefers-reduced-motion: reduce) { .route-line--approx { animation: none; } }
+  .route-glow { pointer-events: none; }
+
+  /* ── floating chrome ─────────────────────────────────────────── */
+  .map-panel {
+    border-radius: var(--r-lg);
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
+    backdrop-filter: saturate(1.3) blur(12px);
+    -webkit-backdrop-filter: saturate(1.3) blur(12px);
+    box-shadow: 0 0 0 1px var(--rule), var(--e-2);
+  }
+  .map-toolbar { position: absolute; top: 12px; right: 12px; z-index: 1001; display: flex; flex-direction: column; gap: 8px; }
+  .map-zoom { display: grid; border-radius: var(--r-md); box-shadow: 0 0 0 1px var(--rule), var(--e-2); overflow: hidden; }
+  .map-zoom .map-icon-btn { border-radius: 0; box-shadow: none; }
+  .map-zoom .map-icon-btn + .map-icon-btn { border-top: 1px solid var(--rule); }
+  .map-compass { touch-action: none; cursor: grab; }
+  .map-compass:active { cursor: grabbing; }
+  .map-compass svg { width: 22px; height: 22px; transition: transform 60ms linear; }
+  .map-icon-btn {
+    display: grid; place-items: center; width: 40px; height: 40px;
+    border-radius: var(--r-md);
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
+    backdrop-filter: saturate(1.3) blur(12px);
+    -webkit-backdrop-filter: saturate(1.3) blur(12px);
+    color: var(--ink-2);
+    box-shadow: 0 0 0 1px var(--rule), var(--e-2);
+    transition: background var(--t-fast), color var(--t-fast);
+  }
+  .map-icon-btn svg { width: 17px; height: 17px; }
+  .map-icon-btn:hover { color: var(--ink); background: var(--surface); }
+  .map-icon-btn.active { background: var(--ink); color: var(--ink-inverse); }
+
+  .map-stats {
+    position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 999;
+    display: flex; align-items: center; gap: 2px;
+    max-width: calc(100% - 140px);
+    padding: 5px 6px;
+    border-radius: var(--r-pill);
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: saturate(1.3) blur(12px);
+    -webkit-backdrop-filter: saturate(1.3) blur(12px);
+    box-shadow: 0 0 0 1px var(--rule), var(--e-2);
+    font-size: var(--fs-xs); color: var(--ink-2);
+    overflow: hidden;
+  }
+  .map-stats__item { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; white-space: nowrap; }
+  /* items are separated by a small dot, never a vertical rule */
+  .map-stats__item + .map-stats__item::before { content: ''; flex: none; width: 3px; height: 3px; margin-right: 5px; border-radius: 50%; background: var(--ink-4); }
+  .map-stats__item svg { width: 12px; height: 12px; color: var(--ink-4); }
+  .map-stats__num { font-weight: 750; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .map-stats__badge { padding: 1px 9px; border-radius: var(--r-pill); background: var(--copper); color: #fff; font-size: 10px; font-weight: 700; }
+  .map-stats__item.map-stats__badge { box-shadow: none; }
+
+  /* ── the dock ────────────────────────────────────────────────── */
+  .map-dock {
+    position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 1000;
+    display: grid; gap: 8px;
+    width: fit-content; max-width: min(1120px, calc(100% - 24px));
+    margin: 0 auto;
+    padding: 8px;
+    border-radius: var(--r-xl);
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: saturate(1.4) blur(16px);
+    -webkit-backdrop-filter: saturate(1.4) blur(16px);
+    box-shadow: 0 0 0 1px var(--rule), var(--e-3);
+  }
+  .map-dock__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+  .map-dock__sep { width: 1px; height: 20px; margin: 0 2px; background: var(--rule); }
+  .map-dock__fold {
+    display: grid; place-items: center; width: 30px; height: 30px; margin-left: auto;
+    border-radius: 50%; color: var(--ink-3);
+    transition: background var(--t-fast), color var(--t-fast);
+  }
+  .map-dock__fold:hover { background: var(--fill); color: var(--ink); }
+  .map-dock__layers { display: flex; align-items: flex-start; gap: 8px; min-width: 0; padding-top: 8px; border-top: 1px solid var(--rule-soft); }
+  /* Layers wrap onto further lines instead of scrolling sideways — no chip
+     ever sits half off-screen. On a phone the block caps its height and
+     scrolls vertically inside the dock. */
+  .map-dock__scroll {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px;
+    flex: 1 1 auto; min-width: 0;
+    padding: 0 4px 2px;
+  }
+  .map-dock__group { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; min-width: 0; }
+  .map-dock__group-label {
+    flex: none; padding: 0 2px;
+    font-size: var(--fs-2xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+    color: var(--ink-4); white-space: nowrap;
+    transition: color var(--t-fast);
+  }
+  .map-dock__group-label:hover { color: var(--ink-2); }
+  .map-dock__all { flex: none; height: 26px; padding: 0 10px; border-radius: var(--r-pill); font-size: var(--fs-2xs); font-weight: 650; color: var(--ink-3); }
+  .map-dock__all:hover { background: var(--fill); color: var(--ink); }
+
+  .map-layer {
+    --tone: var(--copper);
+    display: inline-flex; align-items: center; gap: 5px; flex: none;
+    height: 28px; padding: 0 9px;
+    border-radius: var(--r-pill);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--rule);
+    font-size: var(--fs-2xs); font-weight: 650;
+    color: var(--ink-4);
+    white-space: nowrap;
+    transition: background var(--t-fast), color var(--t-fast), box-shadow var(--t-fast);
+  }
+  .map-layer svg { width: 12px; height: 12px; }
+  .map-layer__count { font-variant-numeric: tabular-nums; opacity: 0.75; }
+  .map-layer:hover { color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--rule-strong); }
+  .map-layer.is-on {
+    background: color-mix(in srgb, var(--tone) 12%, var(--surface));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 45%, transparent);
+    color: color-mix(in srgb, var(--tone) 72%, var(--ink));
+  }
+  .map-layer.is-on svg { color: var(--tone); }
+
+  /* ── popups ──────────────────────────────────────────────────── */
+  .map-pop { min-width: 200px; max-width: 270px; padding: 12px; font-family: var(--font-sans); }
+  .map-pop__img { display: block; width: 100%; height: 124px; margin-bottom: 8px; object-fit: cover; border-radius: var(--r-md); }
+  .map-pop__title { display: flex; align-items: baseline; gap: 6px; margin-bottom: 4px; font-size: var(--fs-sm); font-weight: 700; line-height: 1.3; color: var(--ink); }
+  .map-pop__title svg { width: 14px; height: 14px; flex-shrink: 0; }
+  .map-pop__title .map-pop__tag { margin-left: auto; }
+  .map-pop__route { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-bottom: 4px; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }
+  .map-pop__route .arr { color: var(--ink-4); }
+  .map-pop__sub { margin-bottom: 3px; font-size: var(--fs-xs); color: var(--ink-3); }
+  .map-pop__meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-size: var(--fs-xs); color: var(--ink-2); }
+  .map-pop__meta span { display: inline-flex; align-items: center; gap: 3px; }
+  .map-pop__sub svg, .map-pop__meta svg { width: 11px; height: 11px; }
+  .map-pop__price { font-weight: 700; color: var(--ink); }
+  .map-pop__tag { display: inline-block; padding: 1px 8px; border-radius: var(--r-pill); color: #fff; font-size: 10px; font-weight: 650; white-space: nowrap; }
+  .map-pop__note { margin-top: 8px; font-size: var(--fs-xs); font-style: italic; color: var(--ink-3); }
+
+  @media (max-width: 760px) {
+    .map-dock { left: 8px; right: 8px; bottom: 8px; width: auto; max-width: none; padding: 7px; }
+    .map-dock__bar { gap: 5px; }
+    .map-dock__bar .fb-pill__label { display: none; }
+    .map-dock__sep { display: none; }
+    .map-dock__group-label { display: none; }
+    .map-dock__layers { flex-direction: column; align-items: stretch; gap: 6px; }
+    .map-dock__scroll { max-height: 30vh; overflow-y: auto; gap: 6px; padding: 0 0 2px; }
+    .map-dock__all { align-self: flex-end; }
+    /* the fold control becomes a handle on the dock's top edge, so it never
+       takes a whole wrapped line of its own */
+    .map-dock__fold {
+      position: absolute; top: -15px; right: 14px;
+      width: 34px; height: 22px; margin: 0;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: 0 0 0 1px var(--rule), var(--e-2);
+    }
+    /* clear the app's menu button in the top-left corner */
+    .map-stats { top: 10px; left: 62px; max-width: calc(100% - 62px - 58px); transform: none; }
+    .map-toolbar { top: 10px; right: 10px; }
+    .map-icon-btn { width: 36px; height: 36px; }
+  }
+}

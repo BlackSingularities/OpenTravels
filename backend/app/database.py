@@ -161,6 +161,49 @@ CREATE TABLE IF NOT EXISTS recording_points (
     PRIMARY KEY (user_id, recording_id, t)
 );
 
+-- Photo library linked from the NAS. Nothing is copied: a row is a pointer to
+-- a file on the mounted share plus the metadata we read out of it once.
+-- `gps_source`/`travel_locked` mark values a human set by hand, so a rescan
+-- refreshes the file facts without throwing those away.
+CREATE TABLE IF NOT EXISTS library_folders (
+    id TEXT NOT NULL,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    path TEXT NOT NULL,
+    label TEXT NOT NULL DEFAULT '',
+    enabled INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+    last_scan_at TEXT,
+    PRIMARY KEY (id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS library_items (
+    id TEXT NOT NULL,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    folder_id TEXT NOT NULL,
+    path TEXT NOT NULL,
+    rel_path TEXT NOT NULL,
+    filename TEXT NOT NULL,
+    media_type TEXT NOT NULL DEFAULT 'photo',
+    camera TEXT,
+    taken_at TEXT,
+    date_source TEXT,
+    lat REAL,
+    lon REAL,
+    gps_source TEXT,
+    location TEXT,
+    width INTEGER,
+    height INTEGER,
+    size INTEGER NOT NULL DEFAULT 0,
+    mtime REAL NOT NULL DEFAULT 0,
+    travel_id TEXT,
+    travel_locked INTEGER NOT NULL DEFAULT 0,
+    favorite INTEGER NOT NULL DEFAULT 0,
+    hidden INTEGER NOT NULL DEFAULT 0,
+    missing INTEGER NOT NULL DEFAULT 0,
+    scanned_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+    PRIMARY KEY (id, user_id)
+);
+
 CREATE TABLE IF NOT EXISTS share_tokens (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     token TEXT UNIQUE NOT NULL,
@@ -185,6 +228,9 @@ CREATE INDEX IF NOT EXISTS idx_share_tokens_travel ON share_tokens(travel_id);
 CREATE INDEX IF NOT EXISTS idx_travel_plans_user ON travel_plans(user_id);
 CREATE INDEX IF NOT EXISTS idx_recordings_user ON recordings(user_id);
 CREATE INDEX IF NOT EXISTS idx_ai_usage_user_period ON ai_usage(user_id, period_start);
+CREATE INDEX IF NOT EXISTS idx_library_items_user_date ON library_items(user_id, taken_at);
+CREATE INDEX IF NOT EXISTS idx_library_items_user_travel ON library_items(user_id, travel_id);
+CREATE INDEX IF NOT EXISTS idx_library_items_folder ON library_items(user_id, folder_id);
 """
 
 

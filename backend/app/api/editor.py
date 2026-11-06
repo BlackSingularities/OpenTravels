@@ -6,6 +6,7 @@ from slowapi import Limiter
 from slowapi.util import get_remote_address
 
 from ..dependencies import get_writable_user, get_gpx_user, get_ai_summary_user, get_admin_user
+from ..services import library_service
 from ..services.user_service import User, get_effective_user_id
 from ..services import editor_service as svc
 from ..services import travel_summary_service as summary_svc
@@ -73,7 +74,9 @@ async def create_travel(
     body: Dict[str, Any] = Body(default={}),
     current_user: User = Depends(get_writable_user),
 ):
-    new_id = svc.create_travel(get_effective_user_id(current_user.id), body)
+    uid = get_effective_user_id(current_user.id)
+    new_id = svc.create_travel(uid, body)
+    library_service.rematch_quietly(uid)  # NAS frames follow the travel's dates
     return {"id": new_id, "ok": True}
 
 
@@ -83,9 +86,11 @@ async def update_travel(
     body: Dict[str, Any] = Body(default={}),
     current_user: User = Depends(get_writable_user),
 ):
-    ok = svc.update_travel(get_effective_user_id(current_user.id), travel_id, body)
+    uid = get_effective_user_id(current_user.id)
+    ok = svc.update_travel(uid, travel_id, body)
     if not ok:
         raise HTTPException(404, "Travel not found")
+    library_service.rematch_quietly(uid)
     return {"ok": True}
 
 
@@ -224,9 +229,11 @@ async def delete_travel(
     travel_id: str,
     current_user: User = Depends(get_writable_user),
 ):
-    ok = svc.delete_travel(get_effective_user_id(current_user.id), travel_id)
+    uid = get_effective_user_id(current_user.id)
+    ok = svc.delete_travel(uid, travel_id)
     if not ok:
         raise HTTPException(404, "Travel not found")
+    library_service.rematch_quietly(uid)
     return {"ok": True}
 
 

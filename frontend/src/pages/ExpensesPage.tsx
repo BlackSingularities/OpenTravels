@@ -170,8 +170,8 @@ export default function ExpensesPage() {
         overview={list => <CategorySplit items={list} />}
         chips={chips}
         selects={[
-          { key: 'travel', all: 'Wszystkie podróże', options: (travels as any[]).map(t => ({ value: String(t.id), label: t.name })), value: e => (e.travelId != null ? String(e.travelId) : undefined) },
-          { key: 'pay', all: 'Każda płatność', options: methods.map(m => ({ value: m, label: m })), value: e => e.paymentMethod },
+          { key: 'travel', label: 'Podróż', all: 'Wszystkie podróże', options: (travels as any[]).map(t => ({ value: String(t.id), label: t.name })), value: e => (e.travelId != null ? String(e.travelId) : undefined) },
+          { key: 'pay', label: 'Płatność', all: 'Każda płatność', options: methods.map(m => ({ value: m, label: m })), value: e => e.paymentMethod },
         ]}
         sorts={[
           { value: 'new', label: 'Najnowsze', compare: byDateDesc(e => String(e.date ?? '')), byDate: true },

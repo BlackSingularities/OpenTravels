@@ -28,6 +28,11 @@ class Settings(BaseSettings):
     app_base_url: str = "http://localhost:8080"
     sentry_dsn: str = ""
 
+    # Photo library on the NAS. The share is mounted into the container
+    # read-only; every folder the user points at must resolve inside one of
+    # these roots, so a stray path can never read the rest of the filesystem.
+    library_roots: List[Path] = [Path("/library")]
+
     # Route finder (car / train / metro). Defaults to the public BRouter instance
     # so it works out of the box; point BROUTER_URL at a self-hosted BRouter
     # (e.g. http://brouter:17777/brouter) for unlimited and long-distance routes.
@@ -52,6 +57,15 @@ class Settings(BaseSettings):
     @property
     def images_path(self) -> Path:
         return _PROJECT_DIR / "assets" / "images"
+
+    @property
+    def library_thumbs_path(self) -> Path:
+        """Where thumbnails of linked NAS files are cached.
+
+        The originals are never copied — only these small previews, so the
+        gallery does not have to pull full frames off the NAS on every scroll.
+        """
+        return self.data_path / "assets" / "library_thumbs"
 
 
 settings = Settings()

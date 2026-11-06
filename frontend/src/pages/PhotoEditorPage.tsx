@@ -17,6 +17,7 @@ import PhotoMetaModal from '../components/photos/PhotoMetaModal'
 import { imgUrl } from '../utils/imageUrl'
 import { isImageFile } from '../utils/fileType'
 import type { Photo, PaginatedResponse, TravelSummary } from '../types'
+import FilterBar, { FilterToggle } from '../components/ui/FilterBar'
 
 const PER_PAGE = 60
 
@@ -271,31 +272,27 @@ export default function PhotoEditorPage() {
         </div>
       )}
 
-      <div className="dashboard-filters">
-        <button
-          type="button"
-          className={`filter-select photo-editor-filter-btn${onlyMissing ? ' active' : ''}`}
-          onClick={() => setOnlyMissing(v => !v)}
-        >
-          Bez lokalizacji ({missingCount})
-        </button>
-        <button
-          type="button"
-          className={`filter-select photo-editor-filter-btn${onlyDuplicates ? ' active' : ''}`}
-          onClick={() => setOnlyDuplicates(v => !v)}
-        >
-          Duplikaty ({duplicateIds.size})
-        </button>
-        {selected.size > 0 && (
+      <FilterBar
+        className="photo-editor-filters"
+        activeCount={(onlyMissing ? 1 : 0) + (onlyDuplicates ? 1 : 0)}
+        onReset={() => { setOnlyMissing(false); setOnlyDuplicates(false) }}
+        trail={selected.size > 0 ? (
           <>
             <span className="photo-editor-selection-count">Zaznaczono: {selected.size}</span>
-            <button type="button" className="filter-select" onClick={() => setSelected(new Set())}>Wyczyść zaznaczenie</button>
-            <button type="button" className="filter-clear-btn" onClick={clearSelectedLocation} disabled={tagging}>
-              <Trash2 size={14} /> Usuń lokalizację
+            <button type="button" className="fb-pill" onClick={() => setSelected(new Set())}>
+              <span className="fb-pill__value">Wyczyść zaznaczenie</span>
+            </button>
+            <button type="button" className="fb-reset" onClick={clearSelectedLocation} disabled={tagging}>
+              <Trash2 size={13} /> <span>Usuń lokalizację</span>
             </button>
           </>
-        )}
-      </div>
+        ) : undefined}
+      >
+        <FilterToggle label="Bez lokalizacji" icon="pin" count={missingCount}
+          active={onlyMissing} onToggle={() => setOnlyMissing(v => !v)} />
+        <FilterToggle label="Duplikaty" icon="copy" count={duplicateIds.size}
+          active={onlyDuplicates} onToggle={() => setOnlyDuplicates(v => !v)} />
+      </FilterBar>
 
       {isLoading ? (
         <div className="sheet-empty"><Loader2 className="app-spin" /> Ładowanie zdjęć…</div>

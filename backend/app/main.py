@@ -41,6 +41,7 @@ from .api.geocode import router as geocode_router
 from .api.subscription import router as subscription_router
 from .api.app_release import router as app_release_router
 from .api.recorder import router as recorder_router
+from .api.library import router as library_router
 
 # ---------------------------------------------------------------------------
 # Logging
@@ -140,6 +141,10 @@ gpx_path.mkdir(parents=True, exist_ok=True)
 (gpx_path / "uploads").mkdir(parents=True, exist_ok=True)
 app.mount("/api/gpx", StaticFiles(directory=str(gpx_path)), name="gpx")
 
+# Thumbnails of NAS files (the originals stay on the share and are streamed
+# straight from it; only these previews are cached locally).
+settings.library_thumbs_path.mkdir(parents=True, exist_ok=True)
+
 brouter_path = settings.data_path / "data" / "brouter"
 if brouter_path.exists():
     app.mount("/api/brouter", StaticFiles(directory=str(brouter_path)), name="brouter")
@@ -171,6 +176,7 @@ app.include_router(geocode_router)
 app.include_router(subscription_router)
 app.include_router(app_release_router)
 app.include_router(recorder_router)
+app.include_router(library_router)
 
 
 # ---------------------------------------------------------------------------
@@ -223,6 +229,7 @@ async def startup():
     except Exception as e:
         logger.warning("Currency conversion backfill warning: %s", e)
     asyncio.create_task(_media_cleanup_loop())
+    asyncio.create_task(_library_rescan_loop())
     logger.info("Travels API started")
 
 
@@ -250,6 +257,24 @@ async def _media_cleanup_loop() -> None:
         except Exception as e:
             logger.warning("Scheduled media cleanup failed: %s", e)
         await asyncio.sleep(_MEDIA_CLEANUP_INTERVAL_SECONDS)
+
+
+# NAS library: new frames dropped onto the share show up without anyone
+# pressing "Skanuj". The scan is incremental (size + mtime), so a pass over an
+# unchanged share only walks directories.
+_LIBRARY_RESCAN_INTERVAL_SECONDS = 6 * 60 * 60
+
+
+async def _library_rescan_loop() -> None:
+    from .services import library_service
+    await asyncio.sleep(600)
+    while True:
+        try:
+            for user_id in library_service.users_with_folders():
+                library_service.start_scan(user_id)
+        except Exception as e:
+            logger.warning("Scheduled library rescan failed: %s", e)
+        await asyncio.sleep(_LIBRARY_RESCAN_INTERVAL_SECONDS)
 
 
 @app.get("/api/health")

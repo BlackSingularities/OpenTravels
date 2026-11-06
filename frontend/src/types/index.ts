@@ -336,6 +336,18 @@ export interface Photo {
   people?: string[]
   /** Original upload byte count — used client-side to spot likely duplicates. */
   fileSize?: number
+  /** 'library' = a file linked from the NAS share, never copied into the app.
+   *  Its id is prefixed `lib:` and it has no tags or description of its own. */
+  source?: 'upload' | 'library'
+  /** Library only: where the coordinates came from. */
+  gpsSource?: 'exif' | 'manual' | null
+  /** Library only: how the date was established. */
+  dateSource?: 'exif' | 'path' | 'mtime' | null
+  /** Library only: path of the file relative to its configured folder. */
+  relPath?: string
+  /** Library only: pixel size read from the file. */
+  width?: number | null
+  height?: number | null
 }
 
 // Raw, editable record backing the unified "Wydatki" (expenses) table — an

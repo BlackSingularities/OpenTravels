@@ -142,7 +142,7 @@ export default function TransportView({ legs, isLoading, travels, statsSlot, chr
       }}
       groupSummary={items => { const s = legStats(items); return `${s.count} · ${kmFmt.format(s.km)} km${s.pln ? ` · ${formatCurrency(s.pln)}` : ''}` }}
       chips={chips}
-      selects={travels ? [{ key: 'travel', all: 'Wszystkie podróże', options: travels.map(t => ({ value: String(t.id), label: t.name })), value: l => l.travelId }] : []}
+      selects={travels ? [{ key: 'travel', label: 'Podróż', all: 'Wszystkie podróże', options: travels.map(t => ({ value: String(t.id), label: t.name })), value: l => l.travelId }] : []}
       sorts={sorts}
       ranges={[
         { key: 'date', label: 'Data', kind: 'date', value: l => l.date },

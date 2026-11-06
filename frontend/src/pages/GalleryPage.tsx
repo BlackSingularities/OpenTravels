@@ -9,6 +9,7 @@ import { useUIStore } from '../stores/uiStore'
 import { imgUrl } from '../utils/imageUrl'
 import EmptyState from '../components/ui/EmptyState'
 import PhotoMasonryGrid from '../components/ui/PhotoMasonryGrid'
+import FilterBar, { FilterPill, FilterSearch } from '../components/ui/FilterBar'
 import type { PaginatedResponse, Photo } from '../types'
 
 export default function GalleryPage() {
@@ -22,14 +23,16 @@ export default function GalleryPage() {
   const year = searchParams.get('year') ? Number(searchParams.get('year')) : undefined
   const search = searchParams.get('search') ?? undefined
   const mediaType = searchParams.get('type') ?? undefined
+  const source = searchParams.get('source') ?? undefined
+  const gps = searchParams.get('gps') ?? undefined
   const perPage = layout === 'list' ? 50 : 72
 
   const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useInfiniteQuery<PaginatedResponse<Photo>>({
-      queryKey: queryKeys.photos.all({ travelId, tag, camera, year, search, mediaType, perPage }),
+      queryKey: queryKeys.photos.all({ travelId, tag, camera, year, search, mediaType, source, gps, perPage }),
       queryFn: ({ pageParam }) => photosApi.list({
         page: pageParam, per_page: perPage,
-        travel_id: travelId, tag, camera, year, search, type: mediaType,
+        travel_id: travelId, tag, camera, year, search, type: mediaType, source, gps,
       }),
       initialPageParam: 1,
       getNextPageParam: (lastPage) =>
@@ -51,41 +54,45 @@ export default function GalleryPage() {
 
   const photos = data?.pages.flatMap(page => page.items) ?? []
 
+  const activeCount = [search, camera, year, tag, mediaType, source, gps].filter(Boolean).length
+  const clearAll = () => setSearchParams(prev => {
+    ;['search', 'camera', 'year', 'tag', 'type', 'source', 'gps'].forEach(k => prev.delete(k))
+    return prev
+  })
+
   const filters = (
-      <div className="dashboard-filters gallery-filter-bar">
-        <input
-          type="text"
-          value={search ?? ''}
-          onChange={e => setFilter('search', e.target.value)}
-          placeholder="Szukaj zdjęć..."
-          className="filter-select gallery-search"
-        />
-        <select value={camera ?? ''} onChange={e => setFilter('camera', e.target.value)} className="filter-select">
-          <option value="">Wszystkie aparaty</option>
-          {meta?.cameras?.map((c: string) => <option key={c} value={c}>{c}</option>)}
-        </select>
-        <select value={year?.toString() ?? ''} onChange={e => setFilter('year', e.target.value)} className="filter-select">
-          <option value="">Wszystkie lata</option>
-          {meta?.years?.map((y: string) => <option key={y} value={y}>{y}</option>)}
-        </select>
-        {meta?.tags?.length > 0 && (
-          <select value={tag ?? ''} onChange={e => setFilter('tag', e.target.value)} className="filter-select">
-            <option value="">Wszystkie tagi</option>
-            {meta.tags.map((t: string) => <option key={t} value={t}>{t}</option>)}
-          </select>
-        )}
-        <select value={mediaType ?? ''} onChange={e => setFilter('type', e.target.value)} className="filter-select">
-          <option value="">Zdjęcia i wideo</option>
-          <option value="photo">Tylko zdjęcia</option>
-          <option value="video">Tylko wideo</option>
-        </select>
-        {(search || camera || year || tag || mediaType) && (
-          <button className="filter-clear-btn" onClick={() => {
-            setFilter('search', ''); setFilter('camera', '')
-            setFilter('year', ''); setFilter('tag', ''); setFilter('type', '')
-          }} type="button">Wyczyść</button>
-        )}
-      </div>
+    <FilterBar
+      className="gallery-filters"
+      lead={<FilterSearch value={search ?? ''} onChange={v => setFilter('search', v)} placeholder="Szukaj zdjęć…" wide />}
+      activeCount={activeCount}
+      onReset={clearAll}
+    >
+      <FilterPill label="Aparat" icon="camera" value={camera} allLabel="Wszystkie aparaty"
+        options={(meta?.cameras ?? []).map((c: string) => ({ value: c, label: c }))}
+        onChange={v => setFilter('camera', v)} />
+      <FilterPill label="Rok" icon="calendar" value={year?.toString()} allLabel="Wszystkie lata"
+        options={(meta?.years ?? []).map((y: string) => ({ value: y, label: y }))}
+        onChange={v => setFilter('year', v)} />
+      {(meta?.tags?.length ?? 0) > 0 && (
+        <FilterPill label="Tag" icon="ticket" value={tag} allLabel="Wszystkie tagi"
+          options={meta.tags.map((t: string) => ({ value: t, label: t }))}
+          onChange={v => setFilter('tag', v)} />
+      )}
+      <FilterPill label="Typ" icon="photo" value={mediaType} allLabel="Zdjęcia i wideo"
+        options={[{ value: 'photo', label: 'Tylko zdjęcia' }, { value: 'video', label: 'Tylko wideo' }]}
+        onChange={v => setFilter('type', v)} />
+      {(meta?.library ?? 0) > 0 && (
+        <FilterPill label="Źródło" icon="folder" value={source} allLabel="Wgrane i z NAS-a"
+          options={[
+            { value: 'upload', label: 'Wgrane do aplikacji', count: meta?.uploaded },
+            { value: 'library', label: 'Biblioteka NAS', count: meta?.library },
+          ]}
+          onChange={v => setFilter('source', v)} />
+      )}
+      <FilterPill label="Lokalizacja" icon="pin" value={gps} allLabel="Wszystkie"
+        options={[{ value: 'yes', label: 'Z współrzędnymi' }, { value: 'no', label: 'Bez współrzędnych' }]}
+        onChange={v => setFilter('gps', v)} />
+    </FilterBar>
   )
 
   return (

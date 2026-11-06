@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Camera, MapPin, Play, ZoomIn } from 'lucide-react'
+import { Camera, HardDrive, MapPin, Play, ZoomIn } from 'lucide-react'
 import { clsx } from 'clsx'
 import type { Photo } from '../../types'
 import { imgUrl } from '../../utils/imageUrl'
@@ -98,6 +98,10 @@ export default function PhotoMasonryGrid({
                 <span className="photo-masonry-shade" />
                 <span className="photo-masonry-zoom">{photo.mediaType === 'video' ? <Play size={18} /> : <ZoomIn size={18} />}</span>
                 {photo.mediaType === 'video' && <span className="photo-masonry-video-badge"><Play size={11} /></span>}
+                {photo.source === 'library' && (
+                  /* a frame that lives on the NAS — the app only links to it */
+                  <span className="photo-masonry-source" title="Z biblioteki na NAS-ie"><HardDrive size={11} /></span>
+                )}
                 {(photo.location || photo.description) && (
                   <span className="photo-masonry-caption">
                     {photo.location && <MapPin size={11} />}

@@ -2,10 +2,17 @@ from fastapi import APIRouter, Depends, Query, HTTPException
 from typing import Optional
 
 from ..dependencies import get_current_user
-from ..services.user_service import User
+from ..services.user_service import User, get_effective_user_id
 from ..services.data_service import get_data_service
+from ..services import library_service as lib
 
 router = APIRouter(prefix="/api/photos", tags=["photos"])
+
+# The gallery shows two sources side by side: frames uploaded into the
+# application and frames linked from the NAS library (never copied — see
+# services/library_service.py). `source` narrows it to one of them.
+SOURCE_UPLOAD = "upload"
+SOURCE_LIBRARY = "library"
 
 
 @router.get("")
@@ -16,32 +23,54 @@ async def list_photos(
     year: Optional[int] = Query(None),
     search: Optional[str] = Query(None),
     type: Optional[str] = Query(None, description="'photo' or 'video'; omit for both"),
+    source: Optional[str] = Query(None, description="'upload' or 'library'; omit for both"),
+    gps: Optional[str] = Query(None, description="'yes' or 'no'"),
     sort: Optional[str] = Query(None, description="'missing_location' surfaces photos without coordinates first"),
     page: int = Query(1, ge=1),
     per_page: int = Query(50, ge=1, le=200),
     current_user: User = Depends(get_current_user),
 ):
+    uid = get_effective_user_id(current_user.id)
     ds = get_data_service(current_user.id)
-    photos = ds.photos
+    photos = [] if source == SOURCE_LIBRARY else list(ds.photos)
 
-    if type in ("photo", "video"):
-        photos = [p for p in photos if (p.get("mediaType") or "photo") == type]
-    if travel_id:
-        photos = [p for p in photos if p.get("travelId") == travel_id]
-    if tag:
-        photos = [p for p in photos if tag in (p.get("tags") or [])]
-    if camera:
-        photos = [p for p in photos if p.get("camera") == camera]
-    if year:
-        photos = [p for p in photos if (p.get("date") or "").startswith(str(year))]
-    if search:
-        q = search.lower()
-        photos = [
-            p for p in photos
-            if q in (p.get("description") or "").lower()
-            or q in (p.get("location") or "").lower()
-            or any(q in t.lower() for t in (p.get("tags") or []))
-        ]
+    if photos:
+        if type in ("photo", "video"):
+            photos = [p for p in photos if (p.get("mediaType") or "photo") == type]
+        if travel_id:
+            photos = [p for p in photos if p.get("travelId") == travel_id]
+        if tag:
+            photos = [p for p in photos if tag in (p.get("tags") or [])]
+        if camera:
+            photos = [p for p in photos if p.get("camera") == camera]
+        if year:
+            photos = [p for p in photos if (p.get("date") or "").startswith(str(year))]
+        if gps == "yes":
+            photos = [p for p in photos if p.get("coordinates")]
+        elif gps == "no":
+            photos = [p for p in photos if not p.get("coordinates")]
+        if search:
+            q = search.lower()
+            photos = [
+                p for p in photos
+                if q in (p.get("description") or "").lower()
+                or q in (p.get("location") or "").lower()
+                or any(q in t.lower() for t in (p.get("tags") or []))
+            ]
+        photos = [{**p, "source": SOURCE_UPLOAD} for p in photos]
+
+    library: list = []
+    if source != SOURCE_UPLOAD and not tag:
+        # Library frames carry no tags, so a tag filter excludes them by definition.
+        library, _ = lib.query_items(
+            uid, travel_id=travel_id, camera=camera, year=year, search=search,
+            media_type=type, gps=gps, order="date_desc",
+        )
+
+    if library:
+        # Two sources only merge sensibly on one axis: when the frame was taken.
+        photos = sorted(photos + library, key=lambda p: str(p.get("date") or ""), reverse=True)
+
     if sort == "missing_location":
         # Stable sort — items without coordinates first, original order preserved within each group.
         photos = sorted(photos, key=lambda p: bool(p.get("coordinates")))
@@ -57,18 +86,33 @@ async def list_photos(
 
 @router.get("/meta")
 async def photos_meta(current_user: User = Depends(get_current_user)):
+    uid = get_effective_user_id(current_user.id)
     photos = get_data_service(current_user.id).photos
-    cameras = sorted({p.get("camera") for p in photos if p.get("camera")})
+    library = lib.meta(uid)
+
+    cameras = sorted({p.get("camera") for p in photos if p.get("camera")} | set(library["cameras"]))
     tags = sorted({t for p in photos for t in (p.get("tags") or [])})
-    years = sorted({(p.get("date") or "")[:4] for p in photos if p.get("date")}, reverse=True)
-    missing_location = sum(1 for p in photos if not p.get("coordinates"))
-    return {"total": len(photos), "cameras": cameras, "tags": tags, "years": years, "missingLocation": missing_location}
+    years = sorted({(p.get("date") or "")[:4] for p in photos if p.get("date")} | set(library["years"]), reverse=True)
+    missing_location = sum(1 for p in photos if not p.get("coordinates")) + library["withoutGps"]
+    return {
+        "total": len(photos) + library["total"],
+        "uploaded": len(photos),
+        "library": library["total"],
+        "cameras": cameras, "tags": tags, "years": years,
+        "missingLocation": missing_location,
+    }
 
 
 @router.get("/{photo_id}")
 async def get_photo(photo_id: str, current_user: User = Depends(get_current_user)):
+    if photo_id.startswith("lib:"):
+        item = lib.get_item(get_effective_user_id(current_user.id), photo_id)
+        if not item:
+            raise HTTPException(404, "Photo not found")
+        item.pop("path", None)
+        return item
     photos = get_data_service(current_user.id).photos
     photo = next((p for p in photos if p.get("id") == photo_id), None)
     if not photo:
         raise HTTPException(404, "Photo not found")
-    return photo
+    return {**photo, "source": SOURCE_UPLOAD}

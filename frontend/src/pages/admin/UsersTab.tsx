@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
-  Search, CheckCircle, XCircle, ChevronDown, KeyRound, Link2, Unlink, Copy, Check,
+  CheckCircle, XCircle, ChevronDown, KeyRound, Link2, Unlink, Copy, Check,
 } from 'lucide-react'
 import { adminApi } from '../../api/auth'
 import { subscriptionApi } from '../../api/subscription'
@@ -15,6 +15,7 @@ import {
   useAdminSubscriptions, useAdminUserStats, useAdminUsers,
   type AdminSubscription, type UserStats,
 } from './adminData'
+import FilterBar, { FilterPill, FilterSearch } from '../../components/ui/FilterBar'
 
 type Filter = 'all' | UserStatus | 'admin'
 type Sort = 'login' | 'created' | 'travels' | 'photos' | 'storage' | 'ai' | 'name'
@@ -100,15 +101,17 @@ export default function UsersTab() {
             </button>
           ))}
         </div>
-        <div className="reg-tools">
-          <label className="reg-search">
-            <Search size={14} aria-hidden="true" />
-            <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Nazwa lub email" aria-label="Szukaj konta" />
-          </label>
-          <select className="filter-select" value={sort} onChange={e => setSort(e.target.value as Sort)} aria-label="Sortowanie">
-            {SORTS.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
-          </select>
-        </div>
+        <FilterBar
+          className="reg-filters"
+          lead={<FilterSearch value={query} onChange={setQuery} placeholder="Nazwa lub email" />}
+          trail={
+            <FilterPill label="Sortowanie" icon="statistics" value={sort} allLabel="Domyślne"
+              options={SORTS.map(s => ({ value: s.id, label: s.label }))}
+              onChange={v => setSort((v || SORTS[0].id) as Sort)} />
+          }
+          activeCount={query ? 1 : 0}
+          onReset={() => setQuery('')}
+        />
       </div>
 
       <AdminPanel title="Konta" aside={<span className="adm-hint num">{rows.length} z {users.length}</span>} flush>
