@@ -187,6 +187,10 @@ async def startup():
     # records can be converted without unnecessary network calls.
     currency_service.load_from_disk()
     init_db()
+    # NAS library: rows left behind by a folder removed mid-scan (or a scan cut
+    # off by a restart of the container) are dropped; the NAS is not touched.
+    from .services import library_service
+    library_service.purge_orphans()
     from .services.user_service import encrypt_legacy_sensitive_settings
     encrypt_legacy_sensitive_settings()
     from .services.demo_seed import seed_demo

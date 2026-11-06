@@ -195,9 +195,36 @@ def update_folder(user_id: int, folder_id: str, *, label: Optional[str] = None, 
         conn.execute(f"UPDATE library_folders SET {', '.join(sets)} WHERE id=? AND user_id=?", params)
 
 
+def purge_orphans(user_id: Optional[int] = None) -> int:
+    """Drop index rows whose folder no longer exists (e.g. a folder removed
+    while a scan was still writing). Never touches the NAS."""
+    with db() as conn:
+        if user_id is None:
+            cur = conn.execute(
+                "DELETE FROM library_items WHERE NOT EXISTS (SELECT 1 FROM library_folders f "
+                "WHERE f.id = library_items.folder_id AND f.user_id = library_items.user_id)"
+            )
+        else:
+            cur = conn.execute(
+                "DELETE FROM library_items WHERE user_id=? AND folder_id NOT IN "
+                "(SELECT id FROM library_folders WHERE user_id=?)",
+                (user_id, user_id),
+            )
+        return cur.rowcount
+
+
+def _folder_exists(user_id: int, folder_id: str) -> bool:
+    with db() as conn:
+        return conn.execute(
+            "SELECT 1 FROM library_folders WHERE id=? AND user_id=?", (folder_id, user_id)
+        ).fetchone() is not None
+
+
 def remove_folder(user_id: int, folder_id: str) -> int:
     """Forget a folder and everything indexed from it. The files on the NAS are
-    untouched — the application only ever held pointers to them."""
+    untouched — the application only ever held pointers to them. A scan that is
+    running is stopped first, so it cannot write the folder's rows back."""
+    cancel_scan(user_id)
     with db() as conn:
         ids = [r["id"] for r in conn.execute(
             "SELECT id FROM library_items WHERE user_id=? AND folder_id=?", (user_id, folder_id)
@@ -527,9 +554,12 @@ def _run_scan(user_id: int, folder_ids: Optional[List[str]], full: bool) -> None
                     added += 1
 
                 if len(batch) >= 200:
+                    if not _folder_exists(user_id, folder["id"]):
+                        batch = []
+                        break  # the folder was removed while being scanned
                     _flush(batch)
                     batch = []
-            if batch:
+            if batch and _folder_exists(user_id, folder["id"]):
                 _flush(batch)
             if cancelled:
                 # an interrupted pass has not seen every file — treating the
@@ -560,6 +590,7 @@ def _run_scan(user_id: int, folder_ids: Optional[List[str]], full: bool) -> None
                     (datetime.now(timezone.utc).isoformat(timespec="seconds"), folder["id"], user_id),
                 )
 
+        purge_orphans(user_id)
         matched = match_travels(user_id)
         _set_state(
             user_id, running=False, done=done, added=added, updated=updated, removed=removed,
@@ -957,7 +988,7 @@ def touch_missing(user_id: int) -> int:
 
 __all__ = [
     "add_folder", "browse", "camera_for", "cancel_scan", "render_thumb", "get_item", "list_folders", "map_pins", "match_travels",
-    "media_url", "meta", "query_items", "rematch_quietly", "remove_folder", "roots_status", "scan_state",
+    "media_url", "meta", "purge_orphans", "query_items", "rematch_quietly", "remove_folder", "roots_status", "scan_state",
     "set_coordinates_bulk", "start_scan", "storage_usage", "touch_missing",
     "update_folder", "update_item",
 ]

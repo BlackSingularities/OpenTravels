@@ -306,3 +306,15 @@ def test_cancel_endpoint_without_a_running_scan(client: TestClient, headers: dic
     r = client.post("/api/library/scan/cancel", headers=headers)
     assert r.status_code == 200
     assert r.json()["running"] is False
+
+
+def test_rows_of_a_removed_folder_never_come_back(uid: int, library_root):
+    folder = lib.add_folder(uid, str(library_root / "Fotografia" / "DJI Air 3"), "Dron")
+    # a row written by a scan that outlived its folder
+    lib._flush([(
+        "orphan1", uid, "gone-folder", "/x.jpg", "x.jpg", "x.jpg", "photo", "Dron",
+        "2024-07-02T12:00:00", "folder", None, None, None, None, None, 1, 1.0, lib.INDEX_REV,
+    )])
+    assert lib.purge_orphans(uid) == 1
+    lib.remove_folder(uid, folder["id"])
+    assert lib.query_items(uid)[1] == 0
