@@ -341,8 +341,9 @@ export interface Photo {
   source?: 'upload' | 'library'
   /** Library only: where the coordinates came from. */
   gpsSource?: 'exif' | 'manual' | null
-  /** Library only: how the date was established. */
-  dateSource?: 'exif' | 'path' | 'mtime' | null
+  /** Library only: how the date was established — 'folder' (the day folder),
+   *  'month' (only a month folder), 'filename', 'exif' or 'mtime'. */
+  dateSource?: 'folder' | 'month' | 'filename' | 'exif' | 'mtime' | null
   /** Library only: path of the file relative to its configured folder. */
   relPath?: string
   /** Library only: pixel size read from the file. */

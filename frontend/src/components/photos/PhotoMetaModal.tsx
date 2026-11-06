@@ -193,8 +193,8 @@ export default function PhotoMetaModal({
               <dt>Aparat</dt><dd>{photo.camera || '—'}</dd>
               <dt>Data</dt>
               <dd>
-                {(photo.date || '').replace('T', ' ').slice(0, 16) || '—'}
-                <small>{photo.dateSource === 'exif' ? ' · z EXIF' : photo.dateSource === 'path' ? ' · z nazwy folderu' : photo.dateSource === 'mtime' ? ' · z daty pliku' : ''}</small>
+                {(photo.dateSource === 'folder' || photo.dateSource === 'month') && (photo.date || '').endsWith('T12:00:00') ? (photo.date || '').slice(0, 10) : (photo.date || '').replace('T', ' ').slice(0, 16) || '—'}
+                <small>{({ folder: ' · z folderu', month: ' · z folderu miesiąca', filename: ' · z nazwy pliku', exif: ' · z EXIF', mtime: ' · z daty pliku' } as Record<string, string>)[photo.dateSource ?? ''] ?? ''}</small>
               </dd>
               {photo.width && photo.height ? (<><dt>Rozmiar</dt><dd>{photo.width} × {photo.height}</dd></>) : null}
             </dl>

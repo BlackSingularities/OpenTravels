@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { FolderTree, HardDrive, MapPin, RefreshCw, Trash2, Link2, AlertTriangle, Check } from 'lucide-react'
+import { FolderTree, HardDrive, MapPin, RefreshCw, Trash2, Link2, AlertTriangle, Check, Square, RotateCcw } from 'lucide-react'
 import { libraryApi, type LibraryBrowse, type LibraryFolder, type LibraryStatus } from '../../api/library'
-import { fmtBytes, fmtNum } from './adminData'
+import { fmtNum } from './adminData'
 import AdminPanel, { AdminEmpty, AdminLoading, Meter } from './AdminPanel'
 import AppModal from '../../components/ui/AppModal'
 
@@ -53,6 +53,10 @@ export default function LibraryTab() {
     mutationFn: (full: boolean) => libraryApi.scan(undefined, full),
     onSuccess: invalidate,
   })
+  const cancel = useMutation({
+    mutationFn: () => libraryApi.cancelScan(),
+    onSuccess: invalidate,
+  })
   const rematch = useMutation({
     mutationFn: () => libraryApi.rematch(),
     onSuccess: invalidate,
@@ -75,8 +79,9 @@ export default function LibraryTab() {
         aside={<span className={`lib-state lib-state--${mounted ? 'ok' : 'bad'}`}>{mounted ? 'podmontowany' : 'niedostępny'}</span>}
       >
         <p className="adm-hint">
-          Serwer czyta zdjęcia bezpośrednio z udziału — nic nie jest kopiowane ani przenoszone.
-          Lokalnie zapisują się wyłącznie miniatury{data?.storage ? ` (${fmtNum(data.storage.thumbnails)} plików, ${fmtBytes(data.storage.bytes)})` : ''}.
+          Zdjęcia zostają na NAS-ie i są stamtąd wyświetlane — aplikacja nie kopiuje ani oryginałów,
+          ani podglądów. Podgląd jest tworzony z pliku na udziale w chwili wyświetlenia i trzyma go
+          tylko przeglądarka.
         </p>
         <ul className="lib-roots">
           {roots.map(root => (
@@ -105,11 +110,24 @@ export default function LibraryTab() {
             <button type="button" className="btn-secondary" onClick={() => { setError(null); setPicker(true) }} disabled={!mounted}>
               <FolderTree size={14} /> Wskaż folder
             </button>
-            <button type="button" className="btn-primary" onClick={() => scan.mutate(false)}
-              disabled={!data?.folders.length || !!scanState?.running}>
-              <RefreshCw size={14} className={scanState?.running ? 'app-spin' : undefined} />
-              {scanState?.running ? 'Skanowanie…' : 'Skanuj'}
-            </button>
+            {scanState?.running ? (
+              <button type="button" className="btn-danger" onClick={() => cancel.mutate()}
+                disabled={cancel.isPending || !!scanState.cancelRequested}>
+                <Square size={13} /> {scanState.cancelRequested ? 'Przerywanie…' : 'Przerwij skanowanie'}
+              </button>
+            ) : (
+              <>
+                <button type="button" className="btn-secondary" onClick={() => scan.mutate(true)}
+                  disabled={!data?.folders.length || scan.isPending}
+                  title="Odczytaj ponownie wszystkie pliki, także niezmienione">
+                  <RotateCcw size={14} /> Od nowa
+                </button>
+                <button type="button" className="btn-primary" onClick={() => scan.mutate(false)}
+                  disabled={!data?.folders.length || scan.isPending}>
+                  <RefreshCw size={14} /> Skanuj
+                </button>
+              </>
+            )}
           </div>
         }
       >
@@ -134,22 +152,34 @@ export default function LibraryTab() {
           </AdminEmpty>
         )}
         <p className="adm-hint">
-          Biblioteka skanuje się sama co 6 godzin (tylko nowe i zmienione pliki). Przycisk
-          „Skanuj” uruchamia to od razu.
+          Wystarczy wskazać foldery aparatów — daty bierze się z Twojego układu folderów
+          (<code>2024 / 07 - Lipiec / 02</code>, także <code>31 Studniówka</code> i podfoldery
+          w rodzaju <code>[Developed]</code>), nie z metadanych pliku. Pliki w folderach bez daty
+          dostają ją z nazwy pliku, a dopiero w ostateczności z EXIF.
+          Skanowanie uruchamia się wyłącznie przyciskiem „Skanuj” (tylko nowe i zmienione pliki)
+          i można je w każdej chwili przerwać — to, co już odczytano, zostaje.
         </p>
 
         {scanState?.running && (
           <div className="lib-progress">
             <div className="lib-progress-head">
-              <span>{scanState.folder ? `Skanuję: ${scanState.folder}` : 'Skanowanie…'}</span>
-              <span className="num">{fmtNum(scanState.done ?? 0)} / {fmtNum(scanState.total ?? 0)}</span>
+              <span>
+                {scanState.cancelRequested ? 'Przerywanie…'
+                  : scanState.phase === 'listing' ? `Wyszukiwanie plików${scanState.folder ? `: ${scanState.folder}` : ''}…`
+                  : scanState.folder ? `Odczyt: ${scanState.folder}` : 'Skanowanie…'}
+              </span>
+              <span className="num">
+                {scanState.phase === 'listing'
+                  ? `${fmtNum(scanState.total ?? 0)} plików`
+                  : `${fmtNum(scanState.done ?? 0)} / ${fmtNum(scanState.total ?? 0)}`}
+              </span>
             </div>
             <Meter value={scanState.done ?? 0} max={scanState.total ?? 1} tone="var(--copper)" label="Postęp skanowania" />
           </div>
         )}
         {!scanState?.running && scanState?.finishedAt && (
           <p className="adm-hint">
-            Ostatnie skanowanie {fmtDateTime(scanState.finishedAt)}:
+            {scanState.cancelled ? 'Skanowanie przerwane' : 'Ostatnie skanowanie'} {fmtDateTime(scanState.finishedAt)}:
             {' '}dodano <strong>{fmtNum(scanState.added ?? 0)}</strong>,
             {' '}zaktualizowano <strong>{fmtNum(scanState.updated ?? 0)}</strong>,
             {' '}usunięto <strong>{fmtNum(scanState.removed ?? 0)}</strong>

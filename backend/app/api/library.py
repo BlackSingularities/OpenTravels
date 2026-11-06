@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query
+from fastapi import Request, Response
 from fastapi.responses import FileResponse
 
 from ..dependencies import get_current_user
@@ -87,6 +88,11 @@ async def scan(
     return lib.start_scan(_uid(current_user), folderIds, full)
 
 
+@router.post("/scan/cancel")
+async def cancel_scan(current_user: User = Depends(get_current_user)):
+    return lib.cancel_scan(_uid(current_user))
+
+
 @router.get("/scan")
 async def scan_progress(current_user: User = Depends(get_current_user)):
     return lib.scan_state(_uid(current_user))
@@ -159,7 +165,9 @@ async def set_coordinates(
 # ── media (signed URLs, no token) ─────────────────────────────────────────────
 
 @router.get("/media/{user_id}/{item_id}/{kind}")
-async def media(user_id: int, item_id: str, kind: str):
+def media(user_id: int, item_id: str, kind: str, request: Request):
+    # sync on purpose: rendering a preview reads the NAS and decodes a JPEG,
+    # which must run in the threadpool, not block the event loop
     if kind not in ("thumb", "full"):
         raise HTTPException(404, "Nieznany wariant pliku")
     item = lib.get_item(user_id, item_id)
@@ -167,12 +175,28 @@ async def media(user_id: int, item_id: str, kind: str):
         raise HTTPException(404, "Nie ma takiego pliku w bibliotece")
 
     if kind == "thumb":
-        thumb = lib.ensure_thumb(user_id, item)
-        if not thumb:
-            raise HTTPException(404, "Brak miniatury")
-        return FileResponse(thumb, media_type="image/webp", headers={"Cache-Control": "private, max-age=86400"})
+        # Rendered from the file on the NAS on demand; the browser keeps it
+        # (ETag + long max-age), the server keeps nothing on disk.
+        source = Path(item["path"])
+        try:
+            st = source.stat()
+        except OSError:
+            raise HTTPException(404, "Plik jest niedostępny — sprawdź, czy udział NAS jest podmontowany")
+        etag = f'"{item["libraryId"]}-{int(st.st_mtime)}-{st.st_size}"'
+        cache = {"Cache-Control": "private, max-age=604800", "ETag": etag}
+        if request.headers.get("if-none-match") == etag:
+            return Response(status_code=304, headers=cache)
+        data = lib.render_thumb(user_id, item)
+        if not data:
+            raise HTTPException(404, "Brak podglądu")
+        return Response(content=data, media_type="image/webp", headers=cache)
 
     source = Path(item["path"])
     if not source.is_file():
         raise HTTPException(404, "Plik jest niedostępny — sprawdź, czy udział NAS jest podmontowany")
-    return FileResponse(source, filename=item["filename"], headers={"Cache-Control": "private, max-age=3600"})
+    # The original is streamed straight off the share (with range support for
+    # video); `inline` so the browser shows it instead of downloading it.
+    return FileResponse(
+        source, filename=item["filename"], content_disposition_type="inline",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )

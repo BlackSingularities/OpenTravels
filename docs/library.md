@@ -1,9 +1,11 @@
 # Biblioteka zdjęć z NAS-a
 
-Travels czyta zdjęcia bezpośrednio z udziału na NAS-ie — **niczego nie kopiuje**.
-Wiersz w `library_items` to wskaźnik na plik plus metadane odczytane raz przy
-skanowaniu (data, aparat, GPS, rozmiar). Lokalnie zapisywane są wyłącznie
-miniatury WebP (`persist/library_thumbs`).
+Travels pokazuje zdjęcia prosto z udziału na NAS-ie — **niczego nie kopiuje**,
+ani oryginałów, ani podglądów. Wiersz w `library_items` to wskaźnik na plik plus
+to, co odczytano raz przy skanowaniu (data, aparat, GPS, rozmiar). Podgląd WebP
+powstaje z pliku na udziale w chwili wyświetlenia, trzymany jest tylko w małej
+pamięci podręcznej w RAM i w przeglądarce (ETag, `max-age` 7 dni); oryginał jest
+strumieniowany z udziału.
 
 ## Montowanie
 
@@ -28,13 +30,26 @@ montaże, bazy digiKam) nie trafią wtedy do podróży.
 
 ## Skanowanie
 
-- przyrostowe (rozmiar + mtime), w tle, co 6 h automatycznie i na żądanie;
-- data: EXIF `DateTimeOriginal` → ścieżka `RRRR/MM - Miesiąc/DD` lub data w
-  nazwie pliku (`DJI_20240702…`) → mtime pliku;
-- aparat: pierwszy podfolder pod wskazanym folderem albo nazwa folderu;
-- RAW-y (`.ARW`, `.NEF`, `.DNG`…) są liczone i pomijane;
-- folder, który nagle jest pusty, a miał pliki, jest traktowany jak
-  odmontowany udział — indeks zostaje.
+Tylko na żądanie (przycisk „Skanuj”; „Od nowa” czyta ponownie wszystko) i do
+przerwania w każdej chwili („Przerwij skanowanie”) — przerwany przebieg niczego
+nie usuwa. Skan jest przyrostowy (rozmiar + mtime + wersja reguł `INDEX_REV`).
+
+Użytkownik wskazuje tylko foldery; układ jest interpretowany taki, jaki jest:
+
+| ścieżka pod aparatem | data |
+|---|---|
+| `2024/07 - Lipiec/02/plik` | 2024-07-02 (z folderu) |
+| `2015/01 - Styczeń/1/plik`, `…/31 Studniówka/plik` | dzień bez zera i z opisem |
+| `2019/05 - Maj/12/[Developed]/plik` | podfoldery dziedziczą dzień |
+| `2025/09 - Wrzesień/plik` | miesiąc z folderu, dzień z pliku, jeśli pasuje |
+| `Ryju/DJI_20240702….jpg` | brak daty w folderach → z nazwy pliku |
+| `podróż kanada-usa/DSC….jpg` | brak w folderach i nazwie → EXIF, potem mtime |
+
+**Folder wygrywa** z datą w nazwie i w EXIF; z pliku bierze się tylko godzina
+(gdy jego data zgadza się z folderem), żeby ujęcia z jednego dnia szły po kolei.
+Aparat: wskazany folder (np. `Sony A7III`), także dla podfolderów bez daty; przy
+wskazaniu folderu z wieloma aparatami — folder nad folderem roku. RAW-y są
+pomijane; folder, który nagle jest pusty, traktowany jest jak odmontowany udział.
 
 ## Podróże, mapa, GPS
 

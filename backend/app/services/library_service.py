@@ -1,27 +1,34 @@
 """Photo library linked from the NAS.
 
 The share is mounted read-only into the container; this module indexes it and
-**never copies an original**. A `library_items` row is a pointer to a file on
-the share plus the metadata read out of it once: when the frame was taken,
-which camera it came from, and its GPS fix when the file carries one. Only
-small preview thumbnails are written to disk, so scrolling the gallery does not
-pull full frames over SMB.
+**never copies anything off it** — not the originals and not previews. A
+`library_items` row is a pointer to a file on the share plus what was read once:
+the date, the camera and the GPS fix when the file carries one. Previews are
+rendered on request straight from the file on the NAS and kept only in a small
+in-memory cache (and the browser's), never written to the server's disk.
 
-Folder layout on this NAS is `<root>/<Aparat>/<YYYY>/<MM - Miesiąc>/<DD>/…`,
-but nothing depends on it: the date comes from EXIF when present, from the path
-when it does not, and from the file's own timestamp as a last resort. Items
-without GPS are indexed all the same — they simply do not appear on the map
-until someone gives them coordinates, which is stored as `gps_source='manual'`
-and survives every later rescan.
+The user only points at folders; the layout is interpreted as it is on this NAS:
+`<Aparat>/<RRRR>/<MM - Miesiąc>/<DD>[ opis]/[podfolder]/plik`, e.g.
+`DJI Air 3/2024/07 - Lipiec/02/…`, `Sony DSLR a300/2015/01 - Styczeń/31 Studniówka/…`
+or `Sony SLT a77II/2019/05 - Maj/12/[Developed]/…`. **The folder is the date of
+the shot** and wins over anything in the file. Only where the path carries no
+date (`Ryju`, `podróż kanada-usa`) does a date in the filename, then EXIF, then
+the file timestamp fill in — and the item says which one it was.
+
+Scanning happens only on request and can be cancelled. Items without GPS are
+indexed all the same — they simply do not appear on the map until someone gives
+them coordinates, which is stored as `gps_source='manual'` and survives rescans.
 """
 
 from __future__ import annotations
 
 import hashlib
+import io
 import logging
 import os
 import re
 import threading
+from collections import OrderedDict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
@@ -204,50 +211,74 @@ def remove_folder(user_id: int, folder_id: str) -> int:
 
 # ── metadata ──────────────────────────────────────────────────────────────────
 
-_MONTH_DIR = re.compile(r"^(0?[1-9]|1[0-2])(\s*[-._]\s*.+)?$")
-_DAY_DIR = re.compile(r"^(0?[1-9]|[12][0-9]|3[01])(\s*[-._]\s*.+)?$")
+# "07 - Lipiec", "7", "07"; a day may carry a description: "31 Studniówka",
+# "14 - Kraków". A number followed by another digit ("2024") is not a match.
+_MONTH_DIR = re.compile(r"^(0?[1-9]|1[0-2])(?:\D.*)?$")
+_DAY_DIR = re.compile(r"^(0?[1-9]|[12][0-9]|3[01])(?:\D.*)?$")
 _YEAR_DIR = re.compile(r"^(19|20)\d{2}$")
 _FILENAME_DATE = re.compile(r"(19|20)(\d{2})[-_.]?(\d{2})[-_.]?(\d{2})")
 
 
-def date_from_path(rel_parts: Iterable[str], filename: str) -> Optional[str]:
-    """`2025/07 - Lipiec/14/DSC01234.jpg` → `2025-07-14`.
-
-    Folders that do not follow the convention simply yield less: a year alone
-    gives `YYYY-01-01` only when the filename also carries a date, otherwise
-    nothing, and the caller falls back to the file timestamp.
-    """
-    parts = [p for p in rel_parts if p]
-    year = month = day = None
+def _folder_date(parts: List[str]) -> Tuple[Optional[int], Optional[int], Optional[int]]:
+    """Year / month / day from the first `RRRR` folder and the two below it."""
     for i, part in enumerate(parts):
-        if _YEAR_DIR.match(part.strip()):
-            year = int(part.strip())
+        if _YEAR_DIR.match(part):
+            year = int(part)
+            month = day = None
             rest = parts[i + 1:]
-            if rest and _MONTH_DIR.match(rest[0].strip()):
-                month = int(_MONTH_DIR.match(rest[0].strip()).group(1))
-                if len(rest) > 1 and _DAY_DIR.match(rest[1].strip()):
-                    day = int(_DAY_DIR.match(rest[1].strip()).group(1))
-            break
+            if rest and _MONTH_DIR.match(rest[0]):
+                month = int(_MONTH_DIR.match(rest[0]).group(1))
+                if len(rest) > 1 and _DAY_DIR.match(rest[1]):
+                    day = int(_DAY_DIR.match(rest[1]).group(1))
+            return year, month, day
+    return None, None, None
 
-    m = _FILENAME_DATE.search(filename)
-    if m:
-        fy, fy2, fm, fd = m.group(1), m.group(2), m.group(3), m.group(4)
-        try:
-            dt = datetime(int(fy + fy2), int(fm), int(fd))
-            # Trust the filename only when it agrees with the folder year.
-            if year is None or dt.year == year:
-                return dt.strftime("%Y-%m-%d")
-        except ValueError:
-            pass
+
+def date_from_path(rel_parts: Iterable[str], filename: str) -> Tuple[Optional[str], Optional[str]]:
+    """`2024/07 - Lipiec/02/DJI_0001.JPG` → `("2024-07-02", "folder")`.
+
+    The folder is the date of the shot. A date in the filename is used only to
+    fill in what the folders do not say (no day folder, or no dated folders at
+    all) and only when it agrees with them. `(None, None)` when neither knows.
+    """
+    parts = [p.strip() for p in rel_parts if p and p.strip()]
+    year, month, day = _folder_date(parts)
 
     if year and month and day:
         try:
-            return datetime(year, month, day).strftime("%Y-%m-%d")
+            return datetime(year, month, day).strftime("%Y-%m-%d"), "folder"
+        except ValueError:  # "31" under "02 - Luty"
+            day = None
+
+    from_name: Optional[datetime] = None
+    m = _FILENAME_DATE.search(filename)
+    if m:
+        try:
+            from_name = datetime(int(m.group(1) + m.group(2)), int(m.group(3)), int(m.group(4)))
         except ValueError:
-            return None
+            from_name = None
+    if from_name and (year is None or from_name.year == year) and (month is None or from_name.month == month):
+        return from_name.strftime("%Y-%m-%d"), "filename"
+
     if year and month:
-        return f"{year:04d}-{month:02d}-01"
-    return None
+        # no day folder: the month is known, the day is a placeholder the
+        # caller may refine from the file when it agrees with the month
+        return f"{year:04d}-{month:02d}-01", "month"
+    return None, None
+
+
+def camera_for(rel_parts: List[str], folder_label: str) -> str:
+    """The camera a file belongs to.
+
+    Pointed at a camera folder (`…/DJI Air 3`), every file is that camera —
+    also the ones in undated side folders like `Ryju`. Pointed at the folder
+    holding several cameras (`…/Fotografia`), the camera is the first folder
+    *above a year folder* (`Sony A7III/2025/…`).
+    """
+    parts = [p.strip() for p in rel_parts if p and p.strip()]
+    if len(parts) >= 2 and not _YEAR_DIR.match(parts[0]) and _YEAR_DIR.match(parts[1]):
+        return parts[0]
+    return folder_label
 
 
 def _ensure_heif() -> None:
@@ -318,6 +349,27 @@ _scan_lock = threading.Lock()
 _scan_state: Dict[int, Dict[str, Any]] = {}
 
 
+# Bump when the indexing rules change: rows from an older revision are re-read
+# on the next scan even if the file itself did not change.
+INDEX_REV = 2
+
+
+def cancel_scan(user_id: int) -> Dict[str, Any]:
+    """Ask a running scan to stop. It finishes the file in hand, keeps what it
+    already indexed (nothing is removed by an interrupted pass) and reports
+    `cancelled`."""
+    with _scan_lock:
+        state = _scan_state.get(user_id)
+        if state and state.get("running"):
+            state["cancelRequested"] = True
+        return dict(state or {"running": False})
+
+
+def _cancelled(user_id: int) -> bool:
+    with _scan_lock:
+        return bool((_scan_state.get(user_id) or {}).get("cancelRequested"))
+
+
 def scan_state(user_id: int) -> Dict[str, Any]:
     with _scan_lock:
         return dict(_scan_state.get(user_id) or {"running": False})
@@ -361,6 +413,7 @@ def start_scan(user_id: int, folder_ids: Optional[List[str]] = None, full: bool 
             "running": True, "startedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "finishedAt": None, "total": 0, "done": 0, "added": 0, "updated": 0,
             "removed": 0, "skippedRaw": 0, "error": None, "folder": None,
+            "cancelRequested": False, "cancelled": False, "phase": "listing",
         }
     thread = threading.Thread(target=_run_scan, args=(user_id, folder_ids, full), daemon=True)
     thread.start()
@@ -379,7 +432,11 @@ def _run_scan(user_id: int, folder_ids: Optional[List[str]], full: bool) -> None
             return
 
         added = updated = removed = skipped_raw = done = total = 0
+        cancelled = False
         for folder in folders:
+            if _cancelled(user_id):
+                cancelled = True
+                break
             root = Path(folder["path"])
             _set_state(user_id, folder=folder["label"] or root.name)
             if not root.is_dir():
@@ -387,16 +444,28 @@ def _run_scan(user_id: int, folder_ids: Optional[List[str]], full: bool) -> None
 
             with db() as conn:
                 known = {
-                    r["id"]: (r["size"], r["mtime"])
+                    r["id"]: (r["size"], r["mtime"], r["index_rev"])
                     for r in conn.execute(
-                        "SELECT id, size, mtime FROM library_items WHERE user_id=? AND folder_id=?",
+                        "SELECT id, size, mtime, index_rev FROM library_items WHERE user_id=? AND folder_id=?",
                         (user_id, folder["id"]),
                     ).fetchall()
                 }
 
-            files = list(_walk_media(root))
+            # Listing a big share over SMB takes a while on its own — show it
+            # growing and let it be cancelled too.
+            _set_state(user_id, phase="listing")
+            files = []
+            for entry in _walk_media(root):
+                files.append(entry)
+                if len(files) % 500 == 0:
+                    _set_state(user_id, total=total + len(files))
+                    if _cancelled(user_id):
+                        break
+            if _cancelled(user_id):
+                cancelled = True
+                break
             total += len(files)
-            _set_state(user_id, total=max(1, total))
+            _set_state(user_id, total=max(1, total), phase="reading")
             seen: set[str] = set()
 
             batch: List[tuple] = []
@@ -404,6 +473,9 @@ def _run_scan(user_id: int, folder_ids: Optional[List[str]], full: bool) -> None
                 done += 1
                 if done % 25 == 0:
                     _set_state(user_id, done=done, added=added, updated=updated)
+                    if _cancelled(user_id):
+                        cancelled = True
+                        break
 
                 ext = path.suffix.lower()
                 if ext in RAW_EXTS:
@@ -413,7 +485,8 @@ def _run_scan(user_id: int, folder_ids: Optional[List[str]], full: bool) -> None
                 item_id = item_id_for(user_id, path)
                 seen.add(item_id)
                 prior = known.get(item_id)
-                if prior and not full and prior[0] == st.st_size and abs(prior[1] - st.st_mtime) < 1:
+                if (prior and not full and prior[0] == st.st_size and abs(prior[1] - st.st_mtime) < 1
+                        and prior[2] == INDEX_REV):
                     continue
 
                 rel = path.relative_to(root)
@@ -421,27 +494,32 @@ def _run_scan(user_id: int, folder_ids: Optional[List[str]], full: bool) -> None
                 media_type = "video" if ext in VIDEO_EXTS else "photo"
                 meta = read_photo_meta(path) if media_type == "photo" else {}
 
-                taken_at = meta.get("taken_at")
-                date_source = "exif" if taken_at else None
-                if not taken_at:
-                    from_path = date_from_path(rel_parts, path.name)
-                    if from_path:
-                        taken_at = f"{from_path}T12:00:00"
-                        date_source = "path"
-                if not taken_at:
+                # The folder is the date of the shot. The file only adds the time
+                # of day — and only when its own date agrees with the folder —
+                # so frames of one day sort in the order they were taken.
+                day, date_source = date_from_path(rel_parts, path.name)
+                exif_at = meta.get("taken_at")
+                if day and date_source == "month":
+                    # the folder gives only the month — take the day from the
+                    # file if it lies in that month, otherwise keep the 1st
+                    in_month = bool(exif_at) and exif_at[:7] == day[:7]
+                    taken_at = exif_at if in_month else f"{day}T12:00:00"
+                    date_source = "folder" if in_month else "month"
+                elif day:
+                    taken_at = exif_at if exif_at and exif_at[:10] == day else f"{day}T12:00:00"
+                elif exif_at:
+                    taken_at, date_source = exif_at, "exif"
+                else:
                     taken_at = datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%dT%H:%M:%S")
                     date_source = "mtime"
 
-                # The top folder under the root is the camera on this NAS; when a
-                # folder is added at camera level there is no such part and the
-                # folder's own name is the better answer.
-                camera = rel_parts[0] if rel_parts and not _YEAR_DIR.match(rel_parts[0].strip()) else (folder["label"] or root.name)
+                camera = camera_for(rel_parts, folder["label"] or root.name)
 
                 batch.append((
                     item_id, user_id, folder["id"], str(path), rel.as_posix(), path.name, media_type,
                     camera, taken_at, date_source, meta.get("lat"), meta.get("lon"),
                     "exif" if meta.get("lat") is not None else None,
-                    meta.get("width"), meta.get("height"), st.st_size, st.st_mtime,
+                    meta.get("width"), meta.get("height"), st.st_size, st.st_mtime, INDEX_REV,
                 ))
                 if prior:
                     updated += 1
@@ -453,6 +531,10 @@ def _run_scan(user_id: int, folder_ids: Optional[List[str]], full: bool) -> None
                     batch = []
             if batch:
                 _flush(batch)
+            if cancelled:
+                # an interrupted pass has not seen every file — treating the
+                # unseen ones as deleted would wipe half the index
+                break
 
             # Files that disappeared from the share stop being offered — unless
             # the folder came back completely empty while we knew files in it:
@@ -481,7 +563,8 @@ def _run_scan(user_id: int, folder_ids: Optional[List[str]], full: bool) -> None
         matched = match_travels(user_id)
         _set_state(
             user_id, running=False, done=done, added=added, updated=updated, removed=removed,
-            skippedRaw=skipped_raw, matched=matched, folder=None,
+            skippedRaw=skipped_raw, matched=matched, folder=None, cancelled=cancelled,
+            cancelRequested=False, phase=None,
             finishedAt=datetime.now(timezone.utc).isoformat(timespec="seconds"),
         )
     except Exception as exc:  # pragma: no cover - defensive
@@ -497,14 +580,14 @@ def _flush(batch: List[tuple]) -> None:
             """
             INSERT INTO library_items
               (id, user_id, folder_id, path, rel_path, filename, media_type, camera,
-               taken_at, date_source, lat, lon, gps_source, width, height, size, mtime, scanned_at)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, strftime('%Y-%m-%dT%H:%M:%SZ','now'))
+               taken_at, date_source, lat, lon, gps_source, width, height, size, mtime, index_rev, scanned_at)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, strftime('%Y-%m-%dT%H:%M:%SZ','now'))
             ON CONFLICT(id, user_id) DO UPDATE SET
               folder_id=excluded.folder_id, path=excluded.path, rel_path=excluded.rel_path,
               filename=excluded.filename, media_type=excluded.media_type, camera=excluded.camera,
               taken_at=excluded.taken_at, date_source=excluded.date_source,
               width=excluded.width, height=excluded.height, size=excluded.size, mtime=excluded.mtime,
-              missing=0, scanned_at=excluded.scanned_at,
+              index_rev=excluded.index_rev, missing=0, scanned_at=excluded.scanned_at,
               -- coordinates set by hand win over whatever the file says
               lat=CASE WHEN library_items.gps_source='manual' THEN library_items.lat ELSE excluded.lat END,
               lon=CASE WHEN library_items.gps_source='manual' THEN library_items.lon ELSE excluded.lon END,
@@ -584,31 +667,34 @@ def rematch_quietly(user_id: int) -> None:
 
 # ── thumbnails and serving ────────────────────────────────────────────────────
 
-def thumb_file(user_id: int, item_id: str) -> Path:
-    return settings.library_thumbs_path / str(user_id) / item_id[:2] / f"{item_id}.webp"
+# Previews live only in memory (and in the browser, which is told to keep them):
+# nothing derived from the NAS is written to the server's disk. ~400 previews
+# of ~25 kB each is about 10 MB of RAM.
+_THUMB_CACHE_MAX = 400
+_thumb_cache: "OrderedDict[str, Tuple[float, bytes]]" = OrderedDict()
+_thumb_lock = threading.Lock()
 
 
 def _drop_thumb(user_id: int, item_id: str) -> None:
-    try:
-        thumb_file(user_id, item_id).unlink(missing_ok=True)
-    except OSError:
-        pass
+    with _thumb_lock:
+        _thumb_cache.pop(f"{user_id}:{item_id}", None)
 
 
-def ensure_thumb(user_id: int, item: Dict[str, Any]) -> Optional[Path]:
-    """Render (once) a small preview of a file that stays on the NAS."""
+def render_thumb(user_id: int, item: Dict[str, Any]) -> Optional[bytes]:
+    """A small WebP preview rendered straight from the file on the NAS."""
     if item.get("mediaType") != "photo":
         return None
-    target = thumb_file(user_id, item["id"])
     source = Path(item["path"])
-    if target.exists():
-        try:
-            if target.stat().st_mtime >= source.stat().st_mtime:
-                return target
-        except OSError:
-            return target
-    if not source.is_file():
+    try:
+        mtime = source.stat().st_mtime
+    except OSError:
         return None
+    key = f"{user_id}:{item['libraryId']}"
+    with _thumb_lock:
+        hit = _thumb_cache.get(key)
+        if hit and hit[0] == mtime:
+            _thumb_cache.move_to_end(key)
+            return hit[1]
 
     global _heif_ready
     if not _heif_ready:
@@ -617,17 +703,26 @@ def ensure_thumb(user_id: int, item: Dict[str, Any]) -> Optional[Path]:
     try:
         from PIL import Image, ImageOps
 
-        target.parent.mkdir(parents=True, exist_ok=True)
         with Image.open(source) as img:
+            # JPEG decodes at 1/2…1/8 scale directly, so a 24 MP frame is never
+            # decoded in full just to make a preview
+            img.draft("RGB", (_THUMB_SIZE * 2, _THUMB_SIZE * 2))
             img = ImageOps.exif_transpose(img)
             img.thumbnail((_THUMB_SIZE, _THUMB_SIZE), Image.Resampling.LANCZOS)
             if img.mode not in ("RGB", "L"):
                 img = img.convert("RGB")
-            img.save(target, "WEBP", quality=82, method=5)
-        return target
+            buf = io.BytesIO()
+            img.save(buf, "WEBP", quality=80, method=4)
+            data = buf.getvalue()
     except Exception:
-        logger.debug("Thumbnail failed for %s", source, exc_info=True)
+        logger.debug("Preview failed for %s", source, exc_info=True)
         return None
+    with _thumb_lock:
+        _thumb_cache[key] = (mtime, data)
+        _thumb_cache.move_to_end(key)
+        while len(_thumb_cache) > _THUMB_CACHE_MAX:
+            _thumb_cache.popitem(last=False)
+    return data
 
 
 def media_url(user_id: int, item_id: str, kind: str) -> str:
@@ -841,19 +936,9 @@ def map_pins(user_id: int, travel_ids: Optional[set] = None) -> List[Dict[str, A
 
 
 def storage_usage() -> Dict[str, Any]:
-    """Only the thumbnail cache lives on the server — originals never move."""
-    root = settings.library_thumbs_path
-    total = 0
-    count = 0
-    if root.exists():
-        for dirpath, _dirnames, filenames in os.walk(root):
-            for name in filenames:
-                try:
-                    total += (Path(dirpath) / name).stat().st_size
-                    count += 1
-                except OSError:
-                    continue
-    return {"thumbnails": count, "bytes": total}
+    """Nothing from the NAS is stored on the server — previews sit in memory only."""
+    with _thumb_lock:
+        return {"thumbnails": 0, "bytes": 0, "cachedInMemory": len(_thumb_cache)}
 
 
 def touch_missing(user_id: int) -> int:
@@ -871,8 +956,8 @@ def touch_missing(user_id: int) -> int:
 
 
 __all__ = [
-    "add_folder", "browse", "ensure_thumb", "get_item", "list_folders", "map_pins", "match_travels",
+    "add_folder", "browse", "camera_for", "cancel_scan", "render_thumb", "get_item", "list_folders", "map_pins", "match_travels",
     "media_url", "meta", "query_items", "rematch_quietly", "remove_folder", "roots_status", "scan_state",
-    "set_coordinates_bulk", "start_scan", "storage_usage", "thumb_file", "touch_missing",
+    "set_coordinates_bulk", "start_scan", "storage_usage", "touch_missing",
     "update_folder", "update_item",
 ]

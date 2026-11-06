@@ -2,8 +2,8 @@ import client from './client'
 
 /**
  * Photo library linked from the NAS. Nothing here uploads or copies a file —
- * the server only indexes what is on the share and hands back signed URLs for
- * previews and originals.
+ * the server only indexes what is on the share and hands back signed URLs; both
+ * the preview and the original are read from the share when displayed.
  */
 
 export interface LibraryRoot {
@@ -47,6 +47,10 @@ export interface LibraryScan {
   matched?: number
   folder?: string | null
   error?: string | null
+  /** 'listing' while files are being found, 'reading' while they are indexed. */
+  phase?: 'listing' | 'reading' | null
+  cancelRequested?: boolean
+  cancelled?: boolean
 }
 
 export interface LibraryStatus {
@@ -54,7 +58,7 @@ export interface LibraryStatus {
   folders: LibraryFolder[]
   meta: LibraryMeta
   scan: LibraryScan
-  storage: { thumbnails: number; bytes: number }
+  storage: { thumbnails: number; bytes: number; cachedInMemory?: number }
 }
 
 export interface LibraryBrowse {
@@ -76,6 +80,7 @@ export const libraryApi = {
   scan: (folderIds?: string[], full = false): Promise<LibraryScan> =>
     client.post('/library/scan', { folderIds: folderIds ?? null, full }).then(r => r.data),
   scanState: (): Promise<LibraryScan> => client.get('/library/scan').then(r => r.data),
+  cancelScan: (): Promise<LibraryScan> => client.post('/library/scan/cancel').then(r => r.data),
   rematch: (): Promise<{ changed: number }> => client.post('/library/match').then(r => r.data),
   list: (params?: object) => client.get('/library', { params }).then(r => r.data),
   meta: (): Promise<LibraryMeta> => client.get('/library/meta').then(r => r.data),

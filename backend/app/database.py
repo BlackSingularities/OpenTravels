@@ -161,8 +161,9 @@ CREATE TABLE IF NOT EXISTS recording_points (
     PRIMARY KEY (user_id, recording_id, t)
 );
 
--- Photo library linked from the NAS. Nothing is copied: a row is a pointer to
--- a file on the mounted share plus the metadata we read out of it once.
+-- Photo library linked from the NAS. Nothing is copied — not even previews: a
+-- row is a pointer to a file on the mounted share plus what we read once (the
+-- date from its folder, the camera, GPS when the file has it).
 -- `gps_source`/`travel_locked` mark values a human set by hand, so a rescan
 -- refreshes the file facts without throwing those away.
 CREATE TABLE IF NOT EXISTS library_folders (
@@ -200,6 +201,7 @@ CREATE TABLE IF NOT EXISTS library_items (
     favorite INTEGER NOT NULL DEFAULT 0,
     hidden INTEGER NOT NULL DEFAULT 0,
     missing INTEGER NOT NULL DEFAULT 0,
+    index_rev INTEGER NOT NULL DEFAULT 0,
     scanned_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
     PRIMARY KEY (id, user_id)
 );
@@ -256,6 +258,8 @@ def init_db() -> None:
             "ALTER TABLE users ADD COLUMN password_changed_at TEXT",
             "ALTER TABLE users ADD COLUMN last_login_at TEXT",
             "ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0",
+            # NAS library: rows indexed by an older rule set are re-read on the next scan
+            "ALTER TABLE library_items ADD COLUMN index_rev INTEGER NOT NULL DEFAULT 0",
         ):
             try:
                 conn.execute(statement)

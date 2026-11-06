@@ -21,8 +21,6 @@ services:
       - ./persist/images:/app/assets/images
       - ./persist/gpx:/app/backend/assets/gpx
       - ./persist/models3d:/app/backend/assets/models3d
-      # Miniatury plików z biblioteki NAS (oryginały zostają na udziale).
-      - ./persist/library_thumbs:/app/backend/assets/library_thumbs
     healthcheck:
       test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health/ready')"]
       interval: 30s

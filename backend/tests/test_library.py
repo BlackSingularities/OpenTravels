@@ -61,28 +61,41 @@ def library_root(tmp_path_factory, monkeypatch):
 
 # ── dates from the folder layout ──────────────────────────────────────────────
 
-def test_date_from_path_reads_year_month_day():
-    assert lib.date_from_path(["DJI Air 3", "2024", "07 - Lipiec", "14"], "DJI_0001.JPG") == "2024-07-14"
+def test_date_comes_from_the_folder_layout():
+    assert lib.date_from_path(["DJI Air 3", "2024", "07 - Lipiec", "02"], "DJI_0001.JPG") == ("2024-07-02", "folder")
 
 
-def test_date_from_path_falls_back_to_the_month():
-    assert lib.date_from_path(["2024", "07 - Lipiec"], "IMG_1.jpg") == "2024-07-01"
+def test_day_folders_without_zero_or_with_a_description():
+    assert lib.date_from_path(["2015", "01 - Styczeń", "1"], "DSC0001.JPG") == ("2015-01-01", "folder")
+    assert lib.date_from_path(["2015", "01 - Styczeń", "31 Studniówka"], "DSC0002.JPG") == ("2015-01-31", "folder")
 
 
-def test_date_from_path_prefers_a_matching_filename_date():
-    assert lib.date_from_path(["2025"], "PXL_20250913_101500.jpg") == "2025-09-13"
+def test_subfolders_below_the_day_keep_its_date():
+    parts = ["Sony SLT a77II", "2019", "05 - Maj", "12", "[Developed]"]
+    assert lib.date_from_path(parts, "DSC0003.jpg") == ("2019-05-12", "folder")
 
 
-def test_date_from_path_ignores_a_filename_date_from_another_year():
-    # A renamed copy must not drag the frame into the wrong year.
-    assert lib.date_from_path(["2024", "07 - Lipiec", "14"], "scan_20190101.jpg") == "2024-07-14"
+def test_the_folder_wins_over_a_date_in_the_filename():
+    # a DJI file renamed or copied into another day's folder belongs to that day
+    assert lib.date_from_path(["2024", "07 - Lipiec", "14"], "DJI_20240702172329_0022_D.jpg") == ("2024-07-14", "folder")
 
 
-def test_date_from_path_gives_up_on_an_unstructured_folder():
-    assert lib.date_from_path(["podróż kanada-usa"], "DSC01540.jpg") is None
+def test_filename_fills_in_only_where_the_folders_say_nothing():
+    assert lib.date_from_path(["Ryju"], "DJI_20240702172329_0022_D.jpg") == ("2024-07-02", "filename")
+    assert lib.date_from_path(["2024", "07 - Lipiec"], "DJI_20240702172329.jpg") == ("2024-07-02", "filename")
+    # disagreeing with the month folder, the filename is ignored
+    assert lib.date_from_path(["2024", "07 - Lipiec"], "scan_20190101.jpg") == ("2024-07-01", "month")
 
 
-# ── folder safety ─────────────────────────────────────────────────────────────
+def test_an_undated_folder_yields_no_date():
+    assert lib.date_from_path(["podróż kanada-usa"], "DSC01234.jpg") == (None, None)
+
+
+def test_camera_is_the_pointed_folder_or_the_one_above_a_year():
+    assert lib.camera_for(["2025", "02 - Luty", "03"], "Sony A7III") == "Sony A7III"
+    assert lib.camera_for(["Ryju2"], "Sony A7III") == "Sony A7III"
+    assert lib.camera_for(["Sony A7III", "2025", "02 - Luty"], "Fotografia") == "Sony A7III"
+
 
 def test_folder_outside_the_roots_is_refused(uid: int, library_root, tmp_path):
     outside = tmp_path / "gdzie-indziej"
@@ -199,6 +212,9 @@ def test_signed_library_media_serves_a_thumbnail(client: TestClient, headers: di
     r = client.get(item["thumbnailPath"])
     assert r.status_code == 200
     assert r.headers["content-type"] == "image/webp"
+    # the browser revalidates instead of downloading again
+    again = client.get(item["thumbnailPath"], headers={"If-None-Match": r.headers["etag"]})
+    assert again.status_code == 304
 
     unsigned = item["thumbnailPath"].split("?")[0]
     assert client.get(unsigned).status_code == 403
@@ -253,3 +269,40 @@ def test_travel_photos_include_library_frames_and_follow_date_changes(client: Te
     # and deleting the trip releases it
     client.delete(f"/api/editor/travels/{travel_id}", headers=headers)
     assert lib.query_items(uid, travel_id="none")[1] == 1
+
+
+def test_nothing_from_the_nas_is_written_to_the_server(client: TestClient, headers: dict, uid: int, library_root):
+    lib.add_folder(uid, str(library_root / "Fotografia" / "DJI Air 3"), "Dron")
+    lib.start_scan(uid)
+    _wait_for_scan(uid)
+    item = client.get("/api/photos", params={"source": "library"}, headers=headers).json()["items"][0]
+    assert client.get(item["thumbnailPath"]).status_code == 200
+    assert lib.storage_usage()["bytes"] == 0
+    assert not (settings.data_path / "assets" / "library_thumbs").exists()
+
+
+def test_a_scan_can_be_cancelled_without_losing_the_index(uid: int, library_root, monkeypatch):
+    lib.add_folder(uid, str(library_root / "Fotografia" / "Sony A7III"), "Sony")
+    lib.start_scan(uid)
+    _wait_for_scan(uid)
+    assert lib.query_items(uid)[1] == 1
+
+    # cancel as soon as the next pass starts reading
+    original = lib._walk_media
+
+    def walk_then_cancel(root):
+        lib.cancel_scan(uid)
+        yield from original(root)
+
+    monkeypatch.setattr(lib, "_walk_media", walk_then_cancel)
+    lib.start_scan(uid, full=True)
+    state = _wait_for_scan(uid)
+    assert state["cancelled"] is True
+    assert state["removed"] == 0
+    assert lib.query_items(uid)[1] == 1
+
+
+def test_cancel_endpoint_without_a_running_scan(client: TestClient, headers: dict):
+    r = client.post("/api/library/scan/cancel", headers=headers)
+    assert r.status_code == 200
+    assert r.json()["running"] is False

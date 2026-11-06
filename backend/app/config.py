@@ -58,14 +58,4 @@ class Settings(BaseSettings):
     def images_path(self) -> Path:
         return _PROJECT_DIR / "assets" / "images"
 
-    @property
-    def library_thumbs_path(self) -> Path:
-        """Where thumbnails of linked NAS files are cached.
-
-        The originals are never copied — only these small previews, so the
-        gallery does not have to pull full frames off the NAS on every scroll.
-        """
-        return self.data_path / "assets" / "library_thumbs"
-
-
 settings = Settings()
