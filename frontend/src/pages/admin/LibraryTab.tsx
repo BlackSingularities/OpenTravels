@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { FolderTree, HardDrive, MapPin, RefreshCw, Trash2, Link2, AlertTriangle, Check, Square, RotateCcw } from 'lucide-react'
+import { FolderTree, HardDrive, MapPin, RefreshCw, Trash2, Link2, AlertTriangle, Check, CircleStop, RotateCcw } from 'lucide-react'
 import { libraryApi, type LibraryBrowse, type LibraryFolder, type LibraryStatus } from '../../api/library'
 import { fmtNum } from './adminData'
 import AdminPanel, { AdminEmpty, AdminLoading, Meter } from './AdminPanel'
@@ -113,7 +113,7 @@ export default function LibraryTab() {
             {scanState?.running ? (
               <button type="button" className="btn-danger" onClick={() => cancel.mutate()}
                 disabled={cancel.isPending || !!scanState.cancelRequested}>
-                <Square size={13} /> {scanState.cancelRequested ? 'Przerywanie…' : 'Przerwij skanowanie'}
+                <CircleStop size={14} /> {scanState.cancelRequested ? 'Przerywanie…' : 'Przerwij skanowanie'}
               </button>
             ) : (
               <>

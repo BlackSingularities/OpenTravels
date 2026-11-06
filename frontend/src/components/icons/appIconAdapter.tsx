@@ -20,7 +20,7 @@ export const ChevronDown = make('chevron-down'); export const ChevronUp = make('
 export const ChevronLeft = make('chevron-left'); export const ChevronRight = make('chevron-right')
 export const ArrowLeft = make('arrow-left'); export const ArrowRight = make('arrow-right'); export const MoveRight = ArrowRight
 export const Trash2 = make('trash'); export const Pencil = make('edit'); export const Copy = make('copy')
-export const RefreshCw = make('refresh'); export const Undo2 = make('undo'); export const Redo2 = make('redo'); export const Save = make('save')
+export const RefreshCw = make('refresh'); export const RotateCcw = make('undo'); export const CircleStop = make('stop'); export const Undo2 = make('undo'); export const Redo2 = make('redo'); export const Save = make('save')
 export const Search = make('search'); export const Eye = make('eye'); export const EyeOff = make('eye-off')
 export const Globe = make('countries'); export const Globe2 = Globe; export const Map = make('map')
 export const Luggage = make('trips')
