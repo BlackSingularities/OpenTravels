@@ -825,12 +825,22 @@ def upload_image(
 
             with Image.open(io.BytesIO(file_bytes)) as img:
                 img = ImageOps.exif_transpose(img)
+                # exif_transpose already reset the orientation tag; keep the
+                # rest (camera, exposure, GPS) so the viewer can still read it
+                exif = img.getexif()
                 if img.mode not in ("RGB", "L"):
                     img = img.convert("RGB")
                 if is_oversized:
                     img.thumbnail((_MAX_ORIGINAL_DIMENSION, _MAX_ORIGINAL_DIMENSION), Image.Resampling.LANCZOS)
                 buf = io.BytesIO()
-                img.save(buf, "JPEG", quality=80 if is_oversized else 92)
+                save_kwargs = {"quality": 80 if is_oversized else 92}
+                if exif:
+                    exif[274] = 1
+                    save_kwargs["exif"] = exif.tobytes()
+                icc = img.info.get("icc_profile")
+                if icc:
+                    save_kwargs["icc_profile"] = icc
+                img.save(buf, "JPEG", **save_kwargs)
                 file_bytes = buf.getvalue()
             safe_name = Path(safe_name).stem + ".jpg"
         except Exception:

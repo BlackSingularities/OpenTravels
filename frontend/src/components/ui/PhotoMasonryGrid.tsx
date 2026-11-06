@@ -3,6 +3,7 @@ import { Camera, HardDrive, MapPin, Play, ZoomIn } from 'lucide-react'
 import { clsx } from 'clsx'
 import type { Photo } from '../../types'
 import { imgUrl } from '../../utils/imageUrl'
+import QueuedImage from './QueuedImage'
 import { knownAspect, masonryColumns } from '../../utils/photoAspect'
 
 interface Props {
@@ -90,10 +91,9 @@ export default function PhotoMasonryGrid({
                   <video src={imgUrl(photo.thumbnailPath ?? photo.imagePath)} muted playsInline
                     preload={photo.source === 'library' ? 'none' : 'metadata'} />
                 ) : (
-                  <img
+                  <QueuedImage
                     src={imgUrl(photo.thumbnailPath ?? photo.imagePath)}
                     alt={photo.description || photo.filename}
-                    loading="lazy"
                     decoding="async"
                   />
                 )}

@@ -19,6 +19,8 @@ import { TRANSPORT_CONFIG } from '../../config/constants'
 import { formatDate, formatCurrency, formatPriceWithPln, formatDuration, formatDistance, pluralize } from '../../utils/formatters'
 import { accommodationNights, effectiveCheckIn, effectiveCheckOut } from '../../utils/accommodation'
 import type { Photo } from '../../types'
+import QueuedImage from '../../components/ui/QueuedImage'
+import { purchaseCategoryIcon } from '../../config/purchaseIcons'
 import { JourneyHero } from '../../features/journey/JourneyView'
 
 interface Props { travel: any; travelId: string; onOpenPhotos?: () => void }
@@ -444,10 +446,9 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
               <div className="photo-gallery-preview">
                 {(photos.length > 12 ? photos.slice(0, 11) : photos).map((p: Photo) => (
                   <button key={p.id} type="button" className="photo-preview-item" onClick={() => openLightbox(p.id, photoIds)}>
-                    <img
-                      src={imgUrl(p.thumbnailPath ?? p.imagePath) ?? ''}
+                    <QueuedImage
+                      src={imgUrl(p.thumbnailPath ?? p.imagePath)}
                       alt={p.description ?? p.location ?? ''}
-                      loading="lazy"
                     />
                     <div className="photo-preview-overlay">
                       <Camera size={16} />
@@ -751,15 +752,19 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
           </div>
 
           <div className="souvenirs-categories-grid">
-            {Object.entries(souvenirByType).map(([type, { count, total }]) => (
-              <div key={type} className="souvenir-category-card">
-                <div className="souvenir-category-name">
-                  {type.charAt(0).toUpperCase() + type.slice(1)}
+            {Object.entries(souvenirByType).map(([type, { count, total }]) => {
+              const CategoryIcon = purchaseCategoryIcon(type)
+              return (
+                <div key={type} className="souvenir-category-card">
+                  <span className="souvenir-category-icon" aria-hidden="true"><CategoryIcon size={15} /></span>
+                  <div className="souvenir-category-name">
+                    {type.charAt(0).toUpperCase() + type.slice(1)}
+                  </div>
+                  <div className="souvenir-category-count">{count} szt.</div>
+                  <div className="souvenir-category-value">{formatCurrency(total)}</div>
                 </div>
-                <div className="souvenir-category-count">{count} szt.</div>
-                <div className="souvenir-category-value">{formatCurrency(total)}</div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         </div>
       )}

@@ -346,6 +346,10 @@ export interface Photo {
   dateSource?: 'folder' | 'month' | 'filename' | 'exif' | 'mtime' | null
   /** Library only: path of the file relative to its configured folder. */
   relPath?: string
+  /** Library only: a screen-sized rendition (≤2560 px WebP) rendered from the
+   *  original on the NAS — the viewer shows it first and fetches `imagePath`
+   *  (the original, often 10–30 MB over SMB) only when zoomed past it. */
+  previewPath?: string | null
   /** Library only: pixel size read from the file. */
   width?: number | null
   height?: number | null

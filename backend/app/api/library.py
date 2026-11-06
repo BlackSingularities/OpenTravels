@@ -165,38 +165,43 @@ async def set_coordinates(
 # ── media (signed URLs, no token) ─────────────────────────────────────────────
 
 @router.get("/media/{user_id}/{item_id}/{kind}")
-def media(user_id: int, item_id: str, kind: str, request: Request):
-    # sync on purpose: rendering a preview reads the NAS and decodes a JPEG,
-    # which must run in the threadpool, not block the event loop
-    if kind not in ("thumb", "full"):
+async def media(user_id: int, item_id: str, kind: str, request: Request):
+    # async on purpose: every read of the share runs on the library's own
+    # small pools (lib.run_on_nas) with a timeout, so a slow or sleeping NAS
+    # can never occupy the shared threadpool the rest of the API runs on
+    if kind not in ("thumb", "view", "full"):
         raise HTTPException(404, "Nieznany wariant pliku")
     item = lib.get_item(user_id, item_id)
     if not item:
         raise HTTPException(404, "Nie ma takiego pliku w bibliotece")
 
-    if kind == "thumb":
+    if kind in ("thumb", "view"):
         # Rendered from the file on the NAS on demand; the browser keeps it
-        # (ETag + long max-age), the server keeps nothing on disk.
-        source = Path(item["path"])
+        # (ETag + long max-age), the server keeps it in RAM only.
         try:
-            st = source.stat()
+            etag, data = await lib.run_on_nas(
+                lib.render_preview, user_id, item, kind, request.headers.get("if-none-match"),
+                interactive=kind == "view",
+            )
+        except lib.NasUnavailable:
+            raise HTTPException(503, "NAS nie odpowiada — spróbuj za chwilę", headers={"Retry-After": "10"})
         except OSError:
             raise HTTPException(404, "Plik jest niedostępny — sprawdź, czy udział NAS jest podmontowany")
-        etag = f'"{item["libraryId"]}-{int(st.st_mtime)}-{st.st_size}"'
         cache = {"Cache-Control": "private, max-age=604800", "ETag": etag}
-        if request.headers.get("if-none-match") == etag:
+        if data is None:
             return Response(status_code=304, headers=cache)
-        data = lib.render_thumb(user_id, item)
-        if not data:
-            raise HTTPException(404, "Brak podglądu")
         return Response(content=data, media_type="image/webp", headers=cache)
 
     source = Path(item["path"])
-    if not source.is_file():
+    try:
+        exists = await lib.run_on_nas(source.is_file, interactive=True)
+    except lib.NasUnavailable:
+        raise HTTPException(503, "NAS nie odpowiada — spróbuj za chwilę", headers={"Retry-After": "10"})
+    if not exists:
         raise HTTPException(404, "Plik jest niedostępny — sprawdź, czy udział NAS jest podmontowany")
     # The original is streamed straight off the share (with range support for
     # video); `inline` so the browser shows it instead of downloading it.
     return FileResponse(
         source, filename=item["filename"], content_disposition_type="inline",
-        headers={"Cache-Control": "private, max-age=3600"},
+        headers={"Cache-Control": "private, max-age=86400"},
     )

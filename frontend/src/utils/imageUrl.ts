@@ -4,7 +4,7 @@ export function imgUrl(path?: string | null | unknown): string | undefined {
   if (!path || typeof path !== 'string') return undefined
   // Legacy ticket images are served from a separate protected static mount.
   // Both routes need the application base prefix in production (/travels).
-  if (path.startsWith('/api/images/') || path.startsWith('/api/tickets/')) return mediaUrl(path)
+  if (path.startsWith('/api/images/') || path.startsWith('/api/tickets/') || path.startsWith('/api/library/media/')) return mediaUrl(path)
   const normalized = path.replace(/\\/g, '/')
   const prefix = normalized.indexOf('assets/images/')
   if (prefix !== -1) {

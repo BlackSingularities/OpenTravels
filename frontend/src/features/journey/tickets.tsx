@@ -13,6 +13,7 @@ import MarkdownText from '../../components/ui/MarkdownText'
 import Note, { factIcon, parseNote } from '../../components/ui/StructuredNote'
 import RouteMap, { greatCircle, toLatLng, type LatLng } from './RouteMap'
 import type { Photo } from '../../types'
+import QueuedImage from '../../components/ui/QueuedImage'
 
 // ── shared bits ─────────────────────────────────────────────────────────────
 
@@ -452,7 +453,7 @@ export function ActivityCard({ item, photosById, onOpenPhoto, onOpen }: {
                 className="jr-card-photo"
                 disabled={!photo}
               >
-                <img src={photo ? imgUrl(photo.thumbnailPath || photo.imagePath) : imgUrl(ref)} alt="" loading="lazy" />
+                <QueuedImage src={photo ? imgUrl(photo.thumbnailPath || photo.imagePath) : imgUrl(ref)} alt="" />
                 {i === 5 && refs.length > 6 && <span>+{refs.length - 6}</span>}
               </button>
             ))}

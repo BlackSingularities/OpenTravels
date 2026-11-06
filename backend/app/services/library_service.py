@@ -29,6 +29,7 @@ import os
 import re
 import threading
 from collections import OrderedDict
+from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
@@ -702,66 +703,195 @@ def rematch_quietly(user_id: int) -> None:
 
 # ── thumbnails and serving ────────────────────────────────────────────────────
 
-# Previews live only in memory (and in the browser, which is told to keep them):
-# nothing derived from the NAS is written to the server's disk. ~400 previews
-# of ~25 kB each is about 10 MB of RAM.
-_THUMB_CACHE_MAX = 400
-_thumb_cache: "OrderedDict[str, Tuple[float, bytes]]" = OrderedDict()
-_thumb_lock = threading.Lock()
-# A gallery page asks for dozens of previews at once; each one reads a frame
-# over SMB and decodes it. A few at a time keeps the NAS and the API responsive
-# (the browser lazy-loads, so the queue only ever holds what is on screen).
-_render_slots = threading.BoundedSemaphore(4)
+# ── previews ──────────────────────────────────────────────────────────────────
+#
+# The NAS is a small two-bay box (WD My Cloud EX2): a slow CPU, spinning disks
+# that go to sleep, SMB over gigabit at best. Everything that reads the share
+# therefore runs on two tiny dedicated thread pools — never on the shared
+# FastAPI threadpool, where a gallery asking for sixty previews at once used to
+# take every worker and stall the whole application (travel data included)
+# behind the NAS. A job whose caller already gave up is dropped unread.
+#
+# Previews live only in memory (and in the browser, which is told to keep
+# them): nothing derived from the NAS is written to the server's disk.
+
+NAS_TIMEOUT = 25.0  # seconds a request waits for the share before giving up
+_VIEW_SIZE = 2560   # the viewer's screen rendition (long edge)
+_thumb_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="nas-thumb")
+# the viewer's screen rendition and file metadata — interactive, so they never
+# queue behind a gallery full of tiles
+_view_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="nas-view")
+
+_CACHE_LIMITS = {"thumb": 48 * 1024 * 1024, "view": 64 * 1024 * 1024}
+_caches: Dict[str, "OrderedDict[str, Tuple[str, bytes]]"] = {"thumb": OrderedDict(), "view": OrderedDict()}
+_cache_bytes = {"thumb": 0, "view": 0}
+_cache_lock = threading.Lock()
+_inflight: Dict[str, Future] = {}
+_inflight_lock = threading.Lock()
+
+_TRANSPOSE = {2: "FLIP_LEFT_RIGHT", 3: "ROTATE_180", 4: "FLIP_TOP_BOTTOM", 5: "TRANSPOSE",
+              6: "ROTATE_270", 7: "TRANSVERSE", 8: "ROTATE_90"}
+
+
+class NasUnavailable(Exception):
+    """The share did not answer in time (asleep, unmounted or overloaded)."""
+
+
+async def run_on_nas(fn, *args, interactive: bool = False):
+    """Run a blocking read of the share on a dedicated pool and await it with a
+    timeout (NasUnavailable). The shared threadpool is never touched."""
+    import asyncio
+    import time as _time
+
+    queued = _time.monotonic()
+
+    def job():
+        # the caller already gave up — do not spend the NAS on it
+        if _time.monotonic() - queued > NAS_TIMEOUT:
+            raise NasUnavailable()
+        return fn(*args)
+
+    loop = asyncio.get_running_loop()
+    pool = _view_pool if interactive else _thumb_pool
+    try:
+        return await asyncio.wait_for(loop.run_in_executor(pool, job), NAS_TIMEOUT)
+    except asyncio.TimeoutError:
+        raise NasUnavailable()
 
 
 def _drop_thumb(user_id: int, item_id: str) -> None:
-    with _thumb_lock:
-        _thumb_cache.pop(f"{user_id}:{item_id}", None)
+    with _cache_lock:
+        for kind, cache in _caches.items():
+            hit = cache.pop(f"{user_id}:{item_id}", None)
+            if hit:
+                _cache_bytes[kind] -= len(hit[1])
+
+
+def _cache_get(kind: str, key: str, etag: str) -> Optional[bytes]:
+    with _cache_lock:
+        hit = _caches[kind].get(key)
+        if hit and hit[0] == etag:
+            _caches[kind].move_to_end(key)
+            return hit[1]
+    return None
+
+
+def _cache_put(kind: str, key: str, etag: str, data: bytes) -> None:
+    with _cache_lock:
+        cache = _caches[kind]
+        old = cache.pop(key, None)
+        if old:
+            _cache_bytes[kind] -= len(old[1])
+        cache[key] = (etag, data)
+        _cache_bytes[kind] += len(data)
+        while _cache_bytes[kind] > _CACHE_LIMITS[kind] and len(cache) > 1:
+            _, (_, dropped) = cache.popitem(last=False)
+            _cache_bytes[kind] -= len(dropped)
+
+
+def preview_etag(item: Dict[str, Any], st: os.stat_result, kind: str) -> str:
+    return f'"{item["libraryId"]}-{kind}-{int(st.st_mtime)}-{st.st_size}"'
+
+
+def _decode(source: Path, edge: int):
+    """The frame at roughly `edge` px on its long side, reading as little of
+    the file as possible. Camera JPEGs carry a ~1600 px preview in their MPF
+    segment — a few hundred kB instead of the whole 10–30 MB original over SMB;
+    otherwise JPEG DCT scaling decodes at 1/2…1/8 directly."""
+    from PIL import Image
+
+    img = Image.open(source)
+    try:
+        orientation = 1
+        try:
+            orientation = int(img.getexif().get(274) or 1)
+        except Exception:
+            pass
+        main_w, main_h = img.size
+        if getattr(img, "n_frames", 1) > 1 and img.format == "MPO":
+            try:
+                img.seek(1)
+                w, h = img.size
+                same_shape = bool(main_w and main_h and h) and abs(w / h - main_w / main_h) < 0.02
+                if not same_shape or max(w, h) < edge * 0.9 or (w, h) == (main_w, main_h):
+                    img.seek(0)
+            except Exception:
+                img.seek(0)
+        img.draft("RGB", (edge, edge))
+        out = img.copy()  # decodes (at the draft scale) and detaches from the file
+    finally:
+        img.close()
+    method = _TRANSPOSE.get(orientation)
+    if method:
+        out = out.transpose(getattr(Image.Transpose, method))
+    if out.mode not in ("RGB", "L"):
+        out = out.convert("RGB")
+    if max(out.size) > edge:
+        out.thumbnail((edge, edge), Image.Resampling.LANCZOS)
+    return out
+
+
+def render_preview(user_id: int, item: Dict[str, Any], kind: str = "thumb",
+                   if_none_match: Optional[str] = None) -> Tuple[str, Optional[bytes]]:
+    """(etag, bytes) of a WebP preview rendered straight from the file on the
+    NAS — `bytes` is None when the browser's copy (`if_none_match`) is current.
+    Raises OSError when the file is gone or cannot be decoded. Blocking: call
+    it through `run_on_nas`."""
+    if item.get("mediaType") != "photo":
+        raise FileNotFoundError(item.get("path"))
+    source = Path(item["path"])
+    st = source.stat()
+    etag = preview_etag(item, st, kind)
+    if if_none_match == etag:
+        return etag, None
+    key = f"{user_id}:{item['libraryId']}"
+    cached = _cache_get(kind, key, etag)
+    if cached is not None:
+        return etag, cached
+
+    # two tiles asking for the same frame render it once
+    flight_key = f"{kind}:{key}:{etag}"
+    with _inflight_lock:
+        fut = _inflight.get(flight_key)
+        owner = fut is None
+        if owner:
+            fut = Future()
+            _inflight[flight_key] = fut
+    if not owner:
+        data = fut.result(timeout=NAS_TIMEOUT)
+        if data is None:
+            raise FileNotFoundError(str(source))
+        return etag, data
+
+    data: Optional[bytes] = None
+    try:
+        global _heif_ready
+        if not _heif_ready:
+            _ensure_heif()
+            _heif_ready = True
+        img = _decode(source, _THUMB_SIZE if kind == "thumb" else _VIEW_SIZE)
+        buf = io.BytesIO()
+        img.save(buf, "WEBP", quality=80 if kind == "thumb" else 86, method=4 if kind == "thumb" else 2)
+        data = buf.getvalue()
+        _cache_put(kind, key, etag, data)
+    except Exception:
+        logger.debug("Preview failed for %s", source, exc_info=True)
+        data = None
+    finally:
+        fut.set_result(data)
+        with _inflight_lock:
+            _inflight.pop(flight_key, None)
+    if data is None:
+        raise FileNotFoundError(str(source))
+    return etag, data
 
 
 def render_thumb(user_id: int, item: Dict[str, Any]) -> Optional[bytes]:
-    """A small WebP preview rendered straight from the file on the NAS."""
-    if item.get("mediaType") != "photo":
-        return None
-    source = Path(item["path"])
+    """A small WebP preview, or None (blocking)."""
     try:
-        mtime = source.stat().st_mtime
+        return render_preview(user_id, item, "thumb")[1]
     except OSError:
         return None
-    key = f"{user_id}:{item['libraryId']}"
-    with _thumb_lock:
-        hit = _thumb_cache.get(key)
-        if hit and hit[0] == mtime:
-            _thumb_cache.move_to_end(key)
-            return hit[1]
-
-    global _heif_ready
-    if not _heif_ready:
-        _ensure_heif()
-        _heif_ready = True
-    try:
-        from PIL import Image, ImageOps
-
-        with _render_slots, Image.open(source) as img:
-            # JPEG decodes at 1/2…1/8 scale directly, so a 24 MP frame is never
-            # decoded in full just to make a preview
-            img.draft("RGB", (_THUMB_SIZE * 2, _THUMB_SIZE * 2))
-            img = ImageOps.exif_transpose(img)
-            img.thumbnail((_THUMB_SIZE, _THUMB_SIZE), Image.Resampling.LANCZOS)
-            if img.mode not in ("RGB", "L"):
-                img = img.convert("RGB")
-            buf = io.BytesIO()
-            img.save(buf, "WEBP", quality=80, method=4)
-            data = buf.getvalue()
-    except Exception:
-        logger.debug("Preview failed for %s", source, exc_info=True)
-        return None
-    with _thumb_lock:
-        _thumb_cache[key] = (mtime, data)
-        _thumb_cache.move_to_end(key)
-        while len(_thumb_cache) > _THUMB_CACHE_MAX:
-            _thumb_cache.popitem(last=False)
-    return data
 
 
 def media_url(user_id: int, item_id: str, kind: str) -> str:
@@ -798,6 +928,7 @@ def _row_to_item(row, user_id: int) -> Dict[str, Any]:
         "hidden": bool(row["hidden"]),
         "imagePath": media_url(user_id, row["id"], "full"),
         "thumbnailPath": media_url(user_id, row["id"], "thumb") if row["media_type"] == "photo" else None,
+        "previewPath": media_url(user_id, row["id"], "view") if row["media_type"] == "photo" else None,
         "tags": [],
     }
 
@@ -976,8 +1107,12 @@ def map_pins(user_id: int, travel_ids: Optional[set] = None) -> List[Dict[str, A
 
 def storage_usage() -> Dict[str, Any]:
     """Nothing from the NAS is stored on the server — previews sit in memory only."""
-    with _thumb_lock:
-        return {"thumbnails": 0, "bytes": 0, "cachedInMemory": len(_thumb_cache)}
+    with _cache_lock:
+        return {
+            "thumbnails": 0, "bytes": 0,
+            "cachedInMemory": len(_caches["thumb"]) + len(_caches["view"]),
+            "cachedBytes": _cache_bytes["thumb"] + _cache_bytes["view"],
+        }
 
 
 def touch_missing(user_id: int) -> int:

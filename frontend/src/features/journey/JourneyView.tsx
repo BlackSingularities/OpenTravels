@@ -23,6 +23,7 @@ import {
   buildJourney, COST_CATEGORIES, type Journey, type JourneyDay, type JourneyItem, type WeatherDay,
 } from './buildJourney'
 import { ActivityCard, ArrivalRow, CarStrip, CheckoutRow, FlightPass, PurchaseReceipt, RideTicket, StayCard, formatMinutes, km } from './tickets'
+import QueuedImage from '../../components/ui/QueuedImage'
 
 /** Recorded GPS tracks keyed like journey item ids: flight-<id>, ride-<id>, car-<id>. */
 type GpsIndex = Map<string, LatLng[]>
@@ -386,7 +387,7 @@ const DayPhotos = memo(function DayPhotos({ photos, onOpen }: { photos: Photo[];
             <button key={p.id} type="button" className="jr-photo" onClick={() => onOpen(p.id, ids)}
               style={knownAspect(p) ? { aspectRatio: String(knownAspect(p)) } : undefined}
               aria-label={p.description || p.location || 'Zdjęcie'}>
-              <img src={imgUrl(p.thumbnailPath || p.imagePath)} alt="" loading="lazy" decoding="async" />
+              <QueuedImage src={imgUrl(p.thumbnailPath || p.imagePath)} alt="" decoding="async" />
               {p.mediaType === 'video' && <span className="jr-photo-video"><AppIcon name="play" size={18} /></span>}
             </button>
           ))}

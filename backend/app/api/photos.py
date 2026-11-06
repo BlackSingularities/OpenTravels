@@ -1,10 +1,13 @@
 from fastapi import APIRouter, Depends, Query, HTTPException
+from starlette.concurrency import run_in_threadpool
+from pathlib import Path
 from typing import Optional
 
 from ..dependencies import get_current_user
 from ..services.user_service import User, get_effective_user_id
 from ..services.data_service import get_data_service
 from ..services import library_service as lib
+from ..services import photo_exif_service as exif_service
 
 router = APIRouter(prefix="/api/photos", tags=["photos"])
 
@@ -101,6 +104,31 @@ async def photos_meta(current_user: User = Depends(get_current_user)):
         "cameras": cameras, "tags": tags, "years": years,
         "missingLocation": missing_location,
     }
+
+
+@router.get("/{photo_id}/exif")
+async def get_photo_exif(photo_id: str, current_user: User = Depends(get_current_user)):
+    """Everything the file knows about itself — same shape for uploads and NAS
+    frames. NAS reads go through the library's own pool (with a timeout), local
+    uploads through the threadpool; the event loop never blocks on a file."""
+    if photo_id.startswith("lib:"):
+        item = lib.get_item(get_effective_user_id(current_user.id), photo_id)
+        if not item:
+            raise HTTPException(404, "Photo not found")
+
+        def read():
+            path = Path(item["path"])
+            return exif_service.photo_exif(item, path if path.is_file() else None)
+        try:
+            return await lib.run_on_nas(read, interactive=True)
+        except lib.NasUnavailable:
+            raise HTTPException(503, "NAS nie odpowiada — spróbuj za chwilę")
+    photos = get_data_service(current_user.id).photos
+    photo = next((p for p in photos if p.get("id") == photo_id), None)
+    if not photo:
+        raise HTTPException(404, "Photo not found")
+    path = exif_service.upload_file_path(photo.get("imagePath") or photo.get("url"))
+    return await run_in_threadpool(exif_service.photo_exif, {**photo, "source": SOURCE_UPLOAD}, path)
 
 
 @router.get("/{photo_id}")

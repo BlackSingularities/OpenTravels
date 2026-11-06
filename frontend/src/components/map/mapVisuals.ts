@@ -1,6 +1,7 @@
 import L from 'leaflet'
 import type { AppIconName } from '../icons/AppIcon'
 import { TRANSPORT_ICON_MARKUP } from '../icons/transportIconGlyphs'
+import { isNasMedia, queueImageElement } from '../../utils/nasImageQueue'
 
 /**
  * Everything the world map draws: marker shapes, cluster badges, great-circle
@@ -63,12 +64,31 @@ export function chipIcon(name: AppIconName, tone: string, size = 28): L.DivIcon 
   })
 }
 
+/** `<img>` markup for a marker: NAS previews wait for a slot in the shared
+ *  queue (utils/nasImageQueue.ts) instead of all firing at once. */
+export function imgTag(src: string): string {
+  const safe = src.replace(/"/g, '&quot;')
+  return isNasMedia(src) ? `<img data-nas-src="${safe}" alt=""/>` : `<img src="${safe}" alt="" loading="lazy"/>`
+}
+
+/** A divIcon that hands its NAS images to the queue each time it is drawn. */
+export function queuedDivIcon(options: L.DivIconOptions): L.DivIcon {
+  const icon = L.divIcon(options)
+  const create = icon.createIcon.bind(icon)
+  icon.createIcon = (old?: HTMLElement) => {
+    const el = create(old)
+    el.querySelectorAll<HTMLImageElement>('img[data-nas-src]').forEach(queueImageElement)
+    return el
+  }
+  return icon
+}
+
 /** A photo marker showing the frame itself; falls back to a camera chip. */
 export function photoIcon(thumb: string | undefined, tone: string, size = 34): L.DivIcon {
   if (!thumb) return chipIcon('camera', tone, 26)
-  return L.divIcon({
+  return queuedDivIcon({
     className: 'mk',
-    html: `<span class="mk-photo" style="--tone:${tone};width:${size}px;height:${size}px"><img src="${thumb.replace(/"/g, '&quot;')}" alt="" loading="lazy"/></span>`,
+    html: `<span class="mk-photo" style="--tone:${tone};width:${size}px;height:${size}px">${imgTag(thumb)}</span>`,
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
     popupAnchor: [0, -size / 2],

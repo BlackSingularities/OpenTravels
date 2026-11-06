@@ -330,3 +330,47 @@ def test_portrait_frames_report_their_displayed_size(tmp_path):
     img.save(path, "JPEG", exif=exif)
     meta = lib.read_photo_meta(path)
     assert (meta["width"], meta["height"]) == (30, 40)
+
+
+def test_viewer_gets_a_screen_rendition_and_file_metadata(client: TestClient, headers: dict, uid: int, library_root):
+    lib.add_folder(uid, str(library_root / "Fotografia" / "Sony A7III"), "Sony")
+    lib.start_scan(uid)
+    _wait_for_scan(uid)
+
+    item = client.get("/api/photos", params={"source": "library"}, headers=headers).json()["items"][0]
+    # the viewer shows a screen-sized rendition first, the original only on demand
+    view = client.get(item["previewPath"])
+    assert view.status_code == 200
+    assert view.headers["content-type"] == "image/webp"
+    assert view.headers["etag"] != client.get(item["thumbnailPath"]).headers["etag"]
+
+    meta = client.get(f"/api/photos/{item['id']}/exif", headers=headers).json()
+    assert meta["available"] is True and meta["source"] == "library"
+    assert meta["file"]["width"] == 12 and meta["file"]["height"] == 8
+    assert meta["file"]["format"] == "JPEG"
+
+
+def test_nas_preview_reads_the_embedded_mpf_preview(tmp_path):
+    """Camera JPEGs carry a ~1600 px preview; a tile must come from it, not
+    from decoding the whole original pulled over SMB."""
+    from PIL import Image
+    import io
+
+    path = tmp_path / "DSC0001.JPG"
+    Image.new("RGB", (3000, 2000), (0, 200, 0)).save(
+        path, "MPO", save_all=True, append_images=[Image.new("RGB", (1200, 800), (0, 0, 255))], quality=90,
+    )
+    item = {"mediaType": "photo", "path": str(path), "libraryId": "mpf-test"}
+    _, data = lib.render_preview(1, item, "thumb")
+    tile = Image.open(io.BytesIO(data))
+    assert max(tile.size) == 480
+    r, g, b = tile.getpixel((10, 10))
+    assert b > 200 and g < 50  # the blue preview frame, not the green original
+
+
+def test_upload_exif_endpoint_reads_the_stored_file(client: TestClient, headers: dict):
+    from app.services import photo_exif_service as exif_service
+
+    assert exif_service.upload_file_path("/api/images/../../etc/passwd") is None
+    r = client.get("/api/photos/does-not-exist/exif", headers=headers)
+    assert r.status_code == 404

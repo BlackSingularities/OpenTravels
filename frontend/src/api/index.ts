@@ -6,6 +6,8 @@ export const photosApi = {
   list: (params?: object) => client.get('/photos', { params }).then(r => r.data),
   meta: () => client.get('/photos/meta').then(r => r.data),
   get: (id: string) => client.get(`/photos/${id}`).then(r => r.data),
+  /** Everything the file knows about itself (EXIF, format, GPS) — uploads and NAS alike. */
+  exif: (id: string) => client.get(`/photos/${encodeURIComponent(id)}/exif`).then(r => r.data),
 }
 
 export const transportApi = {

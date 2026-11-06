@@ -19,6 +19,7 @@ export const queryKeys = {
     all: (filters?: object) => ['photos', filters] as const,
     meta: () => ['photos', 'meta'] as const,
     detail: (id: string) => ['photos', id] as const,
+    exif: (id: string) => ['photos', id, 'exif'] as const,
   },
   transport: {
     flights: (filters?: object) => ['transport', 'flights', filters] as const,

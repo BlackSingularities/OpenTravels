@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { MapContainer, TileLayer, Polyline, CircleMarker, Marker, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import { useMapTiles } from '../../hooks/useMapTiles'
+import { imgTag, queuedDivIcon } from '../../components/map/mapVisuals'
 
 export type LatLng = [number, number]
 
@@ -27,10 +28,7 @@ const THUMBS = new Map<string, L.DivIcon>()
 function thumbIcon(src: string): L.DivIcon {
   let icon = THUMBS.get(src)
   if (!icon) {
-    const img = document.createElement('img')
-    img.src = src
-    img.alt = ''
-    icon = L.divIcon({ className: 'jr-map-thumb', html: img.outerHTML, iconSize: [30, 30], iconAnchor: [15, 15] })
+    icon = queuedDivIcon({ className: 'jr-map-thumb', html: imgTag(src), iconSize: [30, 30], iconAnchor: [15, 15] })
     THUMBS.set(src, icon)
   }
   return icon
