@@ -76,3 +76,6 @@ export const PanelLeftOpen = make('menu'); export const PanelLeftClose = make('m
 export const Maximize2 = make('more'); export const Minimize2 = make('more'); export const Square = make('more')
 export const CheckSquare = make('check'); export const Calculator = make('statistics'); export const Hash = make('more')
 export const Video = make('video'); export const VideoOff = make('close'); export const Play = make('play'); export const PlayCircle = Play; export const Film = Video
+export const ClipboardPaste = make('upload'); export const Download = make('save'); export const ArrowLeftRight = make('mixed')
+export const Merge = make('layers'); export const CopyPlus = make('copy'); export const Maximize = make('maximize'); export const Minimize = make('minimize')
+export const CalendarPlus = make('calendar'); export const Columns3 = make('grid'); export const Replace = make('refresh'); export const WrapText = make('list')

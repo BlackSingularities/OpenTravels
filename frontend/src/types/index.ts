@@ -144,9 +144,49 @@ export interface OdwiedzoneMiasto {
   daty: string[]
 }
 
+/** One cell of a pasted plan table. Short keys keep large sheets small in the travel blob. */
+export interface PlanCell {
+  v: string
+  /** covered by a neighbouring merged cell */
+  x?: 1
+  cs?: number
+  rs?: number
+  bg?: string
+  fg?: string
+  b?: boolean
+  i?: boolean
+  a?: 'c' | 'r'
+  href?: string
+  img?: string
+}
+
+export interface PlanSheetView {
+  headerRow: boolean
+  headerCol: boolean
+  colors: boolean
+  merge: boolean
+  transpose: boolean
+  density: 'compact' | 'normal' | 'roomy'
+  wrap: boolean
+}
+
+/** A pasted, free-form plan (spreadsheet or text). Lives only in travel.plan — never linked to records. */
+export interface PlanSheet {
+  id: string
+  title: string
+  kind: 'table' | 'text'
+  cells?: PlanCell[][]
+  text?: string
+  view: PlanSheetView
+  source?: 'html' | 'tsv' | 'csv' | 'text' | 'manual'
+  createdAt?: string
+  updatedAt?: string
+}
+
 export interface TravelPlan {
   days: Array<{ id: string; date: string; time: string; place: string; description: string }>
   notes: string
+  sheets?: PlanSheet[]
 }
 
 export interface Travel {

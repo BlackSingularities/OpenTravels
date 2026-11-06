@@ -117,6 +117,9 @@ def save_travel_plan(user_id: int, travel_id: str, plan: dict) -> bool:
         if not row:
             return False
         travel = json.loads(row[0])
+        previous = travel.get("plan") if isinstance(travel.get("plan"), dict) else {}
+        if "sheets" not in plan and previous.get("sheets"):
+            plan = {**plan, "sheets": previous["sheets"]}
         travel["plan"] = _sanitize(plan)
         conn.execute("UPDATE travels SET data = ? WHERE id = ? AND user_id = ?", (json.dumps(travel), travel_id, user_id))
     return True

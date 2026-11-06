@@ -89,6 +89,66 @@ async def update_travel(
     return {"ok": True}
 
 
+_PLAN_DAY_KEYS = ("id", "date", "time", "place", "description")
+_PLAN_CELL_STR = ("v", "bg", "fg", "href", "img")
+_PLAN_VIEW_BOOL = ("headerRow", "headerCol", "colors", "merge", "transpose", "wrap")
+_PLAN_MAX_BYTES = 6_000_000
+
+
+def _clean_plan_sheet(raw: Any) -> Dict[str, Any]:
+    """Validate one pasted sheet; raises ValueError on anything malformed."""
+    if not isinstance(raw, dict):
+        raise ValueError("sheet")
+    kind = raw.get("kind")
+    if kind not in ("table", "text"):
+        raise ValueError("kind")
+    sheet: Dict[str, Any] = {"id": str(raw.get("id", ""))[:80], "title": str(raw.get("title", ""))[:200], "kind": kind}
+    for key in ("source", "createdAt", "updatedAt"):
+        if isinstance(raw.get(key), str):
+            sheet[key] = raw[key][:40]
+    view = raw.get("view") if isinstance(raw.get("view"), dict) else {}
+    sheet["view"] = {key: bool(view.get(key, key in ("headerRow", "wrap"))) for key in _PLAN_VIEW_BOOL}
+    sheet["view"]["density"] = view.get("density") if view.get("density") in ("compact", "normal", "roomy") else "normal"
+    if kind == "text":
+        if not isinstance(raw.get("text", ""), str):
+            raise ValueError("text")
+        sheet["text"] = raw.get("text", "")
+        return sheet
+    rows = raw.get("cells", [])
+    if not isinstance(rows, list) or len(rows) > 2000:
+        raise ValueError("rows")
+    cells = []
+    for row in rows:
+        if not isinstance(row, list) or len(row) > 500:
+            raise ValueError("row")
+        out_row = []
+        for cell in row:
+            if not isinstance(cell, dict) or not isinstance(cell.get("v", ""), str):
+                raise ValueError("cell")
+            out: Dict[str, Any] = {"v": cell.get("v", "")}
+            for key in _PLAN_CELL_STR[1:]:
+                if isinstance(cell.get(key), str) and cell[key]:
+                    out[key] = cell[key]
+            if out.get("href") and not out["href"].startswith(("http://", "https://")):
+                out.pop("href")
+            if out.get("img") and not out["img"].startswith(("http://", "https://", "data:image/")):
+                out.pop("img")
+            for key in ("cs", "rs"):
+                if isinstance(cell.get(key), int) and 1 < cell[key] <= 2000:
+                    out[key] = cell[key]
+            if cell.get("x"):
+                out["x"] = 1
+            for key in ("b", "i"):
+                if cell.get(key) is True:
+                    out[key] = True
+            if cell.get("a") in ("c", "r"):
+                out["a"] = cell["a"]
+            out_row.append(out)
+        cells.append(out_row)
+    sheet["cells"] = cells
+    return sheet
+
+
 @router.put("/travels/{travel_id}/plan")
 async def update_travel_plan(
     travel_id: str,
@@ -97,11 +157,21 @@ async def update_travel_plan(
 ):
     rows = body.get("days", [])
     if not isinstance(rows, list) or len(rows) > 1000 or any(
-        not isinstance(row, dict) or any(not isinstance(row.get(key, ""), str) for key in ("id", "date", "time", "place", "description"))
+        not isinstance(row, dict) or any(not isinstance(row.get(key, ""), str) for key in _PLAN_DAY_KEYS)
         for row in rows
     ) or not isinstance(body.get("notes", ""), str):
         raise HTTPException(422, "Nieprawidłowy format planu")
-    plan = {"days": [{key: row.get(key, "") for key in ("id", "date", "time", "place", "description")} for row in rows], "notes": body.get("notes", "")}
+    plan: Dict[str, Any] = {"days": [{key: row.get(key, "") for key in _PLAN_DAY_KEYS} for row in rows], "notes": body.get("notes", "")}
+    if "sheets" in body:
+        sheets = body.get("sheets")
+        if not isinstance(sheets, list) or len(sheets) > 60:
+            raise HTTPException(422, "Nieprawidłowy format wklejonych planów")
+        try:
+            plan["sheets"] = [_clean_plan_sheet(sheet) for sheet in sheets]
+        except ValueError:
+            raise HTTPException(422, "Nieprawidłowy format wklejonych planów")
+    if len(json.dumps(plan)) > _PLAN_MAX_BYTES:
+        raise HTTPException(413, "Plan jest za duży — usuń obrazy z wklejonych tabel albo podziel plan.")
     if not svc.save_travel_plan(get_effective_user_id(current_user.id), travel_id, plan):
         raise HTTPException(404, "Travel not found")
     return {"ok": True}

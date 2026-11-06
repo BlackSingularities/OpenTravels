@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { travelsApi } from '../../api/travels'
@@ -9,12 +9,14 @@ import type { Travel, TravelPlan } from '../../types'
 import { CalendarDays, Plus, Save, Pencil, Trash2, BookOpen, Calendar } from 'lucide-react'
 import OperationAlert from '../ui/OperationAlert'
 import MarkdownText from '../ui/MarkdownText'
+import PlanSheets from './plan/PlanSheets'
+import type { PastePayload } from './plan/PlanPasteDialog'
 import '../../styles/pages/travel-plan.css'
 
 // HTTP LAN hosts do not expose randomUUID; these IDs are only local row keys.
 const rowId = () => globalThis.crypto?.randomUUID?.() ?? `plan-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
 
-const emptyPlan = (): TravelPlan => ({ days: [], notes: '' })
+const emptyPlan = (): TravelPlan => ({ days: [], notes: '', sheets: [] })
 
 export default function TravelPlanTab({ travelId, editable = false }: { travelId: string; editable?: boolean }) {
   const qc = useQueryClient()
@@ -27,6 +29,8 @@ export default function TravelPlanTab({ travelId, editable = false }: { travelId
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [pendingPaste, setPendingPaste] = useState<PastePayload | null>(null)
+  const clearPendingPaste = useCallback(() => setPendingPaste(null), [])
   const draftKey = `travel-plan-draft:${travelId}`
   useEffect(() => {
     if (!travel || dirty) return
@@ -34,7 +38,8 @@ export default function TravelPlanTab({ travelId, editable = false }: { travelId
     if (editable) {
       try { const raw = sessionStorage.getItem(draftKey); if (raw) draft = JSON.parse(raw) } catch { /* storage unavailable */ }
     }
-    setPlan(draft ?? travel.plan ?? emptyPlan())
+    const loaded = draft ?? travel.plan ?? emptyPlan()
+    setPlan({ ...loaded, sheets: loaded.sheets ?? [] })
     if (draft) { setDirty(true); setMessage('Przywrócono niezapisany szkic z tej karty przeglądarki.') }
   }, [travel, dirty, editable, draftKey])
   useEffect(() => {
@@ -43,6 +48,19 @@ export default function TravelPlanTab({ travelId, editable = false }: { travelId
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty, editable])
+  useEffect(() => {
+    if (!editable) return
+    const onPaste = (e: ClipboardEvent) => {
+      const t = e.target as HTMLElement | null
+      if (t && (t.closest('input, textarea, select, [contenteditable="true"]') || t.closest('[role="dialog"]'))) return
+      const html = e.clipboardData?.getData('text/html') ?? ''
+      const text = e.clipboardData?.getData('text/plain') ?? ''
+      if (!html.includes('<table') && text.trim().split('\n').length < 2) return
+      e.preventDefault(); setPendingPaste({ html, text })
+    }
+    document.addEventListener('paste', onPaste)
+    return () => document.removeEventListener('paste', onPaste)
+  }, [editable])
   const update = (next: TravelPlan) => {
     setPlan(next); setDirty(true); setMessage(''); setError('')
     try { sessionStorage.setItem(draftKey, JSON.stringify(next)) } catch { /* manual save still available */ }
@@ -75,6 +93,13 @@ export default function TravelPlanTab({ travelId, editable = false }: { travelId
   }
   if (isLoading) return <p>Wczytywanie planu…</p>
   if (isError || !travel) return <p role="alert">Nie udało się wczytać planu. Odśwież stronę i spróbuj ponownie.</p>
+  const fallbackYear = travel.startDate ? +travel.startDate.slice(0, 4) : undefined
+  const onSheets = (sheets: NonNullable<TravelPlan['sheets']>, newDays?: TravelPlan['days']) => {
+    if (!newDays?.length) { update({ ...plan, sheets }); return }
+    const merged = [...plan.days, ...newDays].sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || a.time.localeCompare(b.time))
+    update({ ...plan, sheets, days: merged })
+    setMessage(`Dodano ${newDays.length} pozycji do rozpiski dni. Pamiętaj o zapisaniu planu.`)
+  }
   const rows = editable ? plan.days : [...plan.days].sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || a.time.localeCompare(b.time))
   return <section className="travel-plan" aria-label="Plan podróży">
     <header className="travel-plan-header">
@@ -84,6 +109,8 @@ export default function TravelPlanTab({ travelId, editable = false }: { travelId
     </header>
     {message && <OperationAlert tone="success" message={message} />}{error && <OperationAlert tone="danger" message={error} />}
     <fieldset disabled={saving}>
+      {(editable || (plan.sheets?.length ?? 0) > 0) && <PlanSheets sheets={plan.sheets ?? []} editable={editable} fallbackYear={fallbackYear}
+        pendingPaste={pendingPaste} onPendingPasteHandled={clearPendingPaste} onChange={onSheets} />}
       <section className="travel-plan-panel">
       <div className="travel-plan-header"><div><h3><Calendar size={18} />Rozpiska dni <span className="badge">{rows.length}</span></h3><p>Dodaj kilka punktów jednego dnia lub zostaw datę do ustalenia.</p></div>{editable && <div className="travel-plan-actions">
         <button className="btn-secondary" type="button" onClick={generateDays}><CalendarDays size={15} />Uzupełnij dni z terminu</button>
