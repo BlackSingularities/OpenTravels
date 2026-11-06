@@ -166,6 +166,7 @@
   .plan-paste-preview td.is-head { background: var(--surface-3); font-weight: 650; }
   .plan-paste-preview td.is-covered { background: var(--surface-2); }
   .plan-paste-preview pre { margin: 0; padding: 12px 14px; font: inherit; font-size: var(--fs-xs); line-height: 1.55; white-space: pre-wrap; }
+  .plan-paste-thumb { display: block; max-width: 100%; max-height: 72px; margin-bottom: 4px; border-radius: 4px; border: 1px solid var(--line, rgba(0,0,0,.12)); object-fit: cover; }
   .plan-paste-img { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 4px; border-radius: 3px; background: var(--fill); vertical-align: -4px; }
   .plan-paste-more { padding: 6px 10px; font-size: var(--fs-2xs); color: var(--ink-3); border-top: 1px solid var(--rule-soft); background: var(--surface-2); position: sticky; left: 0; }
 

@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState, type ReactNode } from 'react'
-import { DATE_RE, REF_TOKEN_RE, refDefinitions, refKey } from './planImport'
+import { DATE_RE, REF_TOKEN_RE, detectDateOrder, refDefinitions, refKey } from './planImport'
 
 const URL_RE = /(https?:\/\/[^\s<>()]+[^\s<>().,;:!?])/g
 
@@ -32,6 +32,7 @@ export default function PlanTextView({ text, query, fallbackYear, sheetId }: { t
   const defs = useMemo(() => refDefinitions(text), [text])
   const [flash, setFlash] = useState('')
   const lines = text.split('\n')
+  const order = useMemo(() => detectDateOrder(lines), [text]) // eslint-disable-line react-hooks/exhaustive-deps
   const anchor = (key: string) => `${sheetId}-ref-${encodeURIComponent(key)}`
   const jump = (key: string, n: string) => {
     const el = document.getElementById(anchor(key)) ?? document.querySelector(`[data-ref-sheet="${sheetId}"][data-ref-num="${n}"]`)
@@ -81,7 +82,7 @@ export default function PlanTextView({ text, query, fallbackYear, sheetId }: { t
     }
     const date = t.match(DATE_RE)
     if (date) {
-      const d = +date[1], m = +date[2]
+      const d = order === 'md' ? +date[2] : +date[1], m = order === 'md' ? +date[1] : +date[2]
       const y = date[3] ? (+date[3] < 100 ? 2000 + +date[3] : +date[3]) : fallbackYear
       const wd = y ? WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()] : ''
       const today = new Date()

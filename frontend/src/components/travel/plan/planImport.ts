@@ -11,8 +11,11 @@ export interface PasteAnalysis {
   kind: 'table' | 'text'
   cells: PlanCell[][]
   text: string
-  stats: { rows: number; cols: number; filled: number; colored: number; links: number; images: number; dateCells: number; dateLines: number; refs: number }
+  stats: { rows: number; cols: number; filled: number; colored: number; links: number; images: number; droppedImages: number; dateCells: number; dateLines: number; refs: number }
   suggestedTitle: string
+  dateOrder: DateOrder
+  /** First column holds row labels (not a day column). */
+  suggestHeaderCol: boolean
 }
 
 const MAX_IMAGE_DATA_URI = 350_000
@@ -110,7 +113,7 @@ function styleOf(el: Element, classes: Map<string, Record<string, string>>) {
   return decl
 }
 
-export function parseHtmlTable(html: string): PlanCell[][] | null {
+export function parseHtmlTable(html: string, dropped?: { images: number }): PlanCell[][] | null {
   if (typeof DOMParser === 'undefined' || !/<table/i.test(html)) return null
   const doc = new DOMParser().parseFromString(html, 'text/html')
   const table = doc.querySelector('table')
@@ -142,8 +145,11 @@ export function parseHtmlTable(html: string): PlanCell[][] | null {
       if (align === 'center' || align === 'right') cell.a = align === 'center' ? 'c' : 'r'
       const href = safeHref(td.querySelector('a[href]')?.getAttribute('href'))
       if (href) cell.href = href
-      const img = safeImage(td.querySelector('img')?.getAttribute('src'))
+      const imgSrc = td.querySelector('img')?.getAttribute('src')
+      const img = safeImage(imgSrc)
       if (img) cell.img = img
+      else if (imgSrc && dropped) dropped.images++
+      if (href && !cell.v) cell.v = td.querySelector('a[href]')?.textContent?.trim() || href
       if (cs > 1) cell.cs = cs
       if (rs > 1) cell.rs = rs
       for (let dr = 0; dr < rs; dr++) {
@@ -201,18 +207,49 @@ export const DATE_RE = /^\s*(\d{1,2})[./-](\d{1,2})(?:[./-](\d{2,4}))?\b/
 export const ISO_DATE_RE = /^\s*(\d{4})-(\d{2})-(\d{2})\b/
 export const REF_RE = /(\d{1,3})¦/g
 
-/** dd.mm[.yyyy] or yyyy-mm-dd → yyyy-mm-dd; year defaults to the trip's start year. */
-export function toIsoDate(text: string, fallbackYear?: number): string | undefined {
+/** Day-first (13.07, Europe) or month-first (07.13, US / some sheets). */
+export type DateOrder = 'dm' | 'md'
+
+/** Picks the reading that makes every date valid; ties go to the one that forms a running sequence, then day-first. */
+export function detectDateOrder(values: Iterable<string>): DateOrder {
+  const pairs: [number, number][] = []
+  for (const v of values) {
+    if (ISO_DATE_RE.test(v)) continue
+    const m = v.match(DATE_RE)
+    if (m) pairs.push([+m[1], +m[2]])
+  }
+  if (!pairs.length) return 'dm'
+  const valid = (d: number, mo: number) => d >= 1 && d <= 31 && mo >= 1 && mo <= 12
+  const dm = pairs.filter(([a, b]) => valid(a, b)).length
+  const md = pairs.filter(([a, b]) => valid(b, a)).length
+  if (md !== dm) return md > dm ? 'md' : 'dm'
+  // Ambiguous (all numbers <= 12): prefer the reading where consecutive entries are close in time.
+  const spread = (order: DateOrder) => pairs.reduce((sum, [a, b], i) => {
+    if (!i) return 0
+    const [pa, pb] = pairs[i - 1]
+    const cur = order === 'dm' ? b * 31 + a : a * 31 + b
+    const prev = order === 'dm' ? pb * 31 + pa : pa * 31 + pb
+    return sum + Math.abs(cur - prev)
+  }, 0)
+  return spread('md') < spread('dm') ? 'md' : 'dm'
+}
+
+/** dd.mm[.yyyy] (mm.dd with order 'md') or yyyy-mm-dd -> yyyy-mm-dd; year defaults to the trip's start year. */
+export function toIsoDate(text: string, fallbackYear?: number, order: DateOrder = 'dm'): string | undefined {
   const iso = text.match(ISO_DATE_RE)
   if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`
   const m = text.match(DATE_RE)
   if (!m) return undefined
-  const d = +m[1], mo = +m[2]
+  const d = order === 'md' ? +m[2] : +m[1], mo = order === 'md' ? +m[1] : +m[2]
   if (d < 1 || d > 31 || mo < 1 || mo > 12) return undefined
   let y = m[3] ? +m[3] : fallbackYear ?? new Date().getFullYear()
   if (y < 100) y += 2000
+  if (new Date(Date.UTC(y, mo - 1, d)).getUTCMonth() !== mo - 1) return undefined
   return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`
 }
+
+/** 2026-07-13 -> 13.07 */
+export const shortDate = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}`
 
 /** Removes completely empty trailing rows/columns (and optionally inner ones). */
 export function trimGrid(cells: PlanCell[][], inner = false): PlanCell[][] {
@@ -257,9 +294,10 @@ export function gridToCsv(cells: PlanCell[][]) {
 export function analyzePaste(html: string, text: string, force?: 'table' | 'text'): PasteAnalysis {
   let source: PasteSource = 'text'
   let cells: PlanCell[][] = []
+  const dropped = { images: 0 }
   const plain = (text ?? '').replace(/\r\n?/g, '\n')
   if (force !== 'text') {
-    const fromHtml = html ? parseHtmlTable(html) : null
+    const fromHtml = html ? parseHtmlTable(html, dropped) : null
     if (fromHtml && fromHtml.length && fromHtml[0].length > 1) { cells = fromHtml; source = 'html' }
     else if (looksDelimited(plain, '\t')) { cells = parseDelimited(plain, '\t').map(r => r.map(v => ({ v: clean(v) }))); source = 'tsv' }
     else if (looksDelimited(plain, ';')) { cells = parseDelimited(plain, ';').map(r => r.map(v => ({ v: clean(v) }))); source = 'csv' }
@@ -270,6 +308,7 @@ export function analyzePaste(html: string, text: string, force?: 'table' | 'text
   const textValue = kind === 'text' ? plain.replace(NBSP, ' ').replace(/[ \t]+$/gm, '').replace(/^\n+|\n+$/g, '') : ''
   const flat = cells.flat()
   const lines = textValue.split('\n')
+  const dateOrder = detectDateOrder(kind === 'table' ? flat.filter(c => c.v.length < 24).map(c => c.v) : lines)
   const stats = {
     rows: kind === 'table' ? cells.length : lines.filter(l => l.trim()).length,
     cols: kind === 'table' ? cells[0].length : 0,
@@ -277,18 +316,22 @@ export function analyzePaste(html: string, text: string, force?: 'table' | 'text
     colored: flat.filter(c => c.bg).length,
     links: flat.filter(c => c.href).length,
     images: flat.filter(c => c.img).length,
-    dateCells: flat.filter(c => c.v.length < 24 && (DATE_RE.test(c.v) || ISO_DATE_RE.test(c.v))).length,
-    dateLines: lines.filter(l => DATE_RE.test(l)).length,
+    droppedImages: kind === 'table' ? dropped.images : 0,
+    dateCells: flat.filter(c => c.v.length < 24 && !!toIsoDate(c.v, undefined, dateOrder)).length,
+    dateLines: lines.filter(l => !!toIsoDate(l, undefined, dateOrder)).length,
     refs: (textValue.match(REF_RE) ?? []).length,
   }
-  const dates = (kind === 'table' ? flat.map(c => c.v) : lines).map(v => toIsoDate(v)).filter((d): d is string => !!d).sort()
-  const short = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}`
+  const dates = (kind === 'table' ? flat.filter(c => c.v.length < 24).map(c => c.v) : lines).map(v => toIsoDate(v, undefined, dateOrder)).filter((d): d is string => !!d).sort()
+  const short = shortDate
   const heading = kind === 'text' ? lines.find(l => l.trim())?.trim() ?? '' : ''
   const suggestedTitle = heading && heading.length <= 40 && !DATE_RE.test(heading)
     ? (dates.length > 1 ? `${heading} ${short(dates[0])}–${short(dates[dates.length - 1])}` : heading)
     : dates.length > 1 ? `${kind === 'table' ? 'Rozpiska' : 'Terminarz'} ${short(dates[0])}–${short(dates[dates.length - 1])}`
       : kind === 'table' ? 'Tabela planu' : 'Notatka planu'
-  return { source, kind, cells, text: textValue, stats, suggestedTitle }
+  // Column 0 is a label column only when its header is not a date itself.
+  const suggestHeaderCol = kind === 'table' && cells[0].length > 2 && !toIsoDate(cells[0][0]?.v ?? '', undefined, dateOrder)
+    && cells.slice(1).some(r => r[0]?.v.trim())
+  return { source, kind, cells, text: textValue, stats, suggestedTitle, dateOrder, suggestHeaderCol }
 }
 
 export function sheetFromAnalysis(a: PasteAnalysis, opts: { title: string; headerRow: boolean; headerCol: boolean; colors: boolean; dropEmpty: boolean }): PlanSheet {
@@ -308,27 +351,43 @@ export function sheetFromAnalysis(a: PasteAnalysis, opts: { title: string; heade
 
 type Day = TravelPlan['days'][number]
 
-/** Columns (or rows) whose header is a date become day entries; every other labelled cell becomes "label: value". */
-export function daysFromTable(cells: PlanCell[][], fallbackYear?: number): Day[] {
+const PLACE_LABEL = /miejsce|miasto|trasa|lokalizacja|place|city|route|where|gdzie/i
+
+/**
+ * Columns (or rows) whose header is a date become day entries.
+ * With a label column, cells become "label: value"; without one, the first short single-line cell is the route/place
+ * and other cells are kept verbatim (multi-line notes stay multi-line, links are appended).
+ */
+export function daysFromTable(cells: PlanCell[][], fallbackYear?: number, order?: DateOrder): Day[] {
   if (!cells.length) return []
-  const headerRowDates = cells[0].filter(c => toIsoDate(c.v, fallbackYear)).length
-  const headerColDates = cells.filter(r => toIsoDate(r[0]?.v ?? '', fallbackYear)).length
+  const dateOrder = order ?? detectDateOrder([...cells[0].map(c => c.v), ...cells.map(r => r[0]?.v ?? '')].filter(v => v.length < 40))
+  const isDate = (v: string) => v.length < 40 && !!toIsoDate(v, fallbackYear, dateOrder)
+  const headerRowDates = cells[0].filter(c => isDate(c.v)).length
+  const headerColDates = cells.filter(r => isDate(r[0]?.v ?? '')).length
   const grid = headerColDates > headerRowDates ? transposeGrid(cells) : cells
-  const labels = grid.map(r => r[0]?.v.split('\n')[0].trim() ?? '')
+  const hasLabels = !isDate(grid[0][0]?.v ?? '') && grid.slice(1).some(r => (r[0]?.v ?? '').trim())
+  const labels = grid.map(r => hasLabels ? r[0]?.v.split('\n')[0].trim() ?? '' : '')
   const out: Day[] = []
   grid[0].forEach((head, c) => {
-    const date = toIsoDate(head.v, fallbackYear)
+    if (hasLabels && c === 0) return
+    const date = isDate(head.v) ? toIsoDate(head.v, fallbackYear, dateOrder) : undefined
     if (!date) return
     const parts: string[] = []
     let place = ''
     for (let r = 1; r < grid.length; r++) {
-      const v = grid[r][c]?.x ? '' : grid[r][c]?.v.trim()
+      const cell = grid[r][c]
+      if (!cell || cell.x) continue
+      let v = cell.v.trim()
+      if (cell.href && !v.includes(cell.href)) v = v ? `${v}\n${cell.href}` : cell.href
       if (!v) continue
       const label = labels[r]
-      if (!place && /miejsce|miasto|trasa|place|city|route/i.test(label)) place = v
-      parts.push(label ? `${label}: ${v.replace(/\n/g, ' ')}` : v)
+      if (!place && (label ? PLACE_LABEL.test(label) : (!v.includes('\n') && v.length <= 80 && !/\d{3,}/.test(v)))) {
+        place = v
+        if (!label) continue
+      }
+      parts.push(label ? `${label}: ${v.replace(/\n+/g, ' ')}` : v)
     }
-    if (parts.length) out.push({ id: planId(), date, time: '', place, description: parts.join('\n') })
+    if (parts.length || place) out.push({ id: planId(), date, time: '', place, description: parts.join('\n\n') })
   })
   return out
 }
@@ -336,11 +395,12 @@ export function daysFromTable(cells: PlanCell[][], fallbackYear?: number): Day[]
 /** "17.07 Łódź −1¦🚆→ Kraków" lines → one day entry each; references are expanded into the description. */
 export function daysFromText(text: string, fallbackYear?: number): Day[] {
   const defs = refDefinitions(text)
+  const order = detectDateOrder(text.split('\n'))
   const out: Day[] = []
   text.split('\n').forEach(line => {
     const m = line.match(DATE_RE)
     if (!m) return
-    const date = toIsoDate(line, fallbackYear)
+    const date = toIsoDate(line, fallbackYear, order)
     if (!date) return
     const rest = line.slice(m[0].length).trim()
     const used = Array.from(rest.matchAll(REF_TOKEN_RE))

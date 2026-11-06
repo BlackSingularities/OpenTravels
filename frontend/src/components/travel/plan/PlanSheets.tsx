@@ -6,7 +6,7 @@ import {
 import type { PlanCell, PlanSheet, PlanSheetView, TravelPlan } from '../../../types'
 import PlanPasteDialog, { type PastePayload } from './PlanPasteDialog'
 import PlanTextView, { highlight, linkify } from './PlanTextView'
-import { daysFromTable, daysFromText, gridToCsv, gridToTsv, planId, readableInk, toIsoDate, transposeGrid } from './planImport'
+import { daysFromTable, daysFromText, detectDateOrder, gridToCsv, gridToTsv, planId, readableInk, toIsoDate, transposeGrid } from './planImport'
 import { confirm } from '../../ui/confirm'
 
 interface Props {
@@ -240,7 +240,8 @@ function SheetGrid({ cells, view, query, editable, fallbackYear, onCells }: {
   const todayIso = new Date().toISOString().slice(0, 10)
   const dateCols = useMemo(() => {
     if (!view.headerRow || !display[0]) return new Map<number, string>()
-    return new Map(display[0].map((d, c) => [c, toIsoDate(d.cell.v, fallbackYear) ?? ''] as const).filter(([, v]) => v))
+    const order = detectDateOrder(display[0].map(d => d.cell.v).filter(v => v.length < 40))
+    return new Map(display[0].map((d, c) => [c, d.cell.v.length < 40 ? toIsoDate(d.cell.v, fallbackYear, order) ?? '' : ''] as const).filter(([, v]) => v))
   }, [display, view.headerRow, fallbackYear])
 
   const selCell = sel ? cells[sel.r]?.[sel.c] : undefined
