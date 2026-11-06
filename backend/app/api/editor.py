@@ -138,11 +138,13 @@ def _clean_plan_sheet(raw: Any) -> Dict[str, Any]:
                     out[key] = cell[key]
             if cell.get("x"):
                 out["x"] = 1
-            for key in ("b", "i"):
+            for key in ("b", "i", "u", "s"):
                 if cell.get(key) is True:
                     out[key] = True
             if cell.get("a") in ("c", "r"):
                 out["a"] = cell["a"]
+            if cell.get("fs") in ("sm", "lg"):
+                out["fs"] = cell["fs"]
             out_row.append(out)
         cells.append(out_row)
     sheet["cells"] = cells
