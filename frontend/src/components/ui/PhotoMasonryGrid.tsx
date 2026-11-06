@@ -3,6 +3,7 @@ import { Camera, HardDrive, MapPin, Play, ZoomIn } from 'lucide-react'
 import { clsx } from 'clsx'
 import type { Photo } from '../../types'
 import { imgUrl } from '../../utils/imageUrl'
+import { knownAspect, masonryColumns } from '../../utils/photoAspect'
 
 interface Props {
   photos: Photo[]
@@ -31,12 +32,8 @@ export default function PhotoMasonryGrid({
   const photoIds = useMemo(() => photos.map(photo => photo.id), [photos])
   const visiblePhotos = photos.slice(0, Math.min(visibleCount, photos.length))
   const canRevealLocal = visibleCount < photos.length
-  const columns = useMemo(() => {
-    return visiblePhotos.reduce<Photo[][]>((acc, photo, index) => {
-      acc[index % columnCount].push(photo)
-      return acc
-    }, Array.from({ length: columnCount }, () => []))
-  }, [columnCount, visiblePhotos])
+  // shortest-column fill by real proportions, so the uneven grid stays level
+  const columns = useMemo(() => masonryColumns(visiblePhotos, columnCount), [columnCount, visiblePhotos])
 
   useEffect(() => {
     setVisibleCount(initialCount ?? photos.length)
@@ -84,15 +81,20 @@ export default function PhotoMasonryGrid({
                 key={photo.id}
                 className="photo-masonry-item"
                 type="button"
+                // the tile has its final height before the image arrives, so
+                // lazy loading only fetches what is actually on screen
+                style={knownAspect(photo) ? { aspectRatio: String(knownAspect(photo)) } : undefined}
                 onClick={() => onOpenPhoto(photo.id, photoIds)}
               >
                 {photo.mediaType === 'video' ? (
-                  <video src={imgUrl(photo.thumbnailPath ?? photo.imagePath)} muted playsInline preload="metadata" />
+                  <video src={imgUrl(photo.thumbnailPath ?? photo.imagePath)} muted playsInline
+                    preload={photo.source === 'library' ? 'none' : 'metadata'} />
                 ) : (
                   <img
                     src={imgUrl(photo.thumbnailPath ?? photo.imagePath)}
                     alt={photo.description || photo.filename}
                     loading="lazy"
+                    decoding="async"
                   />
                 )}
                 <span className="photo-masonry-shade" />

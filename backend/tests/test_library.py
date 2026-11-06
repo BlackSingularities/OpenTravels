@@ -318,3 +318,15 @@ def test_rows_of_a_removed_folder_never_come_back(uid: int, library_root):
     assert lib.purge_orphans(uid) == 1
     lib.remove_folder(uid, folder["id"])
     assert lib.query_items(uid)[1] == 0
+
+
+def test_portrait_frames_report_their_displayed_size(tmp_path):
+    from PIL import Image
+
+    path = tmp_path / "portrait.jpg"
+    img = Image.new("RGB", (40, 30))
+    exif = img.getexif()
+    exif[274] = 6  # rotate 90° CW on display
+    img.save(path, "JPEG", exif=exif)
+    meta = lib.read_photo_meta(path)
+    assert (meta["width"], meta["height"]) == (30, 40)

@@ -116,10 +116,18 @@
     display: block; width: 100%; height: auto; min-height: 120px; object-fit: cover;
     transition: transform 700ms var(--ease-out);
   }
+  /* size known up front (aspect-ratio on the tile): the image fills it exactly */
+  .photo-masonry-item[style*='aspect-ratio'] img, .photo-masonry-item[style*='aspect-ratio'] video { height: 100%; min-height: 0; }
   .photo-masonry-item:hover img, .photo-masonry-item:hover video { transform: scale(1.04); }
   .photo-masonry-video-badge { position: absolute; top: 8px; left: 8px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(9, 22, 35, 0.6); color: #fff; }
   /* frames linked from the NAS, never copied into the application */
   .photo-masonry-source { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(9, 22, 35, 0.55); color: #fff; opacity: 0.85; }
+  .photo-lightbox-fallback {
+    display: grid; gap: 8px; justify-items: center; max-width: 340px; margin: auto;
+    padding: 22px 24px; border-radius: var(--r-lg, 14px); background: var(--surface); color: var(--ink);
+    text-align: center; box-shadow: var(--e-3);
+  }
+  .photo-lightbox-fallback span { font-size: 0.85rem; color: var(--ink-3); }
   /* metadata modal for a NAS frame — the file facts are reference only */
   .library-meta-hint { margin: 0; font-size: var(--fs-xs, 0.78rem); color: var(--text-secondary); line-height: 1.45; }
   .library-meta-list {

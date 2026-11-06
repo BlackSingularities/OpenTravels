@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { travelsApi } from '../../api/travels'
 import { weatherApi, mapApi } from '../../api/index'
@@ -17,6 +17,7 @@ import EmptyState from '../../components/ui/EmptyState'
 import ErrorBoundary from '../../components/ui/ErrorBoundary'
 import MarkdownText from '../../components/ui/MarkdownText'
 import { imgUrl } from '../../utils/imageUrl'
+import { knownAspect, masonryColumns } from '../../utils/photoAspect'
 import type { CarTrip, ExpenseItem, Flight, OtherTransport, Photo, Travel } from '../../types'
 import {
   buildJourney, COST_CATEGORIES, type Journey, type JourneyDay, type JourneyItem, type WeatherDay,
@@ -360,16 +361,36 @@ function DayNav({ days, active, max, onJump }: { days: JourneyDay[]; active: str
 // ── one day ─────────────────────────────────────────────────────────────────
 
 const DayPhotos = memo(function DayPhotos({ photos, onOpen }: { photos: Photo[]; onOpen: (id: string, ids: string[]) => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [cols, setCols] = useState(3)
+  // as many ~160 px columns as fit — an uneven grid where every photo keeps
+  // its own proportions (shortest-column fill keeps the columns level)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const measure = () => setCols(Math.max(1, Math.min(6, Math.round(el.clientWidth / 160))))
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  const columns = useMemo(() => masonryColumns(photos, cols), [photos, cols])
   if (!photos.length) return null
   const ids = photos.map(p => p.id)
-  // every photo of the day; past three rows the grid scrolls (styles cap the height)
+  // past a few rows the block scrolls (styles cap the height)
   return (
-    <div className={`jr-photos${photos.length > 9 ? ' is-scroll' : ''}`} data-count={Math.min(photos.length, 7)}>
-      {photos.map(p => (
-        <button key={p.id} type="button" className="jr-photo" onClick={() => onOpen(p.id, ids)} aria-label={p.description || p.location || 'Zdjęcie'}>
-          <img src={imgUrl(p.thumbnailPath || p.imagePath)} alt="" loading="lazy" />
-          {p.mediaType === 'video' && <span className="jr-photo-video"><AppIcon name="play" size={18} /></span>}
-        </button>
+    <div ref={ref} className={`jr-photos jr-photos--masonry${photos.length > 9 ? ' is-scroll' : ''}`}>
+      {columns.map((column, i) => (
+        <div key={i} className="jr-photos-col">
+          {column.map(p => (
+            <button key={p.id} type="button" className="jr-photo" onClick={() => onOpen(p.id, ids)}
+              style={knownAspect(p) ? { aspectRatio: String(knownAspect(p)) } : undefined}
+              aria-label={p.description || p.location || 'Zdjęcie'}>
+              <img src={imgUrl(p.thumbnailPath || p.imagePath)} alt="" loading="lazy" decoding="async" />
+              {p.mediaType === 'video' && <span className="jr-photo-video"><AppIcon name="play" size={18} /></span>}
+            </button>
+          ))}
+        </div>
       ))}
     </div>
   )

@@ -346,6 +346,10 @@ def read_photo_meta(path: Path) -> Dict[str, Any]:
         with Image.open(path) as img:
             meta["width"], meta["height"] = img.size
             exif = img.getexif()
+            # report the size as displayed: frames shot in portrait are stored
+            # landscape with an EXIF rotation (orientation 5–8 swaps the axes)
+            if exif and exif.get(274) in (5, 6, 7, 8):
+                meta["width"], meta["height"] = meta["height"], meta["width"]
             if exif:
                 raw = exif.get(36867) or exif.get(36868) or exif.get(306)  # DateTimeOriginal/Digitized/DateTime
                 if raw:
@@ -378,7 +382,7 @@ _scan_state: Dict[int, Dict[str, Any]] = {}
 
 # Bump when the indexing rules change: rows from an older revision are re-read
 # on the next scan even if the file itself did not change.
-INDEX_REV = 2
+INDEX_REV = 3  # 3: width/height corrected for EXIF rotation
 
 
 def cancel_scan(user_id: int) -> Dict[str, Any]:
@@ -704,6 +708,10 @@ def rematch_quietly(user_id: int) -> None:
 _THUMB_CACHE_MAX = 400
 _thumb_cache: "OrderedDict[str, Tuple[float, bytes]]" = OrderedDict()
 _thumb_lock = threading.Lock()
+# A gallery page asks for dozens of previews at once; each one reads a frame
+# over SMB and decodes it. A few at a time keeps the NAS and the API responsive
+# (the browser lazy-loads, so the queue only ever holds what is on screen).
+_render_slots = threading.BoundedSemaphore(4)
 
 
 def _drop_thumb(user_id: int, item_id: str) -> None:
@@ -734,7 +742,7 @@ def render_thumb(user_id: int, item: Dict[str, Any]) -> Optional[bytes]:
     try:
         from PIL import Image, ImageOps
 
-        with Image.open(source) as img:
+        with _render_slots, Image.open(source) as img:
             # JPEG decodes at 1/2…1/8 scale directly, so a 24 MP frame is never
             # decoded in full just to make a preview
             img.draft("RGB", (_THUMB_SIZE * 2, _THUMB_SIZE * 2))

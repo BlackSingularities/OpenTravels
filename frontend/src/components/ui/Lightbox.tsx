@@ -11,13 +11,9 @@ import { queryKeys } from '../../config/queryKeys'
 import { imgUrl } from '../../utils/imageUrl'
 import { formatDate } from '../../utils/formatters'
 import { useMapTiles } from '../../hooks/useMapTiles'
-
-function parseCoordinates(raw?: string): [number, number] | null {
-  if (!raw) return null
-  const [latRaw, lonRaw] = raw.split(',').map(part => Number(part.trim()))
-  if (!Number.isFinite(latRaw) || !Number.isFinite(lonRaw)) return null
-  return [latRaw, lonRaw]
-}
+// Coordinates arrive as "lat,lng" (older uploads) or [lat, lng] (bulk edits,
+// NAS library) — the shared parser accepts both.
+import { parseCoordinates } from '../../utils/photoCoords'
 
 function DetailRow({ icon, label, value }: { icon: React.ReactNode; label: string; value?: React.ReactNode }) {
   if (value == null || value === '') return null
@@ -90,7 +86,8 @@ export default function Lightbox() {
 
   const hasNavigation = lightboxPhotoIds.length > 1
   const currentIndex = lightboxPhotoIds.indexOf(lightboxPhotoId)
-  const coordinates = parseCoordinates(photo?.coordinates)
+  const parsed = parseCoordinates(photo?.coordinates)
+  const coordinates = parsed && parsed.every(Number.isFinite) ? parsed : null
   const cameraParams = [
     photo?.camera && { icon: <Camera size={13} />, label: 'Aparat', value: photo.camera },
     photo?.lens && { icon: <ImageIcon size={13} />, label: 'Obiektyw', value: photo.lens },
@@ -171,6 +168,9 @@ export default function Lightbox() {
               <div className="photo-lightbox-details">
                 <DetailRow icon={<MapPin size={13} />} label="Lokalizacja" value={photo.location} />
                 <DetailRow icon={<Calendar size={13} />} label="Data" value={photo.date ? `${formatDate(photo.date)}${photo.time ? `, ${photo.time}` : ''}` : null} />
+                {photo.source === 'library' && (
+                  <DetailRow icon={<ImageIcon size={13} />} label="Źródło" value={`Biblioteka NAS${photo.camera ? ` · ${photo.camera}` : ''}`} />
+                )}
                 <DetailRow icon={<Route size={13} />} label="Współrzędne" value={coordinates ? `${coordinates[0].toFixed(5)}, ${coordinates[1].toFixed(5)}` : null} />
                 <DetailRow icon={<ImageIcon size={13} />} label="Plik" value={photo.filename} />
               </div>

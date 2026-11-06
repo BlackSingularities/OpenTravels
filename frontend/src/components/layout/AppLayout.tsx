@@ -3,6 +3,7 @@ import { useUIStore } from '../../stores/uiStore'
 import Sidebar from './Sidebar'
 import TopBar from './TopBar'
 import Lightbox from '../ui/Lightbox'
+import ErrorBoundary from '../ui/ErrorBoundary'
 import EntityModalHost from '../entities/EntityModalHost'
 import AppIcon from '../icons/AppIcon'
 
@@ -15,6 +16,7 @@ const PANEL_ROUTES = ['/editor']
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { sidebarOpen, setSidebarOpen } = useUIStore()
+  const lightboxKey = useUIStore(st => st.lightboxPhotoId) ?? 'closed'
   const location = useLocation()
   const isFullWidth = FULLWIDTH_ROUTES.includes(location.pathname)
   const isPanel = PANEL_ROUTES.includes(location.pathname)
@@ -38,7 +40,26 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </div>
 
       <EntityModalHost />
-      <Lightbox />
+      {/* A preview that fails to render must not take the whole page down —
+          the boundary resets for every photo opened. */}
+      <ErrorBoundary key={lightboxKey} fallback={<LightboxFallback />}>
+        <Lightbox />
+      </ErrorBoundary>
+    </div>
+  )
+}
+
+
+function LightboxFallback() {
+  const { lightboxPhotoId, closeLightbox } = useUIStore()
+  if (!lightboxPhotoId) return null
+  return (
+    <div className="photo-lightbox" onClick={closeLightbox}>
+      <div className="photo-lightbox-fallback" onClick={e => e.stopPropagation()}>
+        <strong>Nie udało się otworzyć podglądu</strong>
+        <span>Spróbuj ponownie albo otwórz inne zdjęcie.</span>
+        <button type="button" className="btn-secondary" onClick={closeLightbox}>Zamknij</button>
+      </div>
     </div>
   )
 }

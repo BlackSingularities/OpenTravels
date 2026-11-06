@@ -568,10 +568,10 @@
     gap: 6px;
     margin-left: 64px;
   }
-  .jr-photo { position: relative; overflow: hidden; border-radius: var(--r-sm); background: var(--fill); }
+  .jr-photo { position: relative; overflow: hidden; min-height: 0; border-radius: var(--r-sm); background: var(--fill); }
   .jr-photo:first-child { grid-column: span 2; grid-row: span 2; border-radius: var(--r-md); }
   .jr-photos[data-count='1'] .jr-photo:first-child { grid-column: span 4; }
-  .jr-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform 600ms var(--ease-out), filter var(--t-base); }
+  .jr-photo img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 600ms var(--ease-out), filter var(--t-base); }
   .jr-photo:hover img { transform: scale(1.06); }
   .jr-photo-video { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; background: rgba(9, 22, 35, 0.25); }
   .jr-photo-more { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(9, 22, 35, 0.55); color: #fff; font-size: var(--fs-xl); font-weight: 700; }
@@ -939,11 +939,7 @@
     }
     .jr-day-aside .jr-daymap, .jr-day-aside .jr-photos { margin-left: 0; }
     .jr-day-aside .jr-daymap-map { height: clamp(240px, 22vw, 380px); }
-    .jr-day-aside .jr-photos { display: grid; height: auto; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: auto; gap: 6px; }
-    .jr-day-aside .jr-photo, .jr-day-aside .jr-photos .jr-photo:first-child { grid-column: auto; grid-row: auto; aspect-ratio: 1; flex: none; border-radius: var(--r-sm); }
-    .jr-day-aside .jr-photos[data-count='1'] { grid-template-columns: 1fr; max-width: none; }
-    .jr-day-aside .jr-photos[data-count='1'] .jr-photo { aspect-ratio: 4 / 3; }
-    .jr-day-aside .jr-photos[data-count='2'] { grid-template-columns: 1fr 1fr; }
+    .jr-day-aside .jr-photos--masonry { height: auto; }
   }
   .jr:not(.jr--stream) .jr-day.has-aside .jr-day-aside { top: 72px; }
   @media (max-width: 860px) { .jr-day-aside { grid-column: 1; } .jr-day-aside .jr-daymap, .jr-day-aside .jr-photos { margin-left: 0; } }
@@ -1571,6 +1567,24 @@
   /* all of the day's photos; past three rows the grid scrolls */
   .jr-photos.is-scroll { max-height: calc(3 * clamp(70px, 8vw, 104px) + 12px); overflow-y: auto; scrollbar-width: thin; padding-right: 2px; }
   @media (min-width: 1500px) {
-    .jr-day-aside .jr-photos.is-scroll { max-height: calc(var(--aside-w) - 4px); }
+    .jr-day-aside .jr-photos.is-scroll { max-height: calc(var(--aside-w) * 1.15); }
   }
+
+  /* ── day photos: uneven (masonry) grid ───────────────────────── */
+  /* Columns are filled by JS (utils/photoAspect · masonryColumns); every tile
+     carries its photo's own aspect-ratio, so nothing is cropped into a strip
+     and the tile has its height before the lazy image arrives. */
+  .jr-photos.jr-photos--masonry { display: flex; align-items: flex-start; gap: 6px; height: auto; grid-template-columns: none; }
+  .jr-photos--masonry .jr-photos-col { display: flex; flex-direction: column; gap: 6px; flex: 1 1 0; min-width: 0; }
+  .jr-photos--masonry .jr-photo,
+  .jr-photos--masonry .jr-photo:first-child {
+    display: block; width: 100%; height: auto; min-height: 0;
+    grid-column: auto; grid-row: auto; flex: none;
+    border-radius: var(--r-sm);
+  }
+  /* size unknown (older uploads): the image sets its own height, uncropped;
+     the min-height is only a placeholder while it lazy-loads */
+  .jr-photos--masonry .jr-photo img { height: auto; min-height: 60px; }
+  .jr-photos--masonry .jr-photo[style*='aspect-ratio'] img { height: 100%; min-height: 0; }
+  .jr-photos--masonry.is-scroll { max-height: 460px; overflow-y: auto; }
 }
