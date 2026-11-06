@@ -22,6 +22,14 @@ MODE_PROFILES = {
     "walk": "hiking-beta",
 }
 
+# GPX Studio profile names (web editor, chosen per segment) → route-finder modes above
+STUDIO_PROFILES = {
+    "driving": "car",
+    "walking": "walk",
+    "cycling": "bike",
+    "rail": "train",
+}
+
 
 def _to_float(value) -> Optional[float]:
     try:
@@ -88,26 +96,31 @@ def _parse_brouter(data: dict) -> dict:
     feature = features[0]
     coordinates = feature.get("geometry", {}).get("coordinates") or []
     # BRouter GeoJSON coords are [lon, lat, ele?]; the app uses [lat, lon].
-    geometry = [[c[1], c[0]] for c in coordinates if isinstance(c, list) and len(c) >= 2]
+    pts = [c for c in coordinates if isinstance(c, list) and len(c) >= 2]
+    geometry = [[c[1], c[0]] for c in pts]
     if len(geometry) < 2:
         raise RuntimeError("Silnik zwrócił pustą trasę.")
+    # BRouter adds terrain height as the 3rd coordinate — GPX Studio draws the elevation profile from it
+    elevation = [(_to_float(c[2]) if len(c) >= 3 else None) for c in pts]
     props = feature.get("properties", {}) or {}
     dist_m = _to_float(props.get("track-length"))
     time_s = _to_float(props.get("total-time"))
+    ascent = _to_float(props.get("filtered ascend"))
     return {
         "geometry": geometry,
+        "elevation": elevation if any(e is not None for e in elevation) else None,
         "distanceKm": round(dist_m / 1000, 2) if dist_m else None,
         "durationMin": round(time_s / 60) if time_s else None,
+        "ascentM": round(ascent) if ascent is not None else None,
     }
 
 
 def build_gpx(geometry: list, name: str = "Trasa") -> bytes:
-    """Build a minimal GPX track from a [[lat, lon], ...] geometry."""
-    pts = "\n".join(
-        f'      <trkpt lat="{float(lat):.6f}" lon="{float(lon):.6f}"></trkpt>'
-        for lat, lon in geometry
-        if lat is not None and lon is not None
-    )
+    """Build a minimal GPX track from a [[lat, lon(, ele)], ...] geometry."""
+    def pt(p) -> str:
+        ele = f"<ele>{float(p[2]):.1f}</ele>" if len(p) >= 3 and p[2] is not None else ""
+        return f'      <trkpt lat="{float(p[0]):.6f}" lon="{float(p[1]):.6f}">{ele}</trkpt>'
+    pts = "\n".join(pt(p) for p in geometry if p and p[0] is not None and p[1] is not None)
     gpx = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<gpx version="1.1" creator="Travels 2.0" xmlns="http://www.topografix.com/GPX/1/1">\n'

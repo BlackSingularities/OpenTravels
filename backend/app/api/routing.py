@@ -11,10 +11,7 @@ Two related features share this router:
    computes a route between a transport record's endpoints (car / train / metro /
    bike) and can save it as the record's GPX track. See services/routing_service.py.
 """
-import json
 import time
-import urllib.parse
-import urllib.request
 from threading import Lock
 from typing import Any, Dict
 
@@ -22,6 +19,9 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from slowapi import Limiter
 from slowapi.util import get_remote_address
+from starlette.concurrency import run_in_threadpool
+
+from ..config import settings
 
 from ..dependencies import get_current_user, get_writable_user
 from ..services import editor_service, routing_service
@@ -31,81 +31,60 @@ router = APIRouter(prefix="/api/routing", tags=["routing"])
 # Proxies BRouter — cap per-IP so a client can't get the app's IP throttled/banned.
 limiter = Limiter(key_func=get_remote_address)
 
-_BROUTER_URL = "https://brouter.de/brouter"
-# UI profile → BRouter profile
-_PROFILES = {
-    "driving": "car-fast",
-    "cycling": "trekking",
-    "walking": "hiking-beta",
-}
 _RATE_LIMIT = 1.0
 _lock = Lock()
 _last_request = 0.0
 _cache: dict[str, dict] = {}
+_CACHE_MAX = 2000
 
 
 class RouteRequest(BaseModel):
+    # driving | walking | cycling | rail — see routing_service.STUDIO_PROFILES
     profile: str = Field(default="driving")
     # points as [lat, lng] pairs (map order); at least 2
     points: list[list[float]] = Field(..., min_length=2, max_length=100)
 
 
-def _rate_limited_get(url: str):
+def _studio_route(mode: str, points: list) -> dict:
+    """Same engine as the route finder: the configurable BRouter (public or self-hosted)."""
     global _last_request
     with _lock:
-        elapsed = time.monotonic() - _last_request
-        if elapsed < _RATE_LIMIT:
-            time.sleep(_RATE_LIMIT - elapsed)
-        req = urllib.request.Request(url, headers={"User-Agent": "Travels2.0/1.0"})
+        # the public instance asks for ≤ 1 request/s; a self-hosted one does not care
+        if "brouter.de" in settings.brouter_url:
+            elapsed = time.monotonic() - _last_request
+            if elapsed < _RATE_LIMIT:
+                time.sleep(_RATE_LIMIT - elapsed)
         try:
-            with urllib.request.urlopen(req, timeout=12) as resp:
-                return json.loads(resp.read().decode())
-        except Exception:
-            return None
+            return routing_service.find_route(mode, points)
         finally:
             _last_request = time.monotonic()
 
 
 @router.post("/route")
-@limiter.limit("30/minute")
+@limiter.limit("60/minute")
 async def route(request: Request, req: RouteRequest, current_user: User = Depends(get_current_user)):
-    brouter_profile = _PROFILES.get(req.profile, "car-fast")
-    # BRouter expects lon,lat pairs joined by "|"
+    """Snap one segment (or a few waypoints) to roads / paths / rails for GPX Studio.
+
+    Never fails hard: on an engine error it answers `snapped: false` with the
+    reason, and the studio keeps a straight segment there.
+    """
+    mode = routing_service.STUDIO_PROFILES.get(req.profile, "car")
     try:
-        lonlats = "|".join(f"{p[1]:.6f},{p[0]:.6f}" for p in req.points)
+        cache_key = f"{mode}:" + "|".join(f"{p[1]:.5f},{p[0]:.5f}" for p in req.points)
     except (IndexError, TypeError):
         raise HTTPException(400, "Nieprawidłowe punkty trasy")
-
-    cache_key = f"{brouter_profile}:{lonlats}"
     if cache_key in _cache:
         return _cache[cache_key]
-
-    params = urllib.parse.urlencode({
-        "lonlats": lonlats,
-        "profile": brouter_profile,
-        "alternativeidx": 0,
-        "format": "geojson",
-    })
-    data = _rate_limited_get(f"{_BROUTER_URL}?{params}")
-
-    result = {"geometry": [], "distanceKm": None, "durationMin": None, "snapped": False}
+    result = {"geometry": [], "elevation": None, "distanceKm": None, "durationMin": None,
+              "ascentM": None, "snapped": False, "error": None}
     try:
-        feature = (data or {}).get("features", [{}])[0]
-        coords = feature.get("geometry", {}).get("coordinates", [])
-        # geojson is [lon, lat] → return [lat, lng] for Leaflet
-        result["geometry"] = [[c[1], c[0]] for c in coords if len(c) >= 2]
-        props = feature.get("properties", {})
-        track_len = props.get("track-length")
-        total_time = props.get("total-time")
-        if track_len is not None:
-            result["distanceKm"] = round(float(track_len) / 1000, 2)
-        if total_time is not None:
-            result["durationMin"] = round(float(total_time) / 60)
+        result.update(await run_in_threadpool(_studio_route, mode, req.points))
         result["snapped"] = len(result["geometry"]) >= 2
-    except (KeyError, IndexError, TypeError, ValueError):
-        pass
-
+    except (ValueError, RuntimeError) as exc:
+        result["error"] = str(exc)
     if result["snapped"]:
+        if len(_cache) >= _CACHE_MAX:
+            _cache.pop(next(iter(_cache)))
         _cache[cache_key] = result
     return result
 

@@ -1,327 +1,302 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
-import { MapContainer, TileLayer, Polyline, Marker, useMap, useMapEvents } from 'react-leaflet'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { MapContainer, TileLayer, Polyline, Marker, CircleMarker, Tooltip as LTooltip, useMap, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
+import { useQuery } from '@tanstack/react-query'
+import {
+  ArrowLeftRight, Camera, Download, FileUp, Link2, Loader2, Maximize2, PanelLeftOpen, Plus, Redo2, RefreshCw, Route,
+  Save, Search, Trash2, Undo2, WandSparkles, X,
+} from 'lucide-react'
 import { MAP_PROVIDERS, DEFAULT_MAP_PROVIDER } from '../../config/mapProviders'
 import { useUIStore } from '../../stores/uiStore'
 import { editorApi } from '../../api/editor'
+import { mapApi } from '../../api/index'
 import client from '../../api/client'
 import { withBase } from '../../config/env'
 import type { GpxStats } from '../../types'
-import { FileUp, Link2, Loader2, Pencil, Redo2, RefreshCw, Route, Ruler, Save, Trash2, Undo2, X } from 'lucide-react'
+import ElevationProfile from './gpx-studio/ElevationProfile'
+import { useLegRouting } from './gpx-studio/useLegRouting'
+import {
+  LEG_MODES, append, closeLoop, defaultMode, elevationSeries, insertAt, joinLegs, modeInfo, move, nearestLeg,
+  parseCoordStr, parseGpx, remove, reverse, setLegMode, simplifyM, stateFromTrack, toGpx, trackStats, wp,
+  type LatLng, type LegMode, type StudioState,
+} from './gpx-studio/model'
 
-type LatLng = [number, number]
-type Profile = 'driving' | 'walking' | 'cycling' | 'straight'
+/**
+ * GPX Studio — draw or edit the track of a transport record.
+ *
+ * Per-leg modes (walk → train → walk in one track), each leg snapped by the
+ * same BRouter as the route finder, elevation profile, import of any GPX file,
+ * the trip's own context on the map (other transports, stays, activities,
+ * geotagged photos — tap one to route through it, or build the path from the
+ * day's photos), undo/redo and keyboard shortcuts. Saving uploads one GPX;
+ * the server derives distance and endpoints from it (GPX absolute rule).
+ */
 
-const PROFILE_LABELS: Record<Profile, string> = {
-  driving: 'Drogami (auto)',
-  walking: 'Pieszo',
-  cycling: 'Rowerem',
-  straight: 'Linia prosta',
+interface GeoResult { lat: number; lon: number; display_name: string }
+
+interface RouteEditorProps {
+  transportType: 'flight' | 'car_trip' | 'other_transport'
+  itemId: string
+  initialGpxUrl?: string
+  /** "lat,lng" of the transport's start/end — used to auto-connect start→end. */
+  initialStartCoord?: string
+  initialEndCoord?: string
+  /** Trip context layer (other transports, stays, activities, photos). */
+  travelId?: string
+  /** otherTransport type slug (train, walk, ferry…) — picks the default leg mode. */
+  transportSubtype?: string
+  /** YYYY-MM-DD of the journey — photos of that day are offered as a path. */
+  date?: string
+  title?: string
+  onClose: () => void
+  onSaved: (url: string, stats: GpxStats, startCoord?: string, endCoord?: string) => void
 }
 
-// ── geometry helpers ──────────────────────────────────────────────────────────
+const HISTORY = 60
 
-function perpDist(p: LatLng, a: LatLng, b: LatLng): number {
-  const [x, y] = p, [x1, y1] = a, [x2, y2] = b
-  const dx = x2 - x1, dy = y2 - y1
-  if (dx === 0 && dy === 0) return Math.hypot(x - x1, y - y1)
-  const t = ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy)
-  const tc = Math.max(0, Math.min(1, t))
-  return Math.hypot(x - (x1 + tc * dx), y - (y1 + tc * dy))
-}
-
-// Douglas–Peucker simplification (epsilon in degrees).
-function simplify(points: LatLng[], epsilon: number): LatLng[] {
-  if (points.length < 3) return points
-  let maxD = 0, idx = 0
-  for (let i = 1; i < points.length - 1; i++) {
-    const d = perpDist(points[i], points[0], points[points.length - 1])
-    if (d > maxD) { maxD = d; idx = i }
-  }
-  if (maxD > epsilon) {
-    const left = simplify(points.slice(0, idx + 1), epsilon)
-    const right = simplify(points.slice(idx), epsilon)
-    return [...left.slice(0, -1), ...right]
-  }
-  return [points[0], points[points.length - 1]]
-}
-
-function haversineKm(a: LatLng, b: LatLng): number {
-  const R = 6371, toRad = (d: number) => (d * Math.PI) / 180
-  const dLat = toRad(b[0] - a[0]), dLon = toRad(b[1] - a[1])
-  const s = Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * Math.sin(dLon / 2) ** 2
-  return 2 * R * Math.asin(Math.min(1, Math.sqrt(s)))
-}
-
-function pathDistanceKm(points: LatLng[]): number {
-  let total = 0
-  for (let i = 0; i < points.length - 1; i++) total += haversineKm(points[i], points[i + 1])
-  return Math.round(total * 100) / 100
-}
-
-function toGpx(points: LatLng[]): string {
-  const pts = points
-    .map(([lat, lon]) => `    <trkpt lat="${lat.toFixed(6)}" lon="${lon.toFixed(6)}"/>`)
-    .join('\n')
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="Travels 2.0 GPX Studio" xmlns="http://www.topografix.com/GPX/1/1">
-  <trk><name>Trasa</name><trkseg>
-${pts}
-  </trkseg></trk>
-</gpx>`
-}
-
-interface GeoResult {
-  lat: number
-  lon: number
-  display_name: string
-}
-
-// Forward geocoding through the backend proxy (shared UA, rate limit, cache).
-async function forwardGeocode(query: string): Promise<GeoResult[]> {
-  try {
-    const { data } = await client.get('/geocode/search', { params: { q: query, limit: 6 } })
-    return Array.isArray(data) ? data : []
-  } catch {
-    return []
-  }
-}
-
-// Parse a "lat,lng" string into a LatLng pair.
-function parseCoordStr(s?: string): LatLng | null {
-  if (!s) return null
-  const parts = s.split(',').map(p => parseFloat(p.trim()))
-  if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
-    return [parts[0], parts[1]]
-  }
-  return null
-}
-
-async function parseGpxUrl(url: string): Promise<LatLng[]> {
-  try {
-    const text = await fetch(withBase(url)).then(r => r.text())
-    const doc = new DOMParser().parseFromString(text, 'application/xml')
-    return Array.from(doc.querySelectorAll('trkpt')).flatMap(pt => {
-      const lat = parseFloat(pt.getAttribute('lat') ?? '')
-      const lon = parseFloat(pt.getAttribute('lon') ?? '')
-      return isNaN(lat) || isNaN(lon) ? [] : ([[lat, lon]] as LatLng[])
+function useHistory(initial: StudioState) {
+  const [state, setState] = useState(initial)
+  const past = useRef<StudioState[]>([])
+  const future = useRef<StudioState[]>([])
+  const [, force] = useState(0)
+  const commit = useCallback((next: StudioState | ((s: StudioState) => StudioState)) => {
+    setState(prev => {
+      const n = typeof next === 'function' ? next(prev) : next
+      if (n === prev) return prev
+      past.current = [...past.current.slice(-HISTORY), prev]
+      future.current = []
+      return n
     })
-  } catch {
-    return []
-  }
+    force(x => x + 1)
+  }, [])
+  const undo = useCallback(() => {
+    setState(prev => {
+      const p = past.current.pop()
+      if (!p) return prev
+      future.current = [prev, ...future.current]
+      return p
+    })
+    force(x => x + 1)
+  }, [])
+  const redo = useCallback(() => {
+    setState(prev => {
+      const [f, ...rest] = future.current
+      if (!f) return prev
+      future.current = rest
+      past.current = [...past.current, prev]
+      return f
+    })
+    force(x => x + 1)
+  }, [])
+  return { state, commit, undo, redo, canUndo: past.current.length > 0, canRedo: future.current.length > 0 }
 }
-
-// ── map sub-components ─────────────────────────────────────────────────────────
 
 function ClickCatcher({ onClick }: { onClick: (p: LatLng) => void }) {
   useMapEvents({ click(e) { onClick([e.latlng.lat, e.latlng.lng]) } })
   return null
 }
 
-function FitOnce({ points }: { points: LatLng[] }) {
+function Camera2({ fit, fly }: { fit: { points: LatLng[]; n: number } | null; fly: { at: LatLng; z: number } | null }) {
   const map = useMap()
-  const done = useRef(false)
   useEffect(() => {
-    if (!done.current && points.length > 1) {
-      done.current = true
-      try { map.fitBounds(points as L.LatLngBoundsExpression, { padding: [30, 30] }) } catch { /* ignore */ }
-    }
-  }, [map, points])
+    if (fit && fit.points.length > 1) map.fitBounds(L.latLngBounds(fit.points), { padding: [40, 40] })
+    else if (fit && fit.points.length === 1) map.setView(fit.points[0], 13)
+  }, [map, fit])
+  useEffect(() => { if (fly) map.flyTo(fly.at, fly.z, { duration: 0.6 }) }, [map, fly])
   return null
 }
 
-const wpIcon = L.divIcon({
-  className: 'route-wp',
-  html: '<div style="width:14px;height:14px;border-radius:50%;background:#6366f1;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.3)"></div>',
-  iconSize: [14, 14], iconAnchor: [7, 7],
+const pointIcon = (label: string, kind: 'start' | 'end' | 'mid', selected: boolean) => L.divIcon({
+  className: 'gs-pt-wrap',
+  html: `<div class="gs-pt gs-pt-${kind}${selected ? ' is-sel' : ''}">${label}</div>`,
+  iconSize: kind === 'mid' ? [18, 18] : [24, 24],
+  iconAnchor: kind === 'mid' ? [9, 9] : [12, 12],
 })
 
-// ── main ───────────────────────────────────────────────────────────────────────
+const fmtKm = (km: number) => (km < 10 ? km.toFixed(2) : km < 100 ? km.toFixed(1) : Math.round(km).toString())
+const fmtMin = (m: number | null) => (m == null ? '—' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60 ? `${m % 60} min` : ''}`.trim())
 
-interface RouteEditorProps {
-  transportType: 'flight' | 'car_trip' | 'other_transport'
-  itemId: string
-  initialGpxUrl?: string
-  /** "lat,lng" of the transport's start/end — used to auto-connect start→stop. */
-  initialStartCoord?: string
-  initialEndCoord?: string
-  onClose: () => void
-  onSaved: (url: string, stats: GpxStats, startCoord?: string, endCoord?: string) => void
+async function fetchGpx(url: string) {
+  try {
+    const text = await fetch(withBase(url)).then(r => r.text())
+    return parseGpx(text)
+  } catch {
+    return null
+  }
 }
 
-// Imperatively pan/zoom the map to a target (search result, auto-connect).
-function PanTo({ target }: { target: { c: LatLng; z: number } | null }) {
-  const map = useMap()
-  useEffect(() => {
-    if (target) map.setView(target.c, target.z)
-  }, [map, target])
-  return null
-}
+interface ContextLine { id: string; label: string; points: LatLng[] }
+interface ContextPin { id: string; kind: 'stay' | 'activity' | 'photo'; label: string; at: LatLng; date?: string }
 
-export default function RouteEditor({ transportType, itemId, initialGpxUrl, initialStartCoord, initialEndCoord, onClose, onSaved }: RouteEditorProps) {
+export default function RouteEditor({
+  transportType, itemId, initialGpxUrl, initialStartCoord, initialEndCoord,
+  travelId, transportSubtype, date, title, onClose, onSaved,
+}: RouteEditorProps) {
   const { mapProvider } = useUIStore()
   const provider = MAP_PROVIDERS[mapProvider] ?? MAP_PROVIDERS[DEFAULT_MAP_PROVIDER]
+  const startCoord = parseCoordStr(initialStartCoord)
+  const endCoord = parseCoordStr(initialEndCoord)
+  const baseMode = defaultMode(transportType, transportSubtype)
 
-  const [waypoints, setWaypoints] = useState<LatLng[]>([])
-  const [geometry, setGeometry] = useState<LatLng[]>([])
-  const [profile, setProfile] = useState<Profile>(transportType === 'car_trip' ? 'driving' : 'straight')
-  const [history, setHistory] = useState<LatLng[][]>([])
-  const [future, setFuture] = useState<LatLng[][]>([])
-  const [routing, setRouting] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [loadedTrack, setLoadedTrack] = useState<LatLng[]>([])
+  const { state, commit, undo, redo, canUndo, canRedo } = useHistory({ waypoints: [], legModes: [] })
+  const { legs, pending } = useLegRouting(state)
+  const [drawMode, setDrawMode] = useState<LegMode>(baseMode)
+  const [selected, setSelected] = useState<number | null>(null)
   const [info, setInfo] = useState<string | null>(null)
-  // Address search
+  const [saving, setSaving] = useState(false)
+  const [hover, setHover] = useState<LatLng | null>(null)
+  const [fit, setFit] = useState<{ points: LatLng[]; n: number } | null>(null)
+  const [fly, setFly] = useState<{ at: LatLng; z: number } | null>(null)
+  const [showContext, setShowContext] = useState(true)
+  const [tolerance, setTolerance] = useState(25)
+  const [panel, setPanel] = useState(true)
   const [search, setSearch] = useState('')
   const [results, setResults] = useState<GeoResult[]>([])
   const [searching, setSearching] = useState(false)
-  const [panTarget, setPanTarget] = useState<{ c: LatLng; z: number } | null>(null)
-  const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const seededRef = useRef(false)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const seeded = useRef(false)
+  const debounce = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const startCoord = parseCoordStr(initialStartCoord)
-  const endCoord = parseCoordStr(initialEndCoord)
-  const canConnect = !!(startCoord && endCoord)
-
-  // Load an existing GPX into the editor (simplified into editable waypoints).
+  // ── initial content: existing GPX → editable, else start → end of the record ──
   useEffect(() => {
-    if (!initialGpxUrl) return
-    parseGpxUrl(initialGpxUrl).then(track => {
-      if (track.length < 2) return
-      setLoadedTrack(track)
-      const eps = 0.0008
-      const wp = simplify(track, eps)
-      setWaypoints(wp.length > 60 ? wp.filter((_, i) => i % Math.ceil(wp.length / 60) === 0) : wp)
-      setGeometry(track)
-      setProfile('straight')
-    })
-  }, [initialGpxUrl])
-
-  // Auto-connect start→stop: when there is no existing GPX but the transport
-  // already has both coordinates, seed the two waypoints and let the routing
-  // effect draw the line between them. Runs once.
-  useEffect(() => {
-    if (seededRef.current || initialGpxUrl) return
-    const s = parseCoordStr(initialStartCoord)
-    const e = parseCoordStr(initialEndCoord)
-    if (!s || !e) return
-    seededRef.current = true
-    setWaypoints([s, e])
-    setProfile(transportType === 'car_trip' ? 'driving' : 'straight')
-    setInfo('Połączono punkty start → meta. Dostosuj profil lub dodaj punkty pośrednie.')
-  }, [initialStartCoord, initialEndCoord, initialGpxUrl, transportType])
-
-  const pushHistory = useCallback((wp: LatLng[]) => {
-    setHistory(h => [...h.slice(-40), wp])
-    setFuture([])
-  }, [])
-
-  // Recompute geometry when waypoints or profile change.
-  useEffect(() => {
-    let cancelled = false
-    if (waypoints.length < 2) { setGeometry(waypoints); return }
-    if (profile === 'straight') { setGeometry(waypoints); return }
-    setRouting(true)
-    client.post('/routing/route', { profile, points: waypoints })
-      .then(({ data }) => {
-        if (cancelled) return
-        if (data?.snapped && Array.isArray(data.geometry) && data.geometry.length >= 2) {
-          setGeometry(data.geometry)
-          setInfo(null)
-        } else {
-          setGeometry(waypoints)
-          setInfo('Nie udało się dopasować do dróg — pokazuję linię prostą.')
-        }
+    if (seeded.current) return
+    seeded.current = true
+    if (initialGpxUrl) {
+      fetchGpx(initialGpxUrl).then(g => {
+        if (!g || g.track.length < 2) return
+        const s = stateFromTrack(g.track)
+        // keep named waypoints of the file as names on the nearest points
+        commit(s)
+        setFit({ points: g.track, n: Date.now() })
+        setInfo('Wczytano zapisany ślad — odcinki są proste, żeby zachować jego kształt. Zmień tryb odcinka, aby przeliczyć go po drogach.')
       })
-      .catch(() => { if (!cancelled) { setGeometry(waypoints); setInfo('Błąd routingu — linia prosta.') } })
-      .finally(() => { if (!cancelled) setRouting(false) })
-    return () => { cancelled = true }
-  }, [waypoints, profile])
+    } else if (startCoord && endCoord) {
+      commit({ waypoints: [wp(startCoord, 'Start'), wp(endCoord, 'Cel')], legModes: [baseMode] })
+      setFit({ points: [startCoord, endCoord], n: Date.now() })
+    }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const addWaypoint = (p: LatLng) => { pushHistory(waypoints); setWaypoints(w => [...w, p]) }
+  // ── trip context ──
+  const { data: ctx } = useQuery({
+    queryKey: ['gpx-studio-context', travelId],
+    queryFn: () => mapApi.travel(travelId!),
+    enabled: !!travelId,
+    staleTime: 5 * 60_000,
+  })
+  const contextLines = useMemo<ContextLine[]>(() => {
+    if (!ctx) return []
+    const out: ContextLine[] = []
+    const add = (id: string, label: string, gps: LatLng[] | undefined, a?: LatLng, b?: LatLng) => {
+      if (id === itemId) return
+      const pts = gps && gps.length > 1 ? gps : a && b ? [a, b] : null
+      if (pts) out.push({ id, label, points: pts })
+    }
+    for (const f of ctx.flights ?? []) add(f.id, `${f.from?.airport ?? ''} → ${f.to?.airport ?? ''}`, f.gpsCoordinates, f.from?.coordinates, f.to?.coordinates)
+    for (const c of ctx.carTrips ?? []) add(c.id, `${c.from ?? ''} → ${c.to ?? ''}`, c.gpsCoordinates, c.fromCoordinates, c.toCoordinates)
+    for (const t of ctx.otherTransports ?? []) add(t.id, `${t.from ?? ''} → ${t.to ?? ''}`, t.gpsCoordinates, t.fromCoordinates, t.toCoordinates)
+    return out
+  }, [ctx, itemId])
+  const contextPins = useMemo<ContextPin[]>(() => {
+    if (!ctx) return []
+    const out: ContextPin[] = []
+    ;(ctx.accommodationPins ?? []).forEach((a: { name?: string; coordinates?: LatLng }, i: number) => a.coordinates && out.push({ id: `s${i}`, kind: 'stay', label: a.name ?? 'Nocleg', at: a.coordinates }))
+    ;[...(ctx.activities ?? []), ...(ctx.restaurants ?? []), ...(ctx.attractions ?? [])].forEach((a: { name?: string; coordinates?: LatLng; date?: string }, i: number) =>
+      a.coordinates && out.push({ id: `a${i}`, kind: 'activity', label: a.name ?? 'Aktywność', at: a.coordinates, date: a.date }))
+    ;(ctx.photoPins ?? []).forEach((p: { id: string; coordinates?: LatLng; date?: string; location?: string }) =>
+      p.coordinates && out.push({ id: p.id, kind: 'photo', label: p.location || 'Zdjęcie', at: p.coordinates, date: p.date }))
+    return out
+  }, [ctx])
+  const dayPhotos = useMemo(
+    () => (date ? contextPins.filter(p => p.kind === 'photo' && p.date?.startsWith(date)).sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '')) : []),
+    [contextPins, date],
+  )
+  const shownPins = useMemo(
+    () => contextPins.filter(p => p.kind !== 'photo' || !date || p.date?.startsWith(date)).slice(0, 400),
+    [contextPins, date],
+  )
 
-  // ── address search ────────────────────────────────────────────────────────
-  const handleSearchChange = (q: string) => {
+  // ── derived ──
+  const stats = useMemo(() => trackStats(legs), [legs])
+  const series = useMemo(() => elevationSeries(legs), [legs])
+  const n = state.waypoints.length
+
+  // ── edits ──
+  const addPoint = useCallback((at: LatLng, name?: string) => {
+    commit(s => append(s, at, drawMode, name))
+    setSelected(null)
+  }, [commit, drawMode])
+  const insertOnLeg = (legIndex: number, at: LatLng) => { commit(s => insertAt(s, legIndex, at)); setSelected(legIndex + 1) }
+  const removePoint = useCallback((i: number) => { commit(s => remove(s, i)); setSelected(null) }, [commit])
+
+  const connectStartEnd = () => {
+    if (!startCoord || !endCoord) return
+    commit({ waypoints: [wp(startCoord, 'Start'), wp(endCoord, 'Cel')], legModes: [drawMode] })
+    setFit({ points: [startCoord, endCoord], n: Date.now() })
+  }
+  const pathFromPhotos = () => {
+    if (dayPhotos.length < 2) return
+    const pts = simplifyM(dayPhotos.map(p => p.at), 20)
+    commit({ waypoints: pts.map(p => wp(p)), legModes: pts.slice(1).map(() => drawMode) })
+    setFit({ points: pts, n: Date.now() })
+    setInfo(`Ścieżka z ${dayPhotos.length} zdjęć z GPS z dnia ${date} (w kolejności wykonania). Dopasuj tryb odcinków.`)
+  }
+  const doSimplify = () => {
+    const { points } = joinLegs(legs)
+    if (points.length < 3) return
+    const pts = simplifyM(points, tolerance)
+    commit({ waypoints: pts.map(p => wp(p)), legModes: pts.slice(1).map(() => 'straight' as LegMode) })
+    setInfo(`Uproszczono do ${pts.length} punktów (tolerancja ${tolerance} m). Odcinki są teraz proste.`)
+  }
+  const fitAll = () => {
+    const { points } = joinLegs(legs)
+    setFit({ points: points.length ? points : state.waypoints.map(w => w.at), n: Date.now() })
+  }
+
+  const importFile = async (file: File) => {
+    const g = parseGpx(await file.text())
+    if (g.track.length < 2) { setInfo('W pliku nie ma śladu (trk/rte) z co najmniej dwoma punktami.'); return }
+    const s = stateFromTrack(g.track)
+    commit(s)
+    setFit({ points: g.track, n: Date.now() })
+    setInfo(`Zaimportowano „${file.name}”: ${g.track.length} punktów → ${s.waypoints.length} punktów do edycji.`)
+  }
+
+  // ── search ──
+  const onSearch = (q: string) => {
     setSearch(q)
-    if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current)
+    if (debounce.current) clearTimeout(debounce.current)
     if (q.trim().length < 3) { setResults([]); setSearching(false); return }
     setSearching(true)
-    searchDebounceRef.current = setTimeout(async () => {
-      const r = await forwardGeocode(q.trim())
-      setResults(r)
+    debounce.current = setTimeout(async () => {
+      try {
+        const { data } = await client.get('/geocode/search', { params: { q: q.trim(), limit: 6 } })
+        setResults(Array.isArray(data) ? data : [])
+      } catch { setResults([]) }
       setSearching(false)
-    }, 600)
+    }, 500)
+  }
+  const pickResult = (r: GeoResult) => {
+    const at: LatLng = [r.lat, r.lon]
+    addPoint(at, r.display_name.split(',')[0])
+    setFly({ at, z: 14 })
+    setSearch(''); setResults([])
   }
 
-  // Pick a search result → append it as a waypoint and fly there.
-  const handlePickResult = (r: GeoResult) => {
-    const p: LatLng = [r.lat, r.lon]
-    addWaypoint(p)
-    setPanTarget({ c: p, z: waypoints.length ? 13 : 11 })
-    setSearch('')
-    setResults([])
-    setSearching(false)
+  // ── save / export ──
+  const buildGpx = () => {
+    const { points, elevation } = joinLegs(legs)
+    return points.length >= 2 ? toGpx(points, elevation, state.waypoints, title || 'Trasa') : null
   }
-
-  // Connect the transport's start & end coordinates into a fresh 2-point route.
-  const connectStartEnd = () => {
-    const s = parseCoordStr(initialStartCoord)
-    const e = parseCoordStr(initialEndCoord)
-    if (!s || !e) return
-    pushHistory(waypoints)
-    setWaypoints([s, e])
-    if (transportType === 'car_trip' && profile === 'straight') setProfile('driving')
-    setLoadedTrack([])
-    setPanTarget(null)
-    setInfo('Połączono punkty start → meta.')
-  }
-  const moveWaypoint = (i: number, p: LatLng) => {
-    pushHistory(waypoints)
-    setWaypoints(w => w.map((x, j) => (j === i ? p : x)))
-  }
-  const removeWaypoint = (i: number) => { pushHistory(waypoints); setWaypoints(w => w.filter((_, j) => j !== i)) }
-
-  const undo = () => {
-    setHistory(h => {
-      if (!h.length) return h
-      setFuture(f => [waypoints, ...f])
-      setWaypoints(h[h.length - 1])
-      return h.slice(0, -1)
-    })
-  }
-  const redo = () => {
-    setFuture(f => {
-      if (!f.length) return f
-      setHistory(h => [...h, waypoints])
-      setWaypoints(f[0])
-      return f.slice(1)
-    })
-  }
-  const reverse = () => { pushHistory(waypoints); setWaypoints(w => [...w].reverse()) }
-  const clearAll = () => { pushHistory(waypoints); setWaypoints([]); setGeometry([]); setLoadedTrack([]) }
-  const simplifyTrack = () => {
-    const src = geometry.length > waypoints.length ? geometry : waypoints
-    if (src.length < 3) return
-    pushHistory(waypoints)
-    const wp = simplify(src, 0.0015)
-    setWaypoints(wp)
-    if (profile === 'straight') setGeometry(wp)
-  }
-
-  const distanceKm = pathDistanceKm(geometry.length ? geometry : waypoints)
-
   const handleSave = async () => {
-    const path = geometry.length >= 2 ? geometry : waypoints
-    if (path.length < 2) { setInfo('Dodaj co najmniej 2 punkty.'); return }
+    if (pending > 0) { setInfo('Poczekaj, aż wszystkie odcinki zostaną wyznaczone.'); return }
+    const gpx = buildGpx()
+    if (!gpx) { setInfo('Dodaj co najmniej 2 punkty.'); return }
     setSaving(true)
     try {
-      const gpx = toGpx(path)
-      const file = new File([gpx], 'trasa.gpx', { type: 'application/gpx+xml' })
-      const res = await editorApi.uploadGpx(transportType, itemId, file)
-      const stats = (res.stats ?? {}) as unknown as GpxStats
-      const sc = stats.startCoord, ec = stats.endCoord
-      onSaved(res.url, stats, sc ? `${sc[0]},${sc[1]}` : undefined, ec ? `${ec[0]},${ec[1]}` : undefined)
+      const res = await editorApi.uploadGpx(transportType, itemId, new File([gpx], 'trasa.gpx', { type: 'application/gpx+xml' }))
+      const st = (res.stats ?? {}) as unknown as GpxStats
+      const sc = st.startCoord, ec = st.endCoord
+      onSaved(res.url, st, sc ? `${sc[0]},${sc[1]}` : undefined, ec ? `${ec[0]},${ec[1]}` : undefined)
       onClose()
     } catch {
       setInfo('Błąd zapisu trasy.')
@@ -329,118 +304,225 @@ export default function RouteEditor({ transportType, itemId, initialGpxUrl, init
       setSaving(false)
     }
   }
-
   const handleExport = () => {
-    const path = geometry.length >= 2 ? geometry : waypoints
-    if (path.length < 2) return
-    const blob = new Blob([toGpx(path)], { type: 'application/gpx+xml' })
+    const gpx = buildGpx()
+    if (!gpx) return
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = 'trasa.gpx'
+    a.href = URL.createObjectURL(new Blob([gpx], { type: 'application/gpx+xml' }))
+    a.download = `${(title || 'trasa').replace(/[^\p{L}\p{N}_-]+/gu, '_')}.gpx`
     a.click()
     URL.revokeObjectURL(a.href)
   }
 
-  const center: LatLng = waypoints[0] ?? loadedTrack[0] ?? [52.0, 19.0]
+  // ── keyboard ──
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return
+      const mod = e.ctrlKey || e.metaKey
+      if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo() }
+      else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo() }
+      else if ((e.key === 'Delete' || e.key === 'Backspace') && selected != null) { e.preventDefault(); removePoint(selected) }
+      else if (e.key === 'Escape') { if (selected != null) setSelected(null); else onClose() }
+      else if (e.key === 'f' || e.key === 'F') fitAll()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }) // re-bound every render: handlers read fresh state
 
-  const btn: React.CSSProperties = {
-    fontSize: '0.8rem', padding: '4px 10px', borderRadius: 6,
-    border: '1px solid var(--border-color)', background: 'var(--bg-secondary)',
-    color: 'var(--text-primary)', cursor: 'pointer',
-  }
+  const legLines = legs.map(l => l.geometry)
+  const center: LatLng = state.waypoints[0]?.at ?? startCoord ?? [52.0, 19.0]
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 4000, background: 'var(--bg-primary)', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', padding: '10px 14px', borderBottom: '1px solid var(--border-color)' }}>
-        <strong style={{ marginRight: 8 }}><Route size={14} /> Edytor trasy GPX</strong>
-        <select value={profile} onChange={e => setProfile(e.target.value as Profile)} style={btn}>
-          {(Object.keys(PROFILE_LABELS) as Profile[]).map(p => <option key={p} value={p}>{PROFILE_LABELS[p]}</option>)}
-        </select>
-        {canConnect && (
-          <button type="button" style={btn} onClick={connectStartEnd} title="Połącz współrzędne start i meta z formularza">
-            <Link2 size={12} /> Start→Meta
-          </button>
-        )}
-        <button type="button" style={btn} onClick={undo} disabled={!history.length}><Undo2 size={12} /> Cofnij</button>
-        <button type="button" style={btn} onClick={redo} disabled={!future.length}><Redo2 size={12} /> Ponów</button>
-        <button type="button" style={btn} onClick={reverse} disabled={waypoints.length < 2}><RefreshCw size={12} /> Odwróć</button>
-        <button type="button" style={btn} onClick={simplifyTrack} disabled={(geometry.length || waypoints.length) < 3}><Pencil size={12} /> Uprość</button>
-        <button type="button" style={btn} onClick={clearAll} disabled={!waypoints.length}><Trash2 size={12} /> Wyczyść</button>
-        <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginLeft: 'auto' }}>
-          {routing ? <><Loader2 className="app-spin" size={12} /> Wyznaczanie…</> : <><Ruler size={12} /> {distanceKm} km · {waypoints.length} pkt</>}
+    <div className="gs-root" role="dialog" aria-label="Edytor trasy GPX">
+      <header className="gs-bar">
+        <strong className="gs-title"><Route size={15} /> {title || 'Edytor trasy'}</strong>
+        <div className="gs-modes" role="radiogroup" aria-label="Tryb nowych odcinków">
+          {LEG_MODES.map(m => (
+            <button key={m.id} type="button" role="radio" aria-checked={drawMode === m.id}
+              className={`gs-mode${drawMode === m.id ? ' is-on' : ''}`} onClick={() => setDrawMode(m.id)} title={m.label}>
+              <span className="gs-dot" style={{ background: m.color }} />{m.short}
+            </button>
+          ))}
+        </div>
+        <div className="gs-tools">
+          <button type="button" className="gs-btn" onClick={undo} disabled={!canUndo} title="Cofnij (Ctrl+Z)"><Undo2 size={14} /></button>
+          <button type="button" className="gs-btn" onClick={redo} disabled={!canRedo} title="Ponów (Ctrl+Y)"><Redo2 size={14} /></button>
+          <button type="button" className="gs-btn" onClick={() => commit(reverse)} disabled={n < 2} title="Odwróć kierunek"><ArrowLeftRight size={14} /></button>
+          <button type="button" className="gs-btn" onClick={() => commit(s => closeLoop(s, drawMode))} disabled={n < 2} title="Domknij pętlę do startu"><RefreshCw size={14} /></button>
+          {startCoord && endCoord && <button type="button" className="gs-btn" onClick={connectStartEnd} title="Połącz start i cel z formularza"><Link2 size={14} /> Start→Cel</button>}
+          {dayPhotos.length >= 2 && <button type="button" className="gs-btn" onClick={pathFromPhotos} title="Ścieżka ze zdjęć z GPS z tego dnia"><Camera size={14} /> Ze zdjęć ({dayPhotos.length})</button>}
+          <button type="button" className="gs-btn" onClick={() => fileRef.current?.click()} title="Wczytaj plik GPX"><FileUp size={14} /> Import</button>
+          <input ref={fileRef} type="file" accept=".gpx,application/gpx+xml" hidden onChange={e => { const f = e.target.files?.[0]; if (f) void importFile(f); e.target.value = '' }} />
+          <button type="button" className="gs-btn" onClick={fitAll} disabled={n === 0} title="Pokaż całą trasę (F)"><Maximize2 size={14} /></button>
+          <button type="button" className="gs-btn" onClick={() => setPanel(p => !p)} aria-pressed={panel} title="Panel trasy"><PanelLeftOpen size={14} /></button>
+        </div>
+        <span className="gs-sum">
+          {pending > 0 ? <><Loader2 className="app-spin" size={13} /> Wyznaczanie {pending}…</> : <>{fmtKm(stats.distanceKm)} km · {n} pkt</>}
         </span>
-        <button type="button" style={btn} onClick={handleExport} disabled={(geometry.length || waypoints.length) < 2}><FileUp size={12} /> Eksport</button>
-        <button type="button" style={{ ...btn, background: 'var(--accent-primary)', color: '#fff' }} onClick={handleSave} disabled={saving || (geometry.length || waypoints.length) < 2}>
-          {saving ? <><Loader2 className="app-spin" size={12} /> Zapis…</> : <><Save size={12} /> Zapisz trasę</>}
+        <button type="button" className="gs-btn" onClick={handleExport} disabled={n < 2} title="Pobierz GPX"><Download size={14} /></button>
+        <button type="button" className="btn-primary gs-save" onClick={handleSave} disabled={saving || n < 2}>
+          {saving ? <Loader2 className="app-spin" size={14} /> : <Save size={14} />} Zapisz trasę
         </button>
-        <button type="button" style={btn} onClick={onClose}><X size={12} /> Zamknij</button>
-      </div>
-      {info && <div style={{ padding: '4px 14px', fontSize: '0.8rem', color: 'var(--color-warning, #f59e0b)' }}>{info}</div>}
-      <div style={{ padding: '4px 14px', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-        Klik na mapie = dodaj punkt · przeciągnij punkt = przesuń · klik na punkt = usuń.
-      </div>
+        <button type="button" className="gs-btn" onClick={onClose} title="Zamknij (Esc)"><X size={15} /></button>
+      </header>
 
-      {/* Address search — add a waypoint by place name */}
-      <div style={{ position: 'relative', padding: '0 14px 8px', maxWidth: 460 }}>
-        <input
-          type="text"
-          value={search}
-          onChange={e => handleSearchChange(e.target.value)}
-          placeholder="Szukaj miejsca / adresu (dodaje punkt)…"
-          autoComplete="off"
-          style={{
-            width: '100%', padding: '6px 10px', fontSize: '0.85rem', borderRadius: 6,
-            border: '1px solid var(--border-color)', background: 'var(--bg-secondary)',
-            color: 'var(--text-primary)',
-          }}
-        />
-        {(searching || results.length > 0) && (
-          <div style={{
-            position: 'absolute', top: '100%', left: 14, right: 14, zIndex: 1200,
-            marginTop: -4, background: 'var(--bg-primary)', border: '1px solid var(--border-color)',
-            borderRadius: 8, maxHeight: 220, overflowY: 'auto', boxShadow: '0 6px 20px rgba(0,0,0,0.18)',
-          }}>
-            {searching && results.length === 0 && (
-              <div style={{ padding: '8px 12px', fontSize: '0.8rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
-                Szukam…
+      <div className={`gs-body${panel ? ' has-panel' : ''}`}>
+        <div className="gs-map">
+          <div className="gs-search">
+            <Search size={14} />
+            <input value={search} onChange={e => onSearch(e.target.value)} placeholder="Szukaj miejsca — dodaje punkt" autoComplete="off" />
+            {(searching || results.length > 0) && (
+              <div className="gs-results">
+                {searching && !results.length && <div className="gs-result is-muted">Szukam…</div>}
+                {results.map((r, i) => (
+                  <button key={`${r.lat},${r.lon},${i}`} type="button" className="gs-result" onClick={() => pickResult(r)}>{r.display_name}</button>
+                ))}
               </div>
             )}
-            {results.map((r, i) => (
-              <div
-                key={`${r.lat},${r.lon},${i}`}
-                onClick={() => handlePickResult(r)}
-                style={{
-                  padding: '8px 12px', fontSize: '0.82rem', cursor: 'pointer',
-                  borderBottom: i < results.length - 1 ? '1px solid var(--border-color)' : 'none',
-                  color: 'var(--text-primary)',
-                }}
-                onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-secondary)')}
-                onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
-              >
-                {r.display_name}
-              </div>
-            ))}
           </div>
-        )}
-      </div>
+          {info && <div className="gs-info" role="status">{info}<button type="button" onClick={() => setInfo(null)} aria-label="Zamknij"><X size={12} /></button></div>}
+          <div className="gs-hint">Klik na mapie: nowy punkt ({modeInfo(drawMode).short.toLowerCase()}) · klik na linii: wstaw punkt · przeciągnij punkt · Del: usuń zaznaczony</div>
 
-      <div style={{ flex: 1, minHeight: 0 }}>
-        <MapContainer center={center} zoom={waypoints.length ? 11 : 5} style={{ height: '100%', width: '100%' }} scrollWheelZoom>
-          <TileLayer url={provider.url} attribution={provider.attribution} />
-          <ClickCatcher onClick={addWaypoint} />
-          <FitOnce points={loadedTrack.length ? loadedTrack : waypoints} />
-          <PanTo target={panTarget} />
-          {geometry.length >= 2 && <Polyline positions={geometry} color="#6366f1" weight={4} opacity={0.85} />}
-          {waypoints.map((wp, i) => (
-            <Marker
-              key={i} position={wp} icon={wpIcon} draggable
-              eventHandlers={{
-                dragend: e => moveWaypoint(i, [(e.target as L.Marker).getLatLng().lat, (e.target as L.Marker).getLatLng().lng]),
-                click: () => removeWaypoint(i),
-              }}
-            />
-          ))}
-        </MapContainer>
+          <MapContainer center={center} zoom={state.waypoints.length ? 11 : 5} style={{ height: '100%', width: '100%' }} scrollWheelZoom doubleClickZoom={false}>
+            <TileLayer url={provider.url} attribution={provider.attribution} />
+            <ClickCatcher onClick={at => addPoint(at)} />
+            <Camera2 fit={fit} fly={fly} />
+
+            {showContext && contextLines.map(l => (
+              <Polyline key={`c-${l.id}`} positions={l.points} pathOptions={{ color: '#6b7c8e', weight: 3, opacity: 0.35, dashArray: '4 6', interactive: true, bubblingMouseEvents: false }}>
+                <LTooltip sticky>{l.label}</LTooltip>
+              </Polyline>
+            ))}
+            {showContext && shownPins.map(p => (
+              <CircleMarker key={`p-${p.kind}-${p.id}`} center={p.at} radius={p.kind === 'stay' ? 7 : 5}
+                pathOptions={{ bubblingMouseEvents: false, color: '#fff', weight: 1.5, fillOpacity: 0.9, fillColor: p.kind === 'stay' ? '#2c64a8' : p.kind === 'photo' ? '#138a83' : '#b7791f' }}
+                eventHandlers={{ click: e => { L.DomEvent.stopPropagation(e); addPoint(p.at, p.label) } }}>
+                <LTooltip>{p.label} — kliknij, aby poprowadzić trasę przez to miejsce</LTooltip>
+              </CircleMarker>
+            ))}
+
+            {legs.map((l, i) => {
+              const mode = state.legModes[i] ?? 'straight'
+              const mi = modeInfo(mode)
+              const failed = mi.routed && !l.snapped
+              return (
+                <Polyline
+                  key={`leg-${i}-${mode}`}
+                  positions={l.geometry}
+                  pathOptions={{ bubblingMouseEvents: false, color: mi.color, weight: 5, opacity: failed ? 0.55 : 0.9, dashArray: failed || mode === 'straight' || mode === 'ferry' ? '8 8' : undefined }}
+                  eventHandlers={{ click: e => { L.DomEvent.stopPropagation(e); insertOnLeg(nearestLeg([e.latlng.lat, e.latlng.lng], legLines), [e.latlng.lat, e.latlng.lng]) } }}
+                >
+                  <LTooltip sticky>{mi.short} · {fmtKm(l.distanceKm)} km{failed && l.error ? ` · ${l.error}` : ''} — kliknij, aby wstawić punkt</LTooltip>
+                </Polyline>
+              )
+            })}
+
+            {state.waypoints.map((w, i) => {
+              const kind = i === 0 ? 'start' : i === n - 1 ? 'end' : 'mid'
+              return (
+                <Marker
+                  key={w.id}
+                  position={w.at}
+                  draggable
+                  icon={pointIcon(kind === 'start' ? 'S' : kind === 'end' ? 'C' : '', kind, selected === i)}
+                  zIndexOffset={kind === 'mid' ? 0 : 500}
+                  eventHandlers={{
+                    click: e => { L.DomEvent.stopPropagation(e); setSelected(i) },
+                    dragend: e => { const ll = (e.target as L.Marker).getLatLng(); commit(s => move(s, i, [ll.lat, ll.lng])); setSelected(i) },
+                  }}
+                >
+                  {w.name && <LTooltip direction="top" offset={[0, -10]}>{w.name}</LTooltip>}
+                </Marker>
+              )
+            })}
+            {hover && <CircleMarker center={hover} radius={7} pathOptions={{ interactive: false, color: '#fff', weight: 2, fillColor: '#111', fillOpacity: 1 }} />}
+          </MapContainer>
+        </div>
+
+        {panel && (
+          <aside className="gs-panel">
+            <section className="gs-card">
+              <div className="gs-figures">
+                <div><span>Dystans</span><strong>{fmtKm(stats.distanceKm)} km</strong></div>
+                <div><span>Czas (silnik)</span><strong>{fmtMin(stats.durationMin)}</strong></div>
+                <div><span>Podejścia</span><strong>{stats.ascentM != null ? `↑ ${stats.ascentM} m` : '—'}</strong></div>
+                <div><span>Zejścia</span><strong>{stats.descentM != null ? `↓ ${stats.descentM} m` : '—'}</strong></div>
+              </div>
+              {stats.minEle != null && <div className="gs-sub">Wysokość {stats.minEle}–{stats.maxEle} m n.p.m.</div>}
+              <ElevationProfile series={series} onHover={setHover} />
+            </section>
+
+            <section className="gs-card">
+              <div className="gs-card-head">
+                <strong>Punkty i odcinki</strong>
+                {n > 1 && (
+                  <select className="gs-select" value="" onChange={e => { if (e.target.value) commit(s => setLegMode(s, 'all', e.target.value as LegMode)) }} aria-label="Ustaw tryb wszystkim odcinkom">
+                    <option value="">Wszystkie odcinki…</option>
+                    {LEG_MODES.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
+                  </select>
+                )}
+              </div>
+              {n === 0 && <div className="gs-empty">Kliknij mapę, wyszukaj miejsce albo zaimportuj plik GPX.</div>}
+              <ol className="gs-list">
+                {state.waypoints.map((w, i) => (
+                  <li key={w.id}>
+                    <div className={`gs-wp${selected === i ? ' is-sel' : ''}`} onClick={() => { setSelected(i); setFly({ at: w.at, z: 15 }) }}>
+                      <span className={`gs-wp-badge${i === 0 ? ' is-start' : i === n - 1 ? ' is-end' : ''}`}>{i === 0 ? 'S' : i === n - 1 ? 'C' : i}</span>
+                      <input
+                        className="gs-wp-name"
+                        value={w.name ?? ''}
+                        placeholder={`${w.at[0].toFixed(4)}, ${w.at[1].toFixed(4)}`}
+                        onClick={e => e.stopPropagation()}
+                        onChange={e => commit(s => ({ ...s, waypoints: s.waypoints.map((x, j) => (j === i ? { ...x, name: e.target.value || undefined } : x)) }))}
+                        aria-label="Nazwa punktu"
+                      />
+                      <button type="button" className="gs-icon" onClick={e => { e.stopPropagation(); removePoint(i) }} title="Usuń punkt"><Trash2 size={13} /></button>
+                    </div>
+                    {i < n - 1 && legs[i] && (
+                      <div className="gs-leg">
+                        <span className="gs-dot" style={{ background: modeInfo(state.legModes[i] ?? 'straight').color }} />
+                        <select className="gs-select" value={state.legModes[i] ?? 'straight'} onChange={e => commit(s => setLegMode(s, i, e.target.value as LegMode))} aria-label={`Tryb odcinka ${i + 1}`}>
+                          {LEG_MODES.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
+                        </select>
+                        <span className="gs-leg-km">{fmtKm(legs[i].distanceKm)} km{legs[i].durationMin != null ? ` · ${fmtMin(legs[i].durationMin)}` : ''}</span>
+                        <button type="button" className="gs-icon" title="Wstaw punkt w połowie odcinka" onClick={() => {
+                          const g = legs[i].geometry
+                          insertOnLeg(i, g[Math.floor(g.length / 2)] ?? w.at)
+                        }}><Plus size={12} /></button>
+                        {modeInfo(state.legModes[i] ?? 'straight').routed && !legs[i].snapped && legs[i].error && (
+                          <div className="gs-leg-err">{legs[i].error}</div>
+                        )}
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ol>
+              {n > 0 && (
+                <div className="gs-row">
+                  <button type="button" className="gs-btn" onClick={doSimplify} disabled={n < 3}><WandSparkles size={13} /> Uprość</button>
+                  <select className="gs-select" value={tolerance} onChange={e => setTolerance(Number(e.target.value))} aria-label="Tolerancja upraszczania">
+                    {[5, 10, 25, 50, 100, 250].map(t => <option key={t} value={t}>{t} m</option>)}
+                  </select>
+                  <button type="button" className="gs-btn is-danger" onClick={() => { commit({ waypoints: [], legModes: [] }); setSelected(null) }}><Trash2 size={13} /> Wyczyść</button>
+                </div>
+              )}
+            </section>
+
+            {travelId && (
+              <section className="gs-card">
+                <label className="gs-check">
+                  <input type="checkbox" checked={showContext} onChange={e => setShowContext(e.target.checked)} />
+                  <span>Kontekst podróży na mapie</span>
+                </label>
+                <div className="gs-sub">
+                  {contextLines.length} innych tras · {shownPins.filter(p => p.kind === 'stay').length} noclegów · {shownPins.filter(p => p.kind === 'activity').length} aktywności · {shownPins.filter(p => p.kind === 'photo').length} zdjęć{date ? ` z ${date}` : ''}.
+                  Kliknij punkt kontekstu, aby poprowadzić przez niego trasę.
+                </div>
+              </section>
+            )}
+          </aside>
+        )}
       </div>
     </div>
   )

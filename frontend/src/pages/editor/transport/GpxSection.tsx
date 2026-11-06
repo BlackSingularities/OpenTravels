@@ -111,9 +111,18 @@ export default function GpxSection({
   currentStats,
   startCoord,
   endCoord,
+  travelId,
+  transportSubtype,
+  date,
+  title,
   onChanged,
 }: {
   transportType: 'flight' | 'car_trip' | 'other_transport'
+  /** GPX Studio context: the trip's other transports, stays, activities and photos. */
+  travelId?: string
+  transportSubtype?: string
+  date?: string
+  title?: string
   itemId: string | null
   currentUrl?: string
   currentStats?: GpxStats
@@ -244,6 +253,10 @@ export default function GpxSection({
           initialGpxUrl={currentUrl}
           initialStartCoord={startCoord}
           initialEndCoord={endCoord}
+          travelId={travelId}
+          transportSubtype={transportSubtype}
+          date={date}
+          title={title}
           onClose={() => setShowEditor(false)}
           onSaved={(url, stats, sc, ec) => { onChanged(url, stats, sc, ec) }}
         />

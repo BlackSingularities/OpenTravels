@@ -1,0 +1,1900 @@
+{
+ "generatedFrom": "frontend/src/config/entityFields.ts + constants.ts",
+ "sourceHash": "5946b8bce6d2c5d4bcde5d9b93649d657908f2fc21c3da72b2aa92d55fcfa258",
+ "sections": {
+  "travel": {
+   "label": "Podróż",
+   "fields": [
+    {
+     "key": "name",
+     "label": "Nazwa podróży",
+     "kind": "text",
+     "group": "Podstawowe"
+    },
+    {
+     "key": "description",
+     "label": "Opis",
+     "kind": "markdown",
+     "group": "Podstawowe"
+    },
+    {
+     "key": "startDate",
+     "label": "Data rozpoczęcia",
+     "kind": "date",
+     "group": "Podstawowe"
+    },
+    {
+     "key": "endDate",
+     "label": "Data zakończenia",
+     "kind": "date",
+     "group": "Podstawowe"
+    },
+    {
+     "key": "countries",
+     "label": "Kraje",
+     "kind": "tags",
+     "group": "Zakres"
+    },
+    {
+     "key": "participants",
+     "label": "Uczestnicy",
+     "kind": "tags",
+     "group": "Zakres"
+    },
+    {
+     "key": "visitedCities",
+     "label": "Odwiedzone miasta",
+     "kind": "objectList",
+     "group": "Zakres",
+     "itemFields": [
+      {
+       "key": "country",
+       "label": "Kraj",
+       "kind": "text"
+      },
+      {
+       "key": "city",
+       "label": "Miasto",
+       "kind": "text"
+      },
+      {
+       "key": "dates",
+       "label": "Daty",
+       "kind": "tags",
+       "hint": "RRRR-MM-DD"
+      }
+     ]
+    },
+    {
+     "key": "coverImage",
+     "label": "Zdjęcie okładkowe",
+     "kind": "photos",
+     "group": "Media"
+    },
+    {
+     "key": "coverThumbnail",
+     "label": "Miniaturka okładki",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "tags",
+     "label": "Tagi",
+     "kind": "tags",
+     "derived": true
+    }
+   ]
+  },
+  "accommodation": {
+   "label": "Nocleg",
+   "fields": [
+    {
+     "key": "name",
+     "label": "Nazwa obiektu",
+     "kind": "text",
+     "group": "Podstawowe"
+    },
+    {
+     "key": "city",
+     "label": "Miasto",
+     "kind": "text",
+     "group": "Podstawowe"
+    },
+    {
+     "key": "address",
+     "label": "Adres",
+     "kind": "text",
+     "group": "Lokalizacja"
+    },
+    {
+     "key": "coordinates",
+     "label": "Współrzędne",
+     "kind": "coordinates",
+     "group": "Lokalizacja"
+    },
+    {
+     "key": "checkIn",
+     "label": "Zameldowanie (rezerwacja)",
+     "kind": "datetime",
+     "group": "Pobyt"
+    },
+    {
+     "key": "checkOut",
+     "label": "Wymeldowanie (rezerwacja)",
+     "kind": "datetime",
+     "group": "Pobyt"
+    },
+    {
+     "key": "actualCheckIn",
+     "label": "Rzeczywiste zameldowanie",
+     "kind": "datetime",
+     "group": "Pobyt",
+     "hint": "jeśli inne niż rezerwacja"
+    },
+    {
+     "key": "actualCheckOut",
+     "label": "Rzeczywiste wymeldowanie",
+     "kind": "datetime",
+     "group": "Pobyt",
+     "hint": "jeśli inne niż rezerwacja"
+    },
+    {
+     "key": "checkInType",
+     "label": "Sposób zameldowania",
+     "kind": "select",
+     "group": "Pobyt",
+     "options": [
+      "Recepcja",
+      "Samodzielne",
+      "Skrytka na klucz",
+      "Keypad",
+      "Inne"
+     ]
+    },
+    {
+     "key": "beds",
+     "label": "Liczba łóżek",
+     "kind": "text",
+     "group": "Pobyt"
+    },
+    {
+     "key": "floor",
+     "label": "Piętro",
+     "kind": "text",
+     "group": "Pobyt"
+    },
+    {
+     "key": "price",
+     "label": "Cena",
+     "kind": "number",
+     "group": "Koszt"
+    },
+    {
+     "key": "currency",
+     "label": "Waluta",
+     "kind": "select",
+     "group": "Koszt",
+     "options": [
+      "PLN",
+      "EUR",
+      "USD",
+      "GBP",
+      "NOK",
+      "SEK",
+      "DKK",
+      "CZK",
+      "CHF",
+      "HUF",
+      "RON"
+     ]
+    },
+    {
+     "key": "provider",
+     "label": "Usługodawca",
+     "kind": "text",
+     "group": "Rezerwacja"
+    },
+    {
+     "key": "offerlink",
+     "label": "Link do oferty",
+     "kind": "text",
+     "group": "Rezerwacja"
+    },
+    {
+     "key": "wifi",
+     "label": "WiFi",
+     "kind": "checkbox",
+     "group": "Udogodnienia"
+    },
+    {
+     "key": "kitchen",
+     "label": "Kuchnia",
+     "kind": "checkbox",
+     "group": "Udogodnienia"
+    },
+    {
+     "key": "airConditioning",
+     "label": "Klimatyzacja",
+     "kind": "checkbox",
+     "group": "Udogodnienia"
+    },
+    {
+     "key": "washingMachine",
+     "label": "Pralka",
+     "kind": "checkbox",
+     "group": "Udogodnienia"
+    },
+    {
+     "key": "elevator",
+     "label": "Winda",
+     "kind": "checkbox",
+     "group": "Udogodnienia"
+    },
+    {
+     "key": "balcony",
+     "label": "Balkon",
+     "kind": "checkbox",
+     "group": "Udogodnienia"
+    },
+    {
+     "key": "photos",
+     "label": "Zdjęcia",
+     "kind": "photos",
+     "group": "Media"
+    },
+    {
+     "key": "notes",
+     "label": "Notatki",
+     "kind": "textarea",
+     "group": "Media"
+    },
+    {
+     "key": "timezone",
+     "label": "Strefa czasowa",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "pricePln",
+     "label": "Cena w PLN",
+     "kind": "number",
+     "derived": true
+    },
+    {
+     "key": "currencyConversion",
+     "label": "Zapisany kurs waluty",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "country",
+     "label": "Kraj",
+     "kind": "text",
+     "derived": true
+    }
+   ]
+  },
+  "flight": {
+   "label": "Lot",
+   "fields": [
+    {
+     "key": "from.city",
+     "label": "Miasto wylotu",
+     "kind": "text",
+     "group": "Wylot"
+    },
+    {
+     "key": "from.airport",
+     "label": "Lotnisko wylotu (IATA)",
+     "kind": "text",
+     "group": "Wylot",
+     "hint": "WAW"
+    },
+    {
+     "key": "from.country",
+     "label": "Kraj wylotu",
+     "kind": "text",
+     "group": "Wylot"
+    },
+    {
+     "key": "from.coordinates",
+     "label": "Współrzędne wylotu",
+     "kind": "coordinates",
+     "group": "Wylot"
+    },
+    {
+     "key": "departureTime",
+     "label": "Czas wylotu",
+     "kind": "datetime",
+     "group": "Wylot"
+    },
+    {
+     "key": "to.city",
+     "label": "Miasto przylotu",
+     "kind": "text",
+     "group": "Przylot"
+    },
+    {
+     "key": "to.airport",
+     "label": "Lotnisko przylotu (IATA)",
+     "kind": "text",
+     "group": "Przylot",
+     "hint": "CDG"
+    },
+    {
+     "key": "to.country",
+     "label": "Kraj przylotu",
+     "kind": "text",
+     "group": "Przylot"
+    },
+    {
+     "key": "to.coordinates",
+     "label": "Współrzędne przylotu",
+     "kind": "coordinates",
+     "group": "Przylot"
+    },
+    {
+     "key": "arrivalTime",
+     "label": "Czas przylotu",
+     "kind": "datetime",
+     "group": "Przylot"
+    },
+    {
+     "key": "flightNumber",
+     "label": "Numer lotu",
+     "kind": "text",
+     "group": "Lot"
+    },
+    {
+     "key": "callsign",
+     "label": "Znak wywoławczy",
+     "kind": "text",
+     "group": "Lot"
+    },
+    {
+     "key": "airline",
+     "label": "Linia lotnicza",
+     "kind": "text",
+     "group": "Lot"
+    },
+    {
+     "key": "aircraft",
+     "label": "Typ samolotu",
+     "kind": "text",
+     "group": "Lot"
+    },
+    {
+     "key": "registration",
+     "label": "Rejestracja",
+     "kind": "text",
+     "group": "Lot"
+    },
+    {
+     "key": "seatNumber",
+     "label": "Miejsce",
+     "kind": "text",
+     "group": "Lot"
+    },
+    {
+     "key": "class",
+     "label": "Klasa",
+     "kind": "select",
+     "group": "Lot",
+     "options": [
+      "Economy",
+      "Premium Economy",
+      "Business",
+      "First"
+     ]
+    },
+    {
+     "key": "price",
+     "label": "Cena",
+     "kind": "number",
+     "group": "Koszt"
+    },
+    {
+     "key": "currency",
+     "label": "Waluta",
+     "kind": "select",
+     "group": "Koszt",
+     "options": [
+      "PLN",
+      "EUR",
+      "USD",
+      "GBP",
+      "NOK",
+      "SEK",
+      "DKK",
+      "CZK",
+      "CHF",
+      "HUF",
+      "RON"
+     ]
+    },
+    {
+     "key": "notes",
+     "label": "Notatki",
+     "kind": "textarea",
+     "group": "Dodatkowe"
+    },
+    {
+     "key": "ticketUrls",
+     "label": "Bilety",
+     "kind": "attachments",
+     "group": "Dodatkowe"
+    },
+    {
+     "key": "from.timezone",
+     "label": "Strefa czasowa wylotu",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "to.timezone",
+     "label": "Strefa czasowa przylotu",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "duration",
+     "label": "Czas trwania (min)",
+     "kind": "number",
+     "derived": true
+    },
+    {
+     "key": "distance",
+     "label": "Dystans (km)",
+     "kind": "number",
+     "derived": true
+    },
+    {
+     "key": "pricePln",
+     "label": "Cena w PLN",
+     "kind": "number",
+     "derived": true
+    },
+    {
+     "key": "currencyConversion",
+     "label": "Zapisany kurs waluty",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "gpxUrl",
+     "label": "Ślad GPX",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "gpxStats",
+     "label": "Statystyki GPX",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "csvFile",
+     "label": "Plik FR24",
+     "kind": "text",
+     "derived": true
+    }
+   ]
+  },
+  "carTrip": {
+   "label": "Przejazd samochodem",
+   "fields": [
+    {
+     "key": "from",
+     "label": "Skąd",
+     "kind": "text",
+     "group": "Trasa"
+    },
+    {
+     "key": "fromCoordinates",
+     "label": "Współrzędne startu",
+     "kind": "coordinates",
+     "group": "Trasa"
+    },
+    {
+     "key": "to",
+     "label": "Dokąd",
+     "kind": "text",
+     "group": "Trasa"
+    },
+    {
+     "key": "toCoordinates",
+     "label": "Współrzędne celu",
+     "kind": "coordinates",
+     "group": "Trasa"
+    },
+    {
+     "key": "date",
+     "label": "Data wyjazdu",
+     "kind": "date",
+     "group": "Czas"
+    },
+    {
+     "key": "departureTime",
+     "label": "Godzina wyjazdu",
+     "kind": "time",
+     "group": "Czas"
+    },
+    {
+     "key": "arrivalDate",
+     "label": "Data przyjazdu",
+     "kind": "date",
+     "group": "Czas"
+    },
+    {
+     "key": "arrivalTime",
+     "label": "Godzina przyjazdu",
+     "kind": "time",
+     "group": "Czas"
+    },
+    {
+     "key": "vehicle",
+     "label": "Pojazd",
+     "kind": "text",
+     "group": "Pojazd"
+    },
+    {
+     "key": "owner",
+     "label": "Właściciel",
+     "kind": "text",
+     "group": "Pojazd"
+    },
+    {
+     "key": "driver",
+     "label": "Kierowca",
+     "kind": "text",
+     "group": "Pojazd"
+    },
+    {
+     "key": "distance",
+     "label": "Dystans (km)",
+     "kind": "number",
+     "group": "Koszt"
+    },
+    {
+     "key": "tripCost",
+     "label": "Koszt przejazdu",
+     "kind": "number",
+     "group": "Koszt"
+    },
+    {
+     "key": "tripCurrency",
+     "label": "Waluta przejazdu",
+     "kind": "select",
+     "group": "Koszt",
+     "options": [
+      "PLN",
+      "EUR",
+      "USD",
+      "GBP",
+      "NOK",
+      "SEK",
+      "DKK",
+      "CZK",
+      "CHF",
+      "HUF",
+      "RON"
+     ]
+    },
+    {
+     "key": "fuelCost",
+     "label": "Koszt paliwa",
+     "kind": "number",
+     "group": "Koszt"
+    },
+    {
+     "key": "fuelCurrency",
+     "label": "Waluta paliwa",
+     "kind": "select",
+     "group": "Koszt",
+     "options": [
+      "PLN",
+      "EUR",
+      "USD",
+      "GBP",
+      "NOK",
+      "SEK",
+      "DKK",
+      "CZK",
+      "CHF",
+      "HUF",
+      "RON"
+     ]
+    },
+    {
+     "key": "notes",
+     "label": "Notatki",
+     "kind": "textarea",
+     "group": "Dodatkowe"
+    },
+    {
+     "key": "ticketUrls",
+     "label": "Dokumenty",
+     "kind": "attachments",
+     "group": "Dodatkowe"
+    },
+    {
+     "key": "gpxUrl",
+     "label": "Ślad GPX",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "gpxStats",
+     "label": "Statystyki GPX",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "pricePln",
+     "label": "Koszt w PLN",
+     "kind": "number",
+     "derived": true
+    },
+    {
+     "key": "currencyConversions",
+     "label": "Zapisane kursy kosztów",
+     "kind": "text",
+     "derived": true
+    }
+   ]
+  },
+  "otherTransport": {
+   "label": "Transport",
+   "fields": [
+    {
+     "key": "type",
+     "label": "Rodzaj",
+     "kind": "select",
+     "group": "Trasa",
+     "options": [
+      "train",
+      "bus",
+      "ferry",
+      "metro",
+      "tram",
+      "taxi",
+      "walk",
+      "bicycle",
+      "scooter",
+      "cable_car",
+      "tuk-tuk",
+      "mixed",
+      "other"
+     ]
+    },
+    {
+     "key": "operator",
+     "label": "Przewoźnik",
+     "kind": "text",
+     "group": "Trasa"
+    },
+    {
+     "key": "from",
+     "label": "Skąd",
+     "kind": "text",
+     "group": "Trasa"
+    },
+    {
+     "key": "fromCoordinates",
+     "label": "Współrzędne startu",
+     "kind": "coordinates",
+     "group": "Trasa"
+    },
+    {
+     "key": "to",
+     "label": "Dokąd",
+     "kind": "text",
+     "group": "Trasa"
+    },
+    {
+     "key": "toCoordinates",
+     "label": "Współrzędne celu",
+     "kind": "coordinates",
+     "group": "Trasa"
+    },
+    {
+     "key": "departureTime",
+     "label": "Odjazd",
+     "kind": "datetime",
+     "group": "Czas"
+    },
+    {
+     "key": "arrivalTime",
+     "label": "Przyjazd",
+     "kind": "datetime",
+     "group": "Czas"
+    },
+    {
+     "key": "distance",
+     "label": "Dystans (km)",
+     "kind": "number",
+     "group": "Koszt"
+    },
+    {
+     "key": "price",
+     "label": "Cena",
+     "kind": "number",
+     "group": "Koszt"
+    },
+    {
+     "key": "currency",
+     "label": "Waluta",
+     "kind": "select",
+     "group": "Koszt",
+     "options": [
+      "PLN",
+      "EUR",
+      "USD",
+      "GBP",
+      "NOK",
+      "SEK",
+      "DKK",
+      "CZK",
+      "CHF",
+      "HUF",
+      "RON"
+     ]
+    },
+    {
+     "key": "notes",
+     "label": "Notatki",
+     "kind": "textarea",
+     "group": "Dodatkowe"
+    },
+    {
+     "key": "ticketUrls",
+     "label": "Bilety",
+     "kind": "attachments",
+     "group": "Dodatkowe"
+    },
+    {
+     "key": "timezone",
+     "label": "Strefa czasowa",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "duration",
+     "label": "Czas trwania (min)",
+     "kind": "number",
+     "derived": true
+    },
+    {
+     "key": "pricePln",
+     "label": "Cena w PLN",
+     "kind": "number",
+     "derived": true
+    },
+    {
+     "key": "currencyConversion",
+     "label": "Zapisany kurs waluty",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "gpxUrl",
+     "label": "Ślad GPX",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "gpxStats",
+     "label": "Statystyki GPX",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "linkedAttractionPrice",
+     "label": "Cena powiązanej aktywności",
+     "kind": "number",
+     "derived": true
+    },
+    {
+     "key": "linkedAttractionCurrency",
+     "label": "Waluta powiązanej aktywności",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "linkedAttractionName",
+     "label": "Nazwa powiązanej aktywności",
+     "kind": "text",
+     "derived": true
+    }
+   ]
+  },
+  "timeline": {
+   "label": "Aktywność",
+   "fields": [
+    {
+     "key": "name",
+     "label": "Nazwa",
+     "kind": "text",
+     "group": "Podstawowe"
+    },
+    {
+     "key": "date",
+     "label": "Data",
+     "kind": "date",
+     "group": "Podstawowe"
+    },
+    {
+     "key": "time",
+     "label": "Godzina",
+     "kind": "time",
+     "group": "Podstawowe"
+    },
+    {
+     "key": "category",
+     "label": "Kategoria",
+     "kind": "select",
+     "group": "Podstawowe",
+     "options": [
+      "Muzeum",
+      "Restauracja",
+      "Atrakcja",
+      "Sport",
+      "Natura",
+      "Kultura",
+      "Wycieczka",
+      "Inne"
+     ]
+    },
+    {
+     "key": "location",
+     "label": "Lokalizacja",
+     "kind": "text",
+     "group": "Lokalizacja"
+    },
+    {
+     "key": "coordinates",
+     "label": "Współrzędne",
+     "kind": "coordinates",
+     "group": "Lokalizacja"
+    },
+    {
+     "key": "price",
+     "label": "Cena",
+     "kind": "number",
+     "group": "Koszt"
+    },
+    {
+     "key": "currency",
+     "label": "Waluta",
+     "kind": "select",
+     "group": "Koszt",
+     "options": [
+      "PLN",
+      "EUR",
+      "USD",
+      "GBP",
+      "NOK",
+      "SEK",
+      "DKK",
+      "CZK",
+      "CHF",
+      "HUF",
+      "RON"
+     ]
+    },
+    {
+     "key": "notes",
+     "label": "Notatki",
+     "kind": "textarea",
+     "group": "Dodatkowe"
+    },
+    {
+     "key": "attachments",
+     "label": "Załączniki",
+     "kind": "attachments",
+     "group": "Dodatkowe"
+    },
+    {
+     "key": "pricePln",
+     "label": "Cena w PLN",
+     "kind": "number",
+     "derived": true
+    },
+    {
+     "key": "currencyConversion",
+     "label": "Zapisany kurs waluty",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "thumbnailPath",
+     "label": "Miniaturka",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "kind",
+     "label": "Rodzaj wpisu",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "description",
+     "label": "Opis",
+     "kind": "markdown",
+     "group": "Podstawowe"
+    },
+    {
+     "key": "subcategory",
+     "label": "Podkategoria",
+     "kind": "select",
+     "group": "Podstawowe",
+     "options": [
+      "Muzeum",
+      "Zabytek",
+      "Zoo",
+      "Natura",
+      "Park",
+      "Kościół",
+      "Świątynia",
+      "Punkt widokowy",
+      "Plaża",
+      "Rynek",
+      "Centrum handlowe",
+      "Restauracja",
+      "Dostawa",
+      "Kawiarnia",
+      "Street Food",
+      "Fast Food",
+      "Bar"
+     ],
+     "onlyWhen": "kind != \"purchase\""
+    },
+    {
+     "key": "address",
+     "label": "Adres",
+     "kind": "text",
+     "group": "Lokalizacja",
+     "onlyWhen": "kind != \"purchase\""
+    },
+    {
+     "key": "paymentMethod",
+     "label": "Metoda płatności",
+     "kind": "select",
+     "group": "Koszt",
+     "options": [
+      "Gotówka",
+      "Karta",
+      "Online",
+      "Gratis"
+     ],
+     "onlyWhen": "kind != \"purchase\""
+    },
+    {
+     "key": "sharedCost",
+     "label": "Koszt wspólny z transportem",
+     "kind": "checkbox",
+     "group": "Koszt",
+     "onlyWhen": "kind != \"purchase\""
+    },
+    {
+     "key": "photos",
+     "label": "Zdjęcia",
+     "kind": "photos",
+     "group": "Media",
+     "onlyWhen": "kind != \"purchase\""
+    },
+    {
+     "key": "linkedTransports",
+     "label": "Powiązane transporty",
+     "kind": "objectList",
+     "derived": true
+    }
+   ]
+  },
+  "souvenir": {
+   "label": "Zakup",
+   "fields": [
+    {
+     "key": "name",
+     "label": "Nazwa",
+     "kind": "text",
+     "group": "Podstawowe"
+    },
+    {
+     "key": "date",
+     "label": "Data",
+     "kind": "date",
+     "group": "Podstawowe"
+    },
+    {
+     "key": "time",
+     "label": "Godzina",
+     "kind": "time",
+     "group": "Podstawowe"
+    },
+    {
+     "key": "category",
+     "label": "Kategoria",
+     "kind": "select",
+     "group": "Podstawowe",
+     "options": [
+      "Wiza",
+      "Magnesy",
+      "Pocztówki",
+      "Figurki",
+      "Tkaniny",
+      "Jedzenie",
+      "Akcesoria",
+      "Pluszak",
+      "Sztuka",
+      "Koszulka",
+      "Brelok",
+      "Alkohol",
+      "Biżuteria",
+      "Inne"
+     ]
+    },
+    {
+     "key": "location",
+     "label": "Lokalizacja",
+     "kind": "text",
+     "group": "Lokalizacja"
+    },
+    {
+     "key": "coordinates",
+     "label": "Współrzędne",
+     "kind": "coordinates",
+     "group": "Lokalizacja"
+    },
+    {
+     "key": "price",
+     "label": "Cena",
+     "kind": "number",
+     "group": "Koszt"
+    },
+    {
+     "key": "currency",
+     "label": "Waluta",
+     "kind": "select",
+     "group": "Koszt",
+     "options": [
+      "PLN",
+      "EUR",
+      "USD",
+      "GBP",
+      "NOK",
+      "SEK",
+      "DKK",
+      "CZK",
+      "CHF",
+      "HUF",
+      "RON"
+     ]
+    },
+    {
+     "key": "notes",
+     "label": "Notatki",
+     "kind": "textarea",
+     "group": "Dodatkowe"
+    },
+    {
+     "key": "attachments",
+     "label": "Załączniki",
+     "kind": "attachments",
+     "group": "Dodatkowe"
+    },
+    {
+     "key": "pricePln",
+     "label": "Cena w PLN",
+     "kind": "number",
+     "derived": true
+    },
+    {
+     "key": "currencyConversion",
+     "label": "Zapisany kurs waluty",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "thumbnailPath",
+     "label": "Miniaturka",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "kind",
+     "label": "Rodzaj wpisu",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "description",
+     "label": "Opis",
+     "kind": "markdown",
+     "group": "Podstawowe"
+    },
+    {
+     "key": "country",
+     "label": "Kraj",
+     "kind": "text",
+     "group": "Lokalizacja",
+     "onlyWhen": "kind == \"purchase\""
+    },
+    {
+     "key": "shop",
+     "label": "Sklep",
+     "kind": "text",
+     "group": "Zakup",
+     "onlyWhen": "kind == \"purchase\""
+    },
+    {
+     "key": "recipient",
+     "label": "Dla kogo",
+     "kind": "text",
+     "group": "Zakup",
+     "onlyWhen": "kind == \"purchase\""
+    },
+    {
+     "key": "tags",
+     "label": "Tagi",
+     "kind": "tags",
+     "group": "Zakup",
+     "onlyWhen": "kind == \"purchase\""
+    },
+    {
+     "key": "imagePath",
+     "label": "Zdjęcie",
+     "kind": "photos",
+     "group": "Media",
+     "onlyWhen": "kind == \"purchase\""
+    },
+    {
+     "key": "model3dPath",
+     "label": "Model 3D",
+     "kind": "text",
+     "derived": true
+    }
+   ]
+  },
+  "photo": {
+   "label": "Zdjęcie",
+   "fields": [
+    {
+     "key": "description",
+     "label": "Opis",
+     "kind": "textarea",
+     "group": "Podstawowe"
+    },
+    {
+     "key": "date",
+     "label": "Data",
+     "kind": "date",
+     "group": "Podstawowe"
+    },
+    {
+     "key": "time",
+     "label": "Godzina",
+     "kind": "time",
+     "group": "Podstawowe"
+    },
+    {
+     "key": "location",
+     "label": "Lokalizacja",
+     "kind": "text",
+     "group": "Lokalizacja"
+    },
+    {
+     "key": "coordinates",
+     "label": "Współrzędne",
+     "kind": "coordinates",
+     "group": "Lokalizacja"
+    },
+    {
+     "key": "tags",
+     "label": "Tagi",
+     "kind": "tags",
+     "group": "Opis"
+    },
+    {
+     "key": "people",
+     "label": "Osoby",
+     "kind": "tags",
+     "group": "Opis"
+    },
+    {
+     "key": "camera",
+     "label": "Aparat",
+     "kind": "text",
+     "group": "EXIF"
+    },
+    {
+     "key": "lens",
+     "label": "Obiektyw",
+     "kind": "text",
+     "group": "EXIF"
+    },
+    {
+     "key": "focalLength",
+     "label": "Ogniskowa",
+     "kind": "text",
+     "group": "EXIF"
+    },
+    {
+     "key": "aperture",
+     "label": "Przysłona",
+     "kind": "text",
+     "group": "EXIF"
+    },
+    {
+     "key": "shutterSpeed",
+     "label": "Czas naświetlania",
+     "kind": "text",
+     "group": "EXIF"
+    },
+    {
+     "key": "iso",
+     "label": "ISO",
+     "kind": "number",
+     "group": "EXIF"
+    },
+    {
+     "key": "filename",
+     "label": "Nazwa pliku",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "imagePath",
+     "label": "Ścieżka zdjęcia",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "thumbnailPath",
+     "label": "Miniaturka",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "url",
+     "label": "URL",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "timezone",
+     "label": "Strefa czasowa",
+     "kind": "text",
+     "derived": true
+    }
+   ]
+  },
+  "summary": {
+   "label": "Podsumowanie",
+   "fields": [
+    {
+     "key": "headline",
+     "label": "Tytuł",
+     "kind": "text",
+     "group": "Wprowadzenie"
+    },
+    {
+     "key": "lead",
+     "label": "Zdanie wprowadzające",
+     "kind": "textarea",
+     "group": "Wprowadzenie"
+    },
+    {
+     "key": "narrative",
+     "label": "Przebieg podróży",
+     "kind": "markdown",
+     "group": "Wprowadzenie"
+    },
+    {
+     "key": "phases",
+     "label": "Etapy wyjazdu",
+     "kind": "objectList",
+     "group": "Wprowadzenie",
+     "itemFields": [
+      {
+       "key": "label",
+       "label": "Nazwa etapu",
+       "kind": "text"
+      },
+      {
+       "key": "dateFrom",
+       "label": "Od",
+       "kind": "date"
+      },
+      {
+       "key": "dateTo",
+       "label": "Do",
+       "kind": "date"
+      },
+      {
+       "key": "description",
+       "label": "Opis",
+       "kind": "textarea"
+      }
+     ]
+    },
+    {
+     "key": "route",
+     "label": "Trasa",
+     "kind": "objectList",
+     "group": "Trasa",
+     "itemFields": [
+      {
+       "key": "city",
+       "label": "Miasto",
+       "kind": "text"
+      },
+      {
+       "key": "country",
+       "label": "Kraj",
+       "kind": "text"
+      },
+      {
+       "key": "arrival",
+       "label": "Przyjazd",
+       "kind": "date"
+      },
+      {
+       "key": "departure",
+       "label": "Wyjazd",
+       "kind": "date"
+      },
+      {
+       "key": "nights",
+       "label": "Nocy",
+       "kind": "number"
+      },
+      {
+       "key": "transportIn",
+       "label": "Czym dotarliśmy",
+       "kind": "text"
+      },
+      {
+       "key": "whatWasDone",
+       "label": "Co robiliśmy",
+       "kind": "tags"
+      }
+     ]
+    },
+    {
+     "key": "places",
+     "label": "Miejscowości",
+     "kind": "objectList",
+     "group": "Miejscowości",
+     "itemFields": [
+      {
+       "key": "city",
+       "label": "Miasto",
+       "kind": "text"
+      },
+      {
+       "key": "country",
+       "label": "Kraj",
+       "kind": "text"
+      },
+      {
+       "key": "region",
+       "label": "Region",
+       "kind": "text"
+      },
+      {
+       "key": "coordinates",
+       "label": "Współrzędne",
+       "kind": "coordinates"
+      },
+      {
+       "key": "intro",
+       "label": "Czym jest to miasto",
+       "kind": "textarea"
+      },
+      {
+       "key": "history",
+       "label": "Historia",
+       "kind": "textarea"
+      },
+      {
+       "key": "layout",
+       "label": "Układ miasta i dzielnice",
+       "kind": "textarea"
+      },
+      {
+       "key": "rhythm",
+       "label": "Rytm miasta",
+       "kind": "textarea"
+      },
+      {
+       "key": "gettingAround",
+       "label": "Poruszanie się",
+       "kind": "textarea"
+      },
+      {
+       "key": "landmarks",
+       "label": "Obiekty",
+       "kind": "objectList",
+       "itemFields": [
+        {
+         "key": "name",
+         "label": "Nazwa",
+         "kind": "text"
+        },
+        {
+         "key": "type",
+         "label": "Typ",
+         "kind": "text"
+        },
+        {
+         "key": "whatItIs",
+         "label": "Czym jest",
+         "kind": "textarea"
+        },
+        {
+         "key": "builtWhen",
+         "label": "Kiedy powstał",
+         "kind": "text"
+        },
+        {
+         "key": "whyItMatters",
+         "label": "Dlaczego istotny",
+         "kind": "textarea"
+        },
+        {
+         "key": "visitedByUs",
+         "label": "Odwiedzony przez nas",
+         "kind": "checkbox"
+        }
+       ]
+      },
+      {
+       "key": "localFood",
+       "label": "Kuchnia lokalna",
+       "kind": "objectList",
+       "itemFields": [
+        {
+         "key": "dish",
+         "label": "Potrawa",
+         "kind": "text"
+        },
+        {
+         "key": "description",
+         "label": "Opis",
+         "kind": "textarea"
+        },
+        {
+         "key": "whereFrom",
+         "label": "Skąd pochodzi",
+         "kind": "text"
+        }
+       ]
+      },
+      {
+       "key": "nearby",
+       "label": "W okolicy",
+       "kind": "objectList",
+       "itemFields": [
+        {
+         "key": "name",
+         "label": "Nazwa",
+         "kind": "text"
+        },
+        {
+         "key": "distanceKm",
+         "label": "Odległość (km)",
+         "kind": "number"
+        },
+        {
+         "key": "whatItIs",
+         "label": "Czym jest",
+         "kind": "textarea"
+        }
+       ]
+      },
+      {
+       "key": "facts",
+       "label": "Ciekawostki",
+       "kind": "tags"
+      }
+     ]
+    },
+    {
+     "key": "attractions",
+     "label": "Odwiedzone obiekty",
+     "kind": "objectList",
+     "group": "Odwiedzone obiekty",
+     "itemFields": [
+      {
+       "key": "name",
+       "label": "Nazwa",
+       "kind": "text"
+      },
+      {
+       "key": "city",
+       "label": "Miasto",
+       "kind": "text"
+      },
+      {
+       "key": "whatItIs",
+       "label": "Czym jest",
+       "kind": "textarea"
+      },
+      {
+       "key": "history",
+       "label": "Historia",
+       "kind": "textarea"
+      },
+      {
+       "key": "whatToSee",
+       "label": "Co zobaczyć",
+       "kind": "tags"
+      },
+      {
+       "key": "practical.opening",
+       "label": "Godziny otwarcia",
+       "kind": "text"
+      },
+      {
+       "key": "practical.tickets",
+       "label": "Bilety",
+       "kind": "text"
+      },
+      {
+       "key": "practical.howLong",
+       "label": "Ile czasu",
+       "kind": "text"
+      },
+      {
+       "key": "practical.tips",
+       "label": "Wskazówki",
+       "kind": "tags"
+      },
+      {
+       "key": "facts",
+       "label": "Ciekawostki",
+       "kind": "tags"
+      },
+      {
+       "key": "expenseItemId",
+       "label": "ID wydatku",
+       "kind": "text",
+       "derived": true
+      }
+     ]
+    },
+    {
+     "key": "seasonContext",
+     "label": "Kontekst sezonu",
+     "kind": "textarea",
+     "group": "Klimat"
+    },
+    {
+     "key": "culture.languageNotes",
+     "label": "Język",
+     "kind": "textarea",
+     "group": "Kultura"
+    },
+    {
+     "key": "culture.religion",
+     "label": "Religia",
+     "kind": "textarea",
+     "group": "Kultura"
+    },
+    {
+     "key": "culture.artAndArchitecture",
+     "label": "Sztuka i architektura",
+     "kind": "textarea",
+     "group": "Kultura"
+    },
+    {
+     "key": "culture.musicAndFilm",
+     "label": "Muzyka i film",
+     "kind": "textarea",
+     "group": "Kultura"
+    },
+    {
+     "key": "culture.etiquette",
+     "label": "Etykieta",
+     "kind": "tags",
+     "group": "Kultura"
+    },
+    {
+     "key": "culture.customs",
+     "label": "Zwyczaje",
+     "kind": "tags",
+     "group": "Kultura"
+    },
+    {
+     "key": "events",
+     "label": "Wydarzenia i święta",
+     "kind": "objectList",
+     "group": "Kultura",
+     "itemFields": [
+      {
+       "key": "name",
+       "label": "Nazwa",
+       "kind": "text"
+      },
+      {
+       "key": "when",
+       "label": "Kiedy",
+       "kind": "text"
+      },
+      {
+       "key": "city",
+       "label": "Miasto",
+       "kind": "text"
+      },
+      {
+       "key": "description",
+       "label": "Opis",
+       "kind": "textarea"
+      },
+      {
+       "key": "happenedDuringTrip",
+       "label": "Wypadło w trakcie podróży",
+       "kind": "checkbox"
+      }
+     ]
+    },
+    {
+     "key": "context.economy",
+     "label": "Gospodarka",
+     "kind": "textarea",
+     "group": "Kontekst"
+    },
+    {
+     "key": "context.dailyLife",
+     "label": "Życie codzienne",
+     "kind": "textarea",
+     "group": "Kontekst"
+    },
+    {
+     "key": "context.recentHistory",
+     "label": "Najnowsza historia",
+     "kind": "textarea",
+     "group": "Kontekst"
+    },
+    {
+     "key": "practical.currency.code",
+     "label": "Waluta",
+     "kind": "text",
+     "group": "Praktyczne"
+    },
+    {
+     "key": "practical.currency.notes",
+     "label": "Uwagi o walucie",
+     "kind": "textarea",
+     "group": "Praktyczne"
+    },
+    {
+     "key": "practical.payments",
+     "label": "Płatności",
+     "kind": "textarea",
+     "group": "Praktyczne"
+    },
+    {
+     "key": "practical.language",
+     "label": "Język w praktyce",
+     "kind": "textarea",
+     "group": "Praktyczne"
+    },
+    {
+     "key": "practical.connectivity",
+     "label": "Internet / SIM",
+     "kind": "textarea",
+     "group": "Praktyczne"
+    },
+    {
+     "key": "practical.power.plug",
+     "label": "Gniazdko",
+     "kind": "text",
+     "group": "Praktyczne"
+    },
+    {
+     "key": "practical.power.voltage",
+     "label": "Napięcie",
+     "kind": "text",
+     "group": "Praktyczne"
+    },
+    {
+     "key": "practical.transportBetweenCities",
+     "label": "Transport między miastami",
+     "kind": "tags",
+     "group": "Praktyczne"
+    },
+    {
+     "key": "practical.openingHours",
+     "label": "Godziny otwarcia",
+     "kind": "textarea",
+     "group": "Praktyczne"
+    },
+    {
+     "key": "practical.tipping",
+     "label": "Napiwki",
+     "kind": "textarea",
+     "group": "Praktyczne"
+    },
+    {
+     "key": "practical.safetyNotes",
+     "label": "Bezpieczeństwo",
+     "kind": "textarea",
+     "group": "Praktyczne"
+    },
+    {
+     "key": "practical.healthNotes",
+     "label": "Zdrowie",
+     "kind": "textarea",
+     "group": "Praktyczne"
+    },
+    {
+     "key": "practical.timezone",
+     "label": "Strefa czasowa",
+     "kind": "text",
+     "group": "Praktyczne"
+    },
+    {
+     "key": "practical.entryRules",
+     "label": "Zasady wjazdu",
+     "kind": "textarea",
+     "group": "Praktyczne"
+    },
+    {
+     "key": "glossary",
+     "label": "Słowniczek",
+     "kind": "objectList",
+     "group": "Praktyczne",
+     "itemFields": [
+      {
+       "key": "term",
+       "label": "Pojęcie",
+       "kind": "text"
+      },
+      {
+       "key": "meaning",
+       "label": "Znaczenie",
+       "kind": "textarea"
+      }
+     ]
+    },
+    {
+     "key": "climate",
+     "label": "Klimat",
+     "kind": "objectList",
+     "derived": true
+    },
+    {
+     "key": "coverage",
+     "label": "Zakres podsumowania",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "sources",
+     "label": "Źródła",
+     "kind": "objectList",
+     "derived": true
+    },
+    {
+     "key": "generatedAt",
+     "label": "Wygenerowano",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "generatedBy",
+     "label": "Model",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "editedAt",
+     "label": "Edytowano",
+     "kind": "text",
+     "derived": true
+    }
+   ]
+  }
+ },
+ "enums": {
+  "currencies": [
+   "PLN",
+   "EUR",
+   "USD",
+   "GBP",
+   "NOK",
+   "SEK",
+   "DKK",
+   "CZK",
+   "CHF",
+   "HUF",
+   "RON"
+  ],
+  "activityCategories": [
+   "Muzeum",
+   "Restauracja",
+   "Atrakcja",
+   "Sport",
+   "Natura",
+   "Kultura",
+   "Wycieczka",
+   "Inne"
+  ],
+  "purchaseCategories": [
+   "Wiza",
+   "Magnesy",
+   "Pocztówki",
+   "Figurki",
+   "Tkaniny",
+   "Jedzenie",
+   "Akcesoria",
+   "Pluszak",
+   "Sztuka",
+   "Koszulka",
+   "Brelok",
+   "Alkohol",
+   "Biżuteria",
+   "Inne"
+  ],
+  "paymentMethods": [
+   "Gotówka",
+   "Karta",
+   "Online",
+   "Gratis"
+  ],
+  "transportTypes": [
+   "train",
+   "bus",
+   "ferry",
+   "metro",
+   "tram",
+   "taxi",
+   "walk",
+   "bicycle",
+   "scooter",
+   "cable_car",
+   "tuk-tuk",
+   "mixed",
+   "other"
+  ],
+  "transportTypeLabels": {
+   "flight": "Lot",
+   "car": "Samochód",
+   "train": "Pociąg",
+   "bus": "Autobus",
+   "ferry": "Prom",
+   "metro": "Metro",
+   "tram": "Tramwaj",
+   "taxi": "Taksówka",
+   "walk": "Pieszo",
+   "bicycle": "Rower",
+   "scooter": "Skuter",
+   "cable_car": "Kolejka",
+   "tuk-tuk": "Tuk-tuk",
+   "mixed": "Trasa mieszana",
+   "other": "Inne"
+  },
+  "attractionSubcategories": {
+   "muzeum": "Muzeum",
+   "zabytek": "Zabytek",
+   "zoo": "Zoo",
+   "natura": "Natura",
+   "park": "Park",
+   "kościół": "Kościół",
+   "świątynia": "Świątynia",
+   "punkt widokowy": "Punkt widokowy",
+   "plaża": "Plaża",
+   "rynek": "Rynek",
+   "centrum handlowe": "Centrum handlowe",
+   "restauracja": "Restauracja",
+   "dostawa": "Dostawa",
+   "kawiarnia": "Kawiarnia",
+   "street food": "Street Food",
+   "fast food": "Fast Food",
+   "bar": "Bar"
+  }
+ }
+}

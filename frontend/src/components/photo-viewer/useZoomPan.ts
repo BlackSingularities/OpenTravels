@@ -47,6 +47,8 @@ export interface ZoomPan {
   }
   /** True when the last pointer sequence moved — lets a click handler ignore drags. */
   wasDrag: () => boolean
+  /** The point (client coords) lies on the drawn image — a click there must not close the viewer. */
+  isOverImage: (e: { clientX: number; clientY: number }) => boolean
 }
 
 const MAX_SCALE = 8
@@ -62,6 +64,8 @@ export function useZoomPan({ onSwipe }: { onSwipe?: (dir: 1 | -1) => void } = {}
   // rotated by 90/270 → the image occupies swapped axes on screen
   const turned = view.rotation % 180 !== 0
   const vis = natural ? (turned ? { w: natural.h, h: natural.w } : natural) : null
+  const visRef = useRef(vis)
+  visRef.current = vis
   const fitScale = vis && stage.w && stage.h ? Math.min(stage.w / vis.w, stage.h / vis.h) : 1
   const fillScale = vis && stage.w && stage.h ? Math.max(stage.w / vis.w, stage.h / vis.h) : 1
   const minScale = Math.min(fitScale, 1) * 0.5
@@ -187,7 +191,22 @@ export function useZoomPan({ onSwipe }: { onSwipe?: (dir: 1 | -1) => void } = {}
     lastDrag.current = false
   }, [])
 
+  // the image itself has pointer-events: none, so hit-test it against the laid-out frame
+  const isOverImage = useCallback((e: { clientX: number; clientY: number }) => {
+    const el = stageRef.current
+    const { view: v } = live.current
+    if (!el || !visRef.current) return true // not measured yet — never treat as backdrop
+    const p = local(e)
+    const w = visRef.current.w * v.scale
+    const h = visRef.current.h * v.scale
+    return Math.abs(p.x - v.x) <= w / 2 && Math.abs(p.y - v.y) <= h / 2
+  }, [])
+
   const onPointerMove = useCallback((e: React.PointerEvent) => {
+    // hover: magnifier only over the photo, plain arrow over the backdrop (a click there closes)
+    if (!gesture.current && e.pointerType === 'mouse') {
+      stageRef.current?.classList.toggle('over-img', isOverImage(e))
+    }
     if (!pointers.current.has(e.pointerId) || !gesture.current) return
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
     const g = gesture.current
@@ -211,7 +230,7 @@ export function useZoomPan({ onSwipe }: { onSwipe?: (dir: 1 | -1) => void } = {}
       const v = live.current.view
       setView({ ...v, ...live.current.clamp(v.scale, g.viewX + dx, g.viewY + dy) })
     }
-  }, [])
+  }, [isOverImage])
 
   const end = useCallback((e: React.PointerEvent) => {
     const g = gesture.current
@@ -253,5 +272,6 @@ export function useZoomPan({ onSwipe }: { onSwipe?: (dir: 1 | -1) => void } = {}
     fit, fill, zoomTo: (s, at) => zoomTo(s, at), zoomBy, rotate, panTo,
     handlers: { onPointerDown, onPointerMove, onPointerUp: end, onPointerCancel: end, onDoubleClick },
     wasDrag: () => lastDrag.current,
+    isOverImage,
   }
 }

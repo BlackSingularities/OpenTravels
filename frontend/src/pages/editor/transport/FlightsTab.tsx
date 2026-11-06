@@ -389,6 +389,9 @@ export default function FlightsTab({ travelId }: { travelId: string }) {
             currentStats={form.gpxStats}
             startCoord={form.fromCoordinates}
             endCoord={form.toCoordinates}
+            travelId={travelId}
+            date={form.departureTime ? form.departureTime.slice(0, 10) : undefined}
+            title={[form.fromAirport, form.toAirport].filter(Boolean).join(' → ') || 'Lot'}
             onChanged={(url, stats, startCoord, endCoord) => {
               setF('gpxUrl', url ?? undefined); setF('gpxStats', stats ?? undefined)
               // GPX ABSOLUTE RULE: track always wins over manual start/end/distance.

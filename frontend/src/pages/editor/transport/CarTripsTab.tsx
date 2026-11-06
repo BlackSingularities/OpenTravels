@@ -304,6 +304,9 @@ export default function CarTripsTab({ travelId }: { travelId: string }) {
             currentStats={form.gpxStats}
             startCoord={form.fromCoordinates}
             endCoord={form.toCoordinates}
+            travelId={travelId}
+            date={form.date || undefined}
+            title={[form.from, form.to].filter(Boolean).join(' → ') || 'Przejazd'}
             onChanged={(url, stats, startCoord, endCoord) => {
               setF('gpxUrl', url ?? undefined)
               setF('gpxStats', stats ?? undefined)

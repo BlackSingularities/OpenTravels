@@ -263,8 +263,9 @@ function PhotoViewer({ photoId }: { photoId: string }) {
           className={`pv-stage${zoom.canPan ? ' can-pan' : ''}${zoom.dragging ? ' is-dragging' : ''}${zoom.animate ? ' is-animating' : ''}`}
           {...(isVideo ? {} : zoom.handlers)}
           onClick={e => {
-            // a plain click on the empty backdrop closes, a drag never does
-            if (e.target === e.currentTarget && !zoom.wasDrag() && !zoom.canPan) close()
+            // a plain click on the empty backdrop closes; a drag, or a click on the photo
+            // itself (it has pointer-events: none, so its clicks land on the stage), never does
+            if (e.target === e.currentTarget && !zoom.wasDrag() && !zoom.canPan && !zoom.isOverImage(e)) close()
           }}
         >
           {isError && (

@@ -352,6 +352,10 @@ export default function OtherTransportTab({ travelId, typeFilter }: { travelId: 
             currentStats={form.gpxStats}
             startCoord={form.fromCoordinates}
             endCoord={form.toCoordinates}
+            travelId={travelId}
+            transportSubtype={form.type}
+            date={form.departureDate || undefined}
+            title={[form.from, form.to].filter(Boolean).join(' → ') || 'Przejazd'}
             onChanged={(url, stats, startCoord, endCoord) => {
               setF('gpxUrl', url ?? undefined)
               setF('gpxStats', stats ?? undefined)

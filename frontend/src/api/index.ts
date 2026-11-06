@@ -8,6 +8,9 @@ export const photosApi = {
   get: (id: string) => client.get(`/photos/${id}`).then(r => r.data),
   /** Everything the file knows about itself (EXIF, format, GPS) — uploads and NAS alike. */
   exif: (id: string) => client.get(`/photos/${encodeURIComponent(id)}/exif`).then(r => r.data),
+  /** What happened around the moment the photos were taken (NAS camera time = Polish time). */
+  locationHints: (ids: string[]) =>
+    client.post<import('../types/locationHints').LocationHintsResponse>('/photos/location-hints', { ids }).then(r => r.data),
 }
 
 export const transportApi = {

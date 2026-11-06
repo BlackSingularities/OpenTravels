@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 
 from ..config import settings
 from ..database import db
+from . import app_schema
 from . import editor_service
 from . import travel_summary_service
 from .canonical import visited_cities
@@ -42,7 +43,7 @@ SECTION_REQUIRED_FIELDS = {
     "carTrip": ("from", "to", "date"),
     "otherTransport": ("type", "from", "to"),
     "timeline": ("name", "date"),
-    "souvenir": ("name", "type"),
+    "souvenir": ("name", "category"),
     "photo": (),
 }
 
@@ -226,11 +227,11 @@ For every flight always provide both airport IATA codes, coordinates, IANA timez
 carTrip: from(city name), to(city name), date(YYYY-MM-DD), departureTime(HH:MM), arrivalDate(YYYY-MM-DD only if different day), arrivalTime(HH:MM), vehicle(car model), owner(vehicle owner/rental company), driver, fromCoordinates([lat,lon]), toCoordinates([lat,lon]), distance(km number), tripCost(number), tripCurrency, fuelCost(number), fuelCurrency, notes, ticketUrls([]), gpxUrl, gpxStats, attachments[].
 GPX for carTrip: extract ONLY distance. Do NOT use GPX timestamps — they are unreliable for car trips. Fill times only from tickets/plans.
 
-otherTransport: type(train|bus|ferry|metro|tram|taxi|walk|other — English slug only), from, to, fromCoordinates([lat,lng]), toCoordinates([lat,lng]), timezone(IANA), departureTime(ISO), arrivalTime(ISO), duration(minutes number), distance(km number), operator, price(number), currency, notes, ticketUrls([]), gpxUrl, gpxStats, attachments[].
+otherTransport: type(one of enums.transportTypes — English slug only), from, to, fromCoordinates([lat,lng]), toCoordinates([lat,lng]), timezone(IANA), departureTime(ISO), arrivalTime(ISO), duration(minutes number), distance(km number), operator, price(number), currency, notes, ticketUrls([]), gpxUrl, gpxStats, attachments[].
 
-timeline(activity): date(YYYY-MM-DD), time(HH:MM), name, description, location, address, coordinates([lat,lng]), category(atrakcje|jedzenie|zakupy|natura|nocleg|rozrywka|sport|inne), subcategory, price(number), currency, paymentMethod(karta|gotówka), notes, photos([]), attachments[], linkedTransports([{{id, type(flight|car_trip|other), label}}]) — an activity may link multiple transports, sharedCost(bool).
+timeline(activity): date(YYYY-MM-DD), time(HH:MM), name, description, location, address, coordinates([lat,lng]), category(one of enums.activityCategories), subcategory, price(number), currency, paymentMethod(one of enums.paymentMethods), notes, photos([]), attachments[], linkedTransports([{{id, type(flight|car_trip|other), label}}]) — an activity may link multiple transports, sharedCost(bool).
 
-purchase (use internal section="souvenir"): name, type(Wiza|Magnes|Koszulka|Brelok|Pocztówka|Alkohol|Sztuka|Biżuteria|Jedzenie|Inne), country, location, coordinates([lat,lng]), date(YYYY-MM-DD), price(number), currency, shop, recipient, description, notes, tags([]), imagePath, attachments[]. Classify visas and electronic travel authorizations such as eTA and ESTA as type="Wiza".
+purchase (use internal section="souvenir"): name, category(one of enums.purchaseCategories), country, location, coordinates([lat,lng]), date(YYYY-MM-DD), price(number), currency, shop, recipient, description, notes, tags([]), imagePath, attachments[]. Classify visas and electronic travel authorizations such as eTA and ESTA as category="Wiza".
 
 photo: description, date(YYYY-MM-DD), time(HH:MM), location, coordinates([lat,lng]), tags([]), camera, lens, focalLength, aperture, shutterSpeed, iso(number), people([]), url or imagePath, attachments[].
 
@@ -276,6 +277,11 @@ For edit mode:
 
 If auto mode is used, choose the most likely travelId from knownTravels based on dates, countries, or names mentioned.
 Dates must be ISO YYYY-MM-DD. Date-times as ISO strings (YYYY-MM-DDTHH:MM or YYYY-MM-DD HH:MM).
+
+""" + app_schema.app_context() + """
+
+When the short contracts above and the FIELD CATALOGUE differ, the FIELD CATALOGUE wins (it is generated from
+the app's forms). Fields marked [server] are recomputed — send them only where the contracts above ask for them.
 """
 
 
@@ -521,6 +527,10 @@ async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], pro
         before = _before_for_change(user_id, draft.get("travelId"), change)
         if before:
             change["before"] = before
+        # canonical option values and keys before the user reviews the draft (see app_schema)
+        if str(change.get("action", "create")).lower() != "delete" and isinstance(change.get("data"), dict):
+            change["data"], notes = app_schema.normalize_record(str(change.get("section") or ""), change["data"])
+            draft["warnings"].extend(f"{change.get('id')}: {n}" for n in notes)
         if change.get("section") != "flight" or str(change.get("action", "create")).lower() == "delete":
             continue
         data = dict(change.get("data") or {})
@@ -875,6 +885,9 @@ def apply_ai_draft(user_id: int, draft: dict, accepted_change_ids: list[str], ap
         section = change.get("section")
         action = (change.get("action") or "create").lower()
         data = dict(change.get("data") or {}) if action == "delete" else _attach_to_data(user_id, travel_id, draft, change)
+        if action != "delete":
+            # the user may have edited values in the review form — canonicalise once more
+            data, _ = app_schema.normalize_record(str(section or ""), data)
         item_id = _target_id(change, data)
 
         if section == "travel":

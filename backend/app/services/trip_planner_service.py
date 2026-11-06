@@ -12,7 +12,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any, Optional
 
 from ..database import db
-from . import editor_service
+from . import app_schema, editor_service
 from . import external_context_service as ext
 from .currency_service import currency_service
 from .geocoding_service import geocoding_service
@@ -181,7 +181,20 @@ _RULES = """ZASADY:
 4. Materiały źródłowe są po angielsku; wynik po polsku (tłumaczysz i przepisujesz, nie cytujesz).
 5. Kwoty podawaj w walucie celu ORAZ szacunkowo w PLN, korzystając z podanego kursu.
 6. Danych klimatycznych i prognozy nie wymyślasz — dostajesz je policzone i możesz się do nich odwoływać.
-7. Każdy dzień ma realną liczbę punktów: nie upychaj ośmiu atrakcji w dzień, jeśli profil mówi o dwóch."""
+7. Każdy dzień ma realną liczbę punktów: nie upychaj ośmiu atrakcji w dzień, jeśli profil mówi o dwóch.
+8. Plan da się zamienić na prawdziwe wpisy aplikacji — dlatego blocks[].type to kategoria aktywności
+   z listy aplikacji, transportLegs[].mode to slug transportu z listy aplikacji, time to "HH:MM"
+   czasu lokalnego, a coordinates to [lat, lng] konkretnego obiektu (nie środka miasta)."""
+
+
+def _app_lists() -> str:
+    e = app_schema.enums()
+    return (
+        "LISTY APLIKACJI (używaj dokładnie tych wartości):\n"
+        f"- blocks[].type: {', '.join(e.get('activityCategories') or [])}\n"
+        f"- transportLegs[].mode i transport.*.mode: flight, car, {', '.join(e.get('transportTypes') or [])}\n"
+        f"- waluty: kody ISO, np. {', '.join((e.get('currencies') or [])[:6])}"
+    )
 
 
 def _plan_schema(day_count: int) -> str:
@@ -232,6 +245,7 @@ def _plan_schema(day_count: int) -> str:
 def _build_prompt(request: dict, profile: dict, context: dict, day_count: int, start: Optional[date], end: Optional[date]) -> str:
     return "\n\n".join([
         _RULES,
+        _app_lists(),
         "ZAPYTANIE UŻYTKOWNIKA:\n" + json.dumps({
             "destination": request.get("destination"),
             "country": request.get("country"),
@@ -319,6 +333,7 @@ def regenerate_section(user_id: int, plan_id: str, section: str, instruction: st
 
     prompt = "\n\n".join([
         _RULES,
+        _app_lists(),
         f"Przerabiasz WYŁĄCZNIE sekcję „{section}” istniejącego planu. Zwróć obiekt JSON z jednym kluczem: \"{section}\".",
         f"Dodatkowe wytyczne użytkownika: {instruction or 'brak'}",
         "OBECNY PLAN (skrót):\n" + json.dumps({
@@ -438,7 +453,7 @@ def convert_plan(user_id: int, plan_id: str, selection: dict) -> dict:
                 "description": block.get("description"),
                 "location": day.get("city"),
                 "coordinates": block.get("coordinates"),
-                "category": "atrakcje",
+                "category": app_schema.normalize_record("timeline", {"category": block.get("type") or block.get("category") or "Atrakcja"})[0]["category"],
                 "price": block.get("costEstimate"),
                 "currency": block.get("currency") or currency,
                 "notes": block.get("tip"),
@@ -479,6 +494,8 @@ _MODE_SLUGS = {
 def _transport_slug(mode: Optional[str]) -> str:
     """Map the model's Polish mode wording onto the app's canonical slugs."""
     key = (mode or "").strip().lower()
+    if key in (app_schema.enums().get("transportTypes") or []):
+        return key
     for needle, slug in _MODE_SLUGS.items():
         if needle in key:
             return slug

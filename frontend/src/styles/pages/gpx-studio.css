@@ -1,0 +1,117 @@
+/* GPX Studio — components/map/RouteEditor.tsx */
+@layer pages {
+  .gs-root {
+    position: fixed; inset: 0; z-index: 4000;
+    display: flex; flex-direction: column;
+    background: var(--bg-primary); color: var(--text-primary);
+  }
+  .gs-bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--bg-primary);
+  }
+  .gs-title { display: inline-flex; align-items: center; gap: 6px; font-size: 0.92rem; margin-right: 4px; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gs-modes { display: flex; flex-wrap: wrap; gap: 2px; padding: 2px; border-radius: 999px; background: var(--bg-secondary); }
+  .gs-mode {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border: 0; border-radius: 999px;
+    background: transparent; color: var(--text-secondary);
+    font-size: 0.76rem; font-weight: 600; cursor: pointer;
+  }
+  .gs-mode:hover { color: var(--text-primary); }
+  .gs-mode.is-on { background: var(--bg-primary); color: var(--text-primary); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18); }
+  .gs-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .gs-tools { display: flex; flex-wrap: wrap; gap: 4px; }
+  .gs-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 9px; border-radius: 8px;
+    border: 1px solid var(--border-color); background: var(--bg-secondary);
+    color: var(--text-primary); font-size: 0.78rem; cursor: pointer;
+  }
+  .gs-btn:hover:not(:disabled) { border-color: var(--accent-primary); }
+  .gs-btn:disabled { opacity: 0.4; cursor: default; }
+  .gs-btn[aria-pressed='true'] { background: color-mix(in srgb, var(--accent-primary) 14%, var(--bg-secondary)); }
+  .gs-btn.is-danger { color: var(--bad, #c2392d); }
+  .gs-sum { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .gs-save { display: inline-flex; align-items: center; gap: 6px; }
+
+  .gs-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr; }
+  .gs-body.has-panel { grid-template-columns: minmax(0, 1fr) 340px; }
+  .gs-map { position: relative; min-width: 0; min-height: 0; }
+  .gs-map .leaflet-container { cursor: crosshair; }
+
+  .gs-search {
+    position: absolute; z-index: 1000; top: 10px; left: 56px; width: min(380px, calc(100% - 72px));
+    display: flex; align-items: center; gap: 6px; padding: 0 10px;
+    border-radius: 10px; background: var(--bg-primary);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2); color: var(--text-tertiary);
+  }
+  .gs-search input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 8px 0; color: var(--text-primary); font-size: 0.85rem; outline: none; }
+  .gs-results { position: absolute; top: calc(100% + 4px); left: 0; right: 0; max-height: 240px; overflow: auto; border-radius: 10px; background: var(--bg-primary); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22); }
+  .gs-result { display: block; width: 100%; padding: 8px 12px; border: 0; background: transparent; text-align: left; font-size: 0.8rem; color: var(--text-primary); cursor: pointer; }
+  .gs-result:hover { background: var(--bg-secondary); }
+  .gs-result.is-muted { color: var(--text-tertiary); font-style: italic; cursor: default; }
+  .gs-info {
+    position: absolute; z-index: 1000; left: 56px; right: 12px; top: 54px; max-width: 560px;
+    display: flex; align-items: flex-start; gap: 8px; padding: 7px 10px;
+    border-radius: 10px; font-size: 0.78rem;
+    background: color-mix(in srgb, var(--warn, #b7791f) 14%, var(--bg-primary));
+    border: 1px solid color-mix(in srgb, var(--warn, #b7791f) 35%, transparent);
+  }
+  .gs-info button { margin-left: auto; border: 0; background: transparent; color: inherit; cursor: pointer; display: flex; }
+  .gs-hint {
+    position: absolute; z-index: 1000; left: 50%; bottom: 14px; transform: translateX(-50%);
+    padding: 5px 12px; border-radius: 999px; max-width: calc(100% - 24px);
+    background: color-mix(in srgb, var(--bg-primary) 88%, transparent); box-shadow: 0 1px 6px rgba(0, 0, 0, 0.18);
+    font-size: 0.72rem; color: var(--text-secondary); text-align: center; pointer-events: none;
+  }
+
+  .gs-pt-wrap { background: none; border: 0; }
+  .gs-pt {
+    display: grid; place-items: center; width: 100%; height: 100%;
+    border-radius: 50%; border: 2px solid #fff;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.3);
+    color: #fff; font: 800 11px/1 sans-serif; cursor: grab;
+  }
+  .gs-pt-mid { background: #fff; border-color: #1d2a44; }
+  .gs-pt-start { background: #3e8a46; }
+  .gs-pt-end { background: #c2392d; }
+  .gs-pt.is-sel { outline: 3px solid var(--accent-primary); outline-offset: 2px; }
+
+  .gs-panel { min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 10px; border-top: 1px solid var(--border-color); background: var(--bg-secondary); }
+  .gs-body.has-panel .gs-panel { border-top: 0; }
+  .gs-card { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 12px; background: var(--bg-primary); border: 1px solid var(--border-color); }
+  .gs-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.85rem; }
+  .gs-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .gs-figures > div { display: flex; flex-direction: column; gap: 1px; }
+  .gs-figures span { font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-tertiary); }
+  .gs-figures strong { font-size: 1.02rem; font-variant-numeric: tabular-nums; }
+  .gs-sub { font-size: 0.74rem; color: var(--text-secondary); }
+  .gs-empty { font-size: 0.78rem; color: var(--text-tertiary); padding: 4px 0; }
+  .gs-elevation { margin: 0 -4px; }
+
+  .gs-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+  .gs-wp { display: flex; align-items: center; gap: 6px; padding: 4px; border-radius: 8px; cursor: pointer; }
+  .gs-wp:hover { background: var(--bg-secondary); }
+  .gs-wp.is-sel { background: color-mix(in srgb, var(--accent-primary) 12%, transparent); }
+  .gs-wp-badge { flex-shrink: 0; display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 4px; border-radius: 999px; background: var(--bg-secondary); border: 1px solid var(--border-color); font-size: 0.68rem; font-weight: 800; }
+  .gs-wp-badge.is-start { background: #3e8a46; border-color: #3e8a46; color: #fff; }
+  .gs-wp-badge.is-end { background: #c2392d; border-color: #c2392d; color: #fff; }
+  .gs-wp-name { flex: 1; min-width: 0; padding: 3px 6px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--text-primary); font-size: 0.8rem; }
+  .gs-wp-name:hover, .gs-wp-name:focus { border-color: var(--border-color); background: var(--bg-primary); outline: none; }
+  .gs-icon { display: grid; place-items: center; width: 24px; height: 24px; border: 0; border-radius: 6px; background: transparent; color: var(--text-tertiary); cursor: pointer; }
+  .gs-icon:hover { background: var(--bg-secondary); color: var(--text-primary); }
+  .gs-leg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 0 10px; padding: 3px 4px 3px 12px; }
+  .gs-leg-km { font-size: 0.72rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .gs-leg-err { flex-basis: 100%; font-size: 0.7rem; color: var(--bad, #c2392d); }
+  .gs-select { padding: 3px 6px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-primary); color: var(--text-primary); font-size: 0.76rem; max-width: 100%; }
+  .gs-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .gs-check { display: flex; align-items: center; gap: 8px; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
+
+  @media (max-width: 899px) {
+    .gs-body.has-panel { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) minmax(0, 42vh); }
+    .gs-title { max-width: 160px; }
+    .gs-sum { margin-left: 0; }
+  }
+}

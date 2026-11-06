@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
-import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet'
+import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
 import { AlertTriangle, Check, Copy, Info, Loader2, MapPin, MapPinOff, Play, Trash2, Upload, X } from 'lucide-react'
 import { photosApi } from '../api/index'
@@ -18,6 +18,8 @@ import { imgUrl } from '../utils/imageUrl'
 import { isImageFile } from '../utils/fileType'
 import type { Photo, PaginatedResponse, TravelSummary } from '../types'
 import FilterBar, { FilterToggle } from '../components/ui/FilterBar'
+import LocationHints from '../components/photos/LocationHints'
+import type { LocationHint } from '../types/locationHints'
 
 const PER_PAGE = 60
 
@@ -54,6 +56,30 @@ function photoMarkerIcon(selected: boolean) {
   })
 }
 
+function hintMarkerIcon(n: number, active: boolean) {
+  return L.divIcon({
+    className: 'loc-hint-marker',
+    html: `<div class="loc-hint-pin${active ? ' is-active' : ''}">${n}</div>`,
+    iconSize: [24, 24],
+    iconAnchor: [12, 12],
+  })
+}
+
+/** Flies to the focused hint, or frames all hints when the selection changes. */
+function HintCamera({ hints, focus }: { hints: LocationHint[]; focus: number | null }) {
+  const map = useMap()
+  const key = hints.map(h => h.coordinates.join(',')).join('|')
+  useEffect(() => {
+    if (focus != null && hints[focus]) {
+      map.flyTo(hints[focus].coordinates, Math.max(map.getZoom(), 14), { duration: 0.6 })
+    } else if (hints.length) {
+      const b = L.latLngBounds(hints.slice(0, 8).map(h => h.coordinates))
+      map.flyToBounds(b.pad(0.3), { maxZoom: 14, duration: 0.6 })
+    }
+  }, [focus, key]) // eslint-disable-line react-hooks/exhaustive-deps
+  return null
+}
+
 function ClickCatcher({ onClick }: { onClick: (lat: number, lng: number) => void }) {
   useMapEvents({ click(e) { onClick(e.latlng.lat, e.latlng.lng) } })
   return null
@@ -73,6 +99,7 @@ export default function PhotoEditorPage() {
   const { mapProvider } = useUIStore()
   const provider = MAP_PROVIDERS[mapProvider] ?? MAP_PROVIDERS[DEFAULT_MAP_PROVIDER]
   const sentinelRef = useRef<HTMLDivElement>(null)
+  const [hintFocus, setHintFocus] = useState<number | null>(null)
 
   const { data: travels = [] } = useQuery<TravelSummary[]>({
     queryKey: queryKeys.travels.all(),
@@ -127,6 +154,17 @@ export default function PhotoEditorPage() {
     for (const group of bySize.values()) if (group.length > 1) group.forEach(id => ids.add(id))
     return ids
   }, [allPhotos])
+
+  // "where was I then?" — recorder, transport in progress, stay, activities, geotagged photos
+  const selectedIds = useMemo(() => [...selected].sort(), [selected])
+  const { data: hints, isFetching: hintsLoading } = useQuery({
+    queryKey: queryKeys.photos.locationHints(selectedIds),
+    queryFn: () => photosApi.locationHints(selectedIds),
+    enabled: selectedIds.length > 0,
+    staleTime: 60_000,
+  })
+  useEffect(() => { setHintFocus(null) }, [selectedIds])
+  const hintList = selectedIds.length > 0 ? hints?.hints ?? [] : []
 
   const photos = allPhotos.filter(p =>
     (!onlyMissing || !hasCoordinates(p)) && (!onlyDuplicates || duplicateIds.has(p.id))
@@ -207,6 +245,8 @@ export default function PhotoEditorPage() {
       setTagging(false)
     }
   }
+
+  const applyHint = (hint: LocationHint) => handleMapClick(hint.coordinates[0], hint.coordinates[1])
 
   const clearSelectedLocation = async () => {
     if (selected.size === 0) return
@@ -360,10 +400,31 @@ export default function PhotoEditorPage() {
             ? <span>Kliknij punkt na mapie, aby ustawić lokalizację <strong>{selected.size}</strong> zaznaczonym zdjęciom.</span>
             : <span>Zaznacz zdjęcia powyżej, a potem kliknij punkt na mapie, aby ustawić im lokalizację.</span>}
         </div>
+        <div className={`photo-editor-map-grid${selected.size > 0 ? ' has-hints' : ''}`}>
+        {selected.size > 0 && (
+          <LocationHints
+            data={hints}
+            loading={hintsLoading && !hints}
+            active={hintFocus}
+            onFocus={setHintFocus}
+            onApply={applyHint}
+            busy={tagging}
+          />
+        )}
         <div className="photo-editor-map-pane map-panel">
           <MapContainer center={[52.0, 19.0]} zoom={5} style={{ height: '100%', width: '100%' }} scrollWheelZoom>
             <TileLayer url={provider.url} attribution={provider.attribution} />
             <ClickCatcher onClick={handleMapClick} />
+            <HintCamera hints={hintList} focus={hintFocus} />
+            {hintList.map((h, i) => (
+              <Marker
+                key={`hint-${i}-${h.coordinates.join(',')}`}
+                position={h.coordinates}
+                icon={hintMarkerIcon(i + 1, hintFocus === i)}
+                zIndexOffset={1000 - i}
+                eventHandlers={{ click: () => setHintFocus(i) }}
+              />
+            ))}
             {markers.map(photo => {
               const position = parseCoordinates(photo.coordinates)
               if (!position) return null
@@ -377,6 +438,7 @@ export default function PhotoEditorPage() {
               )
             })}
           </MapContainer>
+        </div>
         </div>
       </div>
 

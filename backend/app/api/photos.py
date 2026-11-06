@@ -1,13 +1,14 @@
-from fastapi import APIRouter, Depends, Query, HTTPException
+from fastapi import APIRouter, Body, Depends, Query, HTTPException
 from starlette.concurrency import run_in_threadpool
 from pathlib import Path
-from typing import Optional
+from typing import List, Optional
 
 from ..dependencies import get_current_user
 from ..services.user_service import User, get_effective_user_id
 from ..services.data_service import get_data_service
 from ..services import library_service as lib
 from ..services import photo_exif_service as exif_service
+from ..services.photo_location_hints import location_hints
 
 router = APIRouter(prefix="/api/photos", tags=["photos"])
 
@@ -104,6 +105,36 @@ async def photos_meta(current_user: User = Depends(get_current_user)):
         "cameras": cameras, "tags": tags, "years": years,
         "missingLocation": missing_location,
     }
+
+
+@router.post("/location-hints")
+async def photo_location_hints(
+    ids: List[str] = Body(..., embed=True),
+    current_user: User = Depends(get_current_user),
+):
+    """What was happening around the moment the selected photos were taken —
+    recorder fix, transport in progress, stay, activities, nearby geotagged
+    photos — each with coordinates, for placing photos without GPS. NAS (camera)
+    times are read as Polish time; see services/photo_location_hints.py."""
+    if not ids:
+        raise HTTPException(400, "Brak zdjęć")
+    uid = get_effective_user_id(current_user.id)
+    ds = get_data_service(current_user.id)
+
+    def build():
+        wanted = list(dict.fromkeys(ids))[:200]
+        uploads = {p.get("id"): p for p in ds.photos}
+        photos = []
+        for pid in wanted:
+            if pid.startswith("lib:"):
+                item = lib.get_item(uid, pid)
+                if item:
+                    item.pop("path", None)
+                    photos.append(item)
+            elif pid in uploads:
+                photos.append({**uploads[pid], "source": SOURCE_UPLOAD})
+        return location_hints(uid, ds, photos)
+    return await run_in_threadpool(build)
 
 
 @router.get("/{photo_id}/exif")
