@@ -155,6 +155,9 @@ export interface PlanCell {
   fg?: string
   b?: boolean
   i?: boolean
+  u?: boolean
+  s?: boolean
+  fs?: 'sm' | 'lg'
   a?: 'c' | 'r'
   href?: string
   img?: string

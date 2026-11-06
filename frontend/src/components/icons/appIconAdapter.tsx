@@ -79,3 +79,25 @@ export const Video = make('video'); export const VideoOff = make('close'); expor
 export const ClipboardPaste = make('upload'); export const Download = make('save'); export const ArrowLeftRight = make('mixed')
 export const Merge = make('layers'); export const CopyPlus = make('copy'); export const Maximize = make('maximize'); export const Minimize = make('minimize')
 export const CalendarPlus = make('calendar'); export const Columns3 = make('grid'); export const Replace = make('refresh'); export const WrapText = make('list')
+
+/* Text-formatting glyphs (no product equivalent) — drawn inline in the same stroke style. */
+const glyph = (d: string): LucideIcon => forwardRef<SVGSVGElement, IconProps>(function FormatIcon(
+  { size = 20, strokeWidth, absoluteStrokeWidth: _absolute, ...props }, ref,
+) {
+  return <svg ref={ref} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth ?? 2}
+    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}><path d={d} /></svg>
+})
+export const Bold = glyph('M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z')
+export const Italic = glyph('M10 5h8M6 19h8M14 5l-4 14')
+export const Underline = glyph('M7 4v7a5 5 0 0 0 10 0V4M5 20h14')
+export const Strikethrough = glyph('M16 6.5C15 5 13.6 4.5 12 4.5c-2.5 0-4 1.3-4 3 0 1.2.7 2.1 2 2.7M4 12h16M8.5 17c.9 1.6 2.3 2.5 4 2.5 2.5 0 4-1.4 4-3.2 0-.8-.3-1.6-1-2.3')
+export const ListOrdered = glyph('M10 6h10M10 12h10M10 18h10M4 5l1.5-1v5M3.5 14.5c0-1 2.5-1 2.5.3 0 1.1-2.5 1.8-2.5 3.2H6')
+export const ListChecks = glyph('M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17M11 6h10M11 12h10M11 18h10')
+export const AlignLeft = glyph('M4 6h16M4 10h10M4 14h16M4 18h10')
+export const AlignCenter = glyph('M4 6h16M7 10h10M4 14h16M7 18h10')
+export const AlignRight = glyph('M4 6h16M10 10h10M4 14h16M10 18h10')
+export const Heading3 = glyph('M4 5v14M12 5v14M4 12h8M16 7.5c.6-1 1.6-1.5 2.6-1.5 1.3 0 2.4.9 2.4 2.2 0 1.2-1 2-2.3 2 1.4 0 2.5.9 2.5 2.3S20 15 18.6 15c-1.1 0-2-.5-2.6-1.4')
+export const Code = glyph('M9 7l-5 5 5 5M15 7l5 5-5 5')
+export const RemoveFormatting = glyph('M4 7V5h12v2M10 5l-3 14M5 19h5M15 14l5 5M20 14l-5 5')
+export const Baseline = glyph('M5 20h14M7.5 15L12 4l4.5 11M9.2 11h5.6')
+export const PaintBucket = glyph('M11 3l8 8-7 7a2 2 0 0 1-2.8 0L4 12.8a2 2 0 0 1 0-2.8zM4.5 11.5h13M20 15s1.5 2 1.5 3a1.5 1.5 0 0 1-3 0c0-1 1.5-3 1.5-3z')

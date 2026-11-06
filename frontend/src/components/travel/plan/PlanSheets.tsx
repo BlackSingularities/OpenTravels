@@ -1,8 +1,13 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import {
   ClipboardPaste, Table2, FileText, Search, Maximize, Minimize, Copy, Download, Pencil, Trash2, CopyPlus,
   ArrowLeftRight, Merge, Palette, WrapText, Rows3, Columns3, CalendarPlus, ChevronLeft, ChevronRight, Plus, X, Replace,
+  Bold, Italic, Underline, Strikethrough, AlignLeft, AlignCenter, AlignRight, PaintBucket, Baseline, Link2, RemoveFormatting, ChevronDown, Check,
 } from 'lucide-react'
+import MarkdownText from '../../ui/MarkdownText'
+import { MdToolbar } from './MarkdownField'
+import { mdShortcut } from './mdEdit'
 import type { PlanCell, PlanSheet, PlanSheetView, TravelPlan } from '../../../types'
 import PlanPasteDialog, { type PastePayload } from './PlanPasteDialog'
 import PlanTextView, { highlight, linkify } from './PlanTextView'
@@ -232,7 +237,11 @@ function SheetGrid({ cells, view, query, editable, fallbackYear, onCells }: {
   cells: PlanCell[][]; view: PlanSheetView; query: string; editable: boolean; fallbackYear?: number; onCells: (c: PlanCell[][]) => void
 }) {
   const [sel, setSel] = useState<{ r: number; c: number } | null>(null) // source coordinates
-  const editorRef = useRef<HTMLTextAreaElement>(null)
+  const [editing, setEditing] = useState(false)
+  const [menu, setMenu] = useState<'bg' | 'fg' | 'grid' | null>(null)
+  const original = useRef('')
+  const cellEditorRef = useRef<HTMLTextAreaElement>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
   const tableRef = useRef<HTMLTableElement>(null)
   const display = useMemo(() => buildDisplay(cells, view), [cells, view])
   const q = query.toLowerCase()
@@ -246,6 +255,7 @@ function SheetGrid({ cells, view, query, editable, fallbackYear, onCells }: {
 
   const selCell = sel ? cells[sel.r]?.[sel.c] : undefined
   const setCell = (r: number, c: number, patch: Partial<PlanCell>) => onCells(cells.map((row, i) => i !== r ? row : row.map((cell, j) => j !== c ? cell : { ...cell, ...patch })))
+  const patchSel = (patch: Partial<PlanCell>) => { if (sel && !selCell?.x) setCell(sel.r, sel.c, patch) }
 
   const insertRow = (after: boolean) => {
     if (!sel) return
@@ -258,76 +268,182 @@ function SheetGrid({ cells, view, query, editable, fallbackYear, onCells }: {
     const at = sel.c + (after ? 1 : 0)
     onCells(cells.map(row => [...row.slice(0, at), { v: '' }, ...row.slice(at)])); setSel({ r: sel.r, c: at })
   }
-  const deleteRow = () => { if (!sel || cells.length < 2) return; onCells(cells.filter((_, i) => i !== sel.r).map(r => r)); setSel({ r: Math.min(sel.r, cells.length - 2), c: sel.c }) }
+  const deleteRow = () => { if (!sel || cells.length < 2) return; onCells(cells.filter((_, i) => i !== sel.r)); setSel({ r: Math.min(sel.r, cells.length - 2), c: sel.c }) }
   const deleteCol = () => { if (!sel || (cells[0]?.length ?? 0) < 2) return; onCells(cells.map(row => row.filter((_, j) => j !== sel.c))); setSel({ r: sel.r, c: Math.min(sel.c, cells[0].length - 2) }) }
+
+  const startEdit = (initial?: string) => {
+    if (!editable || !sel || selCell?.x) return
+    original.current = selCell?.v ?? ''
+    if (initial !== undefined) setCell(sel.r, sel.c, { v: initial })
+    setEditing(true)
+  }
+  const stopEdit = (cancel = false) => {
+    if (cancel && sel) setCell(sel.r, sel.c, { v: original.current })
+    setEditing(false)
+    requestAnimationFrame(() => tableRef.current?.focus())
+  }
+  const move = (dr: number, dc: number) => {
+    if (!sel) return
+    const r0 = view.transpose ? sel.c : sel.r, c0 = view.transpose ? sel.r : sel.c
+    const nr = Math.max(0, Math.min(display.length - 1, r0 + dr))
+    const nc = Math.max(0, Math.min((display[0]?.length ?? 1) - 1, c0 + dc))
+    const d = display[nr][nc]; setSel({ r: d.sr, c: d.sc })
+  }
 
   // Keyboard navigation in display space.
   const onKey = (e: KeyboardEvent<HTMLTableElement>) => {
-    if (!sel) return
-    const dr = view.transpose ? sel.c : sel.r, dc = view.transpose ? sel.r : sel.c
+    if (!sel || editing) return
     const moves: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }
-    if (moves[e.key]) {
-      e.preventDefault()
-      const nr = Math.max(0, Math.min(display.length - 1, dr + moves[e.key][0]))
-      const nc = Math.max(0, Math.min((display[0]?.length ?? 1) - 1, dc + moves[e.key][1]))
-      const d = display[nr][nc]; setSel({ r: d.sr, c: d.sc })
+    if (moves[e.key]) { e.preventDefault(); move(...moves[e.key]); return }
+    if (e.key === 'Tab') { e.preventDefault(); move(0, e.shiftKey ? -1 : 1); return }
+    if (!editable) return
+    if (e.key === 'Enter' || e.key === 'F2') { e.preventDefault(); startEdit(); return }
+    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); patchSel({ v: '' }); return }
+    if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+      const k = e.key.toLowerCase()
+      if (k === 'b') { e.preventDefault(); patchSel({ b: !selCell?.b }) }
+      if (k === 'i') { e.preventDefault(); patchSel({ i: !selCell?.i }) }
+      if (k === 'u') { e.preventDefault(); patchSel({ u: !selCell?.u }) }
       return
     }
-    if (!editable) return
-    if (e.key === 'Enter' || e.key === 'F2') { e.preventDefault(); editorRef.current?.focus() }
-    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); setCell(sel.r, sel.c, { v: '' }) }
+    if (e.key.length === 1 && !e.altKey) { e.preventDefault(); startEdit(e.key) }
   }
 
+  // Floating toolbar anchored above the selected cell (fixed, so the scroll box cannot clip it).
+  const [anchor, setAnchor] = useState<{ top: number; left: number; bottom: number } | null>(null)
+  useLayoutEffect(() => {
+    if (!editable || !sel) { setAnchor(null); return }
+    const place = () => {
+      const el = tableRef.current?.querySelector<HTMLElement>('.is-sel')
+      const box = scrollRef.current?.getBoundingClientRect()
+      if (!el || !box) { setAnchor(null); return }
+      const r = el.getBoundingClientRect()
+      if (r.bottom < box.top || r.top > box.bottom || r.right < box.left || r.left > box.right) { setAnchor(null); return }
+      setAnchor({ top: r.top, bottom: r.bottom, left: Math.max(8, Math.min(r.left, window.innerWidth - 560)) })
+    }
+    place()
+    window.addEventListener('scroll', place, true); window.addEventListener('resize', place)
+    return () => { window.removeEventListener('scroll', place, true); window.removeEventListener('resize', place) }
+  }, [editable, sel, editing, cells, view])
+
   const pad = { compact: 'is-compact', normal: '', roomy: 'is-roomy' }[view.density]
+  const tb = (active: boolean | undefined, title: string, onClick: () => void, body: ReactNode, disabled = false) =>
+    <button type="button" className="plan-tb-btn" aria-pressed={active} title={title} aria-label={title} disabled={disabled} onClick={onClick}>{body}</button>
 
   return <>
-    {(editable || q) && <div className="plan-formula">
-      {q && <span className="plan-hits">{hits} {hits === 1 ? 'trafienie' : 'trafień'}</span>}
-      {editable && <>
-        <span className="plan-addr">{sel ? `${colName(sel.c)}${sel.r + 1}` : '—'}</span>
-        <textarea ref={editorRef} rows={1} disabled={!sel || !!selCell?.x} value={selCell?.x ? '' : selCell?.v ?? ''}
-          placeholder={sel ? 'Treść komórki' : 'Kliknij komórkę, aby ją edytować'} aria-label="Treść zaznaczonej komórki"
-          onChange={e => sel && setCell(sel.r, sel.c, { v: e.target.value })}
-          onKeyDown={e => { if (e.key === 'Escape' || (e.key === 'Enter' && !e.shiftKey)) { e.preventDefault(); tableRef.current?.focus() } }} />
-        <div className="plan-formula-ops">
-          <button type="button" className="plan-tool" disabled={!sel} onClick={() => insertRow(true)} title="Wstaw wiersz poniżej"><Plus size={13} />wiersz</button>
-          <button type="button" className="plan-tool" disabled={!sel} onClick={() => insertCol(true)} title="Wstaw kolumnę po prawej"><Plus size={13} />kolumna</button>
-          <button type="button" className="plan-tool plan-tool--danger" disabled={!sel || cells.length < 2} onClick={deleteRow} title="Usuń wiersz"><Trash2 size={13} />wiersz</button>
-          <button type="button" className="plan-tool plan-tool--danger" disabled={!sel || (cells[0]?.length ?? 0) < 2} onClick={deleteCol} title="Usuń kolumnę"><Trash2 size={13} />kolumna</button>
-          <button type="button" className="plan-tool" disabled={!sel} aria-pressed={!!selCell?.b} onClick={() => sel && setCell(sel.r, sel.c, { b: !selCell?.b })} title="Pogrubienie"><b>B</b></button>
-          <label className="plan-tool plan-color" title="Kolor tła komórki"><Palette size={13} /><input type="color" disabled={!sel} value={selCell?.bg ?? '#ffffff'} onChange={e => sel && setCell(sel.r, sel.c, { bg: e.target.value })} /></label>
-          {selCell?.bg && <button type="button" className="plan-tool" onClick={() => sel && setCell(sel.r, sel.c, { bg: undefined, fg: undefined })} title="Usuń kolor"><X size={13} /></button>}
+    {q && <div className="plan-formula"><span className="plan-hits">{hits} {hits === 1 ? 'trafienie' : 'trafień'}</span></div>}
+    {editable && sel && anchor && selCell && !selCell.x && createPortal(<div className="plan-cell-toolbar" role="toolbar" aria-label={`Formatowanie komórki ${colName(sel.c)}${sel.r + 1}`}
+      style={anchor.top > 96 ? { top: anchor.top - 6, left: anchor.left, transform: 'translateY(-100%)' } : { top: anchor.bottom + 6, left: anchor.left }}
+      onMouseDown={e => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault() }}>
+      <span className="plan-tb-addr">{colName(sel.c)}{sel.r + 1}</span>
+      {editing
+        ? <MdToolbar className="is-inline" target={() => cellEditorRef.current} onValue={v => setCell(sel.r, sel.c, { v })} />
+        : <div className="plan-tb-group">
+          {tb(selCell.b, 'Pogrubienie komórki (Ctrl+B)', () => patchSel({ b: !selCell.b }), <Bold size={14} />)}
+          {tb(selCell.i, 'Kursywa (Ctrl+I)', () => patchSel({ i: !selCell.i }), <Italic size={14} />)}
+          {tb(selCell.u, 'Podkreślenie (Ctrl+U)', () => patchSel({ u: !selCell.u }), <Underline size={14} />)}
+          {tb(selCell.s, 'Przekreślenie', () => patchSel({ s: !selCell.s }), <Strikethrough size={14} />)}
+        </div>}
+      <div className="plan-tb-group">
+        {tb(!selCell.a, 'Do lewej', () => patchSel({ a: undefined }), <AlignLeft size={14} />)}
+        {tb(selCell.a === 'c', 'Wyśrodkuj', () => patchSel({ a: 'c' }), <AlignCenter size={14} />)}
+        {tb(selCell.a === 'r', 'Do prawej', () => patchSel({ a: 'r' }), <AlignRight size={14} />)}
+        {tb(selCell.fs === 'sm', 'Mniejszy tekst', () => patchSel({ fs: selCell.fs === 'sm' ? undefined : 'sm' }), <span className="plan-tb-fs">A<small>−</small></span>)}
+        {tb(selCell.fs === 'lg', 'Większy tekst', () => patchSel({ fs: selCell.fs === 'lg' ? undefined : 'lg' }), <span className="plan-tb-fs">A<small>+</small></span>)}
+      </div>
+      <div className="plan-tb-group">
+        <div className="plan-tb-pop">
+          {tb(menu === 'bg', 'Kolor tła', () => setMenu(m => m === 'bg' ? null : 'bg'), <><PaintBucket size={14} /><i className="plan-tb-swatch" style={{ background: selCell.bg ?? 'transparent' }} /></>)}
+          {menu === 'bg' && <ColorMenu value={selCell.bg} onPick={bg => { patchSel({ bg }); setMenu(null) }} />}
         </div>
-      </>}
-    </div>}
-    <div className="plan-scroll">
+        <div className="plan-tb-pop">
+          {tb(menu === 'fg', 'Kolor tekstu', () => setMenu(m => m === 'fg' ? null : 'fg'), <><Baseline size={14} /><i className="plan-tb-swatch" style={{ background: selCell.fg ?? 'currentColor' }} /></>)}
+          {menu === 'fg' && <ColorMenu value={selCell.fg} ink onPick={fg => { patchSel({ fg }); setMenu(null) }} />}
+        </div>
+        {tb(!!selCell.href, selCell.href ? `Link: ${selCell.href} — kliknij, aby zmienić` : 'Link dla całej komórki', () => {
+          const url = window.prompt('Adres linku (puste = usuń)', selCell.href ?? 'https://')
+          if (url === null) return
+          const clean = url.trim()
+          patchSel({ href: clean && /^https?:\/\//i.test(clean) ? clean : undefined })
+        }, <Link2 size={14} />)}
+        {tb(false, 'Wyczyść formatowanie', () => patchSel({ b: undefined, i: undefined, u: undefined, s: undefined, a: undefined, fs: undefined, bg: undefined, fg: undefined }), <RemoveFormatting size={14} />)}
+      </div>
+      <div className="plan-tb-group">
+        <div className="plan-tb-pop">
+          {tb(menu === 'grid', 'Wiersze i kolumny', () => setMenu(m => m === 'grid' ? null : 'grid'), <><Rows3 size={14} /><ChevronDown size={12} /></>)}
+          {menu === 'grid' && <div className="plan-tb-menu" role="menu">
+            <button type="button" role="menuitem" onClick={() => { insertRow(false); setMenu(null) }}><Plus size={13} />Wiersz powyżej</button>
+            <button type="button" role="menuitem" onClick={() => { insertRow(true); setMenu(null) }}><Plus size={13} />Wiersz poniżej</button>
+            <button type="button" role="menuitem" onClick={() => { insertCol(false); setMenu(null) }}><Plus size={13} />Kolumna z lewej</button>
+            <button type="button" role="menuitem" onClick={() => { insertCol(true); setMenu(null) }}><Plus size={13} />Kolumna z prawej</button>
+            <hr />
+            <button type="button" role="menuitem" className="is-danger" disabled={cells.length < 2} onClick={() => { deleteRow(); setMenu(null) }}><Trash2 size={13} />Usuń wiersz</button>
+            <button type="button" role="menuitem" className="is-danger" disabled={(cells[0]?.length ?? 0) < 2} onClick={() => { deleteCol(); setMenu(null) }}><Trash2 size={13} />Usuń kolumnę</button>
+          </div>}
+        </div>
+        {editing
+          ? tb(false, 'Zakończ edycję (Enter)', () => stopEdit(), <Check size={14} />)
+          : tb(false, 'Edytuj treść (Enter, F2 lub dwuklik)', () => startEdit(), <Pencil size={14} />)}
+      </div>
+    </div>, document.body)}
+    <div className="plan-scroll" ref={scrollRef} onMouseDown={() => setMenu(null)}>
       <table ref={tableRef} tabIndex={0} onKeyDown={onKey} aria-label="Tabela planu"
-        className={`plan-grid ${pad}${view.wrap ? '' : ' is-nowrap'}${view.headerRow ? ' has-head-row' : ''}${view.headerCol ? ' has-head-col' : ''}${q ? ' is-searching' : ''}`}>
+        className={`plan-grid ${pad}${view.wrap ? '' : ' is-nowrap'}${view.headerRow ? ' has-head-row' : ''}${view.headerCol ? ' has-head-col' : ''}${q ? ' is-searching' : ''}${editable ? ' is-editable' : ''}`}>
         <tbody>{display.map((row, r) => <tr key={r}>{row.map((d, c) => {
           if (d.hidden) return null
           const head = (view.headerRow && r === 0) || (view.headerCol && c === 0)
           const Tag = head ? 'th' : 'td'
           const color = view.colors && d.cell.bg
-          const style: CSSProperties | undefined = color ? { background: d.cell.bg, color: readableInk(d.cell.bg!, d.cell.fg) } : undefined
+          const style: CSSProperties | undefined = color ? { background: d.cell.bg, color: readableInk(d.cell.bg!, d.cell.fg) } : d.cell.fg ? { color: d.cell.fg } : undefined
           const match = q && d.cell.v.toLowerCase().includes(q)
           const isSel = sel && sel.r === d.sr && sel.c === d.sc
+          const isEditing = isSel && editing
           const date = dateCols.get(c)
           const cls = [
             head && 'is-head', view.headerRow && r === 0 && 'is-top', view.headerCol && c === 0 && 'is-side', color && 'is-colored',
-            match && 'is-hit', isSel && 'is-sel', d.cell.b && 'is-bold', d.cell.i && 'is-italic',
+            match && 'is-hit', isSel && 'is-sel', isEditing && 'is-editing', d.cell.b && 'is-bold', d.cell.i && 'is-italic',
+            d.cell.u && 'is-underline', d.cell.s && 'is-strike', d.cell.fs && `is-fs-${d.cell.fs}`,
             d.cell.a === 'c' && 'is-center', d.cell.a === 'r' && 'is-right', date && date === todayIso && 'is-today',
             !d.cell.v && !d.cell.img && 'is-empty',
           ].filter(Boolean).join(' ')
           return <Tag key={c} colSpan={d.cs > 1 ? d.cs : undefined} rowSpan={d.rs > 1 ? d.rs : undefined} className={cls} style={style}
-            onMouseDown={() => setSel({ r: d.sr, c: d.sc })}
-            onDoubleClick={() => editable && window.setTimeout(() => editorRef.current?.focus(), 0)}>
-            {d.cell.img && <a className="plan-cell-img" href={d.cell.img.startsWith('data:') ? undefined : d.cell.img} target="_blank" rel="noopener noreferrer"><img src={d.cell.img} alt="" loading="lazy" /></a>}
-            {d.cell.v && (d.cell.href
-              ? <a href={d.cell.href} target="_blank" rel="noopener noreferrer">{highlight(d.cell.v, q)}</a>
-              : <span className="plan-cell-text">{linkify(d.cell.v, q)}</span>)}
+            onMouseDown={e => { if (isEditing) return; if ((e.target as HTMLElement).closest('a') && !editable) return; setMenu(null); if (!isSel) { setEditing(false); setSel({ r: d.sr, c: d.sc }) } }}
+            onDoubleClick={() => { if (editable && !d.cell.x) { original.current = d.cell.v; setSel({ r: d.sr, c: d.sc }); setEditing(true) } }}>
+            {isEditing
+              ? <textarea ref={cellEditorRef} className="plan-cell-editor" autoFocus value={d.cell.v} aria-label={`Treść komórki ${colName(d.sc)}${d.sr + 1}`}
+                  onFocus={e => { const n = e.currentTarget.value.length; e.currentTarget.setSelectionRange(n, n) }}
+                  onChange={e => setCell(d.sr, d.sc, { v: e.target.value })}
+                  onBlur={e => { if (!(e.relatedTarget as HTMLElement | null)?.closest('.plan-cell-toolbar')) setEditing(false) }}
+                  onKeyDown={e => {
+                    if (mdShortcut(e, v => setCell(d.sr, d.sc, { v }))) return
+                    if (e.key === 'Escape') { e.preventDefault(); stopEdit(true) }
+                    else if (e.key === 'Enter' && !e.shiftKey && !e.altKey) { e.preventDefault(); stopEdit(); move(1, 0) }
+                    else if (e.key === 'Tab') { e.preventDefault(); stopEdit(); move(0, e.shiftKey ? -1 : 1) }
+                  }} />
+              : <div className="plan-cell-body">
+                {d.cell.img && <a className="plan-cell-img" href={d.cell.img.startsWith('data:') ? undefined : d.cell.img} target="_blank" rel="noopener noreferrer"><img src={d.cell.img} alt="" loading="lazy" /></a>}
+                {d.cell.v && (d.cell.href
+                  ? <a href={d.cell.href} target="_blank" rel="noopener noreferrer">{highlight(d.cell.v, q)}</a>
+                  : q ? <span className="plan-cell-text">{linkify(d.cell.v, q)}</span> : <MarkdownText text={d.cell.v} className="plan-md plan-cell-md" />)}
+              </div>}
           </Tag>
         })}</tr>)}</tbody>
       </table>
     </div>
+    {editable && <p className="plan-grid-hint">Kliknij komórkę, aby ją sformatować; pisz od razu lub kliknij dwukrotnie, aby edytować. Enter — zatwierdź, Shift+Enter — nowa linia, Esc — anuluj. W treści działa markdown: **pogrubienie**, *kursywa*, listy „- ”, [link](https://…).</p>}
   </>
+}
+
+const BG_COLORS = ['#fde2e2', '#fde9d4', '#fff3c4', '#dcf2dc', '#d7ecf7', '#e3e0f7', '#f2e1ee', '#e8e8e8', '#c62828', '#ef6c00', '#f9a825', '#2e7d32', '#1565c0', '#5e35b1', '#ad1457', '#455a64']
+const INK_COLORS = ['#0e2235', '#5b6b7a', '#b3261e', '#c0561b', '#8a6d00', '#1e6b32', '#1556a8', '#5b3aa8', '#a1246a', '#ffffff']
+
+function ColorMenu({ value, ink, onPick }: { value?: string; ink?: boolean; onPick: (c: string | undefined) => void }) {
+  return <div className="plan-tb-menu plan-tb-colors" role="menu">
+    <div className="plan-tb-swatches">{(ink ? INK_COLORS : BG_COLORS).map(c =>
+      <button key={c} type="button" className={`plan-tb-chip${value === c ? ' is-on' : ''}`} style={{ background: c }} title={c} aria-label={`Kolor ${c}`} onClick={() => onPick(c)} />)}</div>
+    <div className="plan-tb-colors-row">
+      <label className="plan-tb-custom">Własny<input type="color" value={value ?? (ink ? '#0e2235' : '#ffffff')} onChange={e => onPick(e.target.value)} /></label>
+      <button type="button" onClick={() => onPick(undefined)}><X size={13} />Brak</button>
+    </div>
+  </div>
 }

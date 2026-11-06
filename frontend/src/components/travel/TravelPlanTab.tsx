@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import MarkdownField, { MdToolbar } from './plan/MarkdownField'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { travelsApi } from '../../api/travels'
@@ -120,15 +121,15 @@ export default function TravelPlanTab({ travelId, editable = false }: { travelId
         <thead><tr><th>Data</th><th>Godzina</th><th>Miejsce / trasa</th><th>Co planuję</th>{editable && <th>Akcje</th>}</tr></thead>
         <tbody>{rows.map((row, index) => <tr key={row.id || index}>
           {(['date', 'time', 'place', 'description'] as const).map(key => <td className="field" key={key} data-label={{date: 'Data', time: 'Godzina', place: 'Miejsce / trasa', description: 'Co planuję'}[key]}>{editable ? key === 'description' ?
-            <textarea aria-label={`Co planuję — pozycja ${index + 1}`} value={row[key]} onChange={e => update({ ...plan, days: plan.days.map((r, i) => i === index ? { ...r, [key]: e.target.value } : r) })} /> :
+            <MarkdownField label={`Co planuję — pozycja ${index + 1}`} placeholder="Kliknij, aby opisać plan dnia (markdown)" value={row[key]} onChange={v => update({ ...plan, days: plan.days.map((r, i) => i === index ? { ...r, [key]: v } : r) })} /> :
             <input aria-label={`${({ date: 'Data', time: 'Godzina', place: 'Miejsce / trasa' })[key]} — pozycja ${index + 1}`} type={key === 'date' || key === 'time' ? key : 'text'} value={row[key]} onChange={e => update({ ...plan, days: plan.days.map((r, i) => i === index ? { ...r, [key]: e.target.value } : r) })} />
-            : row[key] || (key === 'date' ? 'Do ustalenia' : '—')}</td>)}
+            : key === 'description' && row[key] ? <div className="plan-md-field is-readonly"><MarkdownText text={row[key]} className="plan-md" /></div> : row[key] || (key === 'date' ? 'Do ustalenia' : '—')}</td>)}
           {editable && <td><button type="button" className="icon-btn" title="Usuń pozycję" aria-label={`Usuń pozycję ${index + 1}`} onClick={() => update({ ...plan, days: plan.days.filter((_, i) => i !== index) })}><Trash2 size={16} /></button></td>}
         </tr>)}</tbody>
       </table></div>}
       </section>
       <section className="travel-plan-panel"><div className="travel-plan-header"><h3><BookOpen size={18} /><label htmlFor="travel-plan-notes">Notatki i przygotowania</label></h3></div><div className="travel-plan-panel-body field">
-      {editable ? <><p>Pomysły, linki, rezerwacje, lista rzeczy do zrobienia — możesz używać Markdown.</p><textarea id="travel-plan-notes" className="travel-plan-notes" value={plan.notes} onChange={e => update({ ...plan, notes: e.target.value })} placeholder="Co warto zobaczyć? Co zarezerwować? Wklej linki i zapisz pomysły…" /></> : plan.notes ? <MarkdownText text={plan.notes} /> : <p>Brak notatek do planu.</p>}
+      {editable ? <><p>Pomysły, linki, rezerwacje, lista rzeczy do zrobienia — możesz używać Markdown.</p><MdToolbar target={() => document.getElementById('travel-plan-notes') as HTMLTextAreaElement | null} onValue={v => update({ ...plan, notes: v })} /><textarea id="travel-plan-notes" className="travel-plan-notes" value={plan.notes} onChange={e => update({ ...plan, notes: e.target.value })} placeholder="Co warto zobaczyć? Co zarezerwować? Wklej linki i zapisz pomysły…" /></> : plan.notes ? <MarkdownText text={plan.notes} /> : <p>Brak notatek do planu.</p>}
       </div></section>
     </fieldset>
     {editable && dirty && <p role="status">Masz niezapisane zmiany. Użyj przycisku „Zapisz plan”, aby były dostępne na innych urządzeniach.</p>}

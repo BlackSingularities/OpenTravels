@@ -72,7 +72,7 @@ function parseBlocks(markdown: string): Block[] {
 
 function renderInline(text: string): ReactNode[] {
   const nodes: ReactNode[] = []
-  const pattern = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)\s]+\))/g
+  const pattern = /(\*\*[^*]+\*\*|~~[^~]+~~|\*[^*\s][^*]*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)\s]+\)|https?:\/\/[^\s<>()]+[^\s<>().,;:!?])/g
   let last = 0
   let match: RegExpExecArray | null
 
@@ -82,6 +82,10 @@ function renderInline(text: string): ReactNode[] {
     const key = `${match.index}-${token}`
     if (token.startsWith('**')) {
       nodes.push(<strong key={key}>{token.slice(2, -2)}</strong>)
+    } else if (token.startsWith('~~')) {
+      nodes.push(<s key={key}>{token.slice(2, -2)}</s>)
+    } else if (token.startsWith('http')) {
+      nodes.push(<a key={key} href={token} target="_blank" rel="noreferrer">{token.replace(/^https?:\/\/(www\.)?/, '').slice(0, 48)}</a>)
     } else if (token.startsWith('*')) {
       nodes.push(<em key={key}>{token.slice(1, -1)}</em>)
     } else if (token.startsWith('`')) {
@@ -119,7 +123,12 @@ export default function MarkdownText({ text, className }: MarkdownTextProps) {
           const Tag = block.ordered ? 'ol' : 'ul'
           return (
             <Tag key={index}>
-              {block.items.map((item, itemIndex) => <li key={itemIndex}>{renderInline(item)}</li>)}
+              {block.items.map((item, itemIndex) => {
+                const task = /^\[([ xX])\]\s+(.*)$/.exec(item)
+                return task
+                  ? <li key={itemIndex} className={`is-task${task[1] !== ' ' ? ' is-done' : ''}`}><span className="md-check" aria-hidden="true">{task[1] !== ' ' ? '✓' : ''}</span>{renderInline(task[2])}</li>
+                  : <li key={itemIndex}>{renderInline(item)}</li>
+              })}
             </Tag>
           )
         }
