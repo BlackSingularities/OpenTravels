@@ -66,7 +66,7 @@ function CostStub({ cost, label = 'Koszt', note, children }: {
   // nothing paid and nothing to explain → an empty stub, no "bez kosztu" filler
   if (!hasPrice && !note && !children) return <div className="jr-stub is-empty" />
   return (
-    <div className="jr-stub">
+    <div className="jr-stub"><div className="jr-stub-in">
       <span className="jr-stub-label">{label}</span>
       {hasPrice ? (
         <>
@@ -80,7 +80,7 @@ function CostStub({ cost, label = 'Koszt', note, children }: {
         note && <strong className="jr-stub-amount is-empty">{note}</strong>
       )}
       {children}
-    </div>
+    </div></div>
   )
 }
 

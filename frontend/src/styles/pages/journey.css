@@ -309,7 +309,7 @@
   .jr-day-empty { padding: var(--s-4) 0; color: var(--ink-3); font-size: var(--fs-sm); }
 
   /* items hang off the spine */
-  .jr-items { display: grid; gap: 14px; }
+  .jr-items { display: grid; gap: 10px; }
   .jr-item {
     position: relative;
     display: grid;
@@ -371,13 +371,13 @@
   .jr-ticket-main {
     position: relative;
     display: grid;
-    gap: 12px;
+    gap: 8px;
     min-width: 0;
-    padding: 16px 18px 16px 20px;
+    padding: 12px 14px 12px 16px;
   }
   .jr-ticket-main::before {
     content: '';
-    position: absolute; left: 20px; top: 0;
+    position: absolute; left: 16px; top: 0;
     width: 44px; height: 3px;
     border-radius: 0 0 3px 3px;
     background: var(--tone);
@@ -389,10 +389,10 @@
     color: color-mix(in srgb, var(--tone) 85%, var(--ink));
   }
   .jr-ticket-carrier { font-size: var(--fs-sm); font-weight: 650; font-stretch: var(--stretch-wide); color: var(--ink); }
-  .jr-ticket-fields { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+  .jr-ticket-fields { display: flex; flex-wrap: wrap; gap: 4px 16px; }
   .jr-ticket-fields dt { font-size: var(--fs-2xs); color: var(--ink-3); }
   .jr-ticket-fields dd { font-size: var(--fs-sm); font-weight: 600; }
-  .jr-ticket-note { font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.5; padding-top: 10px; border-top: 1px dashed var(--rule); }
+  .jr-ticket-note { font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.4; padding-top: 6px; border-top: 1px dashed var(--rule); }
 
   .jr-stub {
     position: relative;
@@ -400,7 +400,6 @@
     gap: 2px;
     margin: 12px 0;
     padding: 6px 12px;
-    border-left: 2px dashed var(--rule-strong);
     text-align: center;
     transform-origin: 0 0;
     transition: transform var(--t-slow) var(--ease-spring);
@@ -664,7 +663,6 @@
   /* ── responsive ──────────────────────────────────────────────── */
   @media (max-width: 1100px) {
     .jr-feed { --rail-w: 170px; --gap: 48px; }
-    .jr-ticket { --stub: 132px; }
   }
   @media (max-width: 860px) {
     .jr-feed { --spine-x: 13px; }
@@ -698,7 +696,7 @@
   @media (max-width: 560px) {
     .jr-ticket, .jr-stay { grid-template-columns: minmax(0, 1fr); --stub: 0px; }
     .jr-ticket::before { -webkit-mask: none; mask: none; }
-    .jr-stub { margin: 0 16px; padding: 10px 0 14px; border-left: 0; border-top: 2px dashed var(--rule-strong); grid-template-columns: 1fr auto; justify-items: start; text-align: left; }
+    .jr-stub { margin: 0 16px; padding: 10px 0 14px; border-top: 2px dashed var(--rule-strong); grid-template-columns: 1fr auto; justify-items: start; text-align: left; }
     .jr-stub-amount { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
     .jr-stay-photo { height: 150px; border-radius: var(--r-lg) var(--r-lg) 0 0; }
     .jr-pass-code { font-size: 1.8rem; }
@@ -789,7 +787,7 @@
   /* ── one cost column for every item ──────────────────────────────
      Tickets, activities and receipts share --stub so amounts line up in a
      single column down the whole day. */
-  .jr-feed { --stub: 168px; --map-w: clamp(180px, 22%, 300px); }
+  .jr-feed { --stub: 76px; --map-w: clamp(180px, 22%, 300px); }
   .jr-ticket { --stub: inherit; }
   .jr-ticket.has-map { grid-template-columns: minmax(0, 1fr) var(--map-w) var(--stub); }
   .jr-stay { grid-template-columns: minmax(0, 1fr) var(--stub); }
@@ -806,7 +804,7 @@
     content: ''; position: absolute; inset: 0;
     background: repeating-linear-gradient(135deg, transparent 0 9px, var(--fill) 9px 10px);
   }
-  .jr-ticket-map { margin: 12px 0; border-radius: var(--r-md); box-shadow: inset 0 0 0 1px var(--rule-soft); }
+  .jr-ticket-map { margin: 8px 0; border-radius: var(--r-md); box-shadow: inset 0 0 0 1px var(--rule-soft); }
   .jr-ticket-map .leaflet-container { border-radius: var(--r-md); }
 
   /* activity + receipt: same stub as tickets */
@@ -847,7 +845,7 @@
   .jr-daymap-legend i::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
   .jr-daymap-map { height: clamp(220px, 26vw, 340px); min-height: 0; }
 
-  @media (max-width: 1100px) { .jr-feed { --stub: 140px; } }
+  @media (max-width: 1100px) { .jr-feed { --stub: 72px; } }
   @media (max-width: 860px) {
     .jr-daymap { margin-left: 0; }
     .jr-ticket.has-map, .jr-stay.has-map, .jr-stay.has-photo.has-map { grid-template-columns: minmax(0, 1fr) var(--stub); }
@@ -1348,7 +1346,6 @@
         radial-gradient(circle var(--notch) at 100% 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
     }
     .jr-ticket.has-map .jr-ticket-map .leaflet-container { border-radius: 0; }
-    .jr-ticket.has-map .jr-stub { border-left-color: transparent; }
   }
 }
 
@@ -1359,7 +1356,7 @@
   @container jr-body (max-width: 820px) {
     .jr-ticket.has-map, .jr-stay.has-map { grid-template-columns: minmax(0, 1fr) var(--stub); }
     .jr-stay.has-photo.has-map { grid-template-columns: 132px minmax(0, 1fr) var(--stub); }
-    .jr-ticket.has-map .jr-ticket-map { grid-column: 1; grid-row: 2; margin: 0 18px 16px 20px; height: 150px; border-radius: var(--r-md); }
+    .jr-ticket.has-map .jr-ticket-map { grid-column: 1; grid-row: 2; margin: 0 14px 12px 16px; height: 150px; border-radius: var(--r-md); }
     .jr-stay.has-photo.has-map .jr-ticket-map { grid-column: 2; }
     .jr-ticket.has-map .jr-stub { grid-column: -2; grid-row: 1 / span 2; }
     .jr-stay.has-photo.has-map .jr-stay-photo { grid-row: 1 / span 2; }
@@ -1378,7 +1375,7 @@
   .jr-card.jr-activity { box-shadow: 0 0 0 1px var(--rule), var(--e-1); }
   .jr-card.jr-activity::before {
     content: '';
-    position: absolute; left: 20px; top: 0;
+    position: absolute; left: 16px; top: 0;
     width: 44px; height: 3px;
     border-radius: 0 0 3px 3px;
     background: var(--accent-c, var(--cat-activity));
@@ -1394,7 +1391,7 @@
   /* purchases (food, shopping…) get the same top tab */
   .jr-receipt::after {
     content: '';
-    position: absolute; left: 20px; top: 0;
+    position: absolute; left: 16px; top: 0;
     width: 44px; height: 3px;
     border-radius: 0 0 3px 3px;
     background: var(--cat-shopping);
@@ -1589,4 +1586,24 @@
   .jr-photos--masonry .jr-photo img { height: auto; min-height: 60px; }
   .jr-photos--masonry .jr-photo[style*='aspect-ratio'] img { height: 100%; min-height: 0; }
   .jr-photos--masonry.is-scroll { max-height: 460px; overflow-y: auto; }
+}
+
+@layer pages {
+  /* cost stub: label, amount and rate rotated 90°, read bottom to top,
+     in one narrow fixed-width column */
+  .jr-stub { padding: 4px 0; }
+  .jr-stub-in {
+    display: grid; justify-items: center; align-content: center; gap: 2px;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    max-block-size: 100%;
+    white-space: nowrap;
+  }
+  .jr-stub-orig, .jr-stub-split { white-space: nowrap; }
+  @media (max-width: 860px) {
+    .jr-receipt.has-thumb .jr-stub-in { writing-mode: horizontal-tb; transform: none; }
+  }
+  @media (max-width: 560px) {
+    .jr-stub-in { display: contents; writing-mode: horizontal-tb; transform: none; }
+  }
 }
