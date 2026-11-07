@@ -1660,3 +1660,9 @@
   /* gap between trips: plain text, no pill */
   .jrs-gap-label { border: 0; background: none; box-shadow: none; }
 }
+
+@layer pages {
+  /* record parameters: centred in every tile, whatever the type */
+  .jr-ticket-fields { justify-content: center; text-align: center; }
+  .jr-ticket-fields > div { display: grid; justify-items: center; }
+}
