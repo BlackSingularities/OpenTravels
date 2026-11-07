@@ -14,6 +14,7 @@
  */
 import type { Accommodation, CarTrip, ExpenseItem, Flight, OtherTransport, Photo, Travel } from '../../types'
 import { effectiveCheckIn, effectiveCheckOut } from '../../utils/accommodation'
+import { byTakenTime } from '../../utils/photoOrder'
 import { normalizeTransportType } from '../../config/constants'
 
 export type CostCategory = 'transport' | 'stay' | 'activity' | 'food' | 'shopping'
@@ -377,7 +378,7 @@ export function buildJourney({ travel, flights, carTrips, other, expenseItems, p
       items: dayItems,
       photos: photos
         .filter(p => datePart(p.date) === date)
-        .sort((a, b) => (a.time ?? '').localeCompare(b.time ?? '')),
+        .sort(byTakenTime),
       weather: weatherByDate.get(date),
       cities,
       night: night ? { stay: night.stay, nightNo: night.n + 1 } : undefined,

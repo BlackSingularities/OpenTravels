@@ -160,11 +160,11 @@ def photo_moment(photo: Dict[str, Any]) -> Tuple[Optional[datetime], bool, str]:
         raw = photo.get("date") or ""
         day_only = (photo.get("dateSource") or "") in DAY_ONLY_SOURCES or len(raw) < 16
         return to_utc(_parse_naive(raw), CAMERA_TZ), day_only, CAMERA_TZ
-    date = photo.get("date") or ""
-    time = photo.get("time") or ""
-    raw = f"{date[:10]}T{time}" if time and len(date) >= 10 else date
-    tz = photo.get("timezone") or CAMERA_TZ
-    return to_utc(_parse_naive(raw), tz), len(raw) < 16, tz
+    # uploads: a camera keeps Polish time, a phone the local zone (services/photo_time.py)
+    from .photo_time import clock_zone, wall_time
+    wall, day_only = wall_time(photo)
+    tz = clock_zone(photo)
+    return to_utc(wall, tz), day_only, tz
 
 
 # ── hint sources ───────────────────────────────────────────────────────────────

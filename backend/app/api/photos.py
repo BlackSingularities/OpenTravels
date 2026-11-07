@@ -9,6 +9,7 @@ from ..services.data_service import get_data_service
 from ..services import library_service as lib
 from ..services import photo_exif_service as exif_service
 from ..services.photo_location_hints import location_hints
+from ..services.photo_time import chronological
 
 router = APIRouter(prefix="/api/photos", tags=["photos"])
 
@@ -71,9 +72,9 @@ async def list_photos(
             media_type=type, gps=gps, order="date_desc",
         )
 
-    if library:
-        # Two sources only merge sensibly on one axis: when the frame was taken.
-        photos = sorted(photos + library, key=lambda p: str(p.get("date") or ""), reverse=True)
+    # Two sources only merge sensibly on one axis: when the frame was really taken
+    # (camera = Polish time, phone = local time — services/photo_time.py), newest first.
+    photos = chronological(photos + library, newest_first=True)
 
     if sort == "missing_location":
         # Stable sort — items without coordinates first, original order preserved within each group.

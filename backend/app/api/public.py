@@ -110,7 +110,8 @@ async def get_public_travel(token: str):
 async def get_public_photos(token: str):
     travel_id, user_id = _resolve_token(token)
     photos = get_data_service(user_id).get_photos_by_travel_id(travel_id)
-    return _strip_pdf_photos(photos)
+    from ..services.photo_time import chronological
+    return chronological(_strip_pdf_photos(photos))
 
 
 @router.get("/travel/{token}/timeline")

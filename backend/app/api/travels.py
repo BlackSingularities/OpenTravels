@@ -292,7 +292,9 @@ async def get_travel_photos(travel_id: str, current_user: User = Depends(get_cur
     library, _ = library_service.query_items(
         get_effective_user_id(current_user.id), travel_id=travel_id, order="date_asc"
     )
-    return photos + library
+    # chronologically by the real moment (camera = Polish time, phone = local) — services/photo_time.py
+    from ..services.photo_time import chronological
+    return chronological(photos + library)
 
 
 @router.get("/{travel_id}/expenses")

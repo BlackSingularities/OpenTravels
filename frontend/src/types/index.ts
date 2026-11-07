@@ -314,6 +314,8 @@ export interface OtherTransport {
 
 export interface Photo {
   id: string
+  /** Real moment of the shot in UTC (camera = Polish time, phone = local) — set by the API for ordering. */
+  takenUtc?: string | null
   travelId: string
   filename: string
   imagePath: string

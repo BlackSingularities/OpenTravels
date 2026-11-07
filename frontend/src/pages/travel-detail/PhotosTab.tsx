@@ -8,17 +8,20 @@ import EmptyState from '../../components/ui/EmptyState'
 import PhotoMasonryGrid from '../../components/ui/PhotoMasonryGrid'
 import { formatDate } from '../../utils/formatters'
 import type { Photo } from '../../types'
+import { byTakenTime } from '../../utils/photoOrder'
 
 interface Props { travelId: string }
 
 export default function PhotosTab({ travelId }: Props) {
   const [activeDate, setActiveDate] = useState<string | null>(null)
 
-  const { data: photos = [], isLoading } = useQuery<Photo[]>({
+  const { data: unsorted = [], isLoading } = useQuery<Photo[]>({
     queryKey: queryKeys.travels.photos(travelId),
     queryFn: () => travelsApi.photos(travelId),
   })
   const openLightbox = useUIStore((s) => s.openLightbox)
+  // chronologically by the real moment of the shot (camera = Polish time, phone = local)
+  const photos = [...unsorted].sort(byTakenTime)
 
   if (isLoading) return (
     <div className="photo-masonry-grid photo-masonry-loading">
@@ -34,7 +37,8 @@ export default function PhotosTab({ travelId }: Props) {
 
   const byDate: Record<string, Photo[]> = {}
   for (const photo of photos) {
-    const date = photo.date ?? ''
+    // NAS frames carry their time inside `date` — group by the day only
+    const date = (photo.date ?? '').slice(0, 10)
     if (!byDate[date]) byDate[date] = []
     byDate[date].push(photo)
   }
