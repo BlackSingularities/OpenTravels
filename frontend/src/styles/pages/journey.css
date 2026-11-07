@@ -1623,3 +1623,40 @@
     pointer-events: none;
   }
 }
+
+@layer pages {
+  /* day navigator v2: flag + city + length, weather, event marks, stacked cost */
+  .jr-dn { --cell: 58px; }
+  .jr-dn-city {
+    display: flex; align-items: center; gap: 5px;
+    margin: 0 2px 4px; padding: 4px 6px 3px;
+    border-top: 0; border-radius: var(--r-sm);
+    background: var(--copper-soft);
+  }
+  .jr-dn-city.is-alt { background: var(--teal-soft); color: var(--teal-ink); }
+  .jr-dn-city.is-blank { background: none; }
+  .jr-dn-city-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .jr-dn-city-len { margin-left: auto; font-size: 10px; font-weight: 600; opacity: 0.75; }
+  .jr-dn-day { height: 112px; padding-top: 4px; }
+  .jr-dn-day.is-weekend:not([aria-current='true']) { background: color-mix(in srgb, var(--fill) 60%, transparent); }
+  .jr-dn-day.is-weekend .jr-dn-wd { color: var(--copper-ink); }
+  .jr-dn-day.is-month .jr-dn-wd { font-weight: 750; color: var(--ink); }
+  .jr-dn-day.is-past:not([aria-current='true']) .jr-dn-n { opacity: 0.55; }
+  .jr-dn-wx { display: inline-flex; align-items: center; gap: 2px; height: 15px; font-size: 10px; font-weight: 600; color: var(--ink-3); }
+  .jr-dn-mark { display: inline-flex; gap: 3px; align-items: center; }
+  .jr-dn-mark i { width: 5px; height: 5px; border-radius: 50%; }
+  .jr-dn-mark i.is-act { background: var(--teal); }
+  .jr-dn-mark i.is-photo { background: var(--ink-4); }
+  .jr-dn-amt { position: absolute; left: 0; right: 0; bottom: calc(var(--h) * 26px + 5px); font-size: 9px; font-weight: 650; color: var(--ink-3); line-height: 1; }
+  .jr-dn-cost {
+    display: flex; flex-direction: column-reverse; overflow: hidden;
+    width: 22px; margin-left: -11px;
+    height: calc(var(--h) * 26px + 2px);
+  }
+  .jr-dn-cost > span { min-height: 1px; }
+  .jr-dn-day[aria-current='true'] .jr-dn-wx,
+  .jr-dn-day[aria-current='true'] .jr-dn-amt { color: var(--ink-4); }
+
+  /* gap between trips: plain text, no pill */
+  .jrs-gap-label { border: 0; background: none; box-shadow: none; }
+}

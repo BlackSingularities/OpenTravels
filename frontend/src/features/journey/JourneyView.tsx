@@ -297,22 +297,24 @@ const Hero = memo(function Hero({ travel, journey }: { travel: Travel; journey: 
 const dayCity = (d: JourneyDay): string => d.night?.stay.acc.city || d.cities[d.cities.length - 1]?.city || ''
 
 /** Consecutive days in the same city → one band over the day strip. */
-function cityBands(days: JourneyDay[]): Array<{ city: string; from: number; span: number }> {
-  const bands: Array<{ city: string; from: number; span: number }> = []
+function cityBands(days: JourneyDay[]): Array<{ city: string; country?: string; from: number; span: number }> {
+  const bands: Array<{ city: string; country?: string; from: number; span: number }> = []
   days.forEach((d, i) => {
     const city = d.inRange ? dayCity(d) : ''
     const last = bands[bands.length - 1]
     if (last && last.city === city) last.span++
-    else bands.push({ city, from: i + 1, span: 1 })
+    else bands.push({ city, country: d.cities.find(c => c.city === city)?.country ?? d.cities[0]?.country, from: i + 1, span: 1 })
   })
   return bands
 }
 
 const MOVE_KINDS = new Set(['flight', 'transport', 'car'])
+const kShort = (v: number) => (v >= 10000 ? `${Math.round(v / 1000)}k` : v >= 1000 ? `${(v / 1000).toFixed(1).replace('.', ',')}k` : String(Math.round(v)))
 
 function DayNav({ days, active, max, onJump }: { days: JourneyDay[]; active: string | null; max: number; onJump: (date: string) => void }) {
   const listRef = useRef<HTMLDivElement>(null)
   const bands = useMemo(() => cityBands(days), [days])
+  const activeIdx = days.findIndex(d => d.date === active)
 
   // keep the active day in view without yanking the page
   useEffect(() => {
@@ -326,31 +328,60 @@ function DayNav({ days, active, max, onJump }: { days: JourneyDay[]; active: str
   return (
     <nav className="jr-daynav" aria-label="Dni podróży">
       <div ref={listRef} className="jr-dn" style={{ '--n': days.length } as React.CSSProperties}>
-        {bands.map(b => (
-          <span key={b.from} className={`jr-dn-city${b.city ? '' : ' is-blank'}`} style={{ gridColumn: `${b.from} / span ${b.span}` }}>
-            {b.city && <span>{b.city}</span>}
+        {bands.map((b, bi) => (
+          <span key={b.from} className={`jr-dn-city${b.city ? '' : ' is-blank'}${bi % 2 ? ' is-alt' : ''}`} style={{ gridColumn: `${b.from} / span ${b.span}` }}>
+            {b.city && (
+              <>
+                {b.country && <CountryFlag country={b.country} />}
+                <span className="jr-dn-city-name">{b.city}</span>
+                {b.span > 1 && <span className="jr-dn-city-len num">{b.span} dni</span>}
+              </>
+            )}
           </span>
         ))}
         {days.map((d, i) => {
           const moves = d.items.filter(it => MOVE_KINDS.has(it.kind))
           const flies = moves.some(it => it.kind === 'flight')
+          const stays = d.items.some(it => it.kind === 'checkin')
+          const acts = d.items.filter(it => it.kind === 'activity' || it.kind === 'purchase').length
           const first = i === 0 || d.date.slice(5, 7) !== days[i - 1].date.slice(5, 7)
+          const wd = new Date(`${d.date}T12:00:00`).getDay()
+          const w = d.weather
+          const parts = COST_CATEGORIES.map(c => ({ id: c.id, color: c.color, value: d.cost.byCategory[c.id] ?? 0 })).filter(p => p.value > 0)
           return (
             <button
               key={d.date}
               type="button"
               aria-current={active === d.date}
-              className={`jr-dn-day${d.inRange ? '' : ' is-outside'}${d.items.length + d.photos.length === 0 ? ' is-empty' : ''}`}
+              className={`jr-dn-day${d.inRange ? '' : ' is-outside'}${d.items.length + d.photos.length === 0 ? ' is-empty' : ''}${wd === 0 || wd === 6 ? ' is-weekend' : ''}${first && i > 0 ? ' is-month' : ''}${activeIdx >= 0 && i < activeIdx ? ' is-past' : ''}`}
               style={{ gridColumn: i + 1, '--h': max > 0 ? d.cost.total / max : 0 } as React.CSSProperties}
               onClick={() => onJump(d.date)}
-              title={`${d.inRange ? `Dzień ${d.index} · ` : ''}${formatDate(d.date, 'EEEE, d MMMM')}${d.cost.total ? ` — ${plnShort(d.cost.total)}` : ''}`}
+              title={[
+                `${d.inRange ? `Dzień ${d.index} · ` : ''}${formatDate(d.date, 'EEEE, d MMMM')}`,
+                d.cost.total ? `Koszt: ${plnShort(d.cost.total)}` : null,
+                moves.length ? `Przejazdy: ${moves.length}` : null,
+                acts ? `Aktywności i zakupy: ${acts}` : null,
+                d.photos.length ? `Zdjęcia: ${d.photos.length}` : null,
+                w?.tempMax != null ? `Pogoda: ${Math.round(w.tempMax)}°${w.description ? `, ${w.description}` : ''}` : null,
+              ].filter(Boolean).join('\n')}
             >
               <span className="jr-dn-wd">{first ? formatDate(d.date, 'LLL') : formatDate(d.date, 'EEEEEE')}</span>
               <span className="jr-dn-n num">{Number(d.date.slice(8, 10))}</span>
-              <span className="jr-dn-mark" aria-hidden="true">
-                {flies ? <AppIcon name="plane" size={11} /> : moves.length > 0 ? <AppIcon name="route" size={11} /> : d.photos.length > 0 ? <i /> : null}
+              <span className="jr-dn-wx">
+                {w && <WeatherIcon code={w.icon} size={14} />}
+                {w?.tempMax != null && <span className="num">{Math.round(w.tempMax)}°</span>}
               </span>
-              <span className="jr-dn-cost" aria-hidden="true" />
+              <span className="jr-dn-mark" aria-hidden="true">
+                {flies && <AppIcon name="plane" size={11} />}
+                {!flies && moves.length > 0 && <AppIcon name="route" size={11} />}
+                {stays && <AppIcon name="key" size={11} />}
+                {acts > 0 && <i className="is-act" />}
+                {d.photos.length > 0 && <i className="is-photo" />}
+              </span>
+              <span className="jr-dn-amt num" aria-hidden="true">{d.cost.total > 0 ? kShort(d.cost.total) : ''}</span>
+              <span className="jr-dn-cost" aria-hidden="true">
+                {parts.map(p => <span key={p.id} style={{ flexGrow: p.value, background: p.color }} />)}
+              </span>
             </button>
           )
         })}
@@ -397,7 +428,22 @@ const DayPhotos = memo(function DayPhotos({ photos, onOpen }: { photos: Photo[];
   )
 })
 
-const DayRail = memo(function DayRail({ day }: { day: JourneyDay }) {
+/** Runs of consecutive empty days in the same place collapse into one row. */
+function groupEmptyDays(days: JourneyDay[]): { day: JourneyDay; until?: JourneyDay; merged?: string[] }[] {
+  const isBlank = (d: JourneyDay) => d.items.length === 0 && d.photos.length === 0 && !d.night
+  const place = (d: JourneyDay) => `${d.inRange}|${d.cities.map(c => c.city).join('>')}`
+  const out: { day: JourneyDay; until?: JourneyDay; merged?: string[] }[] = []
+  for (const d of days) {
+    const last = out[out.length - 1]
+    if (last && isBlank(d) && isBlank(last.day) && place(d) === place(last.day)) {
+      last.until = d
+      ;(last.merged ??= []).push(d.date)
+    } else out.push({ day: d })
+  }
+  return out
+}
+
+const DayRail = memo(function DayRail({ day, until }: { day: JourneyDay; until?: JourneyDay }) {
   const w = day.weather
   const parts = COST_CATEGORIES.map(c => ({ ...c, value: day.cost.byCategory[c.id] })).filter(p => p.value > 0)
   const counts = {
@@ -410,7 +456,7 @@ const DayRail = memo(function DayRail({ day }: { day: JourneyDay }) {
       {day.inRange ? (
         <div className="jr-rail-head">
           <span className="jr-rail-label">Dzień</span>
-          <span className="jr-rail-num num">{String(day.index).padStart(2, '0')}</span>
+          <span className="jr-rail-num num">{String(day.index).padStart(2, '0')}{until && <>–{String(until.index).padStart(2, '0')}</>}</span>
         </div>
       ) : (
         <div className="jr-rail-head is-outside">
@@ -421,8 +467,12 @@ const DayRail = memo(function DayRail({ day }: { day: JourneyDay }) {
         </div>
       )}
       <time className="jr-rail-date" dateTime={day.date}>
-        <span>{formatDate(day.date, 'EEEE')}</span>
-        {formatDate(day.date, 'd MMMM yyyy')}
+        <span>{formatDate(day.date, 'EEEE')}{until && ` – ${formatDate(until.date, 'EEEE')}`}</span>
+        {until
+          ? (day.date.slice(0, 7) === until.date.slice(0, 7)
+            ? `${formatDate(day.date, 'd')}–${formatDate(until.date, 'd MMMM yyyy')}`
+            : `${formatDate(day.date, 'd MMMM')} – ${formatDate(until.date, 'd MMMM yyyy')}`)
+          : formatDate(day.date, 'd MMMM yyyy')}
       </time>
       {day.cities.length > 0 && (
         <p className="jr-rail-place">
@@ -558,8 +608,11 @@ function dayMapData(day: JourneyDay, gps: GpsIndex, onOpenPhoto?: (id: string, i
   return { layers, pins, any: layers.length + pins.length > 0, ids: new Set([...layers.map(l => l.id), ...pins.map(p => p.id)]) }
 }
 
-const Day = memo(function Day({ day, photosById, gps, onOpen, onOpenPhoto, onOpenImage }: {
+const Day = memo(function Day({ day, until, merged, photosById, gps, onOpen, onOpenPhoto, onOpenImage }: {
   day: JourneyDay
+  /** last day of a run of identical empty days shown as one */
+  until?: JourneyDay
+  merged?: string[]
   photosById: Map<string, Photo>
   gps: GpsIndex
   onOpen: (entity: OpenEntity) => void
@@ -574,9 +627,10 @@ const Day = memo(function Day({ day, photosById, gps, onOpen, onOpenPhoto, onOpe
   return (
     <section className={`jr-day${day.inRange ? '' : ' is-outside'}${empty && !day.night ? ' is-empty' : ''}${hasAside ? ' has-aside' : ''}`} id={`day-${day.date}`} data-date={day.date} aria-label={formatDate(day.date, 'EEEE, d MMMM yyyy')}>
       <span className="jr-node" aria-hidden="true" />
-      <DayRail day={day} />
+      {merged?.map(d => <span key={d} id={`day-${d}`} aria-hidden="true" />)}
+      <DayRail day={day} until={until} />
       <div className="jr-day-body">
-        {empty && <p className="jr-day-empty">Ten dzień nie ma zapisanych wydarzeń.</p>}
+        {empty && <p className="jr-day-empty">{until ? 'Te dni nie mają zapisanych wydarzeń.' : 'Ten dzień nie ma zapisanych wydarzeń.'}</p>}
         <ol className="jr-items">
           {day.items.map(item => (
             <li
@@ -851,10 +905,12 @@ export default function JourneyView({ travelId, variant = 'full', hero = true }:
       ) : (
         <div className="jr-feed" ref={feedRef}>
           <span className="jr-spine" aria-hidden="true"><span ref={fillRef} className="jr-spine-fill" /></span>
-          {journey.days.map(day => (
+          {groupEmptyDays(journey.days).map(({ day, until, merged }) => (
             <Day
               key={day.date}
               day={day}
+              until={until}
+              merged={merged}
               photosById={photosById}
               gps={gps}
               onOpen={openItem}
