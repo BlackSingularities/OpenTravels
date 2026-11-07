@@ -13,6 +13,7 @@ import MarkdownText from '../../components/ui/MarkdownText'
 import Note, { factIcon, parseNote } from '../../components/ui/StructuredNote'
 import RouteMap, { greatCircle, toLatLng, type LatLng } from './RouteMap'
 import type { Photo } from '../../types'
+import { providerLogo } from '../../components/accommodation/AccommodationModal'
 import QueuedImage from '../../components/ui/QueuedImage'
 
 // ── shared bits ─────────────────────────────────────────────────────────────
@@ -55,6 +56,12 @@ function rateLine(cost: Money): string | null {
  * The cost column every item shares — tickets, receipts and activities all
  * put their amount in the same right-hand slot so a day reads down one column.
  */
+function ProviderMark({ name }: { name: string }) {
+  const logo = providerLogo(name)
+  if (!logo || logo.endsWith('default.svg')) return <span className="jr-ticket-carrier">{name}</span>
+  return <img className="jr-provider-logo" src={logo} alt={name} title={name} />
+}
+
 function CostStub({ cost, label = 'Koszt', note, children }: {
   cost?: Money
   label?: string
@@ -335,7 +342,7 @@ export function StayCard({ item, onOpenPhoto, onOpen }: { item: Extract<JourneyI
       <div className="jr-ticket-main">
         <header className="jr-ticket-head">
           <span className="jr-ticket-kind"><AppIcon name="key" size={14} /> Zameldowanie {item.time ? <span className="num">{item.time}</span> : null}</span>
-          {(acc.provider || acc.usługodawca) && <span className="jr-ticket-carrier">{acc.provider || acc.usługodawca}</span>}
+          {(acc.provider || acc.usługodawca) && <ProviderMark name={(acc.provider || acc.usługodawca)!} />}
         </header>
         <h4 className="jr-stay-name">{acc.name}</h4>
         <p className="jr-stay-where">

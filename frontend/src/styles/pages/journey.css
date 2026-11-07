@@ -1607,3 +1607,7 @@
     .jr-stub-in { display: contents; writing-mode: horizontal-tb; transform: none; }
   }
 }
+
+@layer pages {
+  .jr-provider-logo { display: block; height: 18px; width: auto; max-width: 110px; object-fit: contain; }
+}
