@@ -1611,3 +1611,15 @@
 @layer pages {
   .jr-provider-logo { display: block; height: 18px; width: auto; max-width: 110px; object-fit: contain; }
 }
+
+@layer pages {
+  /* day map: no header, legend floats in the bottom-right corner */
+  .jr-daymap { position: relative; }
+  .jr-daymap > figcaption.jr-daymap-legend {
+    position: absolute; right: 10px; bottom: 8px; z-index: 500;
+    padding: 0; border: 0; background: none;
+    font-size: var(--fs-2xs); font-weight: 650; color: var(--ink-2);
+    text-shadow: 0 0 3px var(--surface), 0 0 3px var(--surface);
+    pointer-events: none;
+  }
+}

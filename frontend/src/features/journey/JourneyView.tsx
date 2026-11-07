@@ -614,15 +614,12 @@ const Day = memo(function Day({ day, photosById, gps, onOpen, onOpenPhoto, onOpe
         <aside className="jr-day-aside" aria-label="Mapa i zdjęcia dnia">
         {map.any && (
           <figure className="jr-daymap">
-            <figcaption>
-              <span className="jr-daymap-title"><AppIcon name="map" size={14} /> Mapa dnia</span>
-              <span className="jr-daymap-legend">
+            <figcaption className="jr-daymap-legend">
                 {map.layers.length > 0 && <i style={{ '--c': 'var(--cat-transport)' } as React.CSSProperties}>trasy</i>}
                 {map.pins.some(p => p.color === PIN.stay) && <i style={{ '--c': PIN.stay } as React.CSSProperties}>nocleg</i>}
                 {map.pins.some(p => p.color === PIN.activity || p.color === PIN.food) && <i style={{ '--c': PIN.activity } as React.CSSProperties}>aktywności</i>}
                 {map.pins.some(p => p.color === PIN.shopping) && <i style={{ '--c': PIN.shopping } as React.CSSProperties}>zakupy</i>}
                 {map.pins.some(p => p.image) && <i style={{ '--c': 'var(--ink-4)' } as React.CSSProperties}>zdjęcia</i>}
-              </span>
             </figcaption>
             <RouteMap layers={map.layers} pins={map.pins} activeId={hoverId} className="jr-daymap-map" />
           </figure>
