@@ -1666,3 +1666,51 @@
   .jr-ticket-fields { justify-content: center; text-align: center; }
   .jr-ticket-fields > div { display: grid; justify-items: center; }
 }
+
+@layer pages {
+  /* ── route drawing v2: per-mode line, endpoint dots, gradient toward the destination ── */
+  .jr-path2 { grid-template-rows: 36px auto; }
+  .jr-path2 .jr-path-track { grid-area: 1 / 1; position: relative; width: 100%; height: 36px; }
+  .jr-path2 .jr-path-track svg { display: block; width: 100%; height: 36px; overflow: visible; }
+  .jr-path2 .jr-path-track path { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-dasharray: none; }
+  .jr-path2 .jr-path-track path.jr-p-main { stroke-width: 2.25; }
+  .jr-path2.is-air .jr-path-track path.jr-p-main { stroke-dasharray: 1 5; stroke-width: 2.5; }
+  .jr-path2.is-air .jr-path-track path.jr-p-ground { stroke: var(--rule); stroke-width: 1; stroke-dasharray: 2 4; }
+  .jr-path2.is-road .jr-path-track path.jr-p-bed { stroke: color-mix(in srgb, var(--tone) 14%, transparent); stroke-width: 10; stroke-linecap: butt; }
+  .jr-path2.is-road .jr-path-track path.jr-p-main { stroke-width: 2; opacity: 0; }
+  .jr-path2.is-road .jr-path-track path.jr-p-centre { stroke: color-mix(in srgb, var(--tone) 70%, transparent); stroke-width: 1.5; stroke-dasharray: 6 5; stroke-linecap: butt; }
+  .jr-path2.is-rail .jr-path-track path.jr-p-ties { stroke: color-mix(in srgb, var(--tone) 35%, transparent); stroke-width: 8; stroke-dasharray: 1.5 5; stroke-linecap: butt; }
+  .jr-path2.is-rail .jr-path-track path.jr-p-main { stroke-width: 3; }
+  .jr-path2.is-water .jr-path-track path.jr-p-main { stroke-width: 2; }
+  .jr-path2.is-foot .jr-path-track path.jr-p-main { stroke-width: 3; stroke-dasharray: 0.1 7; }
+
+  /* endpoints: hollow origin, filled destination */
+  .jr-path-dot {
+    position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+    border-radius: 50%; top: 50%;
+  }
+  .jr-path2.is-air .jr-path-dot { top: 85%; }
+  .jr-path-dot.is-from { left: 2%; background: var(--surface); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tone) 55%, transparent); }
+  .jr-path-dot.is-to { left: 98%; background: var(--tone); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone) 18%, transparent); }
+
+  /* badge on the line: halo ring instead of a hard outline */
+  .jr-path2 .jr-pass-plane {
+    width: 30px; height: 30px;
+    box-shadow: 0 0 0 4px var(--surface), 0 0 0 6px color-mix(in srgb, var(--tone) 16%, transparent), 0 3px 8px color-mix(in srgb, var(--tone) 35%, transparent);
+  }
+  .jr-path2.is-air .jr-pass-plane { margin-top: -2.4px; }
+  .jr-path2:not(.is-air) .jr-pass-plane { margin-top: 3px; }
+
+  /* duration · distance under the line */
+  .jr-path2 .jr-pass-dur { margin-top: 2px; font-size: var(--fs-xs); font-weight: 650; color: var(--ink-2); letter-spacing: 0.01em; }
+
+  /* hover: the route flows toward the destination */
+  @media (prefers-reduced-motion: no-preference) {
+    .jr-ticket:hover .jr-path2.is-air path.jr-p-main,
+    .jr-ticket:hover .jr-path2.is-foot path.jr-p-main { animation: jr-flow 0.9s linear infinite; }
+    .jr-ticket:hover .jr-path2.is-road path.jr-p-centre { animation: jr-flow-road 0.7s linear infinite; }
+    .jr-ticket:hover .jr-path2.is-rail path.jr-p-ties { animation: jr-flow 0.6s linear infinite; }
+  }
+  @keyframes jr-flow { to { stroke-dashoffset: -12; } }
+  @keyframes jr-flow-road { to { stroke-dashoffset: -11; } }
+}

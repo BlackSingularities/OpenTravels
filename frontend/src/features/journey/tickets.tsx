@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { JourneyItem, Money, Stay } from './buildJourney'
 import { datePart } from './buildJourney'
 import { TRANSPORT_CONFIG, transportTypeLabel, purchaseCategoryLabel } from '../../config/constants'
@@ -91,6 +91,45 @@ function CostStub({ cost, label = 'Koszt', note, children }: {
   )
 }
 
+
+// ── route drawing in the middle of a ticket, one look per mode ─────────────
+type PathStyle = 'air' | 'rail' | 'road' | 'water' | 'foot'
+const RAIL = new Set(['train', 'metro', 'tram', 'cable_car'])
+const WATER = new Set(['ferry'])
+const FOOT = new Set(['walk', 'bicycle', 'scooter'])
+function pathStyleFor(mode: string): PathStyle {
+  return RAIL.has(mode) ? 'rail' : WATER.has(mode) ? 'water' : FOOT.has(mode) ? 'foot' : 'road'
+}
+const WAVE = 'M4 20 ' + Array.from({ length: 8 }, () => 'q6 -5 12 0 t12 0').join(' ')
+
+function RoutePath({ kind, icon, label }: { kind: PathStyle; icon: React.ReactNode; label: React.ReactNode }) {
+  const id = `jrp${useId().replace(/[^a-zA-Z0-9]/g, '')}`
+  const d = kind === 'air' ? 'M4 34 Q100 -6 196 34' : kind === 'water' ? WAVE : 'M4 20 L196 20'
+  return (
+    <div className={`jr-pass-path jr-path2 is-${kind}`} aria-hidden="true">
+      <div className="jr-path-track">
+        <svg viewBox="0 0 200 40" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id={id} x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0" style={{ stopColor: 'var(--tone)', stopOpacity: 0.35 }} />
+              <stop offset="1" style={{ stopColor: 'var(--tone)', stopOpacity: 1 }} />
+            </linearGradient>
+          </defs>
+          {kind === 'air' && <path className="jr-p-ground" d="M4 34 L196 34" />}
+          {kind === 'road' && <path className="jr-p-bed" d={d} />}
+          {kind === 'rail' && <path className="jr-p-ties" d={d} />}
+          <path className="jr-p-main" d={d} style={{ stroke: `url(#${id})` }} />
+          {kind === 'road' && <path className="jr-p-centre" d={d} />}
+        </svg>
+        <i className="jr-path-dot is-from" />
+        <i className="jr-path-dot is-to" />
+      </div>
+      <span className="jr-pass-plane">{icon}</span>
+      <span className="jr-pass-dur num">{label}</span>
+    </div>
+  )
+}
+
 type FieldRow = [AppIconName, string, React.ReactNode]
 
 /** Label/value pairs under a ticket; rows without a value are dropped. */
@@ -178,13 +217,7 @@ export function FlightPass({ item, onOpen, gps }: TicketProps<'flight'>) {
             <span className="jr-pass-city">{cityOf(f.from)}{f.from?.country ? `, ${f.from.country}` : ''}</span>
             <span className="jr-pass-time num">{item.time ?? '—'}</span>
           </div>
-          <div className="jr-pass-path" aria-hidden="true">
-            <svg viewBox="0 0 200 40" preserveAspectRatio="none">
-              <path d="M4 34 Q100 -6 196 34" pathLength={100} />
-            </svg>
-            <span className="jr-pass-plane"><AppIcon name="plane" size={16} /></span>
-            <span className="jr-pass-dur num">{formatMinutes(f.duration) ?? ''}{f.distance ? ` · ${km(f.distance)}` : ''}</span>
-          </div>
+          <RoutePath kind={'air'} icon={<AppIcon name="plane" size={16} />} label={`${formatMinutes(f.duration) ?? ''}${f.distance ? ` · ${km(f.distance)}` : ''}`} />
           <div className="jr-pass-end is-dest">
             <span className="jr-pass-code">{toCode}</span>
             <span className="jr-pass-city">{cityOf(f.to)}{f.to?.country ? `, ${f.to.country}` : ''}</span>
@@ -228,13 +261,7 @@ export function RideTicket({ item, onOpen, gps }: TicketProps<'transport'>) {
             <span className="jr-pass-code num">{item.time ?? '—'}</span>
             <span className="jr-pass-place">{t.from}</span>
           </div>
-          <div className="jr-pass-path" aria-hidden="true">
-            <svg viewBox="0 0 200 40" preserveAspectRatio="none">
-              <path d="M4 20 L196 20" pathLength={100} />
-            </svg>
-            <span className="jr-pass-plane"><Icon size={16} /></span>
-            <span className="jr-pass-dur num">{[duration, distance].filter(Boolean).join(' · ')}</span>
-          </div>
+          <RoutePath kind={pathStyleFor(item.mode)} icon={<Icon size={16} />} label={[duration, distance].filter(Boolean).join(' · ')} />
           <div className="jr-pass-end is-dest">
             <span className="jr-pass-code num">
               {item.endTime ?? '—'}
@@ -280,15 +307,7 @@ export function CarStrip({ item, onOpen, gps }: TicketProps<'car'>) {
             <span className="jr-pass-code num">{item.time ?? '—'}</span>
             <span className="jr-pass-place">{c.from}</span>
           </div>
-          <div className="jr-pass-path" aria-hidden="true">
-            <svg viewBox="0 0 200 40" preserveAspectRatio="none">
-              <path d="M4 20 L196 20" pathLength={100} />
-            </svg>
-            <span className="jr-pass-plane"><AppIcon name="car" size={16} /></span>
-            <span className="jr-pass-dur num">
-              {[c.gpxStats?.durationMin ? formatMinutes(c.gpxStats.durationMin) : null, km(distanceKm)].filter(Boolean).join(' · ')}
-            </span>
-          </div>
+          <RoutePath kind={'road'} icon={<AppIcon name="car" size={16} />} label={[c.gpxStats?.durationMin ? formatMinutes(c.gpxStats.durationMin) : null, km(distanceKm)].filter(Boolean).join(' · ')} />
           <div className="jr-pass-end is-dest">
             <span className="jr-pass-code num">{item.endTime ?? '—'}</span>
             <span className="jr-pass-place">{c.to}</span>
