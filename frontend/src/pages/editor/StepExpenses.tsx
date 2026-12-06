@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Pencil, Trash2, ImagePlus, Link2, X, Check } from 'lucide-react'
+import { ImagePlus, Link2, X, Check, Ticket, ShoppingBag, Search, Users, Wallet } from 'lucide-react'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
 import { CURRENCIES, ACTIVITY_CATEGORIES, PURCHASE_CATEGORIES, PAYMENT_METHODS, parseCoordInput, purchaseCategoryLabel } from '../../config/constants'
@@ -17,9 +17,11 @@ import { mediaUrl } from '../../config/env'
 import { getLinkedTransports, type LinkedTransportRef } from '../../utils/linkedTransports'
 import { isImageFile } from '../../utils/fileType'
 import FileDropArea from '../../components/ui/FileDropArea'
+import { EdAdd, EdBadge, EdChips, EdDays, EdEmpty, EdLoading, EdRow, EdStep, fmtMoney, sumPln, useEdToast } from '../../features/editor-kit/EditorKit'
 
 interface StepExpensesProps {
   travelId: string
+  tripStart?: string
 }
 
 type Kind = 'activity' | 'purchase'
@@ -117,7 +119,9 @@ function itemIcon(kind: Kind, category?: string): string {
   return PURCHASE_ICONS[category ?? ''] ?? ''
 }
 
-export default function StepExpenses({ travelId }: StepExpensesProps) {
+export default function StepExpenses({ travelId, tripStart }: StepExpensesProps) {
+  const toast = useEdToast()
+  const [q, setQ] = useState('')
   const queryClient = useQueryClient()
   const [items, setItems] = useState<ExpenseItem[]>([])
   const [filter, setFilter] = useState<'all' | Kind>('all')
@@ -127,7 +131,6 @@ export default function StepExpenses({ travelId }: StepExpensesProps) {
   const [editName, setEditName] = useState('')
   const [form, setForm] = useState<ExpenseForm>(emptyForm('activity'))
   const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [transports, setTransports] = useState<TransportData | null>(null)
   const [showTransportPicker, setShowTransportPicker] = useState(false)
@@ -166,7 +169,7 @@ export default function StepExpenses({ travelId }: StepExpensesProps) {
       .finally(() => setPhotosLoading(false))
   }, [travelId])
 
-  const flashSaved = () => { setSaved(true); setTimeout(() => setSaved(false), 2000) }
+  const flashSaved = () => toast.show('Zapisano')
 
   const setF = <K extends keyof ExpenseForm>(k: K, v: ExpenseForm[K]) =>
     setForm(p => ({ ...p, [k]: v }))
@@ -175,10 +178,10 @@ export default function StepExpenses({ travelId }: StepExpensesProps) {
     setForm(p => ({ ...emptyForm(kind), date: p.date, time: p.time, name: p.name, price: p.price, currency: p.currency }))
   }
 
-  const openAdd = () => {
+  const openAdd = (kind?: string) => {
     setEditId(null)
     setEditName('')
-    setForm(emptyForm(filter === 'purchase' ? 'purchase' : 'activity'))
+    setForm(emptyForm(kind === 'purchase' || (!kind && filter === 'purchase') ? 'purchase' : 'activity'))
     setImagePreview(null)
     setShowModal(true)
     setShowTransportPicker(false)
@@ -363,8 +366,7 @@ export default function StepExpenses({ travelId }: StepExpensesProps) {
     }
   }
 
-  const handleDelete = async (e: React.MouseEvent, item: ExpenseItem) => {
-    e.stopPropagation()
+  const handleDelete = async (item: ExpenseItem) => {
     if (!(await confirm(item.kind === 'activity' ? 'Usunąć tę aktywność?' : 'Usunąć ten zakup?'))) return
     try {
       await editorApi.deleteExpenseItem(item.id)
@@ -374,7 +376,7 @@ export default function StepExpenses({ travelId }: StepExpensesProps) {
       void queryClient.invalidateQueries({ queryKey: queryKeys.travels.expenses(travelId) })
       void queryClient.invalidateQueries({ queryKey: queryKeys.expenseItems.all() })
     } catch {
-      setError('Błąd podczas usuwania.')
+      toast.show('Nie udało się usunąć pozycji.', 'bad')
     }
   }
 
@@ -382,95 +384,76 @@ export default function StepExpenses({ travelId }: StepExpensesProps) {
     transports.flights.length > 0 || transports.carTrips.length > 0 || transports.other.length > 0
   )
 
-  const visibleItems = items.filter(i => filter === 'all' || i.kind === filter)
+  const needle = q.trim().toLocaleLowerCase('pl-PL')
+  const visibleItems = items.filter(i => (filter === 'all' || i.kind === filter)
+    && (!needle || [i.name, i.category, i.location, i.shop, i.recipient].join(' ').toLocaleLowerCase('pl-PL').includes(needle)))
+  const plnOf = (i: ExpenseItem) => i.pricePln ?? (i.currency === 'PLN' ? Number(i.price) : null)
+  const totalPln = sumPln(items, plnOf)
+  const actPln = sumPln(items.filter(i => i.kind === 'activity'), plnOf)
+  const buyPln = sumPln(items.filter(i => i.kind === 'purchase'), plnOf)
+  const nActivity = items.filter(i => i.kind === 'activity').length
   const categories = form.kind === 'activity' ? ACTIVITY_CATEGORIES : PURCHASE_CATEGORIES
 
   return (
-    <div>
-      <div className="items-section">
-        <div className="items-header">
-          <h3>Wydatki ({items.length})</h3>
-          <button className="btn-primary" type="button" onClick={openAdd}>
-            + Dodaj wydatek
-          </button>
-        </div>
-
-        <div className="filter-tabs" style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
-          {([
-            ['all', `Wszystkie (${items.length})`],
-            ['activity', `Aktywności (${items.filter(i => i.kind === 'activity').length})`],
-            ['purchase', `Zakupy (${items.filter(i => i.kind === 'purchase').length})`],
-          ] as const).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              className={filter === key ? 'btn-primary' : 'btn-secondary'}
-              style={{ fontSize: '0.8rem', padding: '4px 12px' }}
-              onClick={() => setFilter(key)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        {saved && <div className="item-row-saved-toast">Zapisano pomyślnie!</div>}
-
-        {loading ? (
-          <div className="empty-state">Ładowanie...</div>
-        ) : visibleItems.length === 0 ? (
-          <div className="empty-state">Brak wydatków. Dodaj aktywność lub zakup z tej podróży.</div>
-        ) : (
-          <div className="items-list compact">
-            {visibleItems.map(item => {
-              const linked = item.kind === 'activity' ? getLinkedTransports(item) : []
-              return (
-                <div
-                  key={item.id}
-                  className="item-row"
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => openEdit(item)}
-                  onKeyDown={e => { if (e.key === 'Enter') openEdit(item) }}
-                >
-                  <div className="item-row-icon">
-                    {item.thumbnailPath || item.imagePath
-                      ? <MediaImage sources={[item.thumbnailPath, item.imagePath]} alt="" loading="lazy" />
-                      : itemIcon(item.kind, item.category)}
-                  </div>
-                  <div className="item-row-body">
-                    <div className="item-row-title">
-                      <span className="item-row-title-text">{item.name}</span>
-                      {linked.length > 0 && (
-                        <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: 3, fontWeight: 400, flexShrink: 0 }}>
-                          <Link2 size={10} />
-                          {linked.length === 1 ? (linked[0].label || 'Transport powiązany') : `${linked.length} transporty`}
-                          {item.sharedCost && ' · wspólny koszt'}
-                        </span>
-                      )}
-                    </div>
-                    <div className="item-row-sub">
-                      {item.kind === 'purchase' ? '' : ''}
-                      {item.date}{item.time ? ` o ${item.time}` : ''}
-                      {item.category ? ` · ${item.category}` : ''}
-                      {item.location ? ` · ${item.location}` : ''}
-                      {item.price ? ` · ${item.price} ${item.currency}` : ''}
-                      {item.kind === 'purchase' && item.recipient ? ` · dla: ${item.recipient}` : ''}
-                    </div>
-                  </div>
-                  <div className="item-row-actions">
-                    <button className="item-row-action" type="button" title="Edytuj" onClick={() => openEdit(item)}>
-                      <Pencil size={14} />
-                    </button>
-                    <button className="item-row-action danger" type="button" title="Usuń" onClick={e => handleDelete(e, item)}>
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        )}
-      </div>
+    <EdStep title="Aktywności i zakupy"
+      lead="Co robiliście i co kupiliście: bilety wstępu, wycieczki, jedzenie, pamiątki. Aktywność może wskazać przejazd, który obejmowała — wtedy jej cena trafia tam jako wspólny koszt."
+      figures={items.length ? [
+        { label: 'Aktywności', value: nActivity },
+        { label: 'Zakupy', value: items.length - nActivity },
+        { label: 'Na aktywności', value: actPln != null ? fmtMoney(Math.round(actPln)) : '—' },
+        { label: 'Na zakupy', value: buyPln != null ? fmtMoney(Math.round(buyPln)) : '—' },
+        { label: 'Razem', value: totalPln != null ? fmtMoney(Math.round(totalPln)) : '—' },
+      ] : undefined}
+      actions={<EdAdd label="Dodaj" options={[
+        { key: 'activity', label: 'Aktywność', icon: <Ticket size={16} /> },
+        { key: 'purchase', label: 'Zakup', icon: <ShoppingBag size={16} /> },
+      ].filter(o => filter === 'all' || o.key === filter)} onAdd={k => openAdd(k)} />}
+      toolbar={items.length > 0 ? <>
+        <EdChips value={filter} onChange={setFilter} label="Rodzaj" chips={[
+          { key: 'all', label: 'Wszystko', count: items.length },
+          { key: 'activity', label: 'Aktywności', count: nActivity, icon: <Ticket size={14} /> },
+          { key: 'purchase', label: 'Zakupy', count: items.length - nActivity, icon: <ShoppingBag size={14} /> },
+        ]} />
+        <label className="ed-search"><Search size={14} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Szukaj nazwy, miejsca, sklepu…" aria-label="Szukaj" />
+          {q && <button type="button" className="icon-btn" onClick={() => setQ('')} aria-label="Wyczyść"><X size={12} /></button>}</label>
+      </> : undefined}>
+      {toast.node}
+      {loading ? <EdLoading /> : items.length === 0 ? (
+        <EdEmpty icon={<Wallet size={22} />} title="Nie ma jeszcze żadnej aktywności ani zakupu"
+          text="Dodaj muzeum, rejs, kolację albo pamiątkę. Do aktywności możesz podpiąć zdjęcia z galerii tej podróży."
+          action={<EdAdd label="Dodaj pierwszą pozycję" options={[
+            { key: 'activity', label: 'Aktywność', icon: <Ticket size={16} /> },
+            { key: 'purchase', label: 'Zakup', icon: <ShoppingBag size={16} /> },
+          ]} onAdd={k => openAdd(k)} />} />
+      ) : visibleItems.length === 0 ? (
+        <EdEmpty title="Nic nie pasuje do filtrów"
+          action={<button type="button" className="btn-secondary" onClick={() => { setQ(''); setFilter('all') }}>Pokaż wszystko</button>} />
+      ) : (
+        <EdDays items={visibleItems} dateOf={i => i.date} tripStart={tripStart} render={item => {
+          const linked = item.kind === 'activity' ? getLinkedTransports(item) : []
+          const photos = Array.isArray(item.photos) ? item.photos.length : 0
+          return <EdRow key={item.id} tone={item.kind}
+            media={item.thumbnailPath || item.imagePath ? <MediaImage sources={[item.thumbnailPath, item.imagePath]} alt="" loading="lazy" /> : undefined}
+            icon={item.kind === 'activity' ? <Ticket size={20} /> : <ShoppingBag size={20} />}
+            time={item.time ?? ''}
+            title={item.name || 'Bez nazwy'}
+            meta={[
+              item.kind === 'purchase' ? purchaseCategoryLabel(item.category) : item.category,
+              item.location,
+              item.kind === 'purchase' && item.shop,
+              item.kind === 'purchase' && item.recipient ? <><Users size={12} />dla: {item.recipient}</> : null,
+            ]}
+            badges={<>
+              {linked.length > 0 && <EdBadge tone="info" title={linked.map(l => l.label).filter(Boolean).join(', ') || 'Powiązany transport'}>
+                <Link2 size={11} />{linked.length === 1 ? 'przejazd' : `${linked.length} przejazdy`}{item.sharedCost ? ' · wspólny koszt' : ''}</EdBadge>}
+              {photos > 0 && <EdBadge title="Podpięte zdjęcia"><ImagePlus size={11} />{photos}</EdBadge>}
+            </>}
+            price={item.price ? fmtMoney(Number(item.price), item.currency || 'PLN') : undefined}
+            priceNote={item.price && item.currency && item.currency !== 'PLN' && item.pricePln ? `≈ ${fmtMoney(Math.round(item.pricePln))}` : undefined}
+            onOpen={() => openEdit(item)}
+            onDelete={() => void handleDelete(item)} />
+        }} />
+      )}
 
       {showModal && (
         <EditorModal
@@ -849,6 +832,6 @@ export default function StepExpenses({ travelId }: StepExpensesProps) {
           )}
         </EditorModal>
       )}
-    </div>
+    </EdStep>
   )
 }

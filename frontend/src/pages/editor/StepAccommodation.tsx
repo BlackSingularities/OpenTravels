@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Pencil, Copy, Trash2, Building2, X } from 'lucide-react'
+import { Bed, Building2, CalendarDays, X } from 'lucide-react'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
 import { parseCoordInput } from '../../config/constants'
@@ -10,13 +10,15 @@ import type { Accommodation } from '../../types'
 import LocationPicker from '../../components/ui/LocationPicker'
 import EditorModal from '../../components/ui/EditorModal'
 import { imgUrl } from '../../utils/imageUrl'
-import { effectiveCheckIn, effectiveCheckOut } from '../../utils/accommodation'
+import { accommodationNights, effectiveCheckIn, effectiveCheckOut } from '../../utils/accommodation'
+import { EdAdd, EdBadge, EdDays, EdEmpty, EdLoading, EdRow, EdStep, fmtMoney, fmtShortDate, fmtTime, sumPln, useEdToast } from '../../features/editor-kit/EditorKit'
 import FileDropArea from '../../components/ui/FileDropArea'
 
 interface StepAccommodationProps {
   travelId: string
   initialData?: Array<Record<string, unknown>>
   onDataChange?: () => void
+  tripStart?: string
 }
 
 const CURRENCIES = ['PLN', 'EUR', 'USD', 'GBP', 'NOK', 'SEK', 'DKK', 'CZK', 'CHF', 'HUF', 'RON']
@@ -90,20 +92,16 @@ function toDatetimeLocal(value?: string): string {
   return `${value}T14:00`  // date-only → default 14:00 for check-in
 }
 
-function fmtDateTime(v?: string) {
-  return v ? v.slice(0, 16).replace('T', ' ') : ''
-}
-
-export default function StepAccommodation({ travelId, onDataChange }: StepAccommodationProps) {
+export default function StepAccommodation({ travelId, onDataChange, tripStart }: StepAccommodationProps) {
+  const toast = useEdToast()
   const queryClient = useQueryClient()
-  const [items, setItems] = useState<(Accommodation & { _id?: string })[]>([])
+  const [items, setItems] = useState<(Accommodation & { _id?: string; id?: string })[]>([])
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
   const [editId, setEditId] = useState<string | null>(null)
   const [editName, setEditName] = useState<string>('')
   const [form, setForm] = useState<AccForm>(emptyForm())
   const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [photoUploading, setPhotoUploading] = useState(false)
   const photoInputRef = useRef<HTMLInputElement>(null)
@@ -121,7 +119,7 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
 
   useEffect(() => { loadItems() }, [loadItems])
 
-  const flashSaved = () => { setSaved(true); setTimeout(() => setSaved(false), 2000) }
+  const flashSaved = () => toast.show('Zapisano')
 
   const openAdd = () => {
     setEditId(null)
@@ -256,8 +254,7 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
     }
   }
 
-  const handleDuplicate = async (e: React.MouseEvent, item: Accommodation & { _id?: string }) => {
-    e.stopPropagation()
+  const handleDuplicate = async (item: Accommodation & { _id?: string }) => {
     try {
       const { _id, id, ...rest } = item as any
       await editorApi.createAccommodation(travelId, { ...rest, name: `${rest.name} (kopia)`, checkIn: '', checkOut: '', actualCheckIn: '', actualCheckOut: '' })
@@ -267,12 +264,11 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
       flashSaved()
       onDataChange?.()
     } catch {
-      setError('Błąd podczas duplikowania noclegu.')
+      toast.show('Nie udało się zduplikować noclegu.', 'bad')
     }
   }
 
-  const handleDelete = async (e: React.MouseEvent, id: string) => {
-    e.stopPropagation()
+  const handleDelete = async (id: string) => {
     if (!(await confirm('Usunąć ten nocleg?'))) return
     try {
       await editorApi.deleteAccommodation(travelId, id)
@@ -282,70 +278,54 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
       void queryClient.invalidateQueries({ queryKey: ['accommodations'] })
       onDataChange?.()
     } catch {
-      setError('Błąd podczas usuwania.')
+      toast.show('Nie udało się usunąć noclegu.', 'bad')
     }
   }
 
+  const nights = items.reduce((n, it) => n + accommodationNights(it), 0)
+  const costPln = sumPln(items, it => it.pricePln ?? (it.currency === 'PLN' ? Number(it.price) : null))
+
   return (
-    <div>
-      <div className="items-section">
-        <div className="items-header">
-          <h3>Noclegi ({items.length})</h3>
-          <button className="btn-primary" type="button" onClick={openAdd}>
-            + Dodaj nocleg
-          </button>
-        </div>
-
-        {saved && <div className="item-row-saved-toast">Zapisano pomyślnie!</div>}
-        {error && !showModal && <div className="editor-modal-error">{error}</div>}
-
-        {loading ? (
-          <div className="empty-state">Ładowanie...</div>
-        ) : items.length === 0 ? (
-          <div className="empty-state">Brak noclegów. Dodaj pierwszy nocleg klikając przycisk powyżej.</div>
-        ) : (
-          <div className="items-list compact">
-            {items.map((item, idx) => (
-              <div
-                key={item._id ?? idx}
-                className="item-row"
-                role="button"
-                tabIndex={0}
-                onClick={() => openEdit(item)}
-                onKeyDown={e => { if (e.key === 'Enter') openEdit(item) }}
-              >
-                <div className="item-row-icon">
-                  {item.photos?.[0] ? <img src={imgUrl(item.photos[0])} alt="" /> : ''}
-                </div>
-                <div className="item-row-body">
-                  <div className="item-row-title"><span className="item-row-title-text">{item.name}</span></div>
-                  <div className="item-row-sub">
-                    {item.city}
-                    {effectiveCheckIn(item) && effectiveCheckOut(item)
-                      ? ` · ${fmtDateTime(effectiveCheckIn(item))} – ${fmtDateTime(effectiveCheckOut(item))}`
-                      : ''}
-                    {(item.actualCheckIn || item.actualCheckOut) ? ' (rzeczywiste)' : ''}
-                    {item.price ? ` · ${item.price} ${item.currency}` : ''}
-                  </div>
-                </div>
-                <div className="item-row-actions">
-                  <button className="item-row-action" type="button" title="Edytuj" onClick={() => openEdit(item)}>
-                    <Pencil size={14} />
-                  </button>
-                  <button className="item-row-action" type="button" title="Duplikuj" onClick={e => handleDuplicate(e, item)}>
-                    <Copy size={14} />
-                  </button>
-                  {item._id && (
-                    <button className="item-row-action danger" type="button" title="Usuń" onClick={e => handleDelete(e, item._id!)}>
-                      <Trash2 size={14} />
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+    <EdStep title="Noclegi"
+      lead="Gdzie spaliście, od kiedy do kiedy i za ile. Jeśli zameldowanie wyszło inaczej niż w rezerwacji, wpisz rzeczywiste godziny — liczba nocy i oś podróży wezmą je pod uwagę."
+      figures={items.length ? [
+        { label: 'Noclegi', value: items.length },
+        { label: 'Nocy', value: nights || '—' },
+        { label: 'Koszt', value: costPln != null ? fmtMoney(Math.round(costPln)) : '—' },
+        { label: 'Średnio za noc', value: costPln != null && nights ? fmtMoney(Math.round(costPln / nights)) : '—' },
+      ] : undefined}
+      actions={<EdAdd label="Dodaj nocleg" onAdd={openAdd} />}>
+      {toast.node}
+      {loading ? <EdLoading /> : items.length === 0 ? (
+        <EdEmpty icon={<Bed size={22} />} title="Nie ma jeszcze żadnego noclegu"
+          text="Dodaj hotel, apartament albo kemping. Adres i współrzędne wyszukasz w formularzu, zdjęcia dołączysz od razu."
+          action={<EdAdd label="Dodaj pierwszy nocleg" onAdd={openAdd} />} />
+      ) : (
+        <EdDays items={items} dateOf={it => effectiveCheckIn(it)} tripStart={tripStart} render={item => {
+          const n = accommodationNights(item)
+          const actual = !!(item.actualCheckIn || item.actualCheckOut)
+          const cin = effectiveCheckIn(item), cout = effectiveCheckOut(item)
+          return <EdRow key={item._id ?? item.id ?? `${item.name}-${effectiveCheckIn(item)}`} tone="stay"
+            media={item.photos?.[0] ? <img src={imgUrl(item.photos[0])} alt="" loading="lazy" /> : undefined}
+            icon={<Building2 size={20} />}
+            time={fmtTime(cin)}
+            title={item.name || 'Bez nazwy'}
+            meta={[
+              [item.city, item.country].filter(Boolean).join(', '),
+              cin && cout ? <><CalendarDays size={12} />{fmtShortDate(cin)} – {fmtShortDate(cout)}{fmtTime(cout) ? `, wyjazd ${fmtTime(cout)}` : ''}</> : 'Brak dat',
+              item.provider,
+            ]}
+            badges={<>
+              {n > 0 && <EdBadge>{n} {n === 1 ? 'noc' : n < 5 ? 'noce' : 'nocy'}</EdBadge>}
+              {actual && <EdBadge tone="info" title="Wpisane rzeczywiste zameldowanie lub wymeldowanie">rzeczywiste</EdBadge>}
+            </>}
+            price={item.price ? fmtMoney(Number(item.price), item.currency || 'PLN') : undefined}
+            priceNote={item.price && n > 1 ? `${fmtMoney(Math.round(Number(item.price) / n), item.currency || 'PLN')} / noc` : undefined}
+            onOpen={() => openEdit(item)}
+            onDuplicate={() => void handleDuplicate(item)}
+            onDelete={(item._id ?? item.id) ? () => void handleDelete((item._id ?? item.id)!) : undefined} />
+        }} />
+      )}
 
       {showModal && (
         <EditorModal
@@ -496,6 +476,6 @@ export default function StepAccommodation({ travelId, onDataChange }: StepAccomm
           </FileDropArea>
         </EditorModal>
       )}
-    </div>
+    </EdStep>
   )
 }

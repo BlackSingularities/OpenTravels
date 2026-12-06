@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Image as ImageIcon, MapPin, Pencil, Trash2 } from 'lucide-react'
 import { editorApi } from '../../api/editor'
+import { EdStep } from '../../features/editor-kit/EditorKit'
 import type { OdwiedzoneMiasto, VisitedCity } from '../../types'
 import { imgUrl } from '../../utils/imageUrl'
 import EditorModal from '../../components/ui/EditorModal'
@@ -155,7 +156,8 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
   }
 
   return (
-    <div>
+    <EdStep title={travelId ? 'Podstawowe informacje' : 'Nowa podróż'}
+      lead={travelId ? 'Nazwa, daty, kraje i uczestnicy. Daty wyznaczają dni na osi podróży i w każdym kroku edytora.' : 'Zacznij od nazwy i dat. Po zapisaniu odblokują się noclegi, transport, wydatki, zdjęcia i plan.'}>
       <form className="editor-form" onSubmit={handleSubmit}>
         <div className="field">
           <label>Nazwa podróży *</label>
@@ -345,6 +347,6 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
           />
         </EditorModal>
       )}
-    </div>
+    </EdStep>
   )
 }

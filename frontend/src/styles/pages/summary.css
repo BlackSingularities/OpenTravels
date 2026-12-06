@@ -202,7 +202,7 @@
     box-shadow: 0 0 0 1px var(--rule);
   }
   .summary-step-scopes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .summary-step-scopes label { width: 100%; font-size: var(--fs-xs); font-weight: 600; color: var(--ink-3); }
+  .summary-step-scopes label { font-size: var(--fs-xs); font-weight: 600; color: var(--ink-3); }
   .summary-step-actions { display: flex; gap: 8px; }
 
   @media (max-width: 640px) {

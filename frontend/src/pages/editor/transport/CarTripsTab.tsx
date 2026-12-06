@@ -1,7 +1,6 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useCallback, useImperativeHandle } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Pencil, Copy, Trash2, Car, Route } from '../../../components/icons/appIconAdapter'
-import { travelsApi } from '../../../api/travels'
+import { Car } from '../../../components/icons/appIconAdapter'
 import { editorApi } from '../../../api/editor'
 import { queryKeys } from '../../../config/queryKeys'
 import type { CarTrip } from '../../../types'
@@ -10,6 +9,7 @@ import EditorModal from '../../../components/ui/EditorModal'
 import TicketAttachmentsField from '../../../components/ui/TicketAttachmentsField'
 import { confirm } from '../../../components/ui/confirm'
 import GpxSection from './GpxSection'
+import type { KindTabProps } from './kindTab'
 import type { GpxStats } from '../../../types'
 
 const CURRENCIES = ['PLN', 'EUR', 'USD', 'GBP', 'NOK', 'SEK', 'DKK', 'CZK', 'CHF', 'HUF', 'RON']
@@ -36,32 +36,19 @@ const emptyCar = (): CarForm => ({
   ticketFiles: [], existingTicketUrls: [],
 })
 
-export default function CarTripsTab({ travelId }: { travelId: string }) {
+export default function CarTripsTab({ travelId, ref, onToast }: KindTabProps<CarTrip>) {
   const queryClient = useQueryClient()
-  const [items, setItems] = useState<CarTrip[]>([])
-  const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
   const [editId, setEditId] = useState<string | null>(null)
   const [editLabel, setEditLabel] = useState('')
   const [form, setForm] = useState<CarForm>(emptyCar())
   const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const load = useCallback(async () => {
-    try {
-      const data = await travelsApi.transport(travelId)
-      setItems(Array.isArray(data?.carTrips) ? data.carTrips : [])
-    } catch {
-      setItems([])
-    } finally {
-      setLoading(false)
-    }
-  }, [travelId])
+  // The list lives in StepTransport (React Query); refreshing it is all a save needs.
+  const load = useCallback(() => queryClient.invalidateQueries({ queryKey: queryKeys.travels.transport(travelId) }), [queryClient, travelId])
 
-  useEffect(() => { load() }, [load])
-
-  const flashSaved = () => { setSaved(true); setTimeout(() => setSaved(false), 2000) }
+  const flashSaved = () => onToast?.('Zapisano')
 
   const setF = <K extends keyof CarForm>(k: K, v: CarForm[K]) =>
     setForm(p => ({ ...p, [k]: v }))
@@ -154,8 +141,7 @@ export default function CarTripsTab({ travelId }: { travelId: string }) {
     finally { setSaving(false) }
   }
 
-  const handleDuplicate = async (e: React.MouseEvent, item: CarTrip) => {
-    e.stopPropagation()
+  const handleDuplicate = async (item: CarTrip) => {
     try {
       const { id, gpxUrl, gpxStats, ...rest } = item as any
       await editorApi.createCarTrip(travelId, rest)
@@ -164,12 +150,11 @@ export default function CarTripsTab({ travelId }: { travelId: string }) {
       void queryClient.invalidateQueries({ queryKey: ['transport'] })
       flashSaved()
     } catch {
-      setError('Błąd podczas duplikowania przejazdu.')
+      onToast?.('Błąd podczas duplikowania przejazdu.', 'bad')
     }
   }
 
-  const handleDelete = async (e: React.MouseEvent, id: string) => {
-    e.stopPropagation()
+  const handleDelete = async (id: string) => {
     if (!(await confirm('Usunąć ten przejazd samochodem?'))) return
     try {
       await editorApi.deleteCarTrip(id)
@@ -177,64 +162,14 @@ export default function CarTripsTab({ travelId }: { travelId: string }) {
       void queryClient.invalidateQueries({ queryKey: queryKeys.travels.transport(travelId) })
       void queryClient.invalidateQueries({ queryKey: queryKeys.travels.timeline(travelId) })
       void queryClient.invalidateQueries({ queryKey: ['transport'] })
-    } catch { setError('Błąd podczas usuwania.') }
+    } catch { onToast?.('Błąd podczas usuwania.', 'bad') }
   }
 
+
+  useImperativeHandle(ref, () => ({ add: openAdd, edit: openEdit, duplicate: handleDuplicate, remove: handleDelete }))
+
   return (
-    <div className="items-section">
-      <div className="items-header">
-        <h3>Przejazdy samochodem ({items.length})</h3>
-        <button className="btn-primary" type="button" onClick={openAdd}>
-          + Dodaj przejazd
-        </button>
-      </div>
-
-      {saved && <div className="item-row-saved-toast">Zapisano pomyślnie!</div>}
-
-      {loading ? <div className="empty-state">Ładowanie...</div>
-        : items.length === 0 ? <div className="empty-state">Brak przejazdów samochodem.</div>
-          : (
-            <div className="items-list compact">
-              {items.map(item => (
-                <div
-                  key={item.id}
-                  className="item-row"
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => openEdit(item)}
-                  onKeyDown={e => { if (e.key === 'Enter') openEdit(item) }}
-                >
-                  <div className="item-row-icon"><Car size={15} /></div>
-                  <div className="item-row-body">
-                    <div className="item-row-title">
-                      <span className="item-row-title-text">{item.from} → {item.to}</span>
-                      {(item as CarTrip & { gpxUrl?: string }).gpxUrl && (
-                        <span className="item-row-badges">
-                          <span className="item-row-badge gpx" title="Trasa GPX"><Route size={12} /></span>
-                        </span>
-                      )}
-                    </div>
-                    <div className="item-row-sub">
-                      {item.vehicle ?? ''}{item.date ? ` · ${item.date}` : ''}
-                      {item.distance ? ` · ${item.distance} km` : ''}
-                    </div>
-                  </div>
-                  <div className="item-row-actions">
-                    <button className="item-row-action" type="button" title="Edytuj" onClick={() => openEdit(item)}>
-                      <Pencil size={14} />
-                    </button>
-                    <button className="item-row-action" type="button" title="Duplikuj" onClick={e => handleDuplicate(e, item)}>
-                      <Copy size={14} />
-                    </button>
-                    <button className="item-row-action danger" type="button" title="Usuń" onClick={e => handleDelete(e, item.id)}>
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
+    <>
       {showModal && (
         <EditorModal
           title={editId ? `Edytuj: ${editLabel}` : 'Nowy przejazd samochodem'}
@@ -318,6 +253,6 @@ export default function CarTripsTab({ travelId }: { travelId: string }) {
           />
         </EditorModal>
       )}
-    </div>
+    </>
   )
 }

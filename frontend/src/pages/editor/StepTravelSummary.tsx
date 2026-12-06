@@ -7,6 +7,7 @@ import { queryKeys } from '../../config/queryKeys'
 import EntityFieldsForm from '../../components/forms/EntityFieldsForm'
 import OperationAlert from '../../components/ui/OperationAlert'
 import type { SummaryScope, TravelSummary } from '../../types/summary'
+import { EdStep } from '../../features/editor-kit/EditorKit'
 
 interface Props {
   travelId: string
@@ -93,11 +94,31 @@ export default function StepTravelSummary({ travelId }: Props) {
     }
   }
 
+  const c = metrics?.counts
   return (
-    <div className="summary-step">
-      <div className="summary-step-toolbar">
+    <EdStep className="summary-step" title="Podsumowanie"
+      lead="Rzeczowy opis wyjazdu i każdej miejscowości, bez ocen i wrażeń. Liczby pochodzą z zapisanych noclegów, przejazdów i wydatków. Wygenerowany tekst trafia najpierw do formularza; zapisuje się dopiero przyciskiem."
+      figures={c ? [
+        { label: 'Dni', value: metrics?.days || '—' },
+        { label: 'Miejscowości', value: c.cities },
+        { label: 'Nocy', value: c.nights },
+        { label: 'Przejazdy', value: c.flights + c.carTrips + c.otherTransports },
+        { label: 'Aktywności', value: c.activities },
+        { label: 'Dystans', value: metrics?.distance?.totalKm ? <>{Math.round(metrics.distance.totalKm).toLocaleString('pl-PL')}<small>km</small></> : '—' },
+      ] : undefined}
+      actions={<>
+        <button type="button" className="btn-secondary" onClick={generate} disabled={generating}>
+          {generating ? <Loader2 size={15} className="spin-icon" /> : <Sparkles size={15} />}
+          {generating ? 'Generowanie...' : 'Wygeneruj'}
+        </button>
+        <button type="button" className="btn-primary" onClick={save} disabled={saving || !dirty}>
+          {saving ? <RefreshCw size={15} className="spin-icon" /> : <Save size={15} />}
+          {saving ? 'Zapisywanie...' : dirty ? 'Zapisz podsumowanie' : 'Zapisane'}
+        </button>
+      </>}
+      toolbar={
         <div className="summary-step-scopes">
-          <label htmlFor="summary-scope">Zakres generowania</label>
+          <label htmlFor="summary-scope">Co wygenerować</label>
           <select id="summary-scope" value={scope} onChange={e => setScope(e.target.value as SummaryScope)}>
             {SCOPES.map(entry => (
               <option key={entry.id} value={entry.id}>{entry.label} — {entry.hint}</option>
@@ -110,17 +131,7 @@ export default function StepTravelSummary({ travelId }: Props) {
             </select>
           )}
         </div>
-        <div className="summary-step-actions">
-          <button type="button" className="btn-secondary" onClick={generate} disabled={generating}>
-            {generating ? <Loader2 size={15} className="spin-icon" /> : <Sparkles size={15} />}
-            {generating ? 'Generowanie...' : 'Wygeneruj'}
-          </button>
-          <button type="button" className="btn-primary" onClick={save} disabled={saving || !dirty}>
-            {saving ? <RefreshCw size={15} className="spin-icon" /> : <Save size={15} />}
-            {saving ? 'Zapisywanie...' : 'Zapisz podsumowanie'}
-          </button>
-        </div>
-      </div>
+      }>
 
       {generating && (
         <p className="summary-note">
@@ -132,6 +143,6 @@ export default function StepTravelSummary({ travelId }: Props) {
       {message && <OperationAlert tone="success" message={message} onClose={() => setMessage(null)} />}
 
       <EntityFieldsForm section="summary" value={form as Record<string, unknown>} onChange={update} travelId={travelId} />
-    </div>
+    </EdStep>
   )
 }

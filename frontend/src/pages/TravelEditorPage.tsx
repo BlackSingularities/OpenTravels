@@ -9,7 +9,10 @@ import StepTransport from './editor/StepTransport'
 import StepExpenses from './editor/StepExpenses'
 import StepPhotos from './editor/StepPhotos'
 import StepTravelSummary from './editor/StepTravelSummary'
-import { Bed, Camera, Check, Clipboard, CreditCard, Eye, LockKeyhole, Plane, BookOpen, type LucideIcon } from 'lucide-react'
+import { Bed, Camera, Check, ChevronRight, Clipboard, CreditCard, Eye, LockKeyhole, Plane, BookOpen, type LucideIcon } from 'lucide-react'
+import { queryKeys } from '../config/queryKeys'
+import { accommodationNights } from '../utils/accommodation'
+import { EdEmpty, EdStep, fmtShortDate } from '../features/editor-kit/EditorKit'
 interface Step {
   icon: LucideIcon
   label: string
@@ -19,7 +22,7 @@ const STEPS: Step[] = [
   { icon: Clipboard, label: 'Podstawowe info' },
   { icon: Bed, label: 'Noclegi' },
   { icon: Plane, label: 'Transport' },
-  { icon: CreditCard, label: 'Wydatki' },
+  { icon: CreditCard, label: 'Aktywności i zakupy' },
   { icon: Camera, label: 'Zdjęcia' },
   { icon: BookOpen, label: 'Podsumowanie' },
   { icon: Eye, label: 'Przegląd' },
@@ -50,6 +53,10 @@ export default function TravelEditorPage() {
       setCompletedSteps(new Set([0, 1, 2, 3, 4, 5]))
     }
   }, [existingTravel, routeTravelId])
+
+  useEffect(() => {
+    document.querySelector('.editor-topnav-btn.active')?.scrollIntoView({ inline: 'nearest', block: 'nearest' })
+  }, [currentStep])
 
   const handleBasicInfoSaved = (savedId: string, data: Record<string, unknown>) => {
     setTravelId(savedId)
@@ -94,16 +101,17 @@ export default function TravelEditorPage() {
           <StepAccommodation
             key={refreshKey}
             travelId={travelId}
+            tripStart={tripStart}
             onDataChange={() => handleDataChange(1)}
           />
         ) : <LockedStep onGo={() => setCurrentStep(0)} />
       case 2:
         return travelId ? (
-          <StepTransport key={refreshKey} travelId={travelId} />
+          <StepTransport key={refreshKey} travelId={travelId} tripStart={tripStart} />
         ) : <LockedStep onGo={() => setCurrentStep(0)} />
       case 3:
         return travelId ? (
-          <StepExpenses key={refreshKey} travelId={travelId} />
+          <StepExpenses key={refreshKey} travelId={travelId} tripStart={tripStart} />
         ) : <LockedStep onGo={() => setCurrentStep(0)} />
       case 4:
         return travelId ? (
@@ -116,13 +124,14 @@ export default function TravelEditorPage() {
       case 7:
         return travelId ? <TravelPlanTab key={travelId} travelId={travelId} editable /> : <LockedStep onGo={() => setCurrentStep(0)} />
       case 6:
-        return <SummaryStep travelId={travelId} travelData={travelData} />
+        return <RecapStep travelId={travelId} travelData={travelData} onGo={goToStep} />
       default:
         return null
     }
   }
 
   const canNavigateTo = (i: number) => i === 0 || !!travelId
+  const tripStart = (existingTravel?.startDate ?? travelData?.startDate) as string | undefined
 
   return (
     <div className="editor-layout">
@@ -170,145 +179,76 @@ export default function TravelEditorPage() {
 }
 
 function LockedStep({ onGo }: { onGo: () => void }) {
-  return (
-    <div className="empty-state" style={{ marginTop: '3rem' }}>
-      <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}><LockKeyhole size={28} /></div>
-      <div>Najpierw wypełnij i zapisz podstawowe informacje o podróży.</div>
-      <button className="btn-primary" type="button" onClick={onGo} style={{ marginTop: '1rem' }}>
-        Przejdź do kroku 1
-      </button>
-    </div>
-  )
+  return <EdEmpty icon={<LockKeyhole size={22} />} title="Najpierw zapisz podstawowe informacje"
+    text="Nazwa i daty podróży wyznaczają dni, do których trafią noclegi, przejazdy i wydatki."
+    action={<button className="btn-primary" type="button" onClick={onGo}>Przejdź do podstawowych informacji</button>} />
 }
 
-function SummaryStep({
-  travelId,
-  travelData,
-}: {
+const plural = (n: number, one: string, few: string, many: string) =>
+  n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many
+
+function RecapStep({ travelId, travelData, onGo }: {
   travelId: string | null
   travelData: Record<string, unknown> | null
+  onGo: (step: number) => void
 }) {
-  const { data: travel } = useQuery({
-    queryKey: ['travel', travelId, 'summary'],
-    queryFn: () => travelsApi.get(travelId!),
-    enabled: !!travelId,
-  })
-  const { data: photos = [] } = useQuery({
-    queryKey: ['travel', travelId, 'photos-summary'],
-    queryFn: () => travelsApi.photos(travelId!),
-    enabled: !!travelId,
-  })
-  const { data: expenseItems = [] } = useQuery({
-    queryKey: ['travel', travelId, 'expense-items-summary'],
-    queryFn: () => travelsApi.expenseItems(travelId!),
-    enabled: !!travelId,
-  })
-  const { data: transport } = useQuery({
-    queryKey: ['travel', travelId, 'transport-summary'],
-    queryFn: () => travelsApi.transport(travelId!),
-    enabled: !!travelId,
-  })
-  const { data: accommodations = [] } = useQuery({
-    queryKey: ['travel', travelId, 'acc-summary'],
-    queryFn: () => travelsApi.accommodations(travelId!),
-    enabled: !!travelId,
-  })
+  const enabled = !!travelId
+  const { data: travel } = useQuery({ queryKey: ['travel', travelId], queryFn: () => travelsApi.get(travelId!), enabled })
+  const { data: photos = [] } = useQuery({ queryKey: ['travel', travelId, 'photos-summary'], queryFn: () => travelsApi.photos(travelId!), enabled })
+  const { data: expenseItems = [] } = useQuery({ queryKey: queryKeys.travels.expenseItems(travelId ?? ''), queryFn: () => travelsApi.expenseItems(travelId!), enabled })
+  const { data: transport } = useQuery({ queryKey: queryKeys.travels.transport(travelId ?? ''), queryFn: () => travelsApi.transport(travelId!), enabled })
+  const { data: accommodations = [] } = useQuery({ queryKey: queryKeys.travels.accommodations(travelId ?? ''), queryFn: () => travelsApi.accommodations(travelId!), enabled })
 
-  const t = travel ?? travelData
-  const name = (t?.name as string) ?? '—'
+  const t = (travel ?? travelData) as Record<string, unknown> | null
   const startDate = (t?.startDate as string) ?? ''
   const endDate = (t?.endDate as string) ?? ''
   const countries = (t?.countries as string[]) ?? []
   const participants = (t?.participants as string[]) ?? []
-  const durationDays = startDate && endDate
-    ? Math.max(0, Math.floor((new Date(endDate).getTime() - new Date(startDate).getTime()) / 86400000) + 1)
-    : 0
-
-  const flights = Array.isArray(transport?.flights) ? transport.flights.length : 0
-  const carTrips = Array.isArray(transport?.carTrips) ? transport.carTrips.length : 0
-  const otherTransport = Array.isArray(transport?.other) ? transport.other.length : 0
+  const plan = t?.plan as { blocks?: unknown[]; days?: unknown[] } | undefined
+  const summary = t?.summary as Record<string, unknown> | undefined
+  const days = startDate && endDate ? Math.max(0, Math.round((new Date(endDate).getTime() - new Date(startDate).getTime()) / 86400000) + 1) : 0
+  const accList = Array.isArray(accommodations) ? accommodations : ((accommodations as { items?: unknown[] }).items ?? [])
+  const nights = (accList as Parameters<typeof accommodationNights>[0][]).reduce((n, a) => n + accommodationNights(a), 0)
+  const legs = (Array.isArray(transport?.flights) ? transport.flights.length : 0) + (Array.isArray(transport?.carTrips) ? transport.carTrips.length : 0) + (Array.isArray(transport?.other) ? transport.other.length : 0)
   const items = Array.isArray(expenseItems) ? (expenseItems as Array<{ kind: string }>) : []
   const activities = items.filter(e => e.kind === 'activity').length
-  const souvenirs = items.filter(e => e.kind === 'purchase')
+  const photoCount = Array.isArray(photos) ? photos.length : 0
+  const planBlocks = plan?.blocks?.length ?? (plan?.days?.length ? 1 : 0)
+  const hasSummary = !!summary && Object.values(summary).some(v => (typeof v === 'string' ? v.trim() : Array.isArray(v) ? v.length : v))
+
+  const cards: Array<{ step: number; icon: LucideIcon; value: string; label: string; zero: boolean }> = [
+    { step: 1, icon: Bed, value: String(accList.length), label: nights ? `${plural(accList.length, 'nocleg', 'noclegi', 'noclegów')}, ${nights} ${plural(nights, 'noc', 'noce', 'nocy')}` : plural(accList.length, 'nocleg', 'noclegi', 'noclegów'), zero: !accList.length },
+    { step: 2, icon: Plane, value: String(legs), label: plural(legs, 'przejazd', 'przejazdy', 'przejazdów'), zero: !legs },
+    { step: 3, icon: CreditCard, value: String(items.length), label: `${activities} ${plural(activities, 'aktywność', 'aktywności', 'aktywności')}, ${items.length - activities} ${plural(items.length - activities, 'zakup', 'zakupy', 'zakupów')}`, zero: !items.length },
+    { step: 4, icon: Camera, value: String(photoCount), label: plural(photoCount, 'zdjęcie', 'zdjęcia', 'zdjęć'), zero: !photoCount },
+    { step: 7, icon: Clipboard, value: planBlocks ? String(planBlocks) : '—', label: planBlocks ? plural(planBlocks, 'karta planu', 'karty planu', 'kart planu') : 'Plan jest pusty', zero: !planBlocks },
+    { step: 5, icon: BookOpen, value: hasSummary ? 'Gotowe' : '—', label: hasSummary ? 'Podsumowanie zapisane' : 'Podsumowanie niewygenerowane', zero: !hasSummary },
+  ]
 
   return (
-    <div>
-      <div className="editor-summary">
-        <div className="summary-card">
-          <h4>Nazwa podróży</h4>
-          <div className="summary-value">{name}</div>
-        </div>
-
-        <div className="summary-grid">
-          <div className="summary-card">
-            <h4>Data</h4>
-            <div className="summary-value" style={{ fontSize: '0.95rem' }}>
-              {startDate || '—'} – {endDate || '—'}
-            </div>
-          </div>
-          <div className="summary-card">
-            <h4>Czas trwania</h4>
-            <div className="summary-value">{durationDays > 0 ? `${durationDays} dni` : '—'}</div>
-          </div>
-          <div className="summary-card">
-            <h4>Kraje</h4>
-            <div className="summary-value">{countries.length > 0 ? countries.join(', ') : '—'}</div>
-          </div>
-        </div>
-
-        <div className="summary-grid">
-          <div className="summary-card">
-            <h4>Noclegi</h4>
-            <div className="summary-value">{Array.isArray(accommodations) ? accommodations.length : 0}</div>
-          </div>
-          <div className="summary-card">
-            <h4>Aktywności</h4>
-            <div className="summary-value">{activities}</div>
-          </div>
-          <div className="summary-card">
-            <h4>Zakupy</h4>
-            <div className="summary-value">{Array.isArray(souvenirs) ? souvenirs.length : 0}</div>
-          </div>
-        </div>
-
-        <div className="summary-grid">
-          <div className="summary-card">
-            <h4>Loty</h4>
-            <div className="summary-value">{flights}</div>
-          </div>
-          <div className="summary-card">
-            <h4>Wynajmy aut</h4>
-            <div className="summary-value">{carTrips}</div>
-          </div>
-          <div className="summary-card">
-            <h4>Inne transporty</h4>
-            <div className="summary-value">{otherTransport}</div>
-          </div>
-        </div>
-
-        <div className="summary-grid">
-          <div className="summary-card">
-            <h4>Zdjęcia</h4>
-            <div className="summary-value">{Array.isArray(photos) ? photos.length : 0}</div>
-          </div>
-          <div className="summary-card">
-            <h4>Uczestnicy</h4>
-            <div className="summary-value">{participants.length > 0 ? participants.join(', ') : '—'}</div>
-          </div>
-        </div>
-
-        {travelId && (
-          <div style={{ marginTop: '1rem' }}>
-            <Link
-              to={`/travel/${travelId}`}
-              className="btn-primary"
-              style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
-            >
-              Otwórz widok podróży →
-            </Link>
-          </div>
-        )}
+    <EdStep title={(t?.name as string) || 'Przegląd'}
+      lead="Wszystko, co jest zapisane w tej podróży. Kliknij kartę, żeby przejść do jej kroku."
+      figures={[
+        { label: 'Termin', value: startDate ? `${fmtShortDate(startDate)} – ${fmtShortDate(endDate)}` : '—' },
+        { label: 'Dni', value: days || '—' },
+        { label: 'Kraje', value: countries.length || '—' },
+        { label: 'Uczestnicy', value: participants.length || '—' },
+      ]}
+      actions={travelId ? <Link to={`/travel/${travelId}`} className="btn-primary" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}><Eye size={15} />Otwórz widok podróży</Link> : undefined}>
+      <div className="ed-recap">
+        {cards.map(c => {
+          const Icon = c.icon
+          return <button key={c.step} type="button" className={`ed-recap-card${c.zero ? ' is-zero' : ''}`} onClick={() => onGo(c.step)}>
+            <span className="ed-row-icon"><Icon size={20} /></span>
+            <span><b>{c.value}</b><span>{c.label}</span></span>
+            <ChevronRight size={16} />
+          </button>
+        })}
       </div>
-    </div>
+      {(countries.length > 0 || participants.length > 0) && <dl className="ed-recap-meta">
+        {countries.length > 0 && <><dt>Kraje</dt><dd>{countries.join(', ')}</dd></>}
+        {participants.length > 0 && <><dt>Uczestnicy</dt><dd>{participants.join(', ')}</dd></>}
+      </dl>}
+    </EdStep>
   )
 }

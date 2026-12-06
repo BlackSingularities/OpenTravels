@@ -1,7 +1,6 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useCallback, useImperativeHandle, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Pencil, Copy, Trash2, Plane, Route, Satellite } from '../../../components/icons/appIconAdapter'
-import { travelsApi } from '../../../api/travels'
+import { Plane } from '../../../components/icons/appIconAdapter'
 import { editorApi } from '../../../api/editor'
 import { queryKeys } from '../../../config/queryKeys'
 import type { Flight } from '../../../types'
@@ -10,6 +9,7 @@ import EditorModal from '../../../components/ui/EditorModal'
 import TicketAttachmentsField from '../../../components/ui/TicketAttachmentsField'
 import { confirm } from '../../../components/ui/confirm'
 import GpxSection from './GpxSection'
+import type { KindTabProps } from './kindTab'
 import type { GpxStats } from '../../../types'
 
 const CURRENCIES = ['PLN', 'EUR', 'USD', 'GBP', 'NOK', 'SEK', 'DKK', 'CZK', 'CHF', 'HUF', 'RON']
@@ -41,34 +41,21 @@ const emptyFlight = (): FlightForm => ({
   ticketFiles: [], existingTicketUrls: [],
 })
 
-export default function FlightsTab({ travelId }: { travelId: string }) {
+export default function FlightsTab({ travelId, ref, onToast }: KindTabProps<Flight>) {
   const queryClient = useQueryClient()
-  const [items, setItems] = useState<Flight[]>([])
-  const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
   const [editId, setEditId] = useState<string | null>(null)
   const [editLabel, setEditLabel] = useState('')
   const [form, setForm] = useState<FlightForm>(emptyFlight())
   const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [fr24Uploading, setFr24Uploading] = useState(false)
   const fr24InputRef = useRef<HTMLInputElement>(null)
 
-  const load = useCallback(async () => {
-    try {
-      const data = await travelsApi.transport(travelId)
-      setItems(Array.isArray(data?.flights) ? data.flights : [])
-    } catch {
-      setItems([])
-    } finally {
-      setLoading(false)
-    }
-  }, [travelId])
+  // The list lives in StepTransport (React Query); refreshing it is all a save needs.
+  const load = useCallback(() => queryClient.invalidateQueries({ queryKey: queryKeys.travels.transport(travelId) }), [queryClient, travelId])
 
-  useEffect(() => { load() }, [load])
-
-  const flashSaved = () => { setSaved(true); setTimeout(() => setSaved(false), 2000) }
+  const flashSaved = () => onToast?.('Zapisano')
 
   const setF = <K extends keyof FlightForm>(k: K, v: FlightForm[K]) =>
     setForm(p => ({ ...p, [k]: v }))
@@ -191,8 +178,7 @@ export default function FlightsTab({ travelId }: { travelId: string }) {
     }
   }
 
-  const handleDuplicate = async (e: React.MouseEvent, item: Flight) => {
-    e.stopPropagation()
+  const handleDuplicate = async (item: Flight) => {
     try {
       const { id, gpxUrl, gpxStats, csvFile, ...rest } = item as any
       await editorApi.createFlight(travelId, rest)
@@ -201,12 +187,11 @@ export default function FlightsTab({ travelId }: { travelId: string }) {
       void queryClient.invalidateQueries({ queryKey: ['transport'] })
       flashSaved()
     } catch {
-      setError('Błąd podczas duplikowania lotu.')
+      onToast?.('Błąd podczas duplikowania lotu.', 'bad')
     }
   }
 
-  const handleDelete = async (e: React.MouseEvent, id: string) => {
-    e.stopPropagation()
+  const handleDelete = async (id: string) => {
     if (!(await confirm('Usunąć ten lot?'))) return
     try {
       await editorApi.deleteFlight(id)
@@ -215,7 +200,7 @@ export default function FlightsTab({ travelId }: { travelId: string }) {
       void queryClient.invalidateQueries({ queryKey: queryKeys.travels.timeline(travelId) })
       void queryClient.invalidateQueries({ queryKey: ['transport'] })
     } catch {
-      setError('Błąd podczas usuwania.')
+      onToast?.('Błąd podczas usuwania.', 'bad')
     }
   }
 
@@ -239,73 +224,15 @@ export default function FlightsTab({ travelId }: { travelId: string }) {
       await editorApi.deleteFr24(editId)
       setF('csvFile', undefined)
     } catch {
-      setError('Błąd podczas usuwania pliku FR24.')
+      onToast?.('Błąd podczas usuwania pliku FR24.', 'bad')
     }
   }
 
+
+  useImperativeHandle(ref, () => ({ add: openAdd, edit: openEdit, duplicate: handleDuplicate, remove: handleDelete }))
+
   return (
-    <div className="items-section">
-      <div className="items-header">
-        <h3>Loty ({items.length})</h3>
-        <button className="btn-primary" type="button" onClick={openAdd}>
-          + Dodaj lot
-        </button>
-      </div>
-
-      {saved && <div className="item-row-saved-toast">Zapisano pomyślnie!</div>}
-
-      {loading ? (
-        <div className="empty-state">Ładowanie...</div>
-      ) : items.length === 0 ? (
-        <div className="empty-state">Brak lotów.</div>
-      ) : (
-        <div className="items-list compact">
-          {items.map(item => (
-            <div
-              key={item.id}
-              className="item-row"
-              role="button"
-              tabIndex={0}
-              onClick={() => openEdit(item)}
-              onKeyDown={e => { if (e.key === 'Enter') openEdit(item) }}
-            >
-              <div className="item-row-icon"><Plane size={15} /></div>
-              <div className="item-row-body">
-                <div className="item-row-title">
-                  <span className="item-row-title-text">{item.from?.city} → {item.to?.city}</span>
-                  {(item.gpxUrl || item.csvFile) && (
-                    <span className="item-row-badges">
-                      {item.gpxUrl && <span className="item-row-badge gpx" title="Trasa GPX"><Route size={12} /></span>}
-                      {item.csvFile && <span className="item-row-badge csv" title="Trasa FlightRadar24"><Satellite size={12} /></span>}
-                    </span>
-                  )}
-                </div>
-                <div className="item-row-sub">
-                  {item.airline ?? ''}{item.flightNumber ? ` ${item.flightNumber}` : ''}
-                  {item.departureTime ? ` · ${item.departureTime.slice(0, 10)}` : ''}
-                  {item.price
-                    ? ` · ${item.price} ${item.currency}`
-                    : item.linkedAttractionPrice
-                      ? ` · ${item.linkedAttractionPrice} ${item.linkedAttractionCurrency} (z aktywności)`
-                      : ''}
-                </div>
-              </div>
-              <div className="item-row-actions">
-                <button className="item-row-action" type="button" title="Edytuj" onClick={() => openEdit(item)}>
-                  <Pencil size={14} />
-                </button>
-                <button className="item-row-action" type="button" title="Duplikuj" onClick={e => handleDuplicate(e, item)}>
-                  <Copy size={14} />
-                </button>
-                <button className="item-row-action danger" type="button" title="Usuń" onClick={e => handleDelete(e, item.id)}>
-                  <Trash2 size={14} />
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
+    <>
       {showModal && (
         <EditorModal
           title={editId ? `Edytuj: ${editLabel}` : 'Nowy lot'}
@@ -431,6 +358,6 @@ export default function FlightsTab({ travelId }: { travelId: string }) {
           </div>
         </EditorModal>
       )}
-    </div>
+    </>
   )
 }

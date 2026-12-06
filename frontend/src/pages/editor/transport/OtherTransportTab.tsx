@@ -1,7 +1,5 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useCallback, useImperativeHandle } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Pencil, Copy, Trash2, Route } from '../../../components/icons/appIconAdapter'
-import { travelsApi } from '../../../api/travels'
 import { editorApi } from '../../../api/editor'
 import { queryKeys } from '../../../config/queryKeys'
 import type { OtherTransport } from '../../../types'
@@ -10,10 +8,10 @@ import EditorModal from '../../../components/ui/EditorModal'
 import TicketAttachmentsField from '../../../components/ui/TicketAttachmentsField'
 import { confirm } from '../../../components/ui/confirm'
 import GpxSection from './GpxSection'
+import type { KindTabProps } from './kindTab'
 import type { GpxStats } from '../../../types'
 import {
   CANONICAL_TRANSPORT_TYPES,
-  normalizeTransportType,
   transportTypeLabel,
 } from '../../../config/constants'
 import { getTransportIcon } from '../../../utils/transportIcons'
@@ -21,7 +19,6 @@ import { getTransportIcon } from '../../../utils/transportIcons'
 const CURRENCIES = ['PLN', 'EUR', 'USD', 'GBP', 'NOK', 'SEK', 'DKK', 'CZK', 'CHF', 'HUF', 'RON']
 // Canonical English slugs stored in the DB; Polish labels/icons come from constants.
 export const OTHER_TYPES = [...CANONICAL_TRANSPORT_TYPES]
-const normalizeOtherType = normalizeTransportType
 
 // Split ISO datetime (or bare date/time) into { date, time }
 function splitDateTime(val: string | undefined): { date: string; time: string } {
@@ -60,39 +57,26 @@ const emptyOther = (type = 'train'): OtherForm => ({
   ticketFiles: [], existingTicketUrls: [],
 })
 
-export default function OtherTransportTab({ travelId, typeFilter }: { travelId: string; typeFilter: string }) {
+export default function OtherTransportTab({ travelId, ref, onToast }: KindTabProps<OtherTransport>) {
+  const typeFilter = 'train'
   const queryClient = useQueryClient()
-  const [items, setItems] = useState<OtherTransport[]>([])
-  const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
   const [editId, setEditId] = useState<string | null>(null)
   const [editLabel, setEditLabel] = useState('')
   const [form, setForm] = useState<OtherForm>(emptyOther(typeFilter))
   const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const load = useCallback(async () => {
-    try {
-      const data = await travelsApi.transport(travelId)
-      const raw: OtherTransport[] = Array.isArray(data?.other) ? data.other : []
-      setItems(raw.map(item => ({ ...item, type: normalizeOtherType(item.type) })))
-    } catch {
-      setItems([])
-    } finally {
-      setLoading(false)
-    }
-  }, [travelId])
+  // The list lives in StepTransport (React Query); refreshing it is all a save needs.
+  const load = useCallback(() => queryClient.invalidateQueries({ queryKey: queryKeys.travels.transport(travelId) }), [queryClient, travelId])
 
-  useEffect(() => { load() }, [load])
-
-  const flashSaved = () => { setSaved(true); setTimeout(() => setSaved(false), 2000) }
+  const flashSaved = () => onToast?.('Zapisano')
 
   const setF = <K extends keyof OtherForm>(k: K, v: OtherForm[K]) =>
     setForm(p => ({ ...p, [k]: v }))
 
-  const openAdd = () => {
-    setEditId(null); setEditLabel(''); setForm(emptyOther(typeFilter)); setShowModal(true); setError(null)
+  const openAddOf = (type?: string) => {
+    setEditId(null); setEditLabel(''); setForm(emptyOther(type || typeFilter)); setShowModal(true); setError(null)
   }
 
   const openEdit = (item: OtherTransport) => {
@@ -193,8 +177,7 @@ export default function OtherTransportTab({ travelId, typeFilter }: { travelId: 
     finally { setSaving(false) }
   }
 
-  const handleDuplicate = async (e: React.MouseEvent, item: OtherTransport) => {
-    e.stopPropagation()
+  const handleDuplicate = async (item: OtherTransport) => {
     try {
       const { id, gpxUrl, gpxStats, ...rest } = item as any
       await editorApi.createOtherTransport(travelId, rest)
@@ -203,12 +186,11 @@ export default function OtherTransportTab({ travelId, typeFilter }: { travelId: 
       void queryClient.invalidateQueries({ queryKey: ['transport'] })
       flashSaved()
     } catch {
-      setError('Błąd podczas duplikowania transportu.')
+      onToast?.('Błąd podczas duplikowania transportu.', 'bad')
     }
   }
 
-  const handleDelete = async (e: React.MouseEvent, id: string) => {
-    e.stopPropagation()
+  const handleDelete = async (id: string) => {
     if (!(await confirm('Usunąć ten transport?'))) return
     try {
       await editorApi.deleteOtherTransport(id)
@@ -216,73 +198,18 @@ export default function OtherTransportTab({ travelId, typeFilter }: { travelId: 
       void queryClient.invalidateQueries({ queryKey: queryKeys.travels.transport(travelId) })
       void queryClient.invalidateQueries({ queryKey: queryKeys.travels.timeline(travelId) })
       void queryClient.invalidateQueries({ queryKey: ['transport'] })
-    } catch { setError('Błąd podczas usuwania.') }
+    } catch { onToast?.('Błąd podczas usuwania.', 'bad') }
   }
 
-  const filtered = items.filter(item => normalizeOtherType(item.type) === typeFilter)
+
+
+  useImperativeHandle(ref, () => ({ add: openAddOf, edit: openEdit, duplicate: handleDuplicate, remove: handleDelete }))
 
   return (
-    <div className="items-section">
-      <div className="items-header">
-        <h3>{typeIcon(typeFilter)} {transportTypeLabel(typeFilter)} ({filtered.length})</h3>
-        <button className="btn-primary" type="button" onClick={openAdd}>
-          + Dodaj {transportTypeLabel(typeFilter).toLowerCase()}
-        </button>
-      </div>
-
-      {saved && <div className="item-row-saved-toast">Zapisano pomyślnie!</div>}
-
-      {loading ? <div className="empty-state">Ładowanie...</div>
-        : filtered.length === 0 ? <div className="empty-state">Brak pozycji w tej kategorii.</div>
-          : (
-            <div className="items-list compact">
-              {filtered.map(item => (
-                <div
-                  key={item.id}
-                  className="item-row"
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => openEdit(item)}
-                  onKeyDown={e => { if (e.key === 'Enter') openEdit(item) }}
-                >
-                  <div className="item-row-icon">{typeIcon(item.type)}</div>
-                  <div className="item-row-body">
-                    <div className="item-row-title">
-                      <span className="item-row-title-text">{item.from} → {item.to}</span>
-                      {(item as OtherTransport & { gpxUrl?: string }).gpxUrl && (
-                        <span className="item-row-badges">
-                          <span className="item-row-badge gpx" title="Trasa GPX"><Route size={12} /></span>
-                        </span>
-                      )}
-                    </div>
-                    <div className="item-row-sub">
-                      {transportTypeLabel(item.type)}{item.operator ? ` · ${item.operator}` : ''}
-                      {item.price
-                        ? ` · ${item.price} ${item.currency}`
-                        : item.linkedAttractionPrice
-                          ? ` · ${item.linkedAttractionPrice} ${item.linkedAttractionCurrency} (z aktywności)`
-                          : ''}
-                    </div>
-                  </div>
-                  <div className="item-row-actions">
-                    <button className="item-row-action" type="button" title="Edytuj" onClick={() => openEdit(item)}>
-                      <Pencil size={14} />
-                    </button>
-                    <button className="item-row-action" type="button" title="Duplikuj" onClick={e => handleDuplicate(e, item)}>
-                      <Copy size={14} />
-                    </button>
-                    <button className="item-row-action danger" type="button" title="Usuń" onClick={e => handleDelete(e, item.id)}>
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
+    <>
       {showModal && (
         <EditorModal
-          title={editId ? `Edytuj: ${editLabel}` : `Nowy transport: ${transportTypeLabel(typeFilter)}`}
+          title={editId ? `Edytuj: ${editLabel}` : `Nowy transport: ${transportTypeLabel(form.type)}`}
           icon={<span style={{ fontSize: 22 }}>{typeIcon(form.type)}</span>}
           maxWidth={720}
           onClose={handleCancel}
@@ -367,6 +294,6 @@ export default function OtherTransportTab({ travelId, typeFilter }: { travelId: 
           />
         </EditorModal>
       )}
-    </div>
+    </>
   )
 }

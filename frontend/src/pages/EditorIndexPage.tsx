@@ -129,9 +129,9 @@ export default function EditorIndexPage() {
             onSaved={handleBasicInfoSaved}
           />
         )
-      case 1: return selectedId ? <StepAccommodation key={selectedId} travelId={selectedId} onDataChange={() => handleDataChange(1)} /> : null
-      case 2: return selectedId ? <StepTransport key={selectedId} travelId={selectedId} /> : null
-      case 3: return selectedId ? <StepExpenses key={selectedId} travelId={selectedId} /> : null
+      case 1: return selectedId ? <StepAccommodation key={selectedId} travelId={selectedId} tripStart={travelData?.startDate as string | undefined} onDataChange={() => handleDataChange(1)} /> : null
+      case 2: return selectedId ? <StepTransport key={selectedId} travelId={selectedId} tripStart={travelData?.startDate as string | undefined} /> : null
+      case 3: return selectedId ? <StepExpenses key={selectedId} travelId={selectedId} tripStart={travelData?.startDate as string | undefined} /> : null
       case 4: return selectedId ? <StepPhotos key={selectedId} travelId={selectedId} /> : null
       case 5: return selectedId ? <StepTravelSummary key={selectedId} travelId={selectedId} /> : null
       default: return null
