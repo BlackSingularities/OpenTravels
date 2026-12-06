@@ -186,8 +186,38 @@ export interface PlanSheet {
   updatedAt?: string
 }
 
+export interface PlanDayRow { id: string; date: string; time: string; place: string; description: string }
+
+export type PlanTransportMode = 'train' | 'bus' | 'car' | 'flight' | 'ferry' | 'walk' | 'bike' | 'taxi' | 'metro' | 'other'
+export type PlanPlaceKind = 'city' | 'stay' | 'sight' | 'food' | 'transit' | 'other'
+
+export interface PlanMapPlace {
+  id: string; name: string; kind: PlanPlaceKind
+  lat?: number; lon?: number; date?: string; nights?: number; note?: string; address?: string
+}
+export interface PlanLegOption {
+  id: string; mode: PlanTransportMode; priceBasis: 'person' | 'group'
+  operator?: string; duration?: string; depart?: string; arrive?: string; note?: string
+  currency?: string; link?: string; price?: number; chosen?: boolean; estimated?: boolean
+}
+export interface PlanMapLeg { id: string; from: string; to: string; date?: string; options: PlanLegOption[] }
+
+interface PlanBlockBase { id: string; title?: string }
+export type PlanBlock =
+  | PlanBlockBase & { type: 'text'; md: string }
+  | PlanBlockBase & { type: 'callout'; md: string; tone: 'info' | 'tip' | 'warn' }
+  | PlanBlockBase & { type: 'days'; rows: PlanDayRow[] }
+  | PlanBlockBase & { type: 'sheet'; sheet: PlanSheet }
+  | PlanBlockBase & { type: 'checklist'; items: Array<{ id: string; text: string; done: boolean; due?: string }> }
+  | PlanBlockBase & { type: 'map'; places: PlanMapPlace[]; legs: PlanMapLeg[]; people: number; currency: string; note?: string }
+  | PlanBlockBase & { type: 'divider' }
+export type PlanBlockType = PlanBlock['type']
+
+/** Travel plan. v2 is a block document; days/notes/sheets are the server-derived legacy view. */
 export interface TravelPlan {
-  days: Array<{ id: string; date: string; time: string; place: string; description: string }>
+  version?: 2
+  blocks?: PlanBlock[]
+  days: PlanDayRow[]
   notes: string
   sheets?: PlanSheet[]
 }

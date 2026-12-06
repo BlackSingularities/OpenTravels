@@ -9,8 +9,11 @@ export const editorApi = {
   generateSummary: (travelId: string, scope: SummaryScope = 'all', city?: string): Promise<TravelSummary> =>
     client.post(`/editor/travels/${travelId}/summary/generate`, { scope, city }).then(r => r.data),
 
-  updatePlan: (id: string, data: import('../types').TravelPlan) =>
+  updatePlan: (id: string, data: import('../types').TravelPlan | { blocks: import('../types').PlanBlock[] }) =>
     client.put(`/editor/travels/${id}/plan`, data).then(r => r.data),
+  /** AI-built "days" or "map" block, returned without saving. */
+  generatePlanBlock: (id: string, kind: 'days' | 'map', text: string, blocks?: import('../types').PlanBlock[]): Promise<import('../types').PlanBlock> =>
+    client.post(`/editor/travels/${id}/plan/ai/${kind}`, { text, blocks }, { timeout: 180000 }).then(r => r.data),
 
   // Travels
   createTravel: (data: Record<string, unknown>) =>

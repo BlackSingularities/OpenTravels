@@ -10,6 +10,7 @@ from ..services import library_service
 from ..services.user_service import User, get_effective_user_id
 from ..services import editor_service as svc
 from ..services import travel_summary_service as summary_svc
+from ..services import travel_plan_service as plan_svc
 from ..services.media_security import strip_media_signature
 
 router = APIRouter(prefix="/api/editor", tags=["editor"])
@@ -162,6 +163,17 @@ async def update_travel_plan(
     body: Dict[str, Any] = Body(default={}),
     current_user: User = Depends(get_writable_user),
 ):
+    if "blocks" in body:
+        try:
+            blocks = plan_svc.clean_blocks(body.get("blocks"), _clean_plan_sheet)
+        except ValueError:
+            raise HTTPException(422, "Nieprawidłowy format dokumentu planu")
+        plan_doc: Dict[str, Any] = {"version": 2, "blocks": blocks, **plan_svc.legacy_fields(blocks)}
+        if len(json.dumps(plan_doc)) > _PLAN_MAX_BYTES:
+            raise HTTPException(413, "Plan jest za duży — usuń obrazy z wklejonych tabel albo podziel plan.")
+        if not svc.save_travel_plan(get_effective_user_id(current_user.id), travel_id, plan_doc):
+            raise HTTPException(404, "Travel not found")
+        return {"ok": True}
     rows = body.get("days", [])
     if not isinstance(rows, list) or len(rows) > 1000 or any(
         not isinstance(row, dict) or any(not isinstance(row.get(key, ""), str) for key in _PLAN_DAY_KEYS)
@@ -182,6 +194,36 @@ async def update_travel_plan(
     if not svc.save_travel_plan(get_effective_user_id(current_user.id), travel_id, plan):
         raise HTTPException(404, "Travel not found")
     return {"ok": True}
+
+
+@router.post("/travels/{travel_id}/plan/ai/{kind}")
+@limiter.limit("12/minute")
+def generate_plan_block(
+    request: Request,
+    travel_id: str,
+    kind: str,
+    body: Dict[str, Any] = Body(default={}),
+    current_user: User = Depends(get_ai_summary_user),
+):
+    """Build a day schedule or a trip map from text with AI and return it **without saving**."""
+    if kind not in ("days", "map"):
+        raise HTTPException(404, "Nieznany rodzaj bloku")
+    text = body.get("text") if isinstance(body.get("text"), str) else ""
+    blocks = body.get("blocks") if isinstance(body.get("blocks"), list) else None
+    if blocks is not None:
+        try:
+            blocks = plan_svc.clean_blocks(blocks, _clean_plan_sheet)
+        except ValueError:
+            blocks = None
+    gen = plan_svc.generate_days if kind == "days" else plan_svc.generate_map
+    try:
+        return gen(get_effective_user_id(current_user.id), travel_id, text, blocks)
+    except LookupError:
+        raise HTTPException(404, "Travel not found")
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    except RuntimeError as exc:
+        raise HTTPException(502, str(exc))
 
 
 @router.put("/travels/{travel_id}/summary")

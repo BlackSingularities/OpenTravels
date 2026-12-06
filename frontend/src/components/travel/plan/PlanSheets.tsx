@@ -118,9 +118,9 @@ export default function PlanSheets({ sheets, editable, fallbackYear, pendingPast
 
 /* ======================================================================= */
 
-interface SheetActions { rename: () => void; remove: () => void; duplicate: () => void; toDays: () => void; replace: () => void; left?: () => void; right?: () => void }
+export interface SheetActions { rename?: () => void; remove?: () => void; duplicate?: () => void; toDays?: () => void; replace?: () => void; left?: () => void; right?: () => void }
 
-function SheetView({ sheet, view, editable, fallbackYear, onView, onSheet, actions }: {
+export function SheetView({ sheet, view, editable, fallbackYear, onView, onSheet, actions }: {
   sheet: PlanSheet; view: PlanSheetView; editable: boolean; fallbackYear?: number
   onView: (p: Partial<PlanSheetView>) => void; onSheet: (s: PlanSheet) => void; actions?: SheetActions
 }) {
@@ -176,15 +176,17 @@ function SheetView({ sheet, view, editable, fallbackYear, onView, onSheet, actio
       <button type="button" className="plan-tool" onClick={() => setFull(f => !f)} title={full ? 'Zamknij pełny ekran (Esc)' : 'Pełny ekran'}>{full ? <Minimize size={14} /> : <Maximize size={14} />}<span>{full ? 'Zamknij' : 'Pełny ekran'}</span></button>
     </div>
     {actions && <div className="plan-toolbar plan-toolbar--manage">
-      <button type="button" className="plan-tool" onClick={actions.rename}><Pencil size={14} /><span>Nazwa</span></button>
-      <button type="button" className="plan-tool" onClick={actions.replace}><Replace size={14} /><span>Zastąp wklejką</span></button>
+      {actions.rename && <button type="button" className="plan-tool" onClick={actions.rename}><Pencil size={14} /><span>Nazwa</span></button>}
+      {actions.replace && <button type="button" className="plan-tool" onClick={actions.replace}><Replace size={14} /><span>Zastąp wklejką</span></button>}
       {sheet.kind === 'text' && <button type="button" className="plan-tool" aria-pressed={editText} onClick={() => setEditText(v => !v)}><FileText size={14} /><span>{editText ? 'Podgląd' : 'Edytuj tekst'}</span></button>}
-      <button type="button" className="plan-tool" onClick={actions.toDays} title="Utwórz pozycje w rozpisce dni z kolumn/linii z datą"><CalendarPlus size={14} /><span>Do rozpiski dni</span></button>
-      <button type="button" className="plan-tool" onClick={actions.duplicate}><CopyPlus size={14} /><span>Duplikuj</span></button>
-      <button type="button" className="plan-tool" disabled={!actions.left} onClick={actions.left} aria-label="Przesuń w lewo"><ChevronLeft size={14} /></button>
-      <button type="button" className="plan-tool" disabled={!actions.right} onClick={actions.right} aria-label="Przesuń w prawo"><ChevronRight size={14} /></button>
+      {actions.toDays && <button type="button" className="plan-tool" onClick={actions.toDays} title="Utwórz rozpiskę dni z kolumn/linii z datą"><CalendarPlus size={14} /><span>Do rozpiski dni</span></button>}
+      {actions.duplicate && <button type="button" className="plan-tool" onClick={actions.duplicate}><CopyPlus size={14} /><span>Duplikuj</span></button>}
+      {(actions.left || actions.right) && <>
+        <button type="button" className="plan-tool" disabled={!actions.left} onClick={actions.left} aria-label="Przesuń w lewo"><ChevronLeft size={14} /></button>
+        <button type="button" className="plan-tool" disabled={!actions.right} onClick={actions.right} aria-label="Przesuń w prawo"><ChevronRight size={14} /></button>
+      </>}
       <span className="plan-toolbar-spacer" />
-      <button type="button" className="plan-tool plan-tool--danger" onClick={actions.remove}><Trash2 size={14} /><span>Usuń</span></button>
+      {actions.remove && <button type="button" className="plan-tool plan-tool--danger" onClick={actions.remove}><Trash2 size={14} /><span>Usuń</span></button>}
     </div>}
 
     {full && <div className="plan-full-title"><b>{sheet.title}</b><span>Esc zamyka</span></div>}
