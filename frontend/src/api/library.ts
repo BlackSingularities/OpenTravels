@@ -86,6 +86,9 @@ export const libraryApi = {
   meta: (): Promise<LibraryMeta> => client.get('/library/meta').then(r => r.data),
   patchItem: (id: string, patch: Record<string, unknown>) =>
     client.patch(`/library/items/${encodeURIComponent(id)}`, patch).then(r => r.data),
+  /** One change (travel, favourite, hidden, place) for many frames. */
+  patchItems: (ids: string[], patch: { travelId?: string | null; favorite?: boolean; hidden?: boolean; location?: string | null }): Promise<{ updated: number }> =>
+    client.patch('/library/items', { ids, patch }).then(r => r.data),
   setCoordinates: (ids: string[], coordinates: [number, number] | null) =>
     client.put('/library/coordinates', { ids, coordinates }).then(r => r.data),
 }

@@ -956,13 +956,16 @@ def query_items(
     media_type: Optional[str] = None,
     gps: Optional[str] = None,
     include_hidden: bool = False,
+    hidden_only: bool = False,
     order: str = "date_desc",
     limit: Optional[int] = None,
     offset: int = 0,
 ) -> Tuple[List[Dict[str, Any]], int]:
     where = ["user_id=?"]
     params: List[Any] = [user_id]
-    if not include_hidden:
+    if hidden_only:
+        where.append("hidden=1")
+    elif not include_hidden:
         where.append("hidden=0")
     if travel_id == "none":
         where.append("travel_id IS NULL")
@@ -1019,6 +1022,31 @@ def meta(user_id: int) -> Dict[str, Any]:
         "withGps": with_gps, "withoutGps": total - with_gps,
         "linkedToTravels": linked, "unlinked": total - linked, "videos": videos,
     }
+
+
+BULK_FIELDS = ("travelId", "favorite", "hidden", "location", "coordinates")
+
+
+def update_items_bulk(user_id: int, ids: List[str], patch: Dict[str, Any]) -> int:
+    """Apply one patch (travel, favourite, hidden, place, coordinates) to many frames.
+    A travel id must be one of the user's travels; an empty one unlinks the frames
+    and lets the date rule link them again on the next match."""
+    patch = {k: v for k, v in patch.items() if k in BULK_FIELDS}
+    if not patch or not ids:
+        return 0
+    if patch.get("travelId"):
+        with db() as conn:
+            owned = conn.execute("SELECT 1 FROM travels WHERE id=? AND user_id=?", (patch["travelId"], user_id)).fetchone()
+        if not owned:
+            raise ValueError("Nie ma takiej podróży")
+    count = 0
+    for item_id in ids[:5000]:
+        if update_item(user_id, str(item_id), patch):
+            count += 1
+    if "travelId" in patch and not patch["travelId"]:
+        # Unlocked again: let the date rule decide where these frames belong.
+        match_travels(user_id)
+    return count
 
 
 def update_item(user_id: int, item_id: str, patch: Dict[str, Any]) -> Optional[Dict[str, Any]]:

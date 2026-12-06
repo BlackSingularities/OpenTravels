@@ -374,3 +374,29 @@ def test_upload_exif_endpoint_reads_the_stored_file(client: TestClient, headers:
     assert exif_service.upload_file_path("/api/images/../../etc/passwd") is None
     r = client.get("/api/photos/does-not-exist/exif", headers=headers)
     assert r.status_code == 404
+
+
+def test_bulk_patch_assigns_hides_and_unhides_frames(client: TestClient, headers: dict, uid: int, library_root):
+    tid = client.post("/api/editor/travels", json={"name": "Maj 2023", "startDate": "2023-04-01", "endDate": "2023-04-03"}, headers=headers).json()["id"]
+    lib.add_folder(uid, str(library_root / "Fotografia"), "Fotografia")
+    lib.start_scan(uid)
+    _wait_for_scan(uid)
+    unlinked, _ = lib.query_items(uid, travel_id="none")
+    ids = [i["id"] for i in unlinked]
+    assert ids
+
+    r = client.patch("/api/library/items", json={"ids": ids, "patch": {"travelId": tid, "favorite": True}}, headers=headers)
+    assert r.status_code == 200 and r.json()["updated"] == len(ids)
+    linked, _ = lib.query_items(uid, travel_id=tid)
+    assert {i["id"] for i in linked} == set(ids) and all(i["favorite"] for i in linked)
+    lib.match_travels(uid)  # a manual link survives the date rule
+    assert {i["id"] for i in lib.query_items(uid, travel_id=tid)[0]} == set(ids)
+
+    assert client.patch("/api/library/items", json={"ids": ids, "patch": {"travelId": "nope"}}, headers=headers).status_code == 400
+
+    assert client.patch("/api/library/items", json={"ids": ids, "patch": {"hidden": True}}, headers=headers).json()["updated"] == len(ids)
+    hidden = client.get("/api/library", params={"hidden": "only"}, headers=headers).json()["items"]
+    assert {i["id"] for i in hidden} == set(ids)
+    assert not any(i["id"] in ids for i in client.get("/api/photos", params={"per_page": 200}, headers=headers).json()["items"])
+    client.patch("/api/library/items", json={"ids": ids, "patch": {"hidden": False, "travelId": None}}, headers=headers)
+    assert {i["id"] for i in lib.query_items(uid, travel_id="none")[0]} == set(ids)

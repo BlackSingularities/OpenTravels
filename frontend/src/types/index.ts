@@ -371,6 +371,9 @@ export interface Photo {
   /** 'library' = a file linked from the NAS share, never copied into the app.
    *  Its id is prefixed `lib:` and it has no tags or description of its own. */
   source?: 'upload' | 'library'
+  /** Library only: starred / hidden from the app (hidden frames stay on the NAS). */
+  favorite?: boolean
+  hidden?: boolean
   /** Library only: where the coordinates came from. */
   gpsSource?: 'exif' | 'manual' | null
   /** Library only: how the date was established — 'folder' (the day folder),

@@ -1,0 +1,427 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
+import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from 'react-leaflet'
+import L from 'leaflet'
+import {
+  AlertTriangle, Check, CheckSquare, Eye, EyeOff, FolderTree, HardDrive, Info, Loader2, MapPin, MapPinOff, Play, Search, Star,
+  Trash2, Upload, X, Luggage, Settings,
+} from 'lucide-react'
+import { photosApi } from '../../api/index'
+import { travelsApi } from '../../api/travels'
+import { editorApi } from '../../api/editor'
+import { bulkApi } from '../../api/bulk'
+import { libraryApi } from '../../api/library'
+import { queryKeys } from '../../config/queryKeys'
+import { useMapTiles } from '../../hooks/useMapTiles'
+import { useAuthStore } from '../../stores/authStore'
+import { extractExif, type ExifData } from '../../utils/exif'
+import { hasCoordinates, parseCoordinates } from '../../utils/photoCoords'
+import { imgUrl } from '../../utils/imageUrl'
+import { isImageFile } from '../../utils/fileType'
+import QueuedImage from '../../components/ui/QueuedImage'
+import PhotoMetaModal from '../../components/photos/PhotoMetaModal'
+import LocationHints from '../../components/photos/LocationHints'
+import { confirm } from '../../components/ui/confirm'
+import type { LocationHint } from '../../types/locationHints'
+import type { PaginatedResponse, Photo, TravelSummary } from '../../types'
+
+const PER_PAGE = 90
+
+type Source = 'all' | 'library' | 'upload'
+type Gps = 'all' | 'no' | 'yes'
+type View = 'visible' | 'hidden'
+
+interface Staged { id: string; file: File; preview: string; exif: ExifData; status: 'unmatched' | 'uploading' | 'error'; error?: string }
+
+const errText = (err: unknown) => {
+  const d = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail
+  return (typeof d === 'string' && d) || (err as { message?: string })?.message || 'Nieznany błąd'
+}
+const matchTravel = (date: string | undefined, travels: TravelSummary[]) => {
+  if (!date) return undefined
+  const m = travels.filter(t => t.startDate && t.endDate && date >= t.startDate && date <= t.endDate)
+  return m.length === 1 ? m[0] : undefined
+}
+const fmtDay = (iso?: string) => iso && /^\d{4}-\d{2}-\d{2}/.test(iso)
+  ? new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : ''
+const isLib = (p: Photo) => p.source === 'library' || p.id.startsWith('lib:')
+
+/**
+ * Photo workbench shared by the global photo editor and the travel editor's
+ * Photos step. Most frames are linked from the NAS (indexed, never copied):
+ * they can be placed on the map, starred, hidden or moved to another travel,
+ * but not deleted. Uploads are the smaller part and keep upload/delete.
+ */
+export default function PhotoWorkbench({ travelId }: { travelId?: string }) {
+  const qc = useQueryClient()
+  const { isAdmin } = useAuthStore()
+  const scoped = !!travelId
+  const [source, setSource] = useState<Source>('all')
+  const [gps, setGps] = useState<Gps>('all')
+  const [view, setView] = useState<View>('visible')
+  const [travelFilter, setTravelFilter] = useState<string>('all')
+  const [year, setYear] = useState('')
+  const [search, setSearch] = useState('')
+  const [q, setQ] = useState('')
+  const [missingFirst, setMissingFirst] = useState(true)
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const lastClicked = useRef<number | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [toast, setToast] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null)
+  const [details, setDetails] = useState<Photo | null>(null)
+  const [staged, setStaged] = useState<Staged[]>([])
+  const [uploadingCount, setUploadingCount] = useState(0)
+  const [dragging, setDragging] = useState(false)
+  const [hintFocus, setHintFocus] = useState<number | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const sentinel = useRef<HTMLDivElement>(null)
+
+  useEffect(() => { const t = window.setTimeout(() => setSearch(q.trim()), 350); return () => window.clearTimeout(t) }, [q])
+  useEffect(() => { if (!toast) return; const t = window.setTimeout(() => setToast(null), 4200); return () => window.clearTimeout(t) }, [toast])
+
+  const { data: travels = [] } = useQuery<TravelSummary[]>({ queryKey: queryKeys.travels.all(), queryFn: () => travelsApi.list() })
+  const travelName = useMemo(() => new Map(travels.map(t => [t.id, t.name])), [travels])
+  const { data: meta } = useQuery({ queryKey: queryKeys.photos.meta(), queryFn: photosApi.meta })
+
+  const scopeTravel = travelId ?? (travelFilter === 'all' ? undefined : travelFilter)
+  const params = {
+    travel_id: scopeTravel, source: source === 'all' ? undefined : source, gps: gps === 'all' ? undefined : gps,
+    year: year || undefined, search: search || undefined, sort: missingFirst ? 'missing_location' : undefined,
+  }
+  const listKey = ['photos', 'workbench', view, params] as const
+  const { data, isLoading, isError, fetchNextPage, hasNextPage, isFetchingNextPage, refetch } = useInfiniteQuery<PaginatedResponse<Photo>>({
+    queryKey: listKey,
+    queryFn: ({ pageParam }) => view === 'hidden'
+      ? libraryApi.list({ hidden: 'only', travel_id: scopeTravel, gps: params.gps, year: params.year, search: params.search, page: pageParam, per_page: PER_PAGE })
+      : photosApi.list({ ...params, page: pageParam, per_page: PER_PAGE }),
+    initialPageParam: 1,
+    getNextPageParam: last => (last.page < last.totalPages ? last.page + 1 : undefined),
+  })
+  // Composition of what is in scope: NAS vs uploads vs no location (cheap count-only requests).
+  const countOf = (extra: object) => photosApi.list({ travel_id: scopeTravel, per_page: 1, page: 1, ...extra }).then((r: PaginatedResponse<Photo>) => r.total)
+  const { data: counts } = useQuery({
+    queryKey: ['photos', 'workbench-counts', scopeTravel ?? 'all'],
+    queryFn: async () => {
+      const [nas, up, noGps] = await Promise.all([countOf({ source: 'library' }), countOf({ source: 'upload' }), countOf({ gps: 'no' })])
+      return { nas, up, noGps }
+    },
+  })
+
+  useEffect(() => {
+    const el = sentinel.current
+    if (!el || !hasNextPage) return
+    const io = new IntersectionObserver(e => { if (e[0].isIntersecting && !isFetchingNextPage) fetchNextPage() }, { rootMargin: '800px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage])
+
+  const photos = useMemo(() => data?.pages.flatMap(p => p.items) ?? [], [data])
+  const total = data?.pages[0]?.total ?? 0
+  useEffect(() => { setSelected(new Set()); lastClicked.current = null }, [view, source, gps, travelFilter, year, search, travelId])
+
+  const byId = useMemo(() => new Map(photos.map(p => [p.id, p])), [photos])
+  const sel = [...selected].map(id => byId.get(id)).filter((p): p is Photo => !!p)
+  const selLib = sel.filter(isLib), selUp = sel.filter(p => !isLib(p))
+
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ['photos'] })
+    qc.invalidateQueries({ queryKey: ['library'] })
+    if (travelId) qc.invalidateQueries({ queryKey: queryKeys.travels.photos(travelId) })
+  }
+  const run = async (label: string, fn: () => Promise<unknown>, clear = true) => {
+    setBusy(true)
+    try { await fn(); setToast({ tone: 'ok', text: label }); if (clear) setSelected(new Set()); refresh() }
+    catch (err) { setToast({ tone: 'bad', text: `Nie udało się: ${errText(err)}` }) }
+    finally { setBusy(false) }
+  }
+
+  /* ── selection ── */
+  const click = (i: number, e: React.MouseEvent | React.KeyboardEvent) => {
+    const id = photos[i].id
+    setSelected(prev => {
+      const next = new Set(prev)
+      if (e.shiftKey && lastClicked.current != null) {
+        const [a, b] = [Math.min(lastClicked.current, i), Math.max(lastClicked.current, i)]
+        for (let k = a; k <= b; k++) next.add(photos[k].id)
+      } else if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+    lastClicked.current = i
+  }
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return
+      if (e.key === 'Escape') setSelected(new Set())
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a' && photos.length) { e.preventDefault(); setSelected(new Set(photos.map(p => p.id))) }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [photos])
+
+  /* ── location ── */
+  const selectedIds = useMemo(() => [...selected].sort(), [selected])
+  const { data: hints, isFetching: hintsLoading } = useQuery({
+    queryKey: queryKeys.photos.locationHints(selectedIds),
+    queryFn: () => photosApi.locationHints(selectedIds),
+    enabled: view === 'visible' && selectedIds.length > 0 && selectedIds.length <= 400,
+    staleTime: 60_000,
+  })
+  useEffect(() => setHintFocus(null), [selectedIds])
+  const hintList = selectedIds.length ? hints?.hints ?? [] : []
+  const place = (lat: number, lon: number) => {
+    if (!selected.size) return
+    void run(`Ustawiono lokalizację ${selected.size} ${plural(selected.size)}.`, () => bulkApi.setPhotoCoordinates([...selected], [+lat.toFixed(6), +lon.toFixed(6)]))
+  }
+
+  /* ── NAS actions ── */
+  const assignTravel = (tid: string) => {
+    if (!selLib.length) return
+    const name = tid ? travelName.get(tid) ?? 'podróży' : ''
+    void run(tid ? `Przypisano ${selLib.length} ${plural(selLib.length)} z NAS do „${name}”.` : `Odłączono ${selLib.length} ${plural(selLib.length)} — wrócą do podróży z pasującą datą.`,
+      () => libraryApi.patchItems(selLib.map(p => p.id), { travelId: tid || null }))
+  }
+  const star = () => {
+    const on = !selLib.every(p => p.favorite)
+    void run(on ? 'Dodano do ulubionych.' : 'Usunięto z ulubionych.', () => libraryApi.patchItems(selLib.map(p => p.id), { favorite: on }), false)
+  }
+  const hide = (hidden: boolean) => void run(hidden ? `Ukryto ${selLib.length} ${plural(selLib.length)}. Pliki zostają na NAS — przywrócisz je w widoku „Ukryte”.` : `Przywrócono ${selLib.length} ${plural(selLib.length)}.`,
+    () => libraryApi.patchItems(selLib.map(p => p.id), { hidden }))
+  const removeUploads = async () => {
+    if (!selUp.length) return
+    if (!await confirm(`${selUp.length} ${plural(selUp.length)} zostanie usuniętych z aplikacji razem z plikami. Kadry z NAS w zaznaczeniu nie zostaną ruszone.`, { title: 'Usunąć wgrane zdjęcia?', confirmLabel: 'Usuń', danger: true })) return
+    void run(`Usunięto ${selUp.length} ${plural(selUp.length)}.`, () => Promise.all(selUp.map(p => editorApi.deletePhoto(p.id))))
+  }
+
+  /* ── upload (secondary) ── */
+  const uploadOne = async (file: File, exif: ExifData, tid: string) => {
+    setUploadingCount(c => c + 1)
+    try {
+      if (file.type.startsWith('video/')) await editorApi.uploadVideo(tid, file)
+      else await editorApi.uploadPhoto(tid, file, exif as Record<string, unknown>)
+      return true
+    } finally { setUploadingCount(c => c - 1) }
+  }
+  const handleFiles = async (list: FileList | File[]) => {
+    const files = Array.from(list).filter(f => isImageFile(f) || (isAdmin && f.type.startsWith('video/')))
+    if (!files.length) return
+    let ok = 0, failed = 0
+    const unmatched: Staged[] = []
+    await Promise.all(files.map(async (file, i) => {
+      const exif = file.type.startsWith('video/') ? {} as ExifData : await extractExif(file)
+      const tid = travelId ?? matchTravel(exif.date, travels)?.id
+      if (!tid) { unmatched.push({ id: `${Date.now()}-${i}`, file, preview: URL.createObjectURL(file), exif, status: 'unmatched' }); return }
+      try { await uploadOne(file, exif, tid); ok++ } catch { failed++ }
+    }))
+    if (unmatched.length) setStaged(prev => [...prev, ...unmatched])
+    if (ok || failed) setToast({ tone: failed ? 'bad' : 'ok', text: `Wgrano ${ok} z ${ok + failed}.${failed ? ' Część plików nie przeszła — spróbuj ponownie.' : ''}` })
+    refresh()
+  }
+  const uploadStaged = async (s: Staged, tid: string) => {
+    setStaged(prev => prev.map(x => x.id === s.id ? { ...x, status: 'uploading' } : x))
+    try { await uploadOne(s.file, s.exif, tid); setStaged(prev => prev.filter(x => x.id !== s.id)); refresh() }
+    catch (err) { setStaged(prev => prev.map(x => x.id === s.id ? { ...x, status: 'error', error: errText(err) } : x)) }
+  }
+  useEffect(() => {
+    let depth = 0
+    const hasFiles = (e: DragEvent) => !!e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')
+    const enter = (e: DragEvent) => { if (hasFiles(e)) { depth++; setDragging(true) } }
+    const leave = () => { depth = Math.max(0, depth - 1); if (!depth) setDragging(false) }
+    const over = (e: DragEvent) => { if (hasFiles(e)) e.preventDefault() }
+    const drop = (e: DragEvent) => { if (!hasFiles(e)) return; e.preventDefault(); depth = 0; setDragging(false); if (e.dataTransfer?.files.length) void handleFiles(e.dataTransfer.files) }
+    window.addEventListener('dragenter', enter); window.addEventListener('dragleave', leave); window.addEventListener('dragover', over); window.addEventListener('drop', drop)
+    return () => { window.removeEventListener('dragenter', enter); window.removeEventListener('dragleave', leave); window.removeEventListener('dragover', over); window.removeEventListener('drop', drop) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [travels, travelId, isAdmin])
+
+  const markers = useMemo(() => photos.filter(hasCoordinates).slice(0, 1500), [photos])
+  const years = (meta?.years ?? []) as string[]
+  const hasNas = (counts?.nas ?? 0) > 0
+
+  const seg = <T extends string>(value: T, set: (v: T) => void, opts: Array<[T, string, number | undefined]>, label: string) =>
+    <div className="pw-seg" role="group" aria-label={label}>{opts.map(([v, text, n]) =>
+      <button key={v} type="button" aria-pressed={value === v} onClick={() => set(v)}>{text}{n != null && <small>{n}</small>}</button>)}</div>
+
+  return <section className={`pw${scoped ? ' is-scoped' : ''}`} aria-label="Zdjęcia">
+    <header className="pw-head">
+      <div className="pw-mix" aria-label="Skąd są zdjęcia">
+        <div className="pw-mix-bar" aria-hidden>
+          <span className="is-nas" style={{ flexGrow: counts?.nas ?? 0 }} /><span className="is-up" style={{ flexGrow: counts?.up ?? 0 }} />
+        </div>
+        <p>
+          <span className="pw-dot is-nas" /><b>{counts ? counts.nas.toLocaleString('pl-PL') : '…'}</b> z biblioteki NAS
+          <span className="pw-dot is-up" /><b>{counts ? counts.up.toLocaleString('pl-PL') : '…'}</b> wgranych
+          {counts && counts.noGps > 0 && <><MapPinOff size={13} /><b>{counts.noGps.toLocaleString('pl-PL')}</b> bez lokalizacji</>}
+        </p>
+        <small>{scoped ? 'Kadry z NAS trafiają do tej podróży same, gdy ich data mieści się w terminie wyjazdu. Nic nie jest kopiowane — miniatury powstają z plików na NAS.'
+          : 'Kadry z NAS są tylko podlinkowane: przypiszesz je do podróży, ukryjesz albo ustawisz im miejsce, ale pliki zawsze zostają na NAS.'}</small>
+      </div>
+      <div className="pw-head-actions">
+        {isAdmin && <Link className="btn-secondary" to="/admin?tab=library"><Settings size={15} />Biblioteka NAS</Link>}
+        <button type="button" className="btn-secondary" onClick={() => fileRef.current?.click()}><Upload size={15} />Wgraj z dysku</button>
+        <input ref={fileRef} type="file" multiple accept={isAdmin ? 'image/*,video/*' : 'image/*'} hidden onChange={e => { if (e.target.files?.length) void handleFiles(e.target.files); e.target.value = '' }} />
+      </div>
+    </header>
+
+    <div className="pw-filters">
+      {seg(source, setSource, [['all', 'Wszystkie', undefined], ['library', 'NAS', counts?.nas], ['upload', 'Wgrane', counts?.up]], 'Źródło')}
+      {seg(gps, setGps, [['all', 'Każda lokalizacja', undefined], ['no', 'Bez lokalizacji', counts?.noGps], ['yes', 'Z lokalizacją', undefined]], 'Lokalizacja')}
+      {!scoped && <select className="pw-select" value={travelFilter} onChange={e => setTravelFilter(e.target.value)} aria-label="Podróż">
+        <option value="all">Wszystkie podróże</option>
+        <option value="none">Kadry NAS bez podróży</option>
+        {travels.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+      </select>}
+      {!scoped && years.length > 0 && <select className="pw-select" value={year} onChange={e => setYear(e.target.value)} aria-label="Rok">
+        <option value="">Każdy rok</option>{years.map(y => <option key={y} value={y}>{y}</option>)}
+      </select>}
+      <label className="pw-search"><Search size={14} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Plik, folder, miejsce…" aria-label="Szukaj" />{q && <button type="button" aria-label="Wyczyść" onClick={() => setQ('')}><X size={12} /></button>}</label>
+      <label className="pw-check"><input type="checkbox" checked={missingFirst} onChange={e => setMissingFirst(e.target.checked)} />Najpierw bez lokalizacji</label>
+      {hasNas && <button type="button" className={`pw-viewtoggle${view === 'hidden' ? ' is-on' : ''}`} aria-pressed={view === 'hidden'} onClick={() => setView(v => v === 'hidden' ? 'visible' : 'hidden')}>
+        {view === 'hidden' ? <Eye size={14} /> : <EyeOff size={14} />}{view === 'hidden' ? 'Wróć do widocznych' : 'Ukryte'}</button>}
+    </div>
+
+    {staged.length > 0 && <div className="pw-staged">
+      <h3>Do przypisania: data zdjęcia nie pasuje do żadnej podróży ({staged.length})</h3>
+      {staged.map(s => <div key={s.id} className="pw-staged-row">
+        <img src={s.preview} alt="" />
+        <span className="pw-staged-name">{s.file.name}{s.exif.date && <small>{fmtDay(s.exif.date)}</small>}{s.error && <em><AlertTriangle size={12} />{s.error}</em>}</span>
+        <select disabled={s.status === 'uploading'} defaultValue="" onChange={e => e.target.value && void uploadStaged(s, e.target.value)} aria-label={`Podróż dla ${s.file.name}`}>
+          <option value="" disabled>Wybierz podróż…</option>{travels.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+        </select>
+        {s.status === 'uploading' ? <Loader2 size={16} className="app-spin" /> : <button type="button" className="icon-btn" aria-label="Odrzuć" onClick={() => setStaged(prev => prev.filter(x => x.id !== s.id))}><X size={14} /></button>}
+      </div>)}
+    </div>}
+
+    <div className="pw-body">
+      <div className="pw-gridwrap">
+        <div className="pw-gridhead">
+          <span>{view === 'hidden' ? 'Ukryte kadry z NAS' : 'Zdjęcia'}: <b>{total.toLocaleString('pl-PL')}</b>{uploadingCount > 0 && <span className="pw-uploading"><Loader2 size={13} className="app-spin" />wgrywanie {uploadingCount}…</span>}</span>
+          {photos.length > 0 && <button type="button" className="pw-link" onClick={() => setSelected(selected.size === photos.length ? new Set() : new Set(photos.map(p => p.id)))}>
+            <CheckSquare size={14} />{selected.size === photos.length ? 'Odznacz wszystkie' : `Zaznacz widoczne (${photos.length})`}</button>}
+        </div>
+        {isLoading ? <div className="pw-empty"><Loader2 className="app-spin" />Wczytywanie zdjęć…</div>
+          : isError ? <div className="pw-empty is-bad">Nie udało się wczytać zdjęć. <button type="button" className="pw-link" onClick={() => refetch()}>Spróbuj ponownie</button></div>
+          : photos.length === 0 ? <EmptyState view={view} scoped={scoped} filtered={source !== 'all' || gps !== 'all' || !!search || !!year || travelFilter !== 'all'} onUpload={() => fileRef.current?.click()} />
+          : <ul className="pw-grid">
+            {photos.map((p, i) => <Tile key={p.id} photo={p} selected={selected.has(p.id)} travel={!scoped ? travelName.get(p.travelId) : undefined}
+              onClick={e => click(i, e)} onDetails={() => setDetails(p)} />)}
+          </ul>}
+        <div ref={sentinel} className="pw-sentinel">{isFetchingNextPage && <Loader2 className="app-spin" />}</div>
+      </div>
+
+      <aside className="pw-side" aria-label="Lokalizacja">
+        <div className={`pw-maphint${selected.size ? ' is-armed' : ''}`}>
+          <MapPin size={15} />
+          {view === 'hidden' ? <span>Ukryte kadry nie trafiają na mapy ani do galerii.</span>
+            : selected.size ? <span>Kliknij mapę, aby ustawić miejsce <b>{selected.size}</b> {plural(selected.size)}{selected.size > 1 ? ' naraz' : ''}.</span>
+            : <span>Zaznacz zdjęcia, a potem kliknij miejsce na mapie albo wybierz podpowiedź.</span>}
+        </div>
+        <div className="pw-map">
+          <MapContainer center={[50, 15]} zoom={4} scrollWheelZoom className="pw-map-canvas">
+            <Tiles />
+            {view === 'visible' && <ClickCatcher onClick={place} />}
+            <HintCamera hints={hintList} focus={hintFocus} />
+            {hintList.map((h, i) => <Marker key={`h-${i}-${h.coordinates.join(',')}`} position={h.coordinates} icon={hintIcon(i + 1, hintFocus === i)} zIndexOffset={1000 - i} eventHandlers={{ click: () => setHintFocus(i) }} />)}
+            {markers.map(p => { const pos = parseCoordinates(p.coordinates); return pos && <Marker key={p.id} position={pos} icon={dotIcon(selected.has(p.id), isLib(p))} eventHandlers={{ click: () => setSelected(prev => { const n = new Set(prev); if (n.has(p.id)) n.delete(p.id); else n.add(p.id); return n }) }} /> })}
+          </MapContainer>
+        </div>
+        {view === 'visible' && selected.size > 0 && <LocationHints data={hints} loading={hintsLoading && !hints} active={hintFocus} onFocus={setHintFocus}
+          onApply={(h: LocationHint) => place(h.coordinates[0], h.coordinates[1])} busy={busy} />}
+      </aside>
+    </div>
+
+    {selected.size > 0 && <div className="pw-actionbar" role="toolbar" aria-label="Działania na zaznaczonych">
+      <span className="pw-actionbar-count"><b>{selected.size}</b> zaznaczonych{selLib.length && selUp.length ? <small>{selLib.length} z NAS, {selUp.length} wgranych</small> : null}</span>
+      {view === 'visible' ? <>
+        <Act icon={<MapPinOff size={15} />} label="Usuń lokalizację" disabled={busy} onClick={() => run('Usunięto lokalizację.', () => bulkApi.setPhotoCoordinates([...selected], null))} />
+        {selLib.length > 0 && <label className="pw-act pw-act-select" title={selUp.length ? 'Zmienia podróż tylko kadrom z NAS — wgrane zdjęcia należą do podróży, do której je wgrano' : undefined}>
+          <Luggage size={15} />
+          <select value="" disabled={busy} onChange={e => { if (e.target.value) assignTravel(e.target.value === '__none' ? '' : e.target.value) }} aria-label="Przypisz kadry z NAS do podróży">
+            <option value="">Do podróży…</option>
+            {travels.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+            <option value="__none">Odłącz (dopasuj po dacie)</option>
+          </select>
+        </label>}
+        {selLib.length > 0 && <Act icon={<Star size={15} />} label={selLib.every(p => p.favorite) ? 'Usuń z ulubionych' : 'Ulubione'} disabled={busy} onClick={star} />}
+        {selLib.length > 0 && <Act icon={<EyeOff size={15} />} label="Ukryj" disabled={busy} onClick={() => hide(true)} />}
+        {selUp.length > 0 && <Act icon={<Trash2 size={15} />} label={`Usuń wgrane (${selUp.length})`} danger disabled={busy} onClick={removeUploads} />}
+        {selected.size === 1 && <Act icon={<Info size={15} />} label="Szczegóły" onClick={() => setDetails(sel[0] ?? null)} />}
+      </> : <Act icon={<Eye size={15} />} label="Przywróć" disabled={busy} onClick={() => hide(false)} />}
+      <button type="button" className="icon-btn pw-actionbar-close" aria-label="Wyczyść zaznaczenie (Esc)" onClick={() => setSelected(new Set())}><X size={16} /></button>
+    </div>}
+
+    {toast && <div className={`pw-toast is-${toast.tone}`} role="status">{toast.tone === 'ok' ? <Check size={15} /> : <AlertTriangle size={15} />}{toast.text}</div>}
+    {dragging && <div className="pw-drop" aria-hidden><Upload size={30} /><b>Upuść, aby wgrać</b><span>{scoped ? 'Zdjęcia trafią do tej podróży.' : 'Podróż zostanie dobrana po dacie zdjęcia.'}</span></div>}
+    {details && <PhotoMetaModal photo={details} travelName={travelName.get(details.travelId)} onSaved={() => refresh()} onClose={() => setDetails(null)} />}
+  </section>
+}
+
+const plural = (n: number) => n === 1 ? 'zdjęcia' : 'zdjęć'
+
+function Act({ icon, label, onClick, disabled, danger }: { icon: ReactNode; label: string; onClick: () => void; disabled?: boolean; danger?: boolean }) {
+  return <button type="button" className={`pw-act${danger ? ' is-danger' : ''}`} disabled={disabled} onClick={onClick}>{icon}<span>{label}</span></button>
+}
+
+function Tile({ photo, selected, travel, onClick, onDetails }: { photo: Photo; selected: boolean; travel?: string; onClick: (e: React.MouseEvent | React.KeyboardEvent) => void; onDetails: () => void }) {
+  const lib = isLib(photo)
+  const video = photo.mediaType === 'video'
+  const src = imgUrl(lib ? photo.thumbnailPath || photo.previewPath || photo.imagePath : photo.thumbnailPath || photo.imagePath)
+  const [failed, setFailed] = useState(false)
+  const where = hasCoordinates(photo)
+  return <li className={`pw-tile${selected ? ' is-sel' : ''}${lib ? ' is-nas' : ' is-up'}`}>
+    <button type="button" className="pw-tile-hit" aria-pressed={selected} aria-label={`${photo.filename}${selected ? ', zaznaczone' : ''}`}
+      onClick={onClick} onKeyDown={e => { if (e.key === ' ' && e.shiftKey) { e.preventDefault(); onClick(e) } }}>
+      {video && !lib ? <video src={src} muted playsInline preload="metadata" />
+        : failed || !src ? <span className="pw-tile-missing">{lib ? 'NAS nie odpowiada' : 'Brak podglądu'}</span>
+        : <QueuedImage src={src} alt="" decoding="async" onError={() => setFailed(true)} />}
+      {video && <span className="pw-tile-play"><Play size={18} /></span>}
+    </button>
+    <span className="pw-tile-check" aria-hidden>{selected && <Check size={13} strokeWidth={3} />}</span>
+    <span className={`pw-tile-src${lib ? ' is-nas' : ''}`} title={lib ? `NAS: ${photo.relPath ?? photo.filename}` : 'Wgrane do aplikacji'}>{lib ? <HardDrive size={11} /> : <Upload size={11} />}{lib ? 'NAS' : 'wgrane'}</span>
+    {photo.favorite && <span className="pw-tile-star" title="Ulubione"><Star size={12} /></span>}
+    <span className="pw-tile-foot">
+      <span className="pw-tile-date">{fmtDay(photo.date)}{lib && photo.dateSource === 'month' ? ' (miesiąc)' : ''}</span>
+      {travel && <span className="pw-tile-travel">{travel}</span>}
+      {!where ? <span className="pw-tile-flag is-nogps" title="Brak lokalizacji"><MapPinOff size={12} /></span>
+        : photo.gpsSource === 'manual' ? <span className="pw-tile-flag" title="Lokalizacja ustawiona ręcznie"><MapPin size={12} /></span> : null}
+    </span>
+    <button type="button" className="pw-tile-info" aria-label={`Szczegóły: ${photo.filename}`} onClick={onDetails}><Info size={13} /></button>
+  </li>
+}
+
+function EmptyState({ view, scoped, filtered, onUpload }: { view: View; scoped: boolean; filtered: boolean; onUpload: () => void }) {
+  if (view === 'hidden') return <div className="pw-empty">Nie ma ukrytych kadrów.</div>
+  if (filtered) return <div className="pw-empty">Nic nie pasuje do filtrów.</div>
+  return <div className="pw-empty is-start">
+    <FolderTree size={26} />
+    <b>{scoped ? 'Ta podróż nie ma jeszcze zdjęć' : 'Brak zdjęć'}</b>
+    <span>{scoped ? 'Kadry z biblioteki NAS pojawią się tu same, jeśli ich data mieści się w terminie podróży. Możesz też wgrać pliki z dysku.' : 'Podłącz folder z NAS w ustawieniach biblioteki albo wgraj pliki z dysku.'}</span>
+    <button type="button" className="btn-secondary" onClick={onUpload}><Upload size={15} />Wgraj z dysku</button>
+  </div>
+}
+
+function Tiles() {
+  const t = useMapTiles()
+  return <TileLayer url={t.url} attribution={t.attribution} />
+}
+function ClickCatcher({ onClick }: { onClick: (lat: number, lon: number) => void }) {
+  useMapEvents({ click: e => onClick(e.latlng.lat, e.latlng.lng) })
+  return null
+}
+function HintCamera({ hints, focus }: { hints: LocationHint[]; focus: number | null }) {
+  const map = useMap()
+  const key = hints.map(h => h.coordinates.join(',')).join('|')
+  useEffect(() => {
+    if (focus != null && hints[focus]) map.flyTo(hints[focus].coordinates, Math.max(map.getZoom(), 14), { duration: 0.6 })
+    else if (hints.length) map.flyToBounds(L.latLngBounds(hints.slice(0, 8).map(h => h.coordinates)).pad(0.3), { maxZoom: 14, duration: 0.6 })
+  }, [focus, key]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const ro = new ResizeObserver(() => map.invalidateSize({ animate: false }))
+    ro.observe(map.getContainer())
+    return () => ro.disconnect()
+  }, [map])
+  return null
+}
+const dotIcon = (sel: boolean, nas: boolean) => L.divIcon({ className: '', iconSize: [12, 12], iconAnchor: [6, 6], html: `<span class="pw-dotpin${sel ? ' is-sel' : ''}${nas ? ' is-nas' : ''}"></span>` })
+const hintIcon = (n: number, active: boolean) => L.divIcon({ className: 'loc-hint-marker', iconSize: [24, 24], iconAnchor: [12, 12], html: `<div class="loc-hint-pin${active ? ' is-active' : ''}">${n}</div>` })
