@@ -10,10 +10,18 @@ in-memory cache (and the browser's), never written to the server's disk.
 The user only points at folders; the layout is interpreted as it is on this NAS:
 `<Aparat>/<RRRR>/<MM - Miesiąc>/<DD>[ opis]/[podfolder]/plik`, e.g.
 `DJI Air 3/2024/07 - Lipiec/02/…`, `Sony DSLR a300/2015/01 - Styczeń/31 Studniówka/…`
-or `Sony SLT a77II/2019/05 - Maj/12/[Developed]/…`. **The folder is the date of
-the shot** and wins over anything in the file. Only where the path carries no
-date (`Ryju`, `podróż kanada-usa`) does a date in the filename, then EXIF, then
-the file timestamp fill in — and the item says which one it was.
+or `Sony SLT a77II/2019/05 - Maj/12/[Developed]/…`.
+
+**When was it taken.** The capture time is EXIF `DateTimeOriginal` (it lives in
+the Exif sub-IFD — the top-level `DateTime` is when Camera Raw/Photoshop wrote
+the export, often weeks later, and is only a last resort). The camera clock is
+always Polish time, so `taken_at` is Europe/Warsaw wall time; `match_travels`
+turns it into wall time at the place (`local_at` / `local_tz`): the zone of the
+frame's GPS fix, else of the trip's stay at that moment, else Polish time. The
+local day decides the trip and the day of the trip. A file without a capture
+time takes the date of its folder (`date_source='folder'`, noon placeholder),
+then a date in the filename, then `DateTime`, then the file timestamp — and the
+item says which one it was.
 
 Scanning happens only on request and can be cancelled. Items without GPS are
 indexed all the same — they simply do not appear on the map until someone gives
@@ -332,6 +340,19 @@ def _dms_to_deg(value, ref) -> Optional[float]:
     return round(deg, 7)
 
 
+def _exif_time(raw) -> Optional[str]:
+    if not raw:
+        return None
+    text = str(raw).strip().replace("/", ":").rstrip("\x00")
+    for fmt in ("%Y:%m:%d %H:%M:%S", "%Y-%m-%d %H:%M:%S", "%Y:%m:%d"):
+        try:
+            dt = datetime.strptime(text[:19], fmt)
+        except ValueError:
+            continue
+        return dt.strftime("%Y-%m-%dT%H:%M:%S") if dt.year > 1970 else None
+    return None
+
+
 def read_photo_meta(path: Path) -> Dict[str, Any]:
     """EXIF date, GPS and pixel size. Any failure degrades to an empty dict —
     an unreadable frame must not stop a scan of twenty thousand files."""
@@ -352,15 +373,19 @@ def read_photo_meta(path: Path) -> Dict[str, Any]:
             if exif and exif.get(274) in (5, 6, 7, 8):
                 meta["width"], meta["height"] = meta["height"], meta["width"]
             if exif:
-                raw = exif.get(36867) or exif.get(36868) or exif.get(306)  # DateTimeOriginal/Digitized/DateTime
-                if raw:
-                    text = str(raw).strip().replace("/", ":")
-                    for fmt in ("%Y:%m:%d %H:%M:%S", "%Y-%m-%d %H:%M:%S", "%Y:%m:%d"):
-                        try:
-                            meta["taken_at"] = datetime.strptime(text[:19], fmt).strftime("%Y-%m-%dT%H:%M:%S")
-                            break
-                        except ValueError:
-                            continue
+                # DateTimeOriginal / DateTimeDigitized sit in the Exif sub-IFD;
+                # the top-level DateTime (306) is when the file was last written
+                # (an export from Camera Raw), not when the shutter fired.
+                try:
+                    sub = exif.get_ifd(0x8769) or {}
+                except Exception:
+                    sub = {}
+                original = _exif_time(sub.get(36867) or sub.get(36868) or exif.get(36867) or exif.get(36868))
+                if original:
+                    meta["taken_at"] = original
+                modified = _exif_time(exif.get(306))
+                if modified:
+                    meta["modified_at"] = modified
                 try:
                     gps = exif.get_ifd(0x8825)
                 except Exception:
@@ -383,7 +408,7 @@ _scan_state: Dict[int, Dict[str, Any]] = {}
 
 # Bump when the indexing rules change: rows from an older revision are re-read
 # on the next scan even if the file itself did not change.
-INDEX_REV = 3  # 3: width/height corrected for EXIF rotation
+INDEX_REV = 4  # 3: width/height corrected for EXIF rotation; 4: DateTimeOriginal from the Exif sub-IFD wins
 
 
 def cancel_scan(user_id: int) -> Dict[str, Any]:
@@ -526,21 +551,17 @@ def _run_scan(user_id: int, folder_ids: Optional[List[str]], full: bool) -> None
                 media_type = "video" if ext in VIDEO_EXTS else "photo"
                 meta = read_photo_meta(path) if media_type == "photo" else {}
 
-                # The folder is the date of the shot. The file only adds the time
-                # of day — and only when its own date agrees with the folder —
-                # so frames of one day sort in the order they were taken.
+                # The capture time (EXIF DateTimeOriginal, Polish time) wins: the
+                # day on the NAS is only a fallback for files that lost it. The
+                # place's own day is worked out later by match_travels.
                 day, date_source = date_from_path(rel_parts, path.name)
                 exif_at = meta.get("taken_at")
-                if day and date_source == "month":
-                    # the folder gives only the month — take the day from the
-                    # file if it lies in that month, otherwise keep the 1st
-                    in_month = bool(exif_at) and exif_at[:7] == day[:7]
-                    taken_at = exif_at if in_month else f"{day}T12:00:00"
-                    date_source = "folder" if in_month else "month"
-                elif day:
-                    taken_at = exif_at if exif_at and exif_at[:10] == day else f"{day}T12:00:00"
-                elif exif_at:
+                if exif_at:
                     taken_at, date_source = exif_at, "exif"
+                elif day:
+                    taken_at = f"{day}T12:00:00"
+                elif meta.get("modified_at"):
+                    taken_at, date_source = meta["modified_at"], "modified"
                 else:
                     taken_at = datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%dT%H:%M:%S")
                     date_source = "mtime"
@@ -635,17 +656,84 @@ def _flush(batch: List[tuple]) -> None:
 
 # ── matching to travels ───────────────────────────────────────────────────────
 
-def match_travels(user_id: int) -> int:
-    """Attach every item to the travel whose dates contain it.
+DAY_ONLY_SOURCES = ("folder", "month", "filename", "path", "mtime")
+CAMERA_TZ = "Europe/Warsaw"
 
-    This is the whole point of the feature: the frames are already sorted by
-    date on the NAS, so the trip they belong to follows from the calendar. A
-    link a human changed by hand (`travel_locked`) is never overwritten.
+
+def _zone_or_none(name: Optional[str]):
+    from zoneinfo import ZoneInfo
+    try:
+        return ZoneInfo(name) if name else None
+    except Exception:
+        return None
+
+
+def _travel_zones(blob: Dict[str, Any]) -> List[Tuple[datetime, str]]:
+    """[(check-in as UTC, zone)] of a trip's stays, in check-in order."""
+    from .derived_fields import _as_coord, _tz_for
+
+    out: List[Tuple[datetime, str]] = []
+    for acc in blob.get("accommodation") or []:
+        if not isinstance(acc, dict):
+            continue
+        c = _as_coord(acc.get("coordinates"))
+        tz = acc.get("timezone") or (_tz_for(c) if c else None)
+        z = _zone_or_none(tz)
+        raw = str(acc.get("checkIn") or "").strip().replace(" ", "T")
+        if not z or len(raw) < 10:
+            continue
+        if len(raw) < 16:
+            raw = raw[:10] + "T15:00"  # date-only check-in: the usual afternoon
+        try:
+            cin = datetime.strptime(raw[:16], "%Y-%m-%dT%H:%M")
+        except ValueError:
+            continue
+        out.append((cin.replace(tzinfo=z).astimezone(timezone.utc), tz))
+    out.sort(key=lambda t: t[0])
+    return out
+
+
+def _zone_at(stays: List[Tuple[datetime, str]], moment: datetime) -> str:
+    """Zone of the stay the trip was at in `moment` (UTC)."""
+    if not stays:
+        return CAMERA_TZ
+    from datetime import timedelta
+    if moment < stays[0][0]:
+        # the travel day to the first stay already counts as being there;
+        # earlier than that the camera is still at home
+        return stays[0][1] if moment >= stays[0][0] - timedelta(hours=24) else CAMERA_TZ
+    zone = stays[0][1]
+    for cin, tz in stays:
+        if cin <= moment:
+            zone = tz
+        else:
+            break
+    return zone
+
+
+def _local(moment: datetime, tz: str) -> str:
+    z = _zone_or_none(tz)
+    return moment.astimezone(z).strftime("%Y-%m-%dT%H:%M:%S") if z else moment.strftime("%Y-%m-%dT%H:%M:%S")
+
+
+def match_travels(user_id: int) -> int:
+    """Attach every item to the travel whose dates contain it — by the day at
+    the place, not the camera's Polish day — and store that local wall time.
+
+    A frame shot at 00:07 on the 23rd Polish time in Toronto belongs to the
+    22nd there. The zone comes from the frame's GPS fix, else from the trip's
+    stay at that moment, else it stays Polish time. Frames that only know
+    their day (folder date) keep it. A link a human changed by hand
+    (`travel_locked`) is never overwritten, but its local time follows it.
     """
     import json
+    from zoneinfo import ZoneInfo
+    from .derived_fields import _tz_for
 
+    warsaw = ZoneInfo(CAMERA_TZ)
     with db() as conn:
         travels = []
+        zones: Dict[str, List[Tuple[datetime, str]]] = {}
         for row in conn.execute("SELECT id, data FROM travels WHERE user_id=?", (user_id,)).fetchall():
             try:
                 blob = json.loads(row["data"])
@@ -655,6 +743,7 @@ def match_travels(user_id: int) -> int:
             end = (blob.get("endDate") or start)[:10]
             if start:
                 travels.append((row["id"], start, end or start))
+                zones[row["id"]] = _travel_zones(blob)
         travels.sort(key=lambda t: t[1])
 
         # A hand-made link to a travel that no longer exists is released, so
@@ -670,26 +759,61 @@ def match_travels(user_id: int) -> int:
             conn.execute("UPDATE library_items SET travel_locked=0 WHERE user_id=?", (user_id,))
 
         items = conn.execute(
-            "SELECT id, taken_at, travel_id FROM library_items WHERE user_id=? AND travel_locked=0", (user_id,)
+            "SELECT id, taken_at, date_source, lat, lon, travel_id, travel_locked, local_at, local_tz "
+            "FROM library_items WHERE user_id=?", (user_id,)
         ).fetchall()
 
-        changes = []
+        gps_zone_cache: Dict[Tuple[float, float], Optional[str]] = {}
+        changed = 0
+        updates = []
         for item in items:
-            day = (item["taken_at"] or "")[:10]
-            found = None
-            if day:
-                for tid, start, end in travels:
-                    if start <= day <= end:
-                        found = tid
-                        break
-            if found != item["travel_id"]:
-                changes.append((found, item["id"], user_id))
+            taken = item["taken_at"] or ""
+            timed = len(taken) >= 16 and (item["date_source"] or "") not in DAY_ONLY_SOURCES
+            moment = None
+            if timed:
+                try:
+                    moment = datetime.strptime(taken[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=warsaw)
+                except ValueError:
+                    moment = None
+            gps_tz = None
+            if moment is not None and item["lat"] is not None and item["lon"] is not None:
+                key = (round(item["lat"], 3), round(item["lon"], 3))
+                if key not in gps_zone_cache:
+                    gps_zone_cache[key] = _tz_for([item["lat"], item["lon"]])
+                gps_tz = gps_zone_cache[key]
 
-        for chunk in (changes[i:i + 400] for i in range(0, len(changes), 400)):
+            def place(travel_id: Optional[str]) -> Tuple[str, Optional[str]]:
+                if moment is None:
+                    return taken, None
+                tz = gps_tz or (_zone_at(zones.get(travel_id) or [], moment) if travel_id else CAMERA_TZ)
+                return _local(moment, tz), tz
+
+            found = item["travel_id"]
+            if item["travel_locked"]:
+                local_at, local_tz = place(found)
+            else:
+                found = None
+                if moment is None:
+                    local_at, local_tz = taken, None
+                elif gps_tz:
+                    local_at, local_tz = _local(moment, gps_tz), gps_tz
+                else:
+                    local_at, local_tz = taken, CAMERA_TZ  # outside any trip: at home
+                for tid, start, end in travels:
+                    at, tz = place(tid)
+                    if at and start <= at[:10] <= end:
+                        found, local_at, local_tz = tid, at, tz
+                        break
+                if found != item["travel_id"]:
+                    changed += 1
+            if (found, local_at, local_tz) != (item["travel_id"], item["local_at"], item["local_tz"]):
+                updates.append((found, local_at or None, local_tz, item["id"], user_id))
+
+        for chunk in (updates[i:i + 400] for i in range(0, len(updates), 400)):
             conn.executemany(
-                "UPDATE library_items SET travel_id=? WHERE id=? AND user_id=?", chunk
+                "UPDATE library_items SET travel_id=?, local_at=?, local_tz=? WHERE id=? AND user_id=?", chunk
             )
-    return len(changes)
+    return changed
 
 
 def rematch_quietly(user_id: int) -> None:
@@ -905,6 +1029,9 @@ def media_url(user_id: int, item_id: str, kind: str) -> str:
 def _row_to_item(row, user_id: int) -> Dict[str, Any]:
     coords = [row["lat"], row["lon"]] if row["lat"] is not None and row["lon"] is not None else None
     taken = row["taken_at"] or ""
+    keys = row.keys()
+    local = (row["local_at"] if "local_at" in keys else None) or taken
+    zone = row["local_tz"] if "local_tz" in keys else None
     return {
         "id": f"lib:{row['id']}",
         "libraryId": row["id"],
@@ -914,7 +1041,11 @@ def _row_to_item(row, user_id: int) -> Dict[str, Any]:
         "folderId": row["folder_id"],
         "mediaType": row["media_type"],
         "camera": row["camera"],
-        "date": taken,
+        # wall time at the place (what the trip's days are made of); the
+        # camera's own Polish time stays in `datePl`
+        "date": local,
+        "datePl": taken,
+        "timezone": zone,
         "dateSource": row["date_source"],
         "coordinates": coords,
         "gpsSource": row["gps_source"],
@@ -974,7 +1105,7 @@ def query_items(
     if camera:
         where.append("camera=?"); params.append(camera)
     if year:
-        where.append("substr(taken_at,1,4)=?"); params.append(str(year))
+        where.append("substr(COALESCE(local_at, taken_at),1,4)=?"); params.append(str(year))
     if media_type in ("photo", "video"):
         where.append("media_type=?"); params.append(media_type)
     if gps == "yes":
@@ -1011,7 +1142,7 @@ def meta(user_id: int) -> Dict[str, Any]:
             f"SELECT camera, COUNT(*) AS n {base} AND camera IS NOT NULL GROUP BY camera ORDER BY camera", (user_id,)
         ).fetchall()]
         years = [r["y"] for r in conn.execute(
-            f"SELECT substr(taken_at,1,4) AS y, COUNT(*) AS n {base} AND taken_at <> '' GROUP BY y ORDER BY y DESC",
+            f"SELECT substr(COALESCE(local_at, taken_at),1,4) AS y, COUNT(*) AS n {base} AND taken_at <> '' GROUP BY y ORDER BY y DESC",
             (user_id,),
         ).fetchall() if r["y"]]
         with_gps = conn.execute(f"SELECT COUNT(*) AS n {base} AND lat IS NOT NULL", (user_id,)).fetchone()["n"]
@@ -1041,15 +1172,15 @@ def update_items_bulk(user_id: int, ids: List[str], patch: Dict[str, Any]) -> in
             raise ValueError("Nie ma takiej podróży")
     count = 0
     for item_id in ids[:5000]:
-        if update_item(user_id, str(item_id), patch):
+        if update_item(user_id, str(item_id), patch, rematch=False):
             count += 1
-    if "travelId" in patch and not patch["travelId"]:
-        # Unlocked again: let the date rule decide where these frames belong.
+    if "travelId" in patch or "coordinates" in patch:
+        # Unlocked again (date rule decides) or a new place/trip → new local day.
         match_travels(user_id)
     return count
 
 
-def update_item(user_id: int, item_id: str, patch: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+def update_item(user_id: int, item_id: str, patch: Dict[str, Any], rematch: bool = True) -> Optional[Dict[str, Any]]:
     raw_id = item_id[4:] if item_id.startswith("lib:") else item_id
     sets: List[str] = []
     params: List[Any] = []
@@ -1084,6 +1215,8 @@ def update_item(user_id: int, item_id: str, patch: Dict[str, Any]) -> Optional[D
         cur = conn.execute(f"UPDATE library_items SET {', '.join(sets)} WHERE id=? AND user_id=?", params)
         if cur.rowcount == 0:
             return None
+    if rematch and ("coordinates" in patch or "travelId" in patch):
+        rematch_quietly(user_id)  # the place's zone (and so the local day) may have changed
     return get_item(user_id, raw_id)
 
 
@@ -1106,6 +1239,8 @@ def set_coordinates_bulk(user_id: int, item_ids: List[str], coordinates: Optiona
                     [float(coordinates[0]), float(coordinates[1]), user_id, *chunk],
                 )
             count += cur.rowcount
+    if count:
+        rematch_quietly(user_id)  # the place's zone (and so the local day) may have changed
     return count
 
 
@@ -1126,7 +1261,7 @@ def map_pins(user_id: int, travel_ids: Optional[set] = None) -> List[Dict[str, A
             "thumbnailPath": media_url(user_id, row["id"], "thumb") if row["media_type"] == "photo" else None,
             "location": row["location"],
             "title": row["filename"],
-            "date": row["taken_at"],
+            "date": row["local_at"] or row["taken_at"],
             "travelId": row["travel_id"],
             "source": "library",
         })

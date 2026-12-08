@@ -378,7 +378,9 @@ export interface Photo {
   gpsSource?: 'exif' | 'manual' | null
   /** Library only: how the date was established — 'folder' (the day folder),
    *  'month' (only a month folder), 'filename', 'exif' or 'mtime'. */
-  dateSource?: 'folder' | 'month' | 'filename' | 'exif' | 'mtime' | null
+  dateSource?: 'folder' | 'month' | 'filename' | 'exif' | 'modified' | 'mtime' | null
+  /** NAS item: the camera's own (Polish) time; `date` is wall time at the place, in `timezone` */
+  datePl?: string | null
   /** Library only: path of the file relative to its configured folder. */
   relPath?: string
   /** Library only: a screen-sized rendition (≤2560 px WebP) rendered from the

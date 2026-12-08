@@ -30,7 +30,7 @@ CAMERA_TZ = "Europe/Warsaw"
 # how far from the photo's moment a record still counts as a hint
 WINDOW = timedelta(hours=6)
 # a NAS file without an EXIF time only knows its day (folder date, noon placeholder)
-DAY_ONLY_SOURCES = {"folder", "filename", "path", "mtime"}
+DAY_ONLY_SOURCES = {"folder", "month", "filename", "path", "mtime"}
 
 KIND_LABEL = {
     "recorder": "Rejestrator GPS",
@@ -157,7 +157,7 @@ def photo_moment(photo: Dict[str, Any]) -> Tuple[Optional[datetime], bool, str]:
     ``timezone``; without one they are camera files too → Polish time.
     """
     if photo.get("source") == "library":
-        raw = photo.get("date") or ""
+        raw = photo.get("datePl") or photo.get("date") or ""  # `date` is already local at the place
         day_only = (photo.get("dateSource") or "") in DAY_ONLY_SOURCES or len(raw) < 16
         return to_utc(_parse_naive(raw), CAMERA_TZ), day_only, CAMERA_TZ
     # uploads: a camera keeps Polish time, a phone the local zone (services/photo_time.py)
@@ -426,7 +426,7 @@ def location_hints(user_id: int, ds, photos: List[Dict[str, Any]]) -> Dict[str, 
             "filename": p.get("filename"),
             "source": p.get("source") or "upload",
             "clock": tz,
-            "cameraTime": (p.get("date") or "")[:19] if p.get("source") == "library" else (f"{(p.get('date') or '')[:10]}T{p.get('time')}" if p.get("time") else p.get("date")),
+            "cameraTime": (p.get("datePl") or p.get("date") or "")[:19] if p.get("source") == "library" else (f"{(p.get('date') or '')[:10]}T{p.get('time')}" if p.get("time") else p.get("date")),
             "utc": at.strftime("%Y-%m-%dT%H:%M:%SZ") if at else None,
             "dayOnly": day_only,
         })

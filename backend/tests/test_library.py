@@ -400,3 +400,84 @@ def test_bulk_patch_assigns_hides_and_unhides_frames(client: TestClient, headers
     assert not any(i["id"] in ids for i in client.get("/api/photos", params={"per_page": 200}, headers=headers).json()["items"])
     client.patch("/api/library/items", json={"ids": ids, "patch": {"hidden": False, "travelId": None}}, headers=headers)
     assert {i["id"] for i in lib.query_items(uid, travel_id="none")[0]} == set(ids)
+
+
+# ── capture time and the day at the place ─────────────────────────────────────
+
+def _jpeg_with_times(path: Path, original: str, written: str) -> None:
+    """A Camera Raw export: DateTimeOriginal in the Exif sub-IFD, DateTime = export time."""
+    from PIL import Image
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    exif = Image.Exif()
+    exif[306] = written
+    exif.get_ifd(0x8769)[36867] = original
+    Image.new("RGB", (12, 8), (40, 90, 160)).save(path, "JPEG", exif=exif.tobytes())
+
+
+def test_capture_time_is_date_time_original_not_the_export_time(tmp_path):
+    f = tmp_path / "DSC02138.jpg"
+    _jpeg_with_times(f, "2026:07:23 00:07:22", "2026:08:23 04:15:58")
+    meta = lib.read_photo_meta(f)
+    assert meta["taken_at"] == "2026-07-23T00:07:22"
+    assert meta["modified_at"] == "2026-08-23T04:15:58"
+
+
+def test_frames_land_on_the_local_day_of_the_trip(client: TestClient, headers: dict, uid: int, tmp_path_factory, monkeypatch):
+    """Camera clock = Polish time. 00:07 on the 23rd in Warsaw is 18:07 on the 22nd
+    in Toronto, so the frame belongs to the 22nd and to a trip that ends that day."""
+    import json
+    from app.database import db
+
+    root = tmp_path_factory.mktemp("nas-tz")
+    day = root / "Sony A7III" / "2026" / "07 - Lipiec" / "23"
+    _jpeg_with_times(day / "DSC02138.jpg", "2026:07:23 00:07:22", "2026:08:23 04:15:58")
+    _jpeg_with_times(day / "DSC02200.jpg", "2026:07:23 10:00:00", "2026:08:23 04:16:00")  # 04:00 in Toronto
+    monkeypatch.setattr(settings, "library_roots", [root], raising=False)
+
+    created = client.post(
+        "/api/editor/travels",
+        json={"name": "Kanada", "startDate": "2026-07-13", "endDate": "2026-07-22"},
+        headers=headers,
+    )
+    travel_id = created.json()["id"]
+    with db() as conn:
+        blob = json.loads(conn.execute("SELECT data FROM travels WHERE id=?", (travel_id,)).fetchone()["data"])
+        blob["accommodation"] = [{"name": "Toronto", "city": "Toronto", "timezone": "America/Toronto",
+                                  "checkIn": "2026-07-14T15:00:00", "checkOut": "2026-07-22T11:00:00"}]
+        conn.execute("UPDATE travels SET data=? WHERE id=?", (json.dumps(blob), travel_id))
+
+    lib.add_folder(uid, str(root / "Sony A7III"), "Sony")
+    lib.start_scan(uid)
+    _wait_for_scan(uid)
+
+    items = {i["filename"]: i for i in lib.query_items(uid)[0]}
+    late = items["DSC02138.jpg"]
+    assert late["dateSource"] == "exif"
+    assert late["datePl"] == "2026-07-23T00:07:22"
+    assert late["date"] == "2026-07-22T18:07:22"
+    assert late["timezone"] == "America/Toronto"
+    assert late["travelId"] == travel_id
+    # 10:00 Polish = 04:00 on the 23rd in Toronto → after the trip, back on Polish time
+    assert items["DSC02200.jpg"]["travelId"] is None
+
+    r = client.get(f"/api/travels/{travel_id}/photos", headers=headers)
+    lib_photos = [p for p in r.json() if p.get("source") == "library"]
+    assert [p["date"][:10] for p in lib_photos] == ["2026-07-22"]
+    assert lib_photos[0]["takenUtc"] == "2026-07-22T22:07:22Z"
+
+
+def test_gps_zone_wins_over_the_stay(uid: int, tmp_path_factory, monkeypatch):
+    root = tmp_path_factory.mktemp("nas-gps")
+    _jpeg_with_times(root / "Cam" / "2025" / "07 - Lipiec" / "29" / "A.jpg", "2025:07:29 19:04:00", "2025:09:01 10:00:00")
+    monkeypatch.setattr(settings, "library_roots", [root], raising=False)
+    lib.add_folder(uid, str(root / "Cam"), "Cam")
+    lib.start_scan(uid)
+    _wait_for_scan(uid)
+    item = lib.query_items(uid)[0][0]
+    lib.update_item(uid, item["id"], {"coordinates": [13.75, 100.5]})  # Bangkok
+    item = lib.get_item(uid, item["id"])
+    if item["timezone"] is None or item["timezone"] == "Europe/Warsaw":
+        pytest.skip("timezonefinder not installed")
+    assert item["timezone"] == "Asia/Bangkok"
+    assert item["date"] == "2025-07-30T00:04:00"

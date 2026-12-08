@@ -188,6 +188,8 @@ CREATE TABLE IF NOT EXISTS library_items (
     camera TEXT,
     taken_at TEXT,
     date_source TEXT,
+    local_at TEXT,
+    local_tz TEXT,
     lat REAL,
     lon REAL,
     gps_source TEXT,
@@ -260,6 +262,9 @@ def init_db() -> None:
             "ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0",
             # NAS library: rows indexed by an older rule set are re-read on the next scan
             "ALTER TABLE library_items ADD COLUMN index_rev INTEGER NOT NULL DEFAULT 0",
+            # NAS library: wall time at the place (taken_at stays the camera's Polish time)
+            "ALTER TABLE library_items ADD COLUMN local_at TEXT",
+            "ALTER TABLE library_items ADD COLUMN local_tz TEXT",
         ):
             try:
                 conn.execute(statement)

@@ -3,7 +3,9 @@
 Clock rule (the user's cameras):
 - a dedicated camera (DSLR / mirrorless / compact — anything that is not a phone) keeps
   Polish time all year and is never re-set abroad → its EXIF wall time is Europe/Warsaw;
-  that covers the whole NAS library and uploads with such a camera;
+  that covers uploads with such a camera and the whole NAS library — whose items the API
+  already returns as wall time at the place (`date` + `timezone`, Polish original in
+  `datePl`, see library_service.match_travels);
 - a phone follows the local zone → its wall time is local at the place: the photo's stored
   `timezone`, else the zone of its coordinates, else Polish time.
 
@@ -60,7 +62,7 @@ def wall_time(photo: Dict[str, Any]) -> Tuple[Optional[datetime], bool]:
     dt = _parse(raw) if raw else None
     if dt is None:
         return None, True
-    day_only = len(raw) <= 10 or (photo.get("source") == "library" and (photo.get("dateSource") or "") in ("folder", "filename", "path", "mtime"))
+    day_only = len(raw) <= 10 or (photo.get("source") == "library" and (photo.get("dateSource") or "") in ("folder", "month", "filename", "path", "mtime"))
     if len(raw) <= 10:
         dt = dt.replace(hour=12)  # the middle of its day keeps day-only frames in their day
     return dt, day_only
@@ -68,7 +70,10 @@ def wall_time(photo: Dict[str, Any]) -> Tuple[Optional[datetime], bool]:
 
 def clock_zone(photo: Dict[str, Any]) -> str:
     """Zone the device's clock was in when it took the photo."""
-    if photo.get("source") == "library" or not is_phone(photo.get("camera")):
+    if photo.get("source") == "library":
+        # NAS items come as wall time at the place with its zone (Polish when unknown)
+        return str(photo.get("timezone") or CAMERA_TZ)
+    if not is_phone(photo.get("camera")):
         return CAMERA_TZ
     if photo.get("timezone"):
         return str(photo["timezone"])
