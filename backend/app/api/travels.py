@@ -272,6 +272,30 @@ async def get_travel(travel_id: str, current_user: User = Depends(get_current_us
     return travel
 
 
+@router.get("/{travel_id}/plan-view")
+async def get_plan_view(travel_id: str, current_user: User = Depends(get_current_user)):
+    """The plan visualisation plus the trip's facts and ticket links for records the plan points at."""
+    from ..services import plan_view_service as view_svc
+    from ..database import db
+    import json as _json
+
+    user_id = get_effective_user_id(current_user.id)
+    try:
+        facts = view_svc.trip_facts(user_id, travel_id)
+        view = view_svc.get_view(user_id, travel_id)
+    except LookupError:
+        raise HTTPException(status_code=404, detail="Travel not found")
+    tickets = {}
+    with db() as conn:
+        for table in ("flights", "other_transports"):
+            for (data,) in conn.execute(f"SELECT data FROM {table} WHERE travel_id = ? AND user_id = ?", (travel_id, user_id)):
+                rec = _json.loads(data)
+                urls = [u for u in rec.get("ticketUrls") or [] if isinstance(u, str) and u.startswith("/api/")]
+                if urls:
+                    tickets[rec.get("id")] = [sign_media_url(u) for u in urls]
+    return {"view": view, "facts": facts, "tickets": tickets}
+
+
 @router.get("/{travel_id}/timeline")
 async def get_travel_timeline(travel_id: str, current_user: User = Depends(get_current_user)):
     ds = get_data_service(current_user.id)

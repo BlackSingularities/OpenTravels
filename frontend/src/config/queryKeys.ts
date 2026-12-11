@@ -14,6 +14,7 @@ export const queryKeys = {
     expenseItems: (id: string) => ['travels', id, 'expense-items'] as const,
     accommodations: (id: string) => ['travels', id, 'accommodations'] as const,
     summaryMetrics: (id: string) => ['travels', id, 'summary-metrics'] as const,
+    planView: (id: string) => ['travels', id, 'plan-view'] as const,
   },
   photos: {
     all: (filters?: object) => ['photos', filters] as const,

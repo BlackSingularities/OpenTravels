@@ -211,6 +211,7 @@ export type PlanBlock =
   | PlanBlockBase & { type: 'checklist'; items: Array<{ id: string; text: string; done: boolean; due?: string }> }
   | PlanBlockBase & { type: 'map'; places: PlanMapPlace[]; legs: PlanMapLeg[]; people: number; currency: string; note?: string }
   | PlanBlockBase & { type: 'divider' }
+  | PlanBlockBase & { type: 'image'; images: Array<{ id: string; url: string; caption?: string }>; md?: string; layout?: 'grid' | 'wide' | 'clip' }
 export type PlanBlockType = PlanBlock['type']
 
 /** Travel plan. v2 is a block document; days/notes/sheets are the server-derived legacy view. */

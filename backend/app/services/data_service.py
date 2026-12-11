@@ -45,6 +45,14 @@ def _rewrite_travel(travel: dict) -> dict:
         acc["photos"] = rewrite_paths(acc.get("photos", []))
         if acc.get("attachments"):
             acc["attachments"] = [sign_media_url(str(url)) for url in acc["attachments"]]
+    travel.pop("planViewPrevious", None)
+    plan = travel.get("plan")
+    if isinstance(plan, dict):
+        for block in plan.get("blocks") or []:
+            if isinstance(block, dict) and block.get("type") == "image":
+                for img in block.get("images") or []:
+                    if isinstance(img, dict) and img.get("url"):
+                        img["url"] = sign_media_url(str(img["url"]))
     # travel["timeline"] is no longer live data — activities moved to the
     # "expenses" table (see DataService.expense_items). The blob key stays as
     # an unread migration-time backup, so it isn't rewritten here anymore.

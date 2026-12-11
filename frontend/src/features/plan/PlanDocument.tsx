@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Undo2, Redo2, Bold, Italic, Strikethrough, Link2, List, ListOrdered, ListChecks, RemoveFormatting, Type, Lightbulb, CalendarDays,
   Table2, ListTodo, Map as MapIcon, Minus, ClipboardPaste, Sparkles, Save, ArrowUp, ArrowDown, CopyPlus, Trash2, Plus, Pencil, Check,
-  CloudOff, LoaderCircle,
+  CloudOff, LoaderCircle, ImagePlus,
 } from 'lucide-react'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
@@ -18,15 +18,16 @@ import { confirm } from '../../components/ui/confirm'
 import RichText from './RichText'
 import { CalloutBlock, ChecklistBlock, DaysBlock, SheetBlock } from './blocks/SimpleBlocks'
 import MapBlock from './blocks/MapBlock'
+import { ImageBlock, uploadPlanImages } from './blocks/ImageBlock'
 import AiBlockDialog, { type AiKind } from './AiBlockDialog'
 import { BLOCK_LABEL, blockId, newBlock, outline, planToBlocks } from './planModel'
 import { clearSlash, currentStyle, format, onActiveEditorChange, splitAtSlash, toggleTaskList } from './ribbonTarget'
 import '../../styles/pages/travel-plan.css'
 
 const ICON: Record<PlanBlockType, typeof Type> = {
-  text: Type, callout: Lightbulb, days: CalendarDays, sheet: Table2, checklist: ListTodo, map: MapIcon, divider: Minus,
+  text: Type, callout: Lightbulb, days: CalendarDays, sheet: Table2, checklist: ListTodo, map: MapIcon, divider: Minus, image: ImagePlus,
 }
-const INSERTABLE: PlanBlockType[] = ['text', 'map', 'days', 'checklist', 'sheet', 'callout', 'divider']
+const INSERTABLE: PlanBlockType[] = ['text', 'image', 'map', 'days', 'checklist', 'sheet', 'callout', 'divider']
 
 type SaveState = 'saved' | 'dirty' | 'saving' | 'error'
 
@@ -147,6 +148,12 @@ export default function PlanDocument({ travelId, editable = false }: { travelId:
     }
     const onPaste = (e: ClipboardEvent) => {
       if (inField(e.target) || (e.target as HTMLElement | null)?.closest?.('[role="dialog"]')) return
+      const images = [...(e.clipboardData?.files ?? [])].filter(f => f.type.startsWith('image/'))
+      if (images.length) {
+        e.preventDefault()
+        uploadPlanImages(travelId, images).then(imgs => insertAfter(activeId, { id: blockId(), type: 'image', title: 'Wycinki', images: imgs, md: '', layout: 'grid' })).catch(() => setState('error'))
+        return
+      }
       const html = e.clipboardData?.getData('text/html') ?? ''
       const text = e.clipboardData?.getData('text/plain') ?? ''
       if (!html.includes('<table') && text.trim().split('\n').length < 2) return
@@ -197,6 +204,7 @@ export default function PlanDocument({ travelId, editable = false }: { travelId:
             onStructuredPaste={payload => { setPaste({ payload, after: b.id }); return true }} />
         : <MarkdownText text={b.md} className="plan-md plan-prose" />
       case 'callout': return <CalloutBlock block={b} editable={editable} onChange={on} />
+      case 'image': return <ImageBlock block={b} editable={editable} onChange={on} travelId={travelId} />
       case 'checklist': return <ChecklistBlock block={b} editable={editable} onChange={on} />
       case 'days': return <DaysBlock block={b} editable={editable} onChange={on} range={{ start: travel.startDate, end: travel.endDate }} />
       case 'map': return <MapBlock block={b} editable={editable} onChange={on} />
@@ -212,6 +220,7 @@ export default function PlanDocument({ travelId, editable = false }: { travelId:
       case 'checklist': return b.items.some(i => i.text.trim())
       case 'days': return b.rows.length > 0
       case 'map': return b.places.length > 0
+      case 'image': return b.images.length > 0 || !!b.md?.trim()
       default: return true
     }
   }
@@ -317,6 +326,7 @@ function Inserter({ onInsert, onBefore, first, last }: { onInsert: (t: PlanBlock
 
 function SlashMenu({ rect, onPick, onClose }: { rect: DOMRect; onPick: (c: PlanBlockType | 'paste' | `ai-${AiKind}`) => void; onClose: () => void }) {
   const options: Array<{ id: PlanBlockType | 'paste' | `ai-${AiKind}`; label: string; hint: string; icon: typeof Type }> = [
+    { id: 'image', label: 'Obrazy i wycinki', hint: 'zrzuty map, rozkłady, bilety', icon: ImagePlus },
     { id: 'map', label: 'Mapka wyjazdu', hint: 'miejsca i przejazdy z cenami', icon: MapIcon },
     { id: 'days', label: 'Rozpiska dni', hint: 'plan dzień po dniu', icon: CalendarDays },
     { id: 'checklist', label: 'Lista przygotowań', hint: 'do odhaczenia przed wyjazdem', icon: ListTodo },
@@ -398,6 +408,7 @@ function Ribbon({ state, savedAt, onSave, onUndo, onRedo, canUndo, canRedo, onIn
       {b('Wyczyść formatowanie', <RemoveFormatting size={16} />, () => { format('removeFormat'); format('formatBlock', 'p') }, { disabled: noText })}
     </div>
     <div className="plan-rb-group" aria-label="Wstaw">
+      {b('Wstaw obrazy i wycinki (albo wklej obraz Ctrl+V)', <ImagePlus size={16} />, () => onInsert('image'), { label: 'Obrazy' })}
       {b('Wstaw mapkę wyjazdu', <MapIcon size={16} />, () => onInsert('map'), { label: 'Mapka' })}
       {b('Wstaw rozpiskę dni', <CalendarDays size={16} />, () => onInsert('days'), { label: 'Dni' })}
       {b('Wstaw listę przygotowań', <ListTodo size={16} />, () => onInsert('checklist'), { label: 'Lista' })}

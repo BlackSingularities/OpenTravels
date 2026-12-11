@@ -1,0 +1,105 @@
+import { useEffect, useMemo } from 'react'
+import { MapContainer, TileLayer, Marker, Polyline, Tooltip, useMap } from 'react-leaflet'
+import L from 'leaflet'
+import { useMapTiles } from '../../hooks/useMapTiles'
+import type { PvDay, PvItem, PvMode } from './types'
+import { MODE_LABEL, MODE_STROKE, itemMode, located, minutes } from './model'
+
+const arc = (a: [number, number], b: [number, number]): [number, number][] => {
+  const c: [number, number] = [(a[0] + b[0]) / 2 + (b[1] - a[1]) * 0.16, (a[1] + b[1]) / 2 - (b[0] - a[0]) * 0.16]
+  const pts: [number, number][] = []
+  for (let t = 0; t <= 1.0001; t += 0.05) pts.push([(1 - t) ** 2 * a[0] + 2 * (1 - t) * t * c[0] + t * t * b[0], (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * c[1] + t * t * b[1]])
+  return pts
+}
+
+function token(value: string) {
+  const m = /^var\((--[\w-]+)\)$/.exec(value)
+  if (!m) return value
+  const el = document.querySelector('.tpv') ?? document.documentElement
+  return getComputedStyle(el).getPropertyValue(m[1]).trim() || '#cf6a2e'
+}
+
+const pin = (label: string, kind: string, active: boolean, done: boolean) => L.divIcon({
+  className: '', iconSize: active ? [26, 26] : [12, 12], iconAnchor: active ? [13, 13] : [6, 6],
+  html: active ? `<span class="tpv-pin is-${kind}${done ? ' is-done' : ''}">${label}</span>` : `<span class="tpv-dot is-${kind}"></span>`,
+})
+
+function Fit({ points, focus }: { points: [number, number][]; focus: string }) {
+  const map = useMap()
+  useEffect(() => {
+    if (!points.length) return
+    if (points.length === 1) map.setView(points[0], 13, { animate: true })
+    else map.flyToBounds(L.latLngBounds(points), { padding: [34, 34], maxZoom: 14, duration: 0.6 })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus])
+  return null
+}
+
+function KeepSized() {
+  const map = useMap()
+  useEffect(() => {
+    const ro = new ResizeObserver(() => map.invalidateSize({ animate: false }))
+    ro.observe(map.getContainer())
+    return () => ro.disconnect()
+  }, [map])
+  return null
+}
+
+interface Line { id: string; dayActive: boolean; mode: PvMode; pts: [number, number][]; label: string }
+interface Pt { id: string; dayActive: boolean; lat: number; lon: number; name: string; kind: string; n: number; done: boolean }
+
+/** Whole trip on one map; the day in view is drawn strong, the rest stays as a faint context. */
+export default function PlanViewMap({ days, activeDate, onPick }: { days: PvDay[]; activeDate?: string; onPick?: (itemId: string) => void }) {
+  const tiles = useMapTiles()
+  const { lines, pts } = useMemo(() => {
+    const lines: Line[] = []; const pts: Pt[] = []
+    for (const day of days) {
+      const dayActive = !activeDate || day.date === activeDate
+      let n = 0
+      const seen = new Set<string>()
+      const addPt = (it: PvItem, p: { name: string; lat: number; lon: number }) => {
+        const key = `${p.lat.toFixed(4)},${p.lon.toFixed(4)}`
+        if (seen.has(key)) return
+        seen.add(key)
+        pts.push({ id: it.id, dayActive, lat: p.lat, lon: p.lon, name: p.name, kind: it.kind, n: ++n, done: it.status === 'done' })
+      }
+      for (const it of day.items) {
+        if (it.status === 'skipped') continue
+        const mode = itemMode(it)
+        if (mode && located(it.from) && located(it.to)) {
+          const a: [number, number] = [it.from.lat, it.from.lon], b: [number, number] = [it.to.lat, it.to.lon]
+          lines.push({ id: it.id, dayActive, mode, pts: it.path?.length ? it.path : mode === 'flight' ? arc(a, b) : [a, b],
+            label: `${MODE_LABEL[mode]}: ${it.from.name} → ${it.to.name}${it.duration ? ` · ${minutes(it.duration)}` : ''}` })
+          addPt(it, it.from as { name: string; lat: number; lon: number }); addPt(it, it.to as { name: string; lat: number; lon: number })
+        } else if (located(it.place)) addPt(it, it.place as { name: string; lat: number; lon: number })
+      }
+    }
+    return { lines, pts }
+  }, [days, activeDate])
+
+  const focusPts = pts.filter(p => p.dayActive).map(p => [p.lat, p.lon] as [number, number])
+  const allPts = pts.map(p => [p.lat, p.lon] as [number, number])
+  const fitPts = focusPts.length ? focusPts : allPts
+
+  return <div className="tpv-map">
+    <MapContainer center={fitPts[0] ?? [45, 12]} zoom={6} scrollWheelZoom={false} className="tpv-map-canvas" attributionControl>
+      <TileLayer url={tiles.url} attribution={tiles.attribution} />
+      <KeepSized />
+      <Fit points={fitPts} focus={`${activeDate}|${fitPts.length}`} />
+      {lines.filter(l => !l.dayActive).map(l => <Polyline key={`f-${l.id}`} positions={l.pts}
+        pathOptions={{ color: token('var(--ink-4)'), weight: 2, opacity: 0.45, dashArray: MODE_STROKE[l.mode].dash, interactive: false }} />)}
+      {lines.filter(l => l.dayActive).map(l => {
+        const st = MODE_STROKE[l.mode]
+        return <Polyline key={l.id} positions={l.pts} eventHandlers={{ click: () => onPick?.(l.id) }}
+          pathOptions={{ color: token(st.color), weight: st.weight + 1, dashArray: st.dash, lineCap: 'round', opacity: 0.95 }}>
+          <Tooltip sticky>{l.label}</Tooltip>
+        </Polyline>
+      })}
+      {pts.map(p => <Marker key={`${p.id}-${p.lat}-${p.lon}`} position={[p.lat, p.lon]} zIndexOffset={p.dayActive ? 500 : 0}
+        icon={pin(String(p.n), p.kind, p.dayActive && !!activeDate, p.done)} eventHandlers={{ click: () => onPick?.(p.id) }}>
+        <Tooltip direction="top" offset={[0, -10]}>{p.name}</Tooltip>
+      </Marker>)}
+    </MapContainer>
+    {!pts.length && <div className="tpv-map-empty">Punkty planu nie mają jeszcze współrzędnych.</div>}
+  </div>
+}

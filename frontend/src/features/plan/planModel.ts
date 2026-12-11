@@ -23,6 +23,7 @@ export function newBlock(type: PlanBlockType, people = 1): PlanBlock {
     case 'checklist': return { id, type, title: 'Przygotowania', items: [{ id: planId('it'), text: '', done: false }] }
     case 'map': return { id, type, title: 'Mapka wyjazdu', places: [], legs: [], people: Math.max(1, people), currency: 'PLN' }
     case 'divider': return { id, type }
+    case 'image': return { id, type, title: 'Wycinki', images: [], md: '', layout: 'grid' }
     case 'sheet': return {
       id, type, sheet: {
         id: planId('sheet'), title: 'Nowa tabela', kind: 'table', source: 'manual', createdAt: new Date().toISOString(),
@@ -34,7 +35,7 @@ export function newBlock(type: PlanBlockType, people = 1): PlanBlock {
 }
 
 export const BLOCK_LABEL: Record<PlanBlockType, string> = {
-  text: 'Tekst', callout: 'Ramka', days: 'Rozpiska dni', sheet: 'Tabela', checklist: 'Lista przygotowań', map: 'Mapka wyjazdu', divider: 'Separator',
+  text: 'Tekst', callout: 'Ramka', days: 'Rozpiska dni', sheet: 'Tabela', checklist: 'Lista przygotowań', map: 'Mapka wyjazdu', divider: 'Separator', image: 'Obrazy i wycinki',
 }
 
 export const MODE_LABEL: Record<PlanTransportMode, string> = {

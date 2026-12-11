@@ -100,8 +100,8 @@ def update_travel(user_id: int, item_id: str, data: dict) -> bool:
         ).fetchone()
         if existing_row:
             existing = json.loads(existing_row[0])
-            for key in ("accommodation", "timeline", "visitedCities", "odwiedzone_miasta", "coverImage", "coverThumbnail", "summary", "plan"):
-                if key in existing and (key not in data or key == "plan"):
+            for key in ("accommodation", "timeline", "visitedCities", "odwiedzone_miasta", "coverImage", "coverThumbnail", "summary", "plan", "planView", "planViewPrevious"):
+                if key in existing and (key not in data or key in ("plan", "planView", "planViewPrevious")):
                     data[key] = existing[key]
         cur = conn.execute(
             "UPDATE travels SET data = ? WHERE id = ? AND user_id = ?",

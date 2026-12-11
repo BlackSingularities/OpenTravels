@@ -11,6 +11,7 @@ from ..services.user_service import User, get_effective_user_id
 from ..services import editor_service as svc
 from ..services import travel_summary_service as summary_svc
 from ..services import travel_plan_service as plan_svc
+from ..services import plan_view_service as view_svc
 from ..services.media_security import strip_media_signature
 
 router = APIRouter(prefix="/api/editor", tags=["editor"])
@@ -224,6 +225,67 @@ def generate_plan_block(
         raise HTTPException(400, str(exc))
     except RuntimeError as exc:
         raise HTTPException(502, str(exc))
+
+
+# ── plan visualisation (planView) ───────────────────────────────────────────
+
+@router.put("/travels/{travel_id}/plan-view")
+def update_plan_view(travel_id: str, body: Dict[str, Any] = Body(default={}), current_user: User = Depends(get_writable_user)):
+    """Save the whole visualisation (party, ticked bookings, edited items)."""
+    try:
+        return view_svc.save_view(get_effective_user_id(current_user.id), travel_id, body)
+    except LookupError:
+        raise HTTPException(404, "Travel not found")
+    except ValueError:
+        raise HTTPException(422, "Nieprawidłowy format planu")
+
+
+@router.post("/travels/{travel_id}/plan-view/generate")
+@limiter.limit("6/minute")
+def generate_plan_view(request: Request, travel_id: str, body: Dict[str, Any] = Body(default={}),
+                       current_user: User = Depends(get_ai_summary_user)):
+    """Regenerate the plan (scope all | frame | day:RRRR-MM-DD) with AI and save it; the previous version is kept for undo."""
+    scope = body.get("scope") if isinstance(body.get("scope"), str) else "all"
+    try:
+        return view_svc.generate(get_effective_user_id(current_user.id), travel_id, scope)
+    except LookupError:
+        raise HTTPException(404, "Travel not found")
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    except RuntimeError as exc:
+        raise HTTPException(502, str(exc))
+
+
+@router.post("/travels/{travel_id}/plan-view/undo")
+def undo_plan_view(travel_id: str, current_user: User = Depends(get_writable_user)):
+    view = view_svc.restore_previous(get_effective_user_id(current_user.id), travel_id)
+    if view is None:
+        raise HTTPException(404, "Brak wcześniejszej wersji planu")
+    return view
+
+
+@router.post("/travels/{travel_id}/plan-view/items/{item_id}/execute")
+def execute_plan_item(travel_id: str, item_id: str, body: Dict[str, Any] = Body(default={}),
+                      current_user: User = Depends(get_writable_user)):
+    """Move a plan item into the trip's data. ``dryRun`` returns the record it would create."""
+    override = body.get("record") if isinstance(body.get("record"), dict) else None
+    try:
+        return view_svc.execute_item(get_effective_user_id(current_user.id), travel_id, item_id, override, body.get("dryRun") is True)
+    except LookupError:
+        raise HTTPException(404, "Nie ma takiego punktu planu")
+    except ValueError:
+        raise HTTPException(422, "Nieprawidłowe dane")
+
+
+@router.post("/travels/{travel_id}/plan-view/items/{item_id}/status")
+def set_plan_item_status(travel_id: str, item_id: str, body: Dict[str, Any] = Body(default={}),
+                         current_user: User = Depends(get_writable_user)):
+    try:
+        return view_svc.set_item_status(get_effective_user_id(current_user.id), travel_id, item_id, str(body.get("status") or ""))
+    except LookupError:
+        raise HTTPException(404, "Nie ma takiego punktu planu")
+    except ValueError:
+        raise HTTPException(422, "Nieznany status")
 
 
 @router.put("/travels/{travel_id}/summary")

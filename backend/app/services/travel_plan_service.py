@@ -17,7 +17,7 @@ import re
 import uuid
 from typing import Any, Callable, Dict, List, Optional
 
-BLOCK_TYPES = ("text", "callout", "days", "sheet", "checklist", "map", "divider")
+BLOCK_TYPES = ("text", "callout", "days", "sheet", "checklist", "map", "divider", "image")
 TRANSPORT_MODES = ("train", "bus", "car", "flight", "ferry", "walk", "bike", "taxi", "metro", "other")
 PLACE_KINDS = ("city", "stay", "sight", "food", "transit", "other")
 CALLOUT_TONES = ("info", "tip", "warn")
@@ -161,6 +161,24 @@ def _clean_block(raw: Any, clean_sheet: Callable[[Any], dict]) -> Dict[str, Any]
                 entry["due"] = _s(item.get("due"), 20)
             cleaned.append(entry)
         block["items"] = cleaned
+    elif kind == "image":
+        images = raw.get("images") or []
+        if not isinstance(images, list) or len(images) > 40:
+            raise ValueError("images")
+        cleaned_images = []
+        for img in images:
+            if not isinstance(img, dict):
+                raise ValueError("image")
+            url = _s(img.get("url"), 1000)
+            if not url.startswith(("/api/images/", "http://", "https://")):
+                continue
+            entry_img: Dict[str, Any] = {"id": _sid(img.get("id"), "img"), "url": url}
+            if img.get("caption"):
+                entry_img["caption"] = _s(img.get("caption"), 1000)
+            cleaned_images.append(entry_img)
+        block["images"] = cleaned_images
+        block["md"] = _s(raw.get("md"), 20_000)
+        block["layout"] = raw.get("layout") if raw.get("layout") in ("grid", "wide", "clip") else "grid"
     elif kind == "map":
         places = raw.get("places") or []
         legs = raw.get("legs") or []
@@ -257,6 +275,18 @@ def plan_as_text(blocks: List[Dict[str, Any]], limit: int = 14_000) -> str:
             chunks.append(f"[{block['sheet'].get('title', 'Tabela')}]\n" + from_sheet(block["sheet"]))
         elif kind == "checklist":
             chunks.append("\n".join(f"- {i.get('text')}" for i in block.get("items", [])))
+        elif kind == "image":
+            caps = [img.get("caption") for img in block.get("images", []) if img.get("caption")]
+            text = "\n".join(x for x in [block.get("title"), block.get("md"), *caps] if x)
+            if text.strip():
+                chunks.append("[Wycinek / obraz]\n" + text)
+        elif kind == "map":
+            names = {p["id"]: p.get("name") for p in block.get("places", [])}
+            lines = [f"[Mapka: {block.get('title') or ''}]"] + [f"- {p.get('name')} {p.get('date') or ''} {p.get('note') or ''}" for p in block.get("places", [])]
+            for leg in block.get("legs", []):
+                for o in leg.get("options", []):
+                    lines.append(f"- {names.get(leg['from'])} → {names.get(leg['to'])}: {o.get('mode')} {o.get('operator') or ''} {o.get('depart') or ''}-{o.get('arrive') or ''} {o.get('price') or ''} {o.get('currency') or ''}/{o.get('priceBasis')} {o.get('note') or ''}")
+            chunks.append("\n".join(lines))
     return "\n\n".join(c for c in chunks if c.strip())[:limit]
 
 
