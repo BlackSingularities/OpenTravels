@@ -146,6 +146,10 @@ def clean_item(raw: Any) -> Dict[str, Any]:
         v = _num(raw.get(key), lo, hi)
         if v is not None:
             item[key] = int(v) if key == "duration" else v
+    if not raw.get("priceNote") and not item.get("price") and not item.get("priceTotal"):
+        # A zero price on a walk or a free slot is noise, not information.
+        item.pop("price", None)
+        item.pop("priceTotal", None)
     if item.get("price") is not None or item.get("priceTotal") is not None:
         item["currency"] = (_s(raw.get("currency"), 8) or "EUR").upper()
         item["priceBasis"] = "group" if raw.get("priceBasis") == "group" else "person"
@@ -358,6 +362,16 @@ def party_of(travel: dict, view: Optional[dict]) -> List[Dict[str, Any]]:
     return [{"name": str(p)} for p in travel.get("participants") or [] if str(p).strip()]
 
 
+def _phase(start: str, end: str) -> str:
+    """Whether the trip is still ahead, under way or over — it changes the tone of the plan."""
+    today = date.today().isoformat()
+    if end and end[:10] < today:
+        return "finished"
+    if start and start[:10] <= today:
+        return "ongoing"
+    return "upcoming"
+
+
 def trip_facts(user_id: int, travel_id: str) -> Dict[str, Any]:
     """Everything that is already true about the trip — the model must plan around it."""
     from ..database import db
@@ -418,6 +432,7 @@ def trip_facts(user_id: int, travel_id: str) -> Dict[str, Any]:
         })
     return {
         "travel": {"id": travel_id, "name": travel.get("name"), "start": start, "end": end, "days": days,
+                   "today": date.today().isoformat(), "phase": _phase(start, end),
                    "nights": max(0, len(days) - 1), "countries": travel.get("countries") or [],
                    "cities": [{"city": c.get("city"), "dates": c.get("dates") or []} for c in travel.get("visitedCities") or [] if isinstance(c, dict)]},
         "party": party,
@@ -445,6 +460,9 @@ Zasady:
 - Współrzędne: dla miejsc z faktów kopiuj je. Dla pozostałych podaj "query" do geokodera (nazwa + miasto + kraj po angielsku/lokalnie) oraz Twoje najlepsze lat/lon.
 - Opcjonalne punkty (np. „może”, „do rozważenia”) oznacz "optional": true. Alternatywy z brudnopisu wpisz w "alternatives".
 - Co trzeba zarezerwować lub kupić z wyprzedzeniem — "booking": {"required": true} (bilety z godziną wejścia, promy, wejściówki online).
+- "travel.phase" mówi, czy wyjazd jest przed nami ("upcoming"), trwa ("ongoing") czy się odbył ("finished"). Po wyjeździe opisuj plan neutralnie (bez „pamiętaj, żeby…”, „przed odprawą…”); rezerwacje z faktów są wtedy załatwione, a wskazówki dotyczą tylko rozbieżności między brudnopisem a faktami.
+- Imiona w biletach i notatkach bywają pełne, a w składzie zdrobnione (Ada = Adrianna, Wojtek = Wojciech) — to nie jest rozbieżność.
+- Punktom bez kosztu (dojście pieszo, czas wolny, przesiadka) nie podawaj ceny.
 - Teksty po polsku, rzeczowo, krótko. "note" może mieć markdown (listy „- ”). Linki i numery rezerwacji przepisuj dokładnie."""
 
 _ITEM_SHAPE = (
