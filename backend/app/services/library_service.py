@@ -48,6 +48,7 @@ from .. import modules
 from ..instance import home_timezone
 from ..config import settings
 from ..database import db
+from . import immich_service as immich
 from .media_security import sign_media_url
 
 logger = logging.getLogger("travels.library")
@@ -138,14 +139,16 @@ def browse(raw_path: Optional[str]) -> Dict[str, Any]:
 
 def _folder_row(row) -> Dict[str, Any]:
     path = Path(row["path"])
+    remote = immich.is_remote(row["path"])
     return {
         "id": row["id"],
-        "path": row["path"],
+        "kind": "immich" if remote else "folder",
+        "path": row["path"][len(immich.PREFIX):] if remote else row["path"],
         "label": row["label"] or path.name,
         "enabled": bool(row["enabled"]),
         "createdAt": row["created_at"],
         "lastScanAt": row["last_scan_at"],
-        "available": path.exists() and path.is_dir(),
+        "available": remote or path.is_dir(),
     }
 
 
@@ -244,6 +247,7 @@ def remove_folder(user_id: int, folder_id: str) -> int:
         ).fetchall()]
         conn.execute("DELETE FROM library_items WHERE user_id=? AND folder_id=?", (user_id, folder_id))
         conn.execute("DELETE FROM library_folders WHERE user_id=? AND id=?", (user_id, folder_id))
+        conn.execute("DELETE FROM library_remotes WHERE user_id=? AND folder_id=?", (user_id, folder_id))
     for item_id in ids:
         _drop_thumb(user_id, item_id)
     return len(ids)
@@ -488,6 +492,8 @@ def _run_scan(user_id: int, folder_ids: Optional[List[str]], full: bool) -> None
                 "SELECT * FROM library_folders WHERE user_id=? AND enabled=1", (user_id,)
             ).fetchall()
         folders = [r for r in rows if not folder_ids or r["id"] in folder_ids]
+        # Immich last: what the folders already show is not added a second time.
+        folders.sort(key=lambda r: immich.is_remote(r["path"]))
         if not folders:
             _set_state(user_id, running=False, finishedAt=datetime.now(timezone.utc).isoformat(timespec="seconds"))
             return
@@ -500,6 +506,12 @@ def _run_scan(user_id: int, folder_ids: Optional[List[str]], full: bool) -> None
                 break
             root = Path(folder["path"])
             _set_state(user_id, folder=folder["label"] or root.name)
+            if immich.is_remote(folder["path"]):
+                a, u, r = _scan_immich(user_id, folder)
+                added += a
+                updated += u
+                removed += r
+                continue
             if not root.is_dir():
                 continue
 
@@ -606,23 +618,7 @@ def _run_scan(user_id: int, folder_ids: Optional[List[str]], full: bool) -> None
             if not files and known:
                 logger.warning("Library folder %s is empty; keeping %d indexed items", root, len(known))
                 continue
-            gone = [i for i in known if i not in seen]
-            if gone:
-                with db() as conn:
-                    for chunk in (gone[i:i + 400] for i in range(0, len(gone), 400)):
-                        conn.execute(
-                            f"DELETE FROM library_items WHERE user_id=? AND id IN ({','.join('?' * len(chunk))})",
-                            [user_id, *chunk],
-                        )
-                for item_id in gone:
-                    _drop_thumb(user_id, item_id)
-                removed += len(gone)
-
-            with db() as conn:
-                conn.execute(
-                    "UPDATE library_folders SET last_scan_at=? WHERE id=? AND user_id=?",
-                    (datetime.now(timezone.utc).isoformat(timespec="seconds"), folder["id"], user_id),
-                )
+            removed += _finish_folder(user_id, folder["id"], [i for i in known if i not in seen])
 
         purge_orphans(user_id)
         matched = match_travels(user_id)
@@ -636,6 +632,46 @@ def _run_scan(user_id: int, folder_ids: Optional[List[str]], full: bool) -> None
         logger.exception("Library scan failed")
         _set_state(user_id, running=False, error=str(exc),
                    finishedAt=datetime.now(timezone.utc).isoformat(timespec="seconds"))
+
+
+def _finish_folder(user_id: int, folder_id: str, gone: List[str]) -> int:
+    with db() as conn:
+        for chunk in (gone[i:i + 400] for i in range(0, len(gone), 400)):
+            conn.execute(
+                f"DELETE FROM library_items WHERE user_id=? AND id IN ({','.join('?' * len(chunk))})",
+                [user_id, *chunk],
+            )
+        conn.execute(
+            "UPDATE library_folders SET last_scan_at=? WHERE id=? AND user_id=?",
+            (datetime.now(timezone.utc).isoformat(timespec="seconds"), folder_id, user_id),
+        )
+    for item_id in gone:
+        _drop_thumb(user_id, item_id)
+    return len(gone)
+
+
+def _scan_immich(user_id: int, folder) -> Tuple[int, int, int]:
+    def progress(count: int) -> bool:
+        _set_state(user_id, phase="listing", total=count)
+        return _cancelled(user_id)
+
+    with db() as conn:
+        known = {r["id"]: r["mtime"] for r in conn.execute(
+            "SELECT id, mtime FROM library_items WHERE user_id=? AND folder_id=?", (user_id, folder["id"])
+        ).fetchall()}
+    try:
+        found = immich.assets(user_id, folder["id"], progress)
+    except immich.ImmichError as exc:
+        _set_state(user_id, error=f"{folder['label']}: {exc}")
+        return 0, 0, 0
+    if _cancelled(user_id) or not _folder_exists(user_id, folder["id"]):
+        return 0, 0, 0
+    rows = {hashlib.sha1(f"{user_id}:{r[0]}".encode()).hexdigest()[:20]: r for r in found}
+    changed = [(item_id, user_id, folder["id"], *r) for item_id, r in rows.items() if known.get(item_id) != r[13]]
+    _flush(changed)
+    removed = _finish_folder(user_id, folder["id"], [i for i in known if i not in rows])
+    new = sum(1 for r in changed if r[0] not in known)
+    return new, len(changed) - new, removed
 
 
 def _flush(batch: List[tuple]) -> None:
@@ -660,6 +696,65 @@ def _flush(batch: List[tuple]) -> None:
             """,
             batch,
         )
+
+
+# ── schedule ──────────────────────────────────────────────────────────────────
+
+SCHEDULES = ("manual", "daily", "weekly")
+_IMMICH_EVERY = 6 * 3600
+_attempts: Dict[str, float] = {}
+
+
+def get_schedule(user_id: int) -> str:
+    with db() as conn:
+        row = conn.execute("SELECT schedule FROM library_prefs WHERE user_id=?", (user_id,)).fetchone()
+    return row["schedule"] if row else "manual"
+
+
+def set_schedule(user_id: int, schedule: str) -> None:
+    if schedule not in SCHEDULES:
+        raise ValueError("Nieznany harmonogram")
+    with db() as conn:
+        conn.execute("INSERT OR REPLACE INTO library_prefs (user_id, schedule) VALUES (?,?)", (user_id, schedule))
+
+
+def _due(now: datetime) -> Dict[int, List[str]]:
+    """Immich every few hours; folders at night, when nobody minds a busy disk."""
+    with db() as conn:
+        rows = conn.execute(
+            "SELECT f.id, f.user_id, f.path, f.last_scan_at, p.schedule FROM library_folders f "
+            "LEFT JOIN library_prefs p ON p.user_id=f.user_id WHERE f.enabled=1"
+        ).fetchall()
+    out: Dict[int, List[str]] = {}
+    for r in rows:
+        last = datetime.fromisoformat(r["last_scan_at"]).timestamp() if r["last_scan_at"] else 0.0
+        # a folder that could not be read keeps its old date; do not knock every few minutes
+        key = f"{r['user_id']}:{r['id']}"
+        age = now.timestamp() - max(last, _attempts.get(key, 0.0))
+        if immich.is_remote(r["path"]):
+            due = age >= _IMMICH_EVERY
+        else:
+            days = {"daily": 1, "weekly": 7}.get(r["schedule"] or "manual")
+            due = days is not None and now.hour == 3 and age >= days * 86400 - 7200
+        if due:
+            _attempts[key] = now.timestamp()
+            out.setdefault(r["user_id"], []).append(r["id"])
+    return out
+
+
+async def loop() -> None:
+    import asyncio
+    from zoneinfo import ZoneInfo
+
+    await asyncio.sleep(180)
+    while True:
+        try:
+            if modules.is_active("library"):
+                for user_id, folder_ids in _due(datetime.now(ZoneInfo(home_timezone()))).items():
+                    start_scan(user_id, folder_ids)
+        except Exception as exc:
+            logger.warning("Library schedule: %s", exc)
+        await asyncio.sleep(600)
 
 
 # ── matching to travels ───────────────────────────────────────────────────────
@@ -984,6 +1079,19 @@ def render_preview(user_id: int, item: Dict[str, Any], kind: str = "thumb",
     it through `run_on_nas`."""
     if item.get("mediaType") != "photo":
         raise FileNotFoundError(item.get("path"))
+    if immich.is_remote(item["path"]):
+        etag = f'"{item["libraryId"]}-{kind}-{int(item["mtime"])}"'
+        key = f"{user_id}:{item['libraryId']}"
+        if if_none_match == etag:
+            return etag, None
+        data = _cache_get(kind, key, etag)
+        if data is None:
+            try:
+                data = immich.preview(user_id, item, kind)
+            except immich.ImmichError as exc:
+                raise FileNotFoundError(str(exc)) from exc
+            _cache_put(kind, key, etag, data)
+        return etag, data
     source = Path(item["path"])
     st = source.stat()
     etag = preview_etag(item, st, kind)
@@ -1095,6 +1203,7 @@ def get_item(user_id: int, item_id: str) -> Optional[Dict[str, Any]]:
         return None
     item = _row_to_item(row, user_id)
     item["path"] = row["path"]
+    item["mtime"] = row["mtime"]
     return item
 
 
@@ -1308,7 +1417,7 @@ def touch_missing(user_id: int) -> int:
     temporarily unmounted does not wipe the index."""
     with db() as conn:
         rows = conn.execute("SELECT id, path FROM library_items WHERE user_id=?", (user_id,)).fetchall()
-        missing = [r["id"] for r in rows if not Path(r["path"]).is_file()]
+        missing = [r["id"] for r in rows if not immich.is_remote(r["path"]) and not Path(r["path"]).is_file()]
         for chunk in (missing[i:i + 400] for i in range(0, len(missing), 400)):
             conn.execute(
                 f"UPDATE library_items SET missing=1 WHERE user_id=? AND id IN ({','.join('?' * len(chunk))})",

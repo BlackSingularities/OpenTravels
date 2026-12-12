@@ -15,6 +15,7 @@ services:
       BASE_PATH: ${BASE_PATH:-/}
       CORS_ORIGINS: ${CORS_ORIGINS:-[]}
       SENTRY_DSN: ${SENTRY_DSN:-}
+      LIBRARY_ROOTS: ${LIBRARY_ROOTS:-["/library"]}
       BROUTER_URL: ${BROUTER_URL:-https://brouter.de/brouter}
     volumes:
       # Database, uploads and the generated secret key: back up this one folder.

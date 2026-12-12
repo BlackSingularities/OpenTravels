@@ -131,7 +131,8 @@ async def photo_location_hints(
             if pid.startswith("lib:"):
                 item = lib.get_item(uid, pid)
                 if item:
-                    item.pop("path", None)
+                    item.pop("path")
+                    item.pop("mtime")
                     photos.append(item)
             elif pid in uploads:
                 photos.append({**uploads[pid], "source": SOURCE_UPLOAD})
@@ -150,7 +151,8 @@ async def get_photo_exif(photo_id: str, current_user: User = Depends(get_current
             raise HTTPException(404, "Photo not found")
 
         def read():
-            path = Path(item["path"])
+            path = Path(item.pop("path"))
+            item.pop("mtime")
             return exif_service.photo_exif(item, path if path.is_file() else None)
         try:
             return await lib.run_on_nas(read, interactive=True)
@@ -170,7 +172,8 @@ async def get_photo(photo_id: str, current_user: User = Depends(get_current_user
         item = lib.get_item(get_effective_user_id(current_user.id), photo_id)
         if not item:
             raise HTTPException(404, "Photo not found")
-        item.pop("path", None)
+        item.pop("path")
+        item.pop("mtime")
         return item
     photos = get_data_service(current_user.id).photos
     photo = next((p for p in photos if p.get("id") == photo_id), None)

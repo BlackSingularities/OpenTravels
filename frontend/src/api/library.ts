@@ -14,6 +14,8 @@ export interface LibraryRoot {
 
 export interface LibraryFolder {
   id: string
+  /** An Immich server is kept as a folder whose path is its address. */
+  kind: 'folder' | 'immich'
   path: string
   label: string
   enabled: boolean
@@ -53,11 +55,14 @@ export interface LibraryScan {
   cancelled?: boolean
 }
 
+export type LibrarySchedule = 'manual' | 'daily' | 'weekly'
+
 export interface LibraryStatus {
   roots: LibraryRoot[]
   folders: LibraryFolder[]
   meta: LibraryMeta
   scan: LibraryScan
+  schedule: LibrarySchedule
   storage: { thumbnails: number; bytes: number; cachedInMemory?: number }
 }
 
@@ -74,6 +79,8 @@ export const libraryApi = {
     client.get('/library/browse', { params: path ? { path } : undefined }).then(r => r.data),
   addFolder: (path: string, label = ''): Promise<LibraryFolder> =>
     client.post('/library/folders', { path, label }).then(r => r.data),
+  connectImmich: (body: { url: string; key: string; label: string }) => client.post('/library/immich', body).then(r => r.data),
+  setSchedule: (value: LibrarySchedule) => client.put('/library/schedule', { value }).then(r => r.data),
   patchFolder: (id: string, body: { label?: string; enabled?: boolean }) =>
     client.patch(`/library/folders/${id}`, body).then(r => r.data),
   removeFolder: (id: string) => client.delete(`/library/folders/${id}`).then(r => r.data),

@@ -2,16 +2,19 @@ import { useState } from 'react'
 import { authApi } from '../api/auth'
 import { errorText } from '../features/instance/options'
 import PhonesCard from '../features/devices/PhonesCard'
+import ImmichCard from '../features/immich/ImmichCard'
 import MailboxCard from '../features/mailbox/MailboxCard'
 import ReminderSettingsCard from '../features/reminders/ReminderSettingsCard'
+import TransferCard from '../features/transfer/TransferCard'
 import { useInstance, useModule } from '../hooks/useInstance'
 import { t } from '../i18n'
 import { useAuthStore } from '../stores/authStore'
 
 export default function AccountPage() {
-  const { setToken, username } = useAuthStore()
+  const { setToken, username, isAdmin } = useAuthStore()
   const phones = useModule('mobile')
   const inbox = useModule('inbox')
+  const library = useModule('library')
   const reminders = useModule('reminders')
   const minimum = useInstance().data?.minPassword ?? 6
   const [form, setForm] = useState({ current: '', next: '', repeat: '' })
@@ -53,6 +56,8 @@ export default function AccountPage() {
       {reminders && <ReminderSettingsCard />}
       {phones && <PhonesCard />}
       {inbox && <MailboxCard />}
+      {library && !isAdmin && <ImmichCard />}
+      <TransferCard />
     </div>
   )
 }

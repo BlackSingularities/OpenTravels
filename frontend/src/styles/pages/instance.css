@@ -58,5 +58,15 @@
   .pairing p { margin: 0 0 var(--s-2); font-size: var(--fs-sm); line-height: 1.5; }
   .pairing-code { display: block; margin-bottom: var(--s-2); font-size: 1.5rem; font-weight: 700; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; white-space: nowrap; }
   @media (max-width: 480px) { .pairing { grid-template-columns: 1fr; } .pairing-qr { max-width: 220px; } }
+  .account-card h3 { margin: var(--s-6) 0 var(--s-2); font-size: var(--fs-md); }
+  .transfer-check { display: flex; align-items: center; gap: var(--s-2); font-size: var(--fs-sm); }
+  .transfer-check input, .transfer-list input { flex: none; width: 16px; height: 16px; accent-color: var(--copper); }
+  .transfer-list { max-height: 360px; margin: 0; padding: 0; border: 1px solid var(--rule); border-radius: var(--r-md); list-style: none; overflow-y: auto; }
+  .transfer-list li + li { border-top: 1px solid var(--rule-soft); }
+  .transfer-list label { display: flex; align-items: center; gap: var(--s-3); padding: 10px 12px; cursor: pointer; }
+  .transfer-list span { display: grid; gap: 2px; flex: 1; min-width: 0; }
+  .transfer-list strong { font-size: var(--fs-sm); }
+  .transfer-list small, .transfer-list em { font-size: var(--fs-xs); font-style: normal; color: var(--ink-3); }
+  .transfer-progress { display: grid; gap: var(--s-2); font-size: var(--fs-sm); }
   .account-card > p { margin: 0 0 var(--s-4); color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.5; }
 }

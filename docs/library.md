@@ -18,6 +18,20 @@ PHOTOS_DIR=/mnt/nas/Zdjecia
 
 `docker-compose.yml` podłącza go do kontenera jako `/library`, tylko do odczytu.
 
+Zdjęcia w kilku miejscach: dopisz je w `docker-compose.override.yml` obok
+`docker-compose.yml` i wymień w `.env`:
+
+```yaml
+services:
+  app:
+    volumes:
+      - /mnt/telefon:/library2:ro
+```
+
+```bash
+LIBRARY_ROOTS=["/library","/library2"]
+```
+
 Każdy folder wskazany w ustawieniach musi leżeć pod jednym z `LIBRARY_ROOTS`
 (domyślnie `/library`), więc ścieżka z formularza nie wyjdzie poza udział.
 
@@ -30,8 +44,9 @@ montaże, bazy digiKam) nie trafią wtedy do podróży.
 
 ## Skanowanie
 
-Tylko na żądanie (przycisk „Skanuj”; „Od nowa” czyta ponownie wszystko) i do
-przerwania w każdej chwili („Przerwij skanowanie”) — przerwany przebieg niczego
+Na żądanie (przycisk „Skanuj”; „Od nowa” czyta ponownie wszystko) albo według
+harmonogramu: codziennie lub raz w tygodniu, około 3:00. Można go
+przerwać w każdej chwili („Przerwij skanowanie”) — przerwany przebieg niczego
 nie usuwa. Skan jest przyrostowy (rozmiar + mtime + wersja reguł `INDEX_REV`).
 
 Użytkownik wskazuje tylko foldery; układ jest interpretowany taki, jaki jest:
@@ -58,3 +73,14 @@ po każdym zapisie/usunięciu podróży). Zdjęcia bez GPS są w galerii i w pod
 ale nie na mapie. Współrzędne nadane ręcznie (modal zdjęcia albo Edytor zdjęć
 → zaznacz → lokalizacja) mają `gps_source='manual'` i przetrwają każdy skan.
 Plik na NAS-ie nigdy nie jest modyfikowany.
+
+## Immich
+
+Panel → **Biblioteka** (albo **Konto** osoby bez uprawnień administratora) →
+„Podłącz serwer”: adres Immich i klucz API z uprawnieniami `asset.read`,
+`asset.view` i `asset.download`. Klucz jest zapisany zaszyfrowany.
+
+Aplikacja niczego nie kopiuje. Pyta Immich o zdjęcia z dni podróży, pomija
+zrobione ponad 200 km od wszystkich miejsc tej podróży i te, które widzi już
+w folderach (ta sama nazwa i rozmiar). Nowe zdjęcia sprawdza co 6 godzin.
+Zdjęcie usunięte w Immich znika też tutaj. Błąd połączenia niczego nie usuwa.

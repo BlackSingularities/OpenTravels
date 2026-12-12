@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FolderTree, HardDrive, MapPin, RefreshCw, Trash2, Link2, AlertTriangle, Check, CircleStop, RotateCcw } from 'lucide-react'
-import { libraryApi, type LibraryBrowse, type LibraryFolder, type LibraryStatus } from '../../api/library'
+import { libraryApi, type LibraryBrowse, type LibraryFolder, type LibrarySchedule, type LibraryStatus } from '../../api/library'
 import { fmtNum } from './adminData'
 import AdminPanel, { AdminEmpty, AdminLoading, Meter } from './AdminPanel'
 import AppModal from '../../components/ui/AppModal'
+import ImmichCard from '../../features/immich/ImmichCard'
+import { t } from '../../i18n'
 
 /**
  * Biblioteka zdjęć — the folders on the NAS the application reads.
@@ -65,6 +67,12 @@ export default function LibraryTab() {
     onSuccess: invalidate,
   })
 
+  const schedule = useMutation({
+    mutationFn: (value: LibrarySchedule) => libraryApi.setSchedule(value),
+    onSuccess: invalidate,
+  })
+
+  const folders = data?.folders.filter(f => f.kind === 'folder') ?? []
   const roots = data?.roots ?? []
   const mounted = roots.some(r => r.exists)
   const scanState = data?.scan
@@ -120,12 +128,12 @@ export default function LibraryTab() {
             ) : (
               <>
                 <button type="button" className="btn-secondary" onClick={() => scan.mutate(true)}
-                  disabled={!data?.folders.length || scan.isPending}
+                  disabled={!folders.length || scan.isPending}
                   title="Odczytaj ponownie wszystkie pliki, także niezmienione">
                   <RotateCcw size={14} /> Od nowa
                 </button>
                 <button type="button" className="btn-primary" onClick={() => scan.mutate(false)}
-                  disabled={!data?.folders.length || scan.isPending}>
+                  disabled={!folders.length || scan.isPending}>
                   <RefreshCw size={14} /> Skanuj
                 </button>
               </>
@@ -135,9 +143,9 @@ export default function LibraryTab() {
       >
         {error && <p className="adm-hint adm-alert">{error}</p>}
 
-        {data?.folders.length ? (
+        {folders.length ? (
           <ul className="lib-folders">
-            {data.folders.map(folder => (
+            {folders.map(folder => (
               <FolderRow
                 key={folder.id}
                 folder={folder}
@@ -152,6 +160,15 @@ export default function LibraryTab() {
             (np. <code>/library/Fotografia/DJI Air 3</code>) — wtedy tapety, montaże i bazy
             programów leżące obok nie trafią do podróży.
           </AdminEmpty>
+        )}
+
+        {folders.length > 0 && (
+          <label className="field lib-schedule"><span className="field-label">{t('Szukaj nowych plików')}</span>
+            <select value={data?.schedule ?? 'manual'} onChange={e => schedule.mutate(e.target.value as LibrarySchedule)}>
+              <option value="manual">{t('tylko po naciśnięciu „Skanuj”')}</option>
+              <option value="daily">{t('codziennie w nocy')}</option>
+              <option value="weekly">{t('raz w tygodniu w nocy')}</option>
+            </select></label>
         )}
 
         {scanState?.running && (
@@ -181,9 +198,11 @@ export default function LibraryTab() {
             {scanState.matched != null ? <>, dopasowano do podróży <strong>{fmtNum(scanState.matched)}</strong></> : null}.
           </p>
         )}
-        {scanState?.error && <p className="adm-hint adm-alert">Skanowanie przerwane: {scanState.error}</p>}
+        {scanState?.error && <p className="adm-hint adm-alert">{scanState.error}</p>}
         {progress !== null && <span className="sr-only">{progress}%</span>}
       </AdminPanel>
+
+      <ImmichCard />
 
       {/* ── what is indexed ─────────────────────────────────── */}
       <AdminPanel

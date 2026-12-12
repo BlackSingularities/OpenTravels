@@ -2,14 +2,13 @@
 import json
 import re
 import secrets
-import socket
 from html import escape
-from ipaddress import ip_address
 from urllib import error, request
 from urllib.parse import quote, urlsplit
 
 from ..i18n import t
 from . import email_service
+from .outbound import check_url, http
 
 TYPES = ("ntfy", "gotify", "webhook")
 
@@ -18,35 +17,18 @@ class ChannelError(ValueError):
     """The message is for the user."""
 
 
-class _NoRedirect(request.HTTPRedirectHandler):
-    """A redirect could lead into the home network or carry the token elsewhere."""
-
-    def redirect_request(self, *args):
-        return None
-
-
-_http = request.build_opener(_NoRedirect)
-
-
-def _check_address(url: str, trusted: bool) -> None:
-    parts = urlsplit(url)
-    if parts.scheme not in ("http", "https") or not parts.hostname:
-        raise ChannelError("Adres powiadomień musi zaczynać się od http:// albo https://")
-    if trusted:
-        return
+def _check(url: str, trusted: bool) -> None:
     try:
-        found = {a[4][0].split("%")[0] for a in socket.getaddrinfo(parts.hostname, None)}
-    except OSError:
-        raise ChannelError("Nie ma takiego adresu powiadomień")
-    if not all(ip_address(a).is_global for a in found):
-        raise ChannelError("Ten adres powiadomień jest niedozwolony")
+        check_url(url, trusted)
+    except ValueError as exc:
+        raise ChannelError(str(exc))
 
 
 def clean_target(raw: dict, trusted: bool) -> dict:
     if raw.get("type") not in TYPES:
         raise ChannelError("Nieznany rodzaj powiadomień")
     url = str(raw.get("url") or "").strip().rstrip("/")
-    _check_address(url, trusted)
+    _check(url, trusted)
     if raw["type"] == "ntfy" and not urlsplit(url).path.strip("/"):
         raise ChannelError("Adres ntfy musi zawierać nazwę tematu, np. https://ntfy.sh/moj-temat")
     given = str(raw.get("id") or "")
@@ -55,8 +37,8 @@ def clean_target(raw: dict, trusted: bool) -> dict:
 
 
 def _post(channel: dict, url: str, body: bytes, headers: dict) -> None:
-    _check_address(url, channel.get("trusted", False))
-    with _http.open(request.Request(url, data=body, headers={"User-Agent": "OpenTravels", **headers}, method="POST"), timeout=15):
+    _check(url, channel.get("trusted", False))
+    with http.open(request.Request(url, data=body, headers={"User-Agent": "OpenTravels", **headers}, method="POST"), timeout=15):
         pass
 
 

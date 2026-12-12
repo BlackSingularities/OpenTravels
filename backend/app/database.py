@@ -177,6 +177,19 @@ CREATE TABLE IF NOT EXISTS library_folders (
     PRIMARY KEY (id, user_id)
 );
 
+CREATE TABLE IF NOT EXISTS library_remotes (
+    folder_id TEXT NOT NULL,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    secret TEXT NOT NULL,
+    trusted INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (folder_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS library_prefs (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id),
+    schedule TEXT NOT NULL DEFAULT 'manual'
+);
+
 CREATE TABLE IF NOT EXISTS library_items (
     id TEXT NOT NULL,
     user_id INTEGER NOT NULL REFERENCES users(id),
