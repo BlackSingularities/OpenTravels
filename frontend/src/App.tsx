@@ -10,6 +10,7 @@ import { useInstance } from './hooks/useInstance'
 import { adoptInstanceLang, t } from './i18n'
 import { adoptInstanceCurrency } from './config/currency'
 import BrandLogo from './components/brand/BrandLogo'
+import { TOUR } from './features/tour/boot'
 
 const LoginPage = lazy(() => import('./pages/LoginPage'))
 const RegisterPage = lazy(() => import('./pages/RegisterPage'))
@@ -37,6 +38,7 @@ const RecorderPage = lazy(() => import('./pages/RecorderPage'))
 const RecordingPage = lazy(() => import('./pages/RecordingPage'))
 const PlanViewPage = lazy(() => import('./pages/PlanViewPage'))
 const JourneyPage = lazy(() => import('./pages/JourneyPage'))
+const TourDirector = lazy(() => import('./features/tour/TourDirector'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 const SetupPage = lazy(() => import('./pages/SetupPage'))
 const ChangesPage = lazy(() => import('./pages/ChangesPage'))
@@ -122,6 +124,7 @@ export default function App() {
       <QueryClientProvider client={queryClient}>
         <BrowserRouter basename={BASE_PATH === '/' ? undefined : BASE_PATH.replace(/\/$/, '')}>
           <ScrollToTop />
+          {TOUR && <Suspense fallback={null}><TourDirector /></Suspense>}
           <Suspense fallback={<LoadingSpinner />}>
             <Routes>
               <Route element={<InstanceGate />}>

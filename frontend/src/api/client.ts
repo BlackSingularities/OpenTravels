@@ -1,10 +1,15 @@
 import axios from 'axios'
 import { API_BASE, withBase } from '../config/env'
 import { lang } from '../i18n'
+import { TOUR } from '../features/tour/boot'
+import { tourAdapter } from '../features/tour/adapter'
 
 const client = axios.create({
   baseURL: API_BASE,
 })
+
+// The tour never talks to the server.
+if (TOUR) client.defaults.adapter = tourAdapter
 
 client.interceptors.request.use((config) => {
   const token = localStorage.getItem('auth_token')

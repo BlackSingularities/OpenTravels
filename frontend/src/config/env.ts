@@ -9,6 +9,6 @@ export const withBase = (path: string) => `${BASE_PATH.replace(/\/$/, '')}${path
 // Dopisuje prefiks aplikacji do ścieżki względnej zwróconej przez backend (np. "/api/images/x.jpg").
 export const mediaUrl = (path?: string | null): string | undefined => {
   if (!path) return undefined
-  if (path.startsWith('http')) return path
+  if (/^(https?:|data:|blob:)/.test(path)) return path
   return withBase(path)
 }

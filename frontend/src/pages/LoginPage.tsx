@@ -10,6 +10,7 @@ import { errorText } from '../features/instance/options'
 import { t } from '../i18n'
 import { Eye, EyeOff } from 'lucide-react'
 import BrandLogo from '../components/brand/BrandLogo'
+import { withBase } from '../config/env'
 
 // ─── Decorative map data ──────────────────────────────────────────────────────
 
@@ -273,6 +274,11 @@ export default function LoginPage() {
                   {t('Zarejestruj się')}
                 </Link>
               </p>}
+              <p className="tour-link-row" style={{ textAlign: 'center', fontSize: '0.875rem', margin: '1rem 0 0' }}>
+                <a className="tour-link" href={withBase('/tour')} style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>
+                  {t('Obejrzyj prezentację')} ▸
+                </a>
+              </p>
             </div>
           </div>
         </div>
