@@ -126,11 +126,11 @@ def test_generated_text_has_no_em_dashes():
     assert out["items"][0]["note"] == "Prom, 9:00, Marina Grande."
 
 
-def test_booking_due_never_after_the_day_it_is_for():
+def test_booking_deadline_hangs_on_the_visit_day():
     from app.services.plan_view_service import _clean_booking, _FRAME_PROMPT
 
+    b = _clean_booking({"title": "Bilet", "forDate": "2027-01-23", "buyDaysBefore": 14, "opensDaysBefore": 60, "due": "2026-12-20"})
+    assert b["due"] == "2027-01-09" and b["opens"] == "2026-11-24"
     late = _clean_booking({"title": "Bilet", "forDate": "2027-01-23", "due": "2027-02-01"})
     assert late["due"] == "2027-01-23"
-    fine = _clean_booking({"title": "Bilet", "forDate": "2027-01-23", "due": "2026-12-12"})
-    assert fine["due"] == "2026-12-12"
-    assert "due = today" in _FRAME_PROMPT
+    assert "buyDaysBefore" in _FRAME_PROMPT and '"due"' not in _FRAME_PROMPT

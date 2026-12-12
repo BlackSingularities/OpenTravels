@@ -226,9 +226,21 @@ def _clean_booking(raw: Any) -> Dict[str, Any]:
     for key in ("forDate", "due"):
         if key in out and not _DATE.match(out[key]):
             out.pop(key)
-    # A purchase deadline after the day it is needed for makes no sense: the day itself is the latest.
-    if out.get("due") and out.get("forDate") and out["due"] > out["forDate"]:
-        out["due"] = out["forDate"]
+    # Deadlines hang on the day of the visit: "buy N days before" and "sales open N days before".
+    # The server turns them into dates, so a regenerated or moved day moves its deadline too.
+    for key, hi in (("buyDaysBefore", 365), ("opensDaysBefore", 400)):
+        n = _num(raw.get(key), 0, hi)
+        if n is not None:
+            out[key] = int(n)
+    if out.get("forDate"):
+        visit = date.fromisoformat(out["forDate"])
+        if "buyDaysBefore" in out:
+            out["due"] = (visit - timedelta(days=out["buyDaysBefore"])).isoformat()
+        if "opensDaysBefore" in out:
+            out["opens"] = (visit - timedelta(days=out["opensDaysBefore"])).isoformat()
+        # A purchase deadline after the day it is needed for makes no sense: the day itself is the latest.
+        if out.get("due") and out["due"] > out["forDate"]:
+            out["due"] = out["forDate"]
     if _link(raw.get("link")):
         out["link"] = _link(raw.get("link"))
     price = _num(raw.get("price"))
@@ -627,18 +639,16 @@ def generate_day(user_id: int, travel: dict, facts: dict, day: str, previous: Op
 _FRAME_PROMPT = (
     'Zwróć: {"overview": {"title": "tytuł planu", "lede": "3–5 zdań: o czym jest ten wyjazd, jak jest ułożony, co jest najważniejsze", '
     '"highlights": ["najważniejsze punkty, maks. 8"]}, '
-    '"bookings": [{"title": "co zarezerwować/kupić", "detail": "gdzie, ile, na kiedy", "forDate": "RRRR-MM-DD", "due": "RRRR-MM-DD do kiedy", '
+    '"bookings": [{"title": "co zarezerwować/kupić", "detail": "gdzie, ile, na kiedy", "forDate": "RRRR-MM-DD", "buyDaysBefore": liczba, "opensDaysBefore": liczba, '
     '"link": "https://...", "price": liczba, "currency": "EUR", "status": "todo|done", "ref": "nr rezerwacji jeśli już jest", '
     '"source": {"kind": "...", "id": "..."}}], '
     '"tips": [{"tone": "info|tip|warn", "text": "praktyczna uwaga do całego wyjazdu"}]}\n'
     "Rezerwacje: wypisz WSZYSTKO, co trzeba kupić/zarezerwować wcześniej (bilety z godziną wejścia, promy, wejściówki online, noclegi bez potwierdzenia). "
     "To, co już jest w faktach (lot, nocleg, prom z biletem) — status done i source. Nie wymyślaj nic spoza planu dni.\n"
-    "Pole due (do kiedy kupić) wpisuj tylko z konkretnego powodu i licz je od dzisiejszej daty (today w faktach): "
-    "jeśli sprzedaż już trwa, a miejsca się wyprzedają albo piszesz, że trzeba kupić jak najszybciej, due = today; "
-    "jeśli sprzedaż rusza w znanym dniu (np. 60 dni przed wizytą), due = ten dzień albo today, gdy już minął; "
-    "jeśli bilet można spokojnie kupić później, due = dzień, po którym realnie robi się za późno. "
-    "Bez takiego powodu pomiń due. Nigdy nie wpisuj daty bez uzasadnienia, a due nie może być późniejsze niż forDate. "
-    "Termin i jego powód napisz też w detail, tak żeby się zgadzały."
+    "Terminy licz od dnia wizyty (forDate), nie od dzisiaj i nie wpisuj dat: buyDaysBefore = najpóźniej ile dni przed wizytą trzeba mieć bilet "
+    "(z konkretnego powodu: miejsca się wyprzedają, obowiązkowa rezerwacja, sprzedaż kończy się wcześniej; 0 = można kupić w dniu wizyty), "
+    "opensDaysBefore = ile dni przed wizytą rusza sprzedaż, jeśli wiadomo. Serwer sam policzy z tego daty. "
+    "W detail opisz to tymi samymi liczbami."
 )
 
 

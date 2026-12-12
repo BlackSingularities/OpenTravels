@@ -326,8 +326,18 @@ def compute(user_id: int, now: Optional[datetime] = None) -> list[Reminder]:
             if b.get("status") == "done" or not when:
                 continue
             at = _moment(when, clock="23:59")
+            rule = t("Termin {when}.", when=_fmt(when))
+            if b.get("forDate") and b.get("due") and b["due"] != b["forDate"]:
+                days = (date.fromisoformat(b["forDate"]) - date.fromisoformat(b["due"])).days
+                rule = t("Termin {when}, {days} dni przed wizytą {visit}.", when=_fmt(when), days=days, visit=_fmt(b["forDate"]))
+            fire = None
+            opens = _moment(b.get("opens"), clock="00:00")
+            if opens and at:
+                rule += " " + t("Sprzedaż od {when}.", when=_fmt(b["opens"]))
+                # Nothing to do before tickets are on sale; after that, the usual lead before the deadline.
+                fire = max(opens, at - timedelta(hours=prefs["kinds"]["ticket"]["lead"]))
             add("ticket", f"{trip['id']}.{b.get('id')}", t("Do kupienia: {name}", name=b.get("title") or ""),
-                f"{t('Termin {when}.', when=_fmt(when))} {b.get('detail') or ''}", at, sig=[when], trip=trip, link=base + "/plan", until=at and at + OVERDUE)
+                f"{rule} {b.get('detail') or ''}", at, sig=[when], trip=trip, link=base + "/plan", fire=fire, until=at and at + OVERDUE)
 
         missing = _missing_nights(trip, today)
         if missing:

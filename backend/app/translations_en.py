@@ -13,6 +13,8 @@ EN: dict[str, str] = {
     "Noce bez rezerwacji: {nights}.": "Nights without a booking: {nights}.",
     "Do kupienia: {name}": "To buy: {name}",
     "Termin {when}.": "Due {when}.",
+    "Termin {when}, {days} dni przed wizytą {visit}.": "Due {when}, {days} days before the visit on {visit}.",
+    "Sprzedaż od {when}.": "On sale from {when}.",
     "Płatność: {name}": "Payment: {name}",
     "{amount} do zapłaty do {when}.": "{amount} to pay by {when}.",
     "Termin płatności {when}.": "Payment due {when}.",
