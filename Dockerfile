@@ -11,7 +11,13 @@ RUN npm run build
 FROM python:3.12-slim
 WORKDIR /app/backend
 COPY backend/requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# Some packages (timezonefinder) have no ready wheel for arm64: a compiler is installed for
+# the build and removed in the same layer.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends gcc libc6-dev \
+ && pip install --no-cache-dir -r requirements.txt \
+ && apt-get purge -y --auto-remove gcc libc6-dev \
+ && rm -rf /var/lib/apt/lists/*
 COPY backend/app app
 COPY backend/migrations migrations
 COPY VERSION VERSION
