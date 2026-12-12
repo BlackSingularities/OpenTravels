@@ -2,10 +2,10 @@ import { useStoredToggle } from '../../hooks/useStoredToggle'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  AlertTriangle, Bed, Bike, Bus, CalendarDays, Car, CarTaxiFront, Check, CheckCircle2, Clock, ExternalLink, Footprints, Info,
-  Landmark, Lightbulb, LoaderCircle, Minus, Pencil, Plane, RefreshCw, Ship, Sparkles, Ticket, TrainFront, Train, TramFront,
-  Undo2, Ban, Users, Wallet, X, Route, Plus, EyeOff, Map as MapIcon,
+  AlertTriangle, ArrowRight, Bed, CalendarDays, Check, CheckCircle2, Clock, ExternalLink, Info,
+  Landmark, Lightbulb, LoaderCircle, Minus, Pencil, RefreshCw, Sparkles, Ticket, Undo2, Ban, Users, Wallet, X, Route, Plus, EyeOff, Map as MapIcon,
 } from 'lucide-react'
+import { Bike, Bus, Car, CarTaxiFront, Footprints, Plane, Ship, Metro, Train, TramFront, OtherTransport } from '../../components/icons/vehicleIcons'
 import { planViewApi } from '../../api/planView'
 import { weatherApi } from '../../api/index'
 import WeatherIcon from '../../components/icons/WeatherIcon'
@@ -25,8 +25,8 @@ import PlanViewMap from './PlanViewMap'
 import ExecuteDialog from './ExecuteDialog'
 
 const MODE_ICON: Record<PvMode, typeof Train> = {
-  walk: Footprints, train: Train, metro: TrainFront, tram: TramFront, bus: Bus, taxi: CarTaxiFront, car: Car,
-  bike: Bike, ferry: Ship, flight: Plane, other: Route,
+  walk: Footprints, train: Train, metro: Metro, tram: TramFront, bus: Bus, taxi: CarTaxiFront, car: Car,
+  bike: Bike, ferry: Ship, flight: Plane, other: OtherTransport,
 }
 const KIND_ICON = { stay: Bed, sight: Landmark, activity: Landmark, free: Minus, note: Info, flight: Plane, transport: Route }
 
@@ -283,7 +283,7 @@ function ItemRow({ it, people, tickets, canWrite, travelId, onDone, onEdit, onSt
           {it.status === 'skipped' && <span className="tpv-tag">Pominięte</span>}
         </div>
       </div>
-      {(it.from?.name || it.to?.name) && <p className="tpv-item-route">{it.from?.name}{it.from?.name && it.to?.name && <span aria-hidden="true"> → </span>}{it.to?.name}</p>}
+      {(it.from?.name || it.to?.name) && <p className="tpv-item-route">{it.from?.name}{it.from?.name && it.to?.name && <ArrowRight size={13} className="tpv-route-arrow" />}{it.to?.name}</p>}
       {!it.from && !it.to && it.place?.name && it.place.name !== it.title && <p className="tpv-item-route">{it.place.name}</p>}
       {!!meta.length && <p className="tpv-item-meta">{meta}</p>}
       {it.schedule && <p className="tpv-item-sched">{it.schedule}</p>}

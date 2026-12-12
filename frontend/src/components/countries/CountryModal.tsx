@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
-import { Globe, Calendar, Building2, Plane } from 'lucide-react'
+import { Globe, Calendar, Building2 } from 'lucide-react'
+import { Plane } from '../icons/vehicleIcons'
 import AppModal from '../ui/AppModal'
 import type { TravelSummary } from '../../types'
 

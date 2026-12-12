@@ -9,25 +9,8 @@ import { formatCurrency, formatPriceWithPln, pluralize } from '../../utils/forma
 import { getFlagEmoji } from '../../utils/countryFlags'
 import { imgUrl } from '../../utils/imageUrl'
 import { accommodationNights, effectiveCheckIn, effectiveCheckOut } from '../../utils/accommodation'
-import { withBase } from '../../config/env'
 import ImageWithFallback from '../ui/ImageWithFallback'
 import StructuredNote from '../ui/StructuredNote'
-
-const PROVIDER_LOGO: Record<string, string> = {
-  airbnb: withBase('/icons/platforms/airbnb.svg'),
-  booking: withBase('/icons/platforms/booking.svg'),
-  'hotels.com': withBase('/icons/platforms/hotels.svg'),
-  expedia: withBase('/icons/platforms/expedia.svg'),
-  hostelworld: withBase('/icons/platforms/hostelworld.svg'),
-  vrbo: withBase('/icons/platforms/vrbo.svg'),
-  agoda: withBase('/icons/platforms/agoda.svg'),
-}
-
-export function providerLogo(provider?: string): string | null {
-  const key = (provider ?? '').toLowerCase()
-  if (!key) return null
-  return Object.entries(PROVIDER_LOGO).find(([name]) => key.includes(name))?.[1] ?? withBase('/icons/platforms/default.svg')
-}
 
 export function accommodationAddress(acc: any): string {
   return acc.address || [acc.city, acc.country].filter(Boolean).join(', ')
@@ -78,7 +61,6 @@ export function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => 
   const nights = accommodationNights(acc)
   const pricePerNight = pricePerNightPln(acc, nights)
   const flagEmoji = acc.country ? getFlagEmoji(acc.country) : ''
-  const logo = providerLogo(acc.provider)
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -133,14 +115,8 @@ export function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => 
             <button className="expense-modal-close" onClick={onClose} title="Zamknij" type="button">
               <X size={15} />
             </button>
-            {/* Provider logo or Hotel icon with flag overlay */}
             <div className="expense-modal-icon" style={{ position: 'relative', background: '#3182ce22', border: '2px solid #3182ce66', color: '#3182ce' }}>
-              {logo
-                ? <div style={{ width: '100%', height: '100%', padding: '8px', boxSizing: 'border-box', overflow: 'hidden', borderRadius: 'inherit' }}>
-                    <img src={logo} alt={acc.provider ?? ''} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-                  </div>
-                : <Hotel size={26} />
-              }
+              <Hotel size={26} />
               {flagEmoji && (
                 <span className={flagEmoji} style={{ position: 'absolute', bottom: -4, right: -4, fontSize: '0.85rem', lineHeight: 1, zIndex: 1 }} title={acc.country}></span>
               )}

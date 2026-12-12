@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { Upload } from '../icons/appIconAdapter'
+import { Upload } from 'lucide-react'
 import AttachmentPreview from './AttachmentPreview'
 import FileDropArea from './FileDropArea'
 

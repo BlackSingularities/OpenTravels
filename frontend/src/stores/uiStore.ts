@@ -8,6 +8,7 @@ import {
 interface UIStore {
   sidebarOpen: boolean
   darkMode: boolean
+  iconMotion: boolean
   mapProvider: MapProviderKey
   lightboxPhotoId: string | null
   lightboxPhotoIds: string[]
@@ -21,6 +22,7 @@ interface UIStore {
   setSidebarOpen: (open: boolean) => void
   toggleSidebar: () => void
   toggleDarkMode: () => void
+  setIconMotion: (enabled: boolean) => void
   setMapProvider: (provider: MapProviderKey) => void
   setGalleryLayout: (l: 'thumbnails' | 'list') => void
   setTransportLayout: (l: 'grid' | 'table') => void
@@ -37,6 +39,9 @@ interface UIStore {
 
 const savedDark = localStorage.getItem('dark_mode') === 'true'
 if (savedDark) document.documentElement.classList.add('dark')
+const savedIconMotion = localStorage.getItem('icon-motion') !== 'false'
+document.documentElement.classList.toggle('icon-motion-off', !savedIconMotion)
+
 
 const rawGalleryLayout = localStorage.getItem('gallery-layout')
 const savedGalleryLayout: 'thumbnails' | 'list' =
@@ -53,6 +58,7 @@ export const useUIStore = create<UIStore>((set) => ({
   // Desktop: false = compact icon rail (remembered). Mobile: false = hidden drawer.
   sidebarOpen: window.innerWidth >= 1024 && localStorage.getItem('sidebar-compact') !== 'true',
   darkMode: savedDark,
+  iconMotion: savedIconMotion,
   mapProvider: savedMapProvider,
   lightboxPhotoId: null,
   lightboxPhotoIds: [],
@@ -76,6 +82,11 @@ export const useUIStore = create<UIStore>((set) => ({
       document.documentElement.classList.toggle('dark', next)
       return { darkMode: next }
     }),
+  setIconMotion: (enabled) => {
+    localStorage.setItem('icon-motion', String(enabled))
+    document.documentElement.classList.toggle('icon-motion-off', !enabled)
+    set({ iconMotion: enabled })
+  },
   setMapProvider: (provider) => {
     localStorage.setItem('map-provider', provider)
     set({ mapProvider: provider })

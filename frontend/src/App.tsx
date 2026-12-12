@@ -51,7 +51,7 @@ const queryClient = new QueryClient({
 function LoadingSpinner() {
   return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--paper, #eceff2)' }}>
-      <div className="brand-loading-mark" aria-label="Ładowanie aplikacji Podróżownik">
+      <div className="brand-loading-mark" aria-label="Ładowanie aplikacji OpenTravel">
         <BrandLogo compact />
       </div>
     </div>

@@ -1,6 +1,6 @@
 import { useState, useCallback, useImperativeHandle, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Plane } from '../../../components/icons/appIconAdapter'
+import { Plane } from '../../../components/icons/vehicleIcons'
 import { editorApi } from '../../../api/editor'
 import { queryKeys } from '../../../config/queryKeys'
 import type { Flight } from '../../../types'

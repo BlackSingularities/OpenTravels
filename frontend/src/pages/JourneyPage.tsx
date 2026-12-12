@@ -221,7 +221,7 @@ export default function JourneyPage() {
                 <span className="jrs-gap-label">
                   <AppIcon name="home" size={14} />
                   {gap != null && gap > 0 ? <>{pluralize(gap, 'dzień', 'dni', 'dni')} przerwy</> : 'Wcześniejsza podróż'}
-                  <em>{prevOlder.name}</em>
+                  <em><AppIcon name="arrow-right" size={13} />{prevOlder.name}</em>
                 </span>
                 <span className="jrs-gap-line" />
               </div>

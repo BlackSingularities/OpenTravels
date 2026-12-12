@@ -154,8 +154,8 @@
   .summary-attractions { display: grid; gap: 6px; }
   .summary-attraction { border-radius: var(--r-md); background: var(--surface); box-shadow: 0 0 0 1px var(--rule); }
   .summary-attraction > summary { display: flex; align-items: baseline; gap: 10px; padding: 12px 14px; font-weight: 650; }
-  .summary-attraction > summary::before { content: '+'; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--fill); color: var(--ink-2); font-size: 13px; flex-shrink: 0; transition: transform var(--t-base) var(--ease-out); }
-  .summary-attraction[open] > summary::before { transform: rotate(45deg); background: var(--ink); color: var(--ink-inverse); }
+  .summary-attraction-toggle { align-self: center; padding: 3px; border-radius: 50%; background: var(--fill); color: var(--ink-2); flex-shrink: 0; transition: transform var(--t-base) var(--ease-out); }
+  .summary-attraction[open] > summary .summary-attraction-toggle { transform: rotate(45deg); background: var(--ink); color: var(--ink-inverse); }
   .summary-attraction > summary span { font-size: var(--fs-xs); font-weight: 400; color: var(--ink-3); }
   .summary-attraction > :not(summary) { margin-inline: 14px; }
   .summary-attraction > :last-child { margin-bottom: 14px; }

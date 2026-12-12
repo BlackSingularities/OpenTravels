@@ -446,7 +446,7 @@ function DayNav({ days, active, max, onJump }: { days: JourneyDay[]; active: str
               <span className="jr-dn-wd">{first ? formatDate(d.date, 'LLL') : formatDate(d.date, 'EEEEEE')}</span>
               <span className="jr-dn-n num">{Number(d.date.slice(8, 10))}</span>
               <span className="jr-dn-wx">
-                {w && <WeatherIcon code={w.icon} size={14} />}
+                {w && <WeatherIcon code={w.icon} size={16} />}
                 {w?.tempMax != null && <span className="num">{Math.round(w.tempMax)}°</span>}
               </span>
               <span className="jr-dn-mark" aria-hidden="true">

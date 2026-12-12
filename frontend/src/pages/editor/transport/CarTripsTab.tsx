@@ -1,6 +1,6 @@
 import { useState, useCallback, useImperativeHandle } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Car } from '../../../components/icons/appIconAdapter'
+import { Car } from '../../../components/icons/vehicleIcons'
 import { editorApi } from '../../../api/editor'
 import { queryKeys } from '../../../config/queryKeys'
 import type { CarTrip } from '../../../types'

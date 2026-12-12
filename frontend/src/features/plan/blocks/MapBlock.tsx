@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  TrainFront, Bus, Car, Plane, Ship, Footprints, Bike, CarTaxiFront, TramFront, Route, Plus, Trash2, Search, MapPin, Crosshair,
+  Route, Plus, Trash2, Search, MapPin, Crosshair,
   ArrowDown, ArrowUp, ExternalLink, Users, X, Moon,
 } from 'lucide-react'
+import { TrainFront, Bus, Car, Plane, Ship, Footprints, Bike, CarTaxiFront, Metro, OtherTransport } from '../../../components/icons/vehicleIcons'
 import client from '../../../api/client'
 import type { PlanBlock, PlanLegOption, PlanMapLeg, PlanMapPlace, PlanTransportMode } from '../../../types'
 import { planId } from '../../../components/travel/plan/planImport'
@@ -12,7 +13,7 @@ import { KIND_LABEL, KINDS, MODE_LABEL, MODES, mapTotals, money, optionCost, pic
 type MapBlockT = Extract<PlanBlock, { type: 'map' }>
 
 export const MODE_ICON: Record<PlanTransportMode, typeof Bus> = {
-  train: TrainFront, bus: Bus, car: Car, flight: Plane, ferry: Ship, walk: Footprints, bike: Bike, taxi: CarTaxiFront, metro: TramFront, other: Route,
+  train: TrainFront, bus: Bus, car: Car, flight: Plane, ferry: Ship, walk: Footprints, bike: Bike, taxi: CarTaxiFront, metro: Metro, other: OtherTransport,
 }
 
 export default function MapBlock({ block, editable, onChange }: { block: MapBlockT; editable: boolean; onChange: (b: MapBlockT) => void }) {

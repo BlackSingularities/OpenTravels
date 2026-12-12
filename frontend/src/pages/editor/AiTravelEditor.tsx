@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  CheckCircle, Clipboard, Camera, ChevronDown, ChevronUp, FileText, FileUp, Loader2, Pencil, RefreshCw,
+  ArrowRight, CheckCircle, Clipboard, Camera, ChevronDown, ChevronUp, FileText, FileUp, Loader2, Pencil, RefreshCw,
   Sparkles, Trash2, Wand2, Paperclip
 } from 'lucide-react'
 import { aiApi, type AiApplyPolicy, type AiChange, type AiDraft, type AiMode } from '../../api/ai'
@@ -130,7 +130,7 @@ function AiChangeDiff({ change }: { change: AiChange }) {
           <div className="ai-diff-row" key={row.key}>
             <span className="ai-diff-key" title={row.key}>{fieldLabel(row.key, change.section)}</span>
             {changed && <span className="ai-diff-before">{displayValue(before)}</span>}
-            {changed && <span className="ai-diff-arrow">→</span>}
+            {changed && <ArrowRight size={14} className="ai-diff-arrow" />}
             <span className="ai-diff-after">{displayValue(row.value)}</span>
           </div>
         )

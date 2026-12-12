@@ -74,7 +74,7 @@
     user-select: none;
   }
   .not-found > :not(.not-found-code) { position: relative; }
-  .not-found-compass { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: var(--surface); color: var(--copper); box-shadow: 0 0 0 1px var(--rule), var(--e-2); animation: nf-spin 6s var(--ease-inout) infinite alternate; }
+  .not-found-compass { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: var(--surface); color: var(--copper); box-shadow: 0 0 0 1px var(--rule), var(--e-2); }
   @keyframes nf-spin { from { transform: rotate(-18deg); } to { transform: rotate(24deg); } }
   .not-found h1 { font-size: clamp(1.6rem, 3vw, 2.2rem); }
   .not-found p { max-width: 44ch; color: var(--ink-2); }

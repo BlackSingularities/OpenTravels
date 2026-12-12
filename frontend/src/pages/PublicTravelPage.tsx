@@ -4,7 +4,8 @@ import { useQuery } from '@tanstack/react-query'
 import { publicApi } from '../api/sharing'
 import { imgUrl } from '../utils/imageUrl'
 import { formatDateRange, pluralize, formatDistance } from '../utils/formatters'
-import { Calendar, MapPin, Globe, Camera, Plane, Car, TrendingUp } from 'lucide-react'
+import { Calendar, MapPin, Globe, Camera, TrendingUp, Compass } from 'lucide-react'
+import { Plane, Car } from '../components/icons/vehicleIcons'
 import { withBase } from '../config/env'
 import MarkdownText from '../components/ui/MarkdownText'
 import BrandLogo from '../components/brand/BrandLogo'
@@ -21,8 +22,7 @@ class PublicPageErrorBoundary extends Component<{ children: ReactNode }, { error
     if (this.state.error) {
       return (
         <div style={{ minHeight: '100vh', background: '#0f172a', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 16, padding: 24 }}>
-          <img src={withBase('/brand-mark-64.png?v=20260806')} alt="Podróżownik" width={64} height={64} />
-          <div style={{ fontSize: 48 }}></div>
+          <Compass role="img" aria-label="OpenTravel" size={46} />
           <div style={{ color: '#f1f5f9', fontSize: '1.1rem', fontWeight: 700 }}>Nie można wyświetlić podróży</div>
           <div style={{ color: '#94a3b8', fontSize: '0.85rem', textAlign: 'center', maxWidth: 400 }}>
             Wystąpił błąd podczas ładowania strony. Spróbuj odświeżyć.
@@ -108,7 +108,7 @@ function PublicTravelContent({ token }: { token: string }) {
             : 'Ten link nie istnieje lub został usunięty.'}
         </div>
         <a href={withBase('/')} style={{ marginTop: 8, color: '#6366f1', fontSize: '0.875rem', textDecoration: 'none', fontWeight: 600 }}>
-          ← Podróżownik
+          ← OpenTravel
         </a>
       </div>
     )

@@ -1151,7 +1151,7 @@ def _gpx_bytes(points: list[dict], name: str) -> bytes:
     safe = (name or "Rejestracja").replace("&", "&amp;").replace("<", "&lt;")
     return (
         '<?xml version="1.0" encoding="UTF-8"?>'
-        '<gpx version="1.1" creator="Travels Rejestrator" xmlns="http://www.topografix.com/GPX/1/1">'
+        '<gpx version="1.1" creator="OpenTravel Rejestrator" xmlns="http://www.topografix.com/GPX/1/1">'
         f"<trk><name>{safe}</name><trkseg>{pts}</trkseg></trk></gpx>"
     ).encode("utf-8")
 

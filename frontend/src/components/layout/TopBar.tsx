@@ -15,11 +15,11 @@ const PAGE_TITLES: Array<[string, string, string?]> = [
   ['/statistics/transport', 'Statystyki transportu', 'Analiza'],
   ['/statistics/airports', 'Statystyki transportu', 'Analiza'],
   ['/statistics', 'Statystyki ogólne', 'Analiza'],
-  ['/editor/photos', 'Edytor zdjęć', 'Edycja danych'],
-  ['/editor/ai', 'Edytor AI', 'Edycja danych'],
-  ['/editor/bulk', 'Edytor zbiorczy', 'Edycja danych'],
-  ['/editor', 'Edytor podróży', 'Edycja danych'],
-  ['/travel/new', 'Nowa podróż', 'Edycja danych'],
+  ['/editor/photos', 'Edytor zdjęć', 'Ustawienia i edycja'],
+  ['/editor/ai', 'Edytor AI', 'Ustawienia i edycja'],
+  ['/editor/bulk', 'Edytor zbiorczy', 'Ustawienia i edycja'],
+  ['/editor', 'Edytor podróży', 'Ustawienia i edycja'],
+  ['/travel/new', 'Nowa podróż', 'Ustawienia i edycja'],
   ['/admin', 'Panel administratora'],
   ['/dashboard', 'Pulpit', 'Podróże'],
   ['/journey', 'Oś czasu', 'Podróże'],
@@ -123,7 +123,7 @@ export default function TopBar() {
   const page = PAGE_TITLES.find(([prefix]) => path.startsWith(prefix))
   const title = travelIdForTitle && travelIdForTitle !== 'new'
     ? (travelDetail?.name ?? 'Podróż')
-    : (page?.[1] ?? 'Podróżownik')
+    : (page?.[1] ?? 'OpenTravel')
   const crumb = travelIdForTitle && travelIdForTitle !== 'new'
     ? (activeTab === 'edit' ? 'Edycja podróży' : 'Podróże')
     : page?.[2]

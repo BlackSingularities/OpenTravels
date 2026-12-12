@@ -60,7 +60,7 @@ limiter = Limiter(key_func=get_remote_address)
 # ---------------------------------------------------------------------------
 # App
 # ---------------------------------------------------------------------------
-app = FastAPI(title="Podróżownik API", version="2.0.0")
+app = FastAPI(title="OpenTravel API", version="2.0.0")
 
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
@@ -229,7 +229,7 @@ async def startup():
     except Exception as e:
         logger.warning("Currency conversion backfill warning: %s", e)
     asyncio.create_task(_media_cleanup_loop())
-    logger.info("Travels API started")
+    logger.info("OpenTravel API started")
 
 
 # Twice a day: sweep assets/images/uploads for files no longer referenced by

@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Ellipsis } from 'lucide-react'
 
 interface PaginationProps {
   page: number
@@ -28,7 +28,7 @@ export default function Pagination({ page, totalPages, onPageChange }: Paginatio
       {pages[0] > 1 && (
         <>
           <button className="pagination-btn" onClick={() => onPageChange(1)}>1</button>
-          {pages[0] > 2 && <span className="pagination-ellipsis">…</span>}
+          {pages[0] > 2 && <span className="pagination-ellipsis" aria-hidden="true"><Ellipsis size={15} /></span>}
         </>
       )}
 
@@ -44,7 +44,7 @@ export default function Pagination({ page, totalPages, onPageChange }: Paginatio
 
       {pages[pages.length - 1] < totalPages && (
         <>
-          {pages[pages.length - 1] < totalPages - 1 && <span className="pagination-ellipsis">…</span>}
+          {pages[pages.length - 1] < totalPages - 1 && <span className="pagination-ellipsis" aria-hidden="true"><Ellipsis size={15} /></span>}
           <button className="pagination-btn" onClick={() => onPageChange(totalPages)}>{totalPages}</button>
         </>
       )}

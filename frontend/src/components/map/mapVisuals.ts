@@ -1,6 +1,7 @@
 import L from 'leaflet'
-import type { AppIconName } from '../icons/AppIcon'
-import { TRANSPORT_ICON_MARKUP } from '../icons/transportIconGlyphs'
+import { MAP_ICON_GLYPHS } from '../icons/mapIconGlyphs'
+import { airParticleMarkup } from '../icons/iconCues'
+import { isTransportGlyph, transportGlyphMarkup } from '../icons/transportGlyphs'
 import { isNasMedia, queueImageElement } from '../../utils/nasImageQueue'
 
 /**
@@ -14,21 +15,14 @@ import { isNasMedia, queueImageElement } from '../../utils/nasImageQueue'
 
 // ── glyphs ────────────────────────────────────────────────────────────────────
 
-export const LEAFLET_GLYPHS: Partial<Record<AppIconName, string>> = {
-  ...TRANSPORT_ICON_MARKUP,
-  compass: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.1 4.9-4.9 2.1 2.1-4.9z"/>',
-  hotel: '<path d="M3.3 20.5V5.2h17.4v15.3M6.5 8.4h2.2M11 8.4h2.2M15.5 8.4h2.2M6.5 12.4h2.2M15.5 12.4h2.2M9.8 20.5v-4.8h4.4v4.8"/>',
-  camera: '<path d="M4.2 7.2h3l1.3-2.3h7l1.3 2.3h3A1.8 1.8 0 0 1 20.6 9v9.2a1.8 1.8 0 0 1-1.8 1.8H4.2a1.8 1.8 0 0 1-1.8-1.8V9a1.8 1.8 0 0 1 1.8-1.8Z"/><circle cx="12" cy="13.5" r="3.5"/>',
-  attraction: '<path d="m12 2.8 2.5 5.1 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/>',
-  food: '<path d="M7.2 3v7.2M4.8 3v4.4c0 1.6 1.1 2.8 2.4 2.8s2.4-1.2 2.4-2.8V3M7.2 10.2V21M16.5 3v18M16.5 3c2.2 1.5 3.2 4.2 2.6 7.4h-2.6"/>',
-  ticket: '<path d="M4 5h16v4a3 3 0 0 0 0 6v4H4v-4a3 3 0 0 0 0-6zM12 7v2M12 11v2M12 15v2"/>',
-  gift: '<rect x="3" y="9" width="18" height="12" rx="1.5"/><path d="M2.5 6h19v4h-19zM12 6v15M12 6H8.7C5.8 6 5 2.5 7.5 2.5 9.5 2.5 12 6 12 6Zm0 0h3.3c2.9 0 3.7-3.5 1.2-3.5C14.5 2.5 12 6 12 6Z"/>',
-  pin: '<path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/>',
-}
+type MapIconName = keyof typeof MAP_ICON_GLYPHS
 
-export function glyphSvg(name: AppIconName, px: number, color = '#fff'): string {
-  const glyph = LEAFLET_GLYPHS[name] ?? LEAFLET_GLYPHS.compass
-  return `<svg viewBox="0 0 24 24" width="${px}" height="${px}" fill="none" color="${color}" stroke="${color}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${glyph}</svg>`
+function glyphSvg(name: MapIconName, size: number): string {
+  if (isTransportGlyph(name)) {
+    const badge = '<rect width="24" height="24" rx="6" fill="#F2F9FF"/>'
+    return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" color="#397796" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${badge}${airParticleMarkup(name)}${transportGlyphMarkup(name, size <= 16)}</svg>`
+  }
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MAP_ICON_GLYPHS[name]}</svg>`
 }
 
 // ── marker shapes ─────────────────────────────────────────────────────────────
@@ -38,7 +32,7 @@ export function glyphSvg(name: AppIconName, px: number, color = '#fff'): string 
  * and a soft ground shadow anchors it to the map. Anchored at the tip, so the
  * pin points at its coordinates rather than floating over them.
  */
-export function pinIcon(name: AppIconName, tone: string, size = 34): L.DivIcon {
+export function pinIcon(name: MapIconName, tone: string, size = 34): L.DivIcon {
   const h = Math.round(size * 1.24)
   return L.divIcon({
     className: 'mk',
@@ -54,7 +48,7 @@ export function pinIcon(name: AppIconName, tone: string, size = 34): L.DivIcon {
 }
 
 /** A round chip marker — used where a pin would be too heavy (photos, buys). */
-export function chipIcon(name: AppIconName, tone: string, size = 28): L.DivIcon {
+export function chipIcon(name: MapIconName, tone: string, size = 28): L.DivIcon {
   return L.divIcon({
     className: 'mk',
     html: `<span class="mk-chip" style="--tone:${tone};width:${size}px;height:${size}px">${glyphSvg(name, Math.round(size * 0.5))}</span>`,

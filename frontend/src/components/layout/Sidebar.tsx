@@ -41,7 +41,7 @@ const NAV_GROUPS: { title: string; items: NavEntry[] }[] = [
 const isMobile = () => window.innerWidth < 1024
 
 function SettingsPopover({ onClose }: { onClose: () => void }) {
-  const { darkMode, toggleDarkMode, mapProvider, setMapProvider } = useUIStore()
+  const { darkMode, toggleDarkMode, iconMotion, setIconMotion, mapProvider, setMapProvider } = useUIStore()
   const { logout, isDemo } = useAuthStore()
   const navigate = useNavigate()
   const ref = useRef<HTMLDivElement>(null)
@@ -82,6 +82,10 @@ function SettingsPopover({ onClose }: { onClose: () => void }) {
           </div>
         </div>
 
+        <label className="icon-motion-toggle">
+          <span className="settings-popover-label">Animacje ikon</span>
+          <input type="checkbox" role="switch" checked={iconMotion} onChange={(event) => setIconMotion(event.currentTarget.checked)} />
+        </label>
         <label className="settings-popover-row">
           <span className="settings-popover-label">Podkład mapy</span>
           <select className="field-select" value={mapProvider} onChange={e => setMapProvider(e.target.value as MapProviderKey)}>
@@ -332,10 +336,10 @@ export default function Sidebar() {
                 onClick={() => setToolsExpanded(v => !v)}
                 className={`nav-item nav-group-trigger${toolsOnRoute ? ' active' : ''}`}
                 aria-expanded={toolsExpanded}
-                title="Edycja danych"
+                title="Ustawienia i edycja"
               >
                 <AppIcon name="edit" size={18} />
-                <span className="nav-item-label">Edycja danych</span>
+                <span className="nav-item-label">Ustawienia i edycja</span>
                 <AppIcon name="chevron-down" size={14} className="nav-group-chevron" />
               </button>
               <div className="nav-subitems">

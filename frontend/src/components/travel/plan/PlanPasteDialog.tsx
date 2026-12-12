@@ -79,11 +79,11 @@ export default function PlanPasteDialog({ initial, replacing, fallbackYear, onCl
     </>}>
     {!payload ? <div className="plan-paste-drop">
       <textarea ref={areaRef} className="plan-paste-area" value={typed} onChange={e => setTyped(e.target.value)} onPaste={onPaste}
-        aria-label="Miejsce na wklejenie planu" placeholder={'Zaznacz komórki w arkuszu, skopiuj (Ctrl+C) i wklej tutaj (Ctrl+V).\n\nMożesz też wkleić lub wpisać tekst, np.:\n17.07 Kraków −1¦🚆→ Wenecja 1¦🏠\n18.07 Wenecja\n\nPrzejazdy\n1¦🚆 05:40-08:58, PKP Intercity, 89,04 zł'} />
+        aria-label="Miejsce na wklejenie planu" placeholder={'Zaznacz komórki w arkuszu, skopiuj (Ctrl+C) i wklej tutaj (Ctrl+V).\n\nMożesz też wkleić lub wpisać tekst, np.:\n17.07 Kraków −1¦PKP → Wenecja 1¦NOC\n18.07 Wenecja\n\nPrzejazdy\n1¦PKP 05:40-08:58, PKP Intercity, 89,04 zł'} />
       <div className="plan-paste-hints">
         <span><Table2 size={14} />Kolory, scalone komórki, linki i obrazki z arkusza są zachowywane</span>
         <span><CalendarDays size={14} />Daty w nagłówkach lub na początku linii można przenieść do rozpiski dni</span>
-        <span><Sparkles size={14} />Odnośniki „1¦🚆” w terminarzu łączą się z listą przejazdów i noclegów</span>
+        <span><Sparkles size={14} />Odnośniki „1¦PKP” w terminarzu łączą się z listą przejazdów i noclegów</span>
       </div>
       {typed.trim() && <button type="button" className="btn-secondary" onClick={() => setPayload({ html: '', text: typed })}>Analizuj wpisany tekst</button>}
     </div> : analysis && <div className="plan-paste-result">
