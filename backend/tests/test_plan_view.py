@@ -110,3 +110,15 @@ def test_image_block_in_scratchpad(client: TestClient, admin_token: str):
     assert len(imgs) == 1 and 'sig=' in imgs[0]['url']
     from app.services.travel_plan_service import plan_as_text
     assert 'Pieszo 20 min' in plan_as_text(plan['blocks'])
+
+
+def test_generated_text_has_no_em_dashes():
+    from app.services.openrouter_client import extract_json
+    from app.services.text_style import plain_dashes
+
+    assert plain_dashes("Monreale — katedra") == "Monreale, katedra"
+    assert plain_dashes("17—23 stycznia") == "17–23 stycznia"
+    assert plain_dashes("— punkt\n— drugi") == "- punkt\n- drugi"
+    out = extract_json('{"title": "Capri — rejs", "items": [{"note": "Prom — 9:00 — Marina Grande."}]}')
+    assert "—" not in str(out)
+    assert out["items"][0]["note"] == "Prom, 9:00, Marina Grande."

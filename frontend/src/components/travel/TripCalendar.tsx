@@ -1,3 +1,4 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { travelsApi } from '../../api/travels'
 import { weatherApi } from '../../api/index'
@@ -64,6 +65,7 @@ function addOneDay(dateStr: string): string {
 }
 
 interface DayItem {
+  id?: string
   type: 'transport' | 'activity' | 'purchase' | 'cost' | 'plan'
   icon: string
   colorClass?: string
@@ -119,6 +121,9 @@ const byTime = (a: DayItem, b: DayItem) => {
   return a.time - b.time
 }
 
+/** Minutes after midnight but before 4:00 count as the end of the previous evening. */
+const lateShift = (t: number) => (t >= 0 && t < 240 ? t + 1440 : t)
+
 const PLAN_KIND_ICON: Record<string, string> = { stay: 'bed', sight: 'attraction', activity: 'attraction', free: 'sun', note: 'file' }
 
 function planItem(it: PvItem): DayItem | null {
@@ -138,11 +143,64 @@ function planItem(it: PvItem): DayItem | null {
 }
 
 const COST_ICON: Record<string, string> = { transport: 'route', zakwaterowanie: 'bed' }
+function useTripDays(start?: string, end?: string): string[] {
+  return useMemo(() => {
+    const out: string[] = []
+    if (start && end) for (let cur = start.slice(0, 10), guard = 0; cur <= end.slice(0, 10) && guard < 400; cur = addOneDay(cur), guard++) out.push(cur)
+    return out
+  }, [start, end])
+}
+
+const WD_SHORT = ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb']
+
+const dayEl = (date: string) => document.getElementById(`day-${date}`) ?? document.getElementById(`tpv-day-${date}`)
+
+/** True once the full strip has scrolled away under the top bar. */
+function useScrolledPast(ref: React.RefObject<HTMLElement | null>) {
+  const [past, setPast] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const io = new IntersectionObserver(([e]) => setPast(!e.isIntersecting && e.boundingClientRect.top < 0), { rootMargin: '-64px 0px 0px 0px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [ref])
+  return past
+}
+
+/** The day whose section is under the top of the page (tabs laid out day by day). */
+function useDayInView(dates: string[], enabled: boolean) {
+  const [active, setActive] = useState<string | null>(null)
+  useEffect(() => {
+    if (!enabled) return
+    const root = document.querySelector('.main-content') ?? window
+    let frame = 0
+    const measure = () => {
+      frame = 0
+      let hit: string | null = null
+      for (const d of dates) {
+        const el = dayEl(d)
+        if (!el) continue
+        if (el.getBoundingClientRect().top <= 150) hit = d
+        else break
+      }
+      setActive(hit)
+    }
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(measure) }
+    root.addEventListener('scroll', onScroll, { passive: true })
+    measure()
+    return () => { root.removeEventListener('scroll', onScroll); if (frame) cancelAnimationFrame(frame) }
+  }, [dates, enabled])
+  return active
+}
 
 export default function TripCalendar({ travel, travelId, photos: photosProp, mode = 'all', onPick }: Props) {
   const openLightbox = useUIStore(s => s.openLightbox)
+  const outerRef = useRef<HTMLDivElement>(null)
+  const scrolledPast = useScrolledPast(outerRef)
   const wants = {
-    transport: mode === 'all' || mode === 'transport',
+    // the plan shows the real transports and stays next to its own points (never photos or costs)
+    transport: mode === 'all' || mode === 'transport' || mode === 'plan',
     activities: mode === 'all',
     photos: mode === 'all' || mode === 'photos',
   }
@@ -188,13 +246,11 @@ export default function TripCalendar({ travel, travelId, photos: photosProp, mod
     enabled: !!travelId && mode === 'plan',
   })
 
-  if (!travel.startDate || !travel.endDate) return null
-
   // Day list as YYYY-MM-DD strings (string arithmetic, no timezone drift).
-  const days: string[] = []
-  for (let cur = travel.startDate, guard = 0; cur <= travel.endDate && guard < 400; cur = addOneDay(cur), guard++) {
-    days.push(cur)
-  }
+  const days = useTripDays(travel.startDate, travel.endDate)
+  const activeDay = useDayInView(days, !!onPick && scrolledPast)
+
+  if (!travel.startDate || !travel.endDate) return null
 
   const weatherByDate: Record<string, WeatherDay> = {}
   for (const w of weatherData) weatherByDate[w.date] = w
@@ -232,7 +288,7 @@ export default function TripCalendar({ travel, travelId, photos: photosProp, mod
       if (!dateKey) continue
       const timeLabel = timePart(f.departureTime)
       push(itemsByDate, dateKey, {
-        type: 'transport', icon: 'flight', colorClass: TRANSPORT_COLOR_CLASS.flight,
+        id: f.id, type: 'transport', icon: 'flight', colorClass: TRANSPORT_COLOR_CLASS.flight,
         from: f.from?.city ?? String(f.from), to: f.to?.city ?? String(f.to),
         time: sortMinutes(timeLabel), timeLabel, transportType: 'flight',
       })
@@ -242,7 +298,7 @@ export default function TripCalendar({ travel, travelId, photos: photosProp, mod
       if (!dateKey) continue
       const timeLabel = timePart(c.departureTime)
       push(itemsByDate, dateKey, {
-        type: 'transport', icon: 'car', colorClass: TRANSPORT_COLOR_CLASS.car,
+        id: c.id, type: 'transport', icon: 'car', colorClass: TRANSPORT_COLOR_CLASS.car,
         from: c.from, to: c.to, time: sortMinutes(timeLabel), timeLabel, transportType: 'car',
       })
     }
@@ -252,7 +308,7 @@ export default function TripCalendar({ travel, travelId, photos: photosProp, mod
       if (!dateKey) continue
       const timeLabel = timePart(dateField)
       push(itemsByDate, dateKey, {
-        type: 'transport', icon: t.type ?? 'other',
+        id: t.id, type: 'transport', icon: t.type ?? 'other',
         colorClass: TRANSPORT_COLOR_CLASS[t.type] ?? 'transport-other',
         from: t.from, to: t.to, time: sortMinutes(timeLabel), timeLabel, transportType: t.type,
       })
@@ -277,7 +333,20 @@ export default function TripCalendar({ travel, travelId, photos: photosProp, mod
 
   // ── plan ──
   if (mode === 'plan') {
-    for (const day of planData?.view?.modules?.days ?? []) {
+    const planDays = planData?.view?.modules?.days ?? []
+    // records the plan already shows as its own points are not repeated
+    const linked = new Set(planDays.flatMap(d => d.items.flatMap(it => [it.source?.id, it.recordRef?.id])).filter(Boolean) as string[])
+    for (const list of Object.values(itemsByDate)) {
+      for (let i = list.length - 1; i >= 0; i--) if (list[i].id && linked.has(list[i].id!)) list.splice(i, 1)
+    }
+    for (const acc of travel.accommodation ?? []) {
+      const accId = (acc as { id?: string }).id
+      if (accId && linked.has(accId)) continue
+      const ci = effectiveCheckIn(acc), co = effectiveCheckOut(acc)
+      if (datePart(ci)) push(itemsByDate, datePart(ci), { type: 'plan', icon: 'bed', name: `Zameldowanie: ${acc.name ?? ''}`, time: sortMinutes(timePart(ci)), timeLabel: timePart(ci) })
+      if (datePart(co)) push(itemsByDate, datePart(co), { type: 'plan', icon: 'bed', name: `Wymeldowanie: ${acc.name ?? ''}`, time: sortMinutes(timePart(co)), timeLabel: timePart(co) })
+    }
+    for (const day of planDays) {
       for (const it of day.items) {
         const di = planItem(it)
         if (di) push(itemsByDate, day.date, di)
@@ -330,8 +399,33 @@ export default function TripCalendar({ travel, travelId, photos: photosProp, mod
     all: '', plan: 'Nic nie zaplanowano', transport: 'Bez przejazdów', expenses: 'Bez wydatków', photos: 'Bez zdjęć',
   }
 
-  return (
-    <div className={`info-section overview-full-width trip-calendar-outer is-${mode}`}>
+  // compact bar pinned to the top once the windows scroll away: day numbers, cities, a dot where something happens
+  const cityOf = (d: string) => [...new Set((accByDate[d] ?? []).map(a => a.city).filter(Boolean))].pop() ?? ''
+  const mini = (
+    <div className="tdw-mini-wrap">
+      <nav className={`tdw-mini${scrolledPast ? ' is-shown' : ''}`} aria-label="Dni podróży" aria-hidden={!scrolledPast}>
+        {days.map((d, i) => {
+          const city = cityOf(d)
+          const startsRun = city && (i === 0 || cityOf(days[i - 1]) !== city)
+          const busy = (itemsByDate[d]?.length ?? 0) + (photosByDate[d]?.length ?? 0) > 0
+          const [y, m, dd] = d.split('-').map(Number)
+          return (
+            <span key={d} className="tdw-mini-cell">
+              {startsRun && <span className="tdw-mini-city">{city}</span>}
+              <button type="button" tabIndex={scrolledPast ? 0 : -1} className={`tdw-mini-day${d === activeDay ? ' is-active' : ''}${busy ? ' is-busy' : ''}`}
+                onClick={() => onPick?.(d)} title={`${dayNames[new Date(y, m - 1, dd).getDay()]}, ${dd} ${monthNames[m - 1]}${city ? ` · ${city}` : ''}`}>
+                <span>{WD_SHORT[new Date(y, m - 1, dd).getDay()]}</span><b className="num">{dd}</b><i aria-hidden="true" />
+              </button>
+            </span>
+          )
+        })}
+      </nav>
+    </div>
+  )
+
+  return (<>
+    {onPick && mini}
+    <div ref={outerRef} className={`info-section overview-full-width trip-calendar-outer is-${mode}`}>
       <div className="trip-calendar-scroll-container">
         <div className="trip-calendar-grid-enhanced">
           {days.map((dateKey) => {
@@ -348,8 +442,9 @@ export default function TripCalendar({ travel, travelId, photos: photosProp, mod
               ? photos.filter(p => datePart(p.date) === dateKey)
               : photosByDate[dateKey] ?? []
             const items = (itemsByDate[dateKey] ?? []).slice()
-            // expenses go by amount, plan items keep the plan's own order (a night walk after midnight closes the day)
-            if (mode !== 'expenses' && mode !== 'plan') items.sort(byTime)
+            // expenses go by amount; in the plan a walk home after midnight still closes the day
+            if (mode === 'plan') items.sort((a, b) => byTime({ ...a, time: lateShift(a.time) }, { ...b, time: lateShift(b.time) }))
+            else if (mode !== 'expenses') items.sort(byTime)
             const weather = weatherByDate[dateKey]
             const dayCost = costByDate[dateKey]
 
@@ -496,5 +591,5 @@ export default function TripCalendar({ travel, travelId, photos: photosProp, mod
         </div>
       </div>
     </div>
-  )
+  </>)
 }

@@ -203,7 +203,8 @@ def extract_json(text: str) -> dict:
         try:
             parsed = json.loads(attempt)
             if isinstance(parsed, dict):
-                return parsed
+                from .text_style import plain_dashes
+                return plain_dashes(parsed)
         except json.JSONDecodeError as exc:
             last_error = exc
     raise ValueError(
@@ -226,6 +227,7 @@ def complete_json(
 
     ``feature`` selects a per-feature slot (provider + model) from ai_providers."""
     from .ai_providers import chat
+    from .text_style import NO_DASH_RULE
 
     provider = require_credentials(feature)
     model = provider["model"]
@@ -235,7 +237,7 @@ def complete_json(
         "max_tokens": max_tokens,
         "response_format": {"type": "json_object"},
         "messages": [
-            {"role": "system", "content": system_prompt},
+            {"role": "system", "content": f"{system_prompt}\n\n{NO_DASH_RULE}"},
             {"role": "user", "content": user_prompt},
         ],
     }

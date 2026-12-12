@@ -30,6 +30,8 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+from .text_style import plain_dashes
+
 ITEM_KINDS = ("transport", "flight", "stay", "sight", "activity", "free", "note")
 MODES = ("walk", "train", "bus", "ferry", "metro", "tram", "taxi", "car", "bike", "flight", "other")
 STATUSES = ("planned", "done", "skipped")
@@ -64,7 +66,7 @@ def _s(value: Any, limit: int = 2000) -> str:
         value = f"{value:g}"
     if not isinstance(value, str):
         return ""
-    return value.strip()[:limit]
+    return plain_dashes(value.strip())[:limit]
 
 
 def _num(value: Any, lo: float = 0, hi: float = 10_000_000) -> Optional[float]:

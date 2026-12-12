@@ -1,7 +1,7 @@
-import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTopBarSlot } from '../hooks/useTopBarSlot'
-import { useParams, useNavigate, Link } from 'react-router-dom'
+import { useParams, useNavigate, useLocation, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { travelsApi } from '../api/travels'
 import { queryKeys } from '../config/queryKeys'
@@ -40,11 +40,7 @@ const DAY_WINDOWS: Record<string, DayWindowMode> = {
   plan: 'plan', journey: 'all', summary: 'all', photos: 'photos', transport: 'transport', expenses: 'expenses', map: 'all',
 }
 
-/** Tabs laid out day by day scroll to the picked day. */
-function scrollToDay(date: string) {
-  const el = document.getElementById(`day-${date}`) ?? document.getElementById(`tpv-day-${date}`)
-  el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-}
+const dayEl = (date: string) => document.getElementById(`day-${date}`) ?? document.getElementById(`tpv-day-${date}`)
 
 /** `bar` = compact strip rendered inside the app top bar (wide screens). */
 function Manifest({ travel, travelId, variant = 'panel', actions }: { travel: Travel; travelId: string; variant?: 'panel' | 'bar'; actions?: React.ReactNode }) {
@@ -192,6 +188,28 @@ export default function TravelDetailPage() {
   const inBar = !!slot
 
   const setActiveTab = (id: string) => navigate(`/travel/${travelId}/${id}`, { replace: true })
+  const location = useLocation()
+
+  /** A day window: tabs laid out day by day scroll to it, the others open it in „Dzień po dniu”. */
+  const pickDay = (date: string) => {
+    const el = dayEl(date)
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    else navigate(`/travel/${travelId}/journey#day-${date}`, { replace: true })
+  }
+  // arriving with #day-… — wait for the day section to render, then go there
+  useEffect(() => {
+    const m = /^#day-(\d{4}-\d{2}-\d{2})$/.exec(location.hash)
+    if (!m) return
+    let tries = 0
+    const timer = window.setInterval(() => {
+      const el = dayEl(m[1])
+      if (el || ++tries > 40) {
+        window.clearInterval(timer)
+        el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }
+    }, 100)
+    return () => window.clearInterval(timer)
+  }, [location.hash, activeTab])
 
   const { data: travel, isLoading } = useQuery<Travel>({
     queryKey: queryKeys.travels.detail(travelId!),
@@ -246,14 +264,14 @@ export default function TravelDetailPage() {
             travel={travel}
             travelId={travelId!}
             mode={DAY_WINDOWS[activeTab]}
-            onPick={activeTab === 'plan' || activeTab === 'journey' ? scrollToDay : undefined}
+            onPick={pickDay}
           />
         )}
         {activeTab === 'plan' && <TravelPlanTab key={travelId} travelId={travelId!} />}
-        {activeTab === 'overview' && <OverviewTab travel={travel} travelId={travelId!} onOpenPhotos={() => setActiveTab('photos')} />}
+        {activeTab === 'overview' && <OverviewTab travel={travel} travelId={travelId!} onOpenPhotos={() => setActiveTab('photos')} onPickDay={pickDay} />}
         {activeTab === 'journey' && (
           <Suspense fallback={<div className="skeleton" style={{ height: 420 }} />}>
-            <JourneyView travelId={travelId!} hero={false} />
+            <JourneyView travelId={travelId!} hero={false} dayNav={false} />
           </Suspense>
         )}
         {activeTab === 'summary' && <SummaryTab travel={travel} travelId={travelId!} />}

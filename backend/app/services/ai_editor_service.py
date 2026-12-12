@@ -384,6 +384,7 @@ def _before_for_change(user_id: int, travel_id: Optional[str], change: dict) -> 
 
 async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], prompt: str, apply_policy: str, files: list, purposes: Optional[list] = None) -> dict:
     from .ai_providers import chat, resolve
+    from .text_style import NO_DASH_RULE
 
     provider = resolve("main")
     model = provider["model"]
@@ -394,6 +395,7 @@ async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], pro
         "type": "text",
         "text": (
             _schema_instruction(mode, apply_policy)
+            + "\n\n" + NO_DASH_RULE
             + "\n\nDatabase context:\n"
             + json.dumps(_read_context(user_id, travel_id, mode), ensure_ascii=False)
             + "\n\nUser prompt:\n"

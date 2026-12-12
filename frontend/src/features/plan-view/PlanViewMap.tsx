@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, Marker, Polyline, Tooltip, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import { useMapTiles } from '../../hooks/useMapTiles'
@@ -40,9 +40,25 @@ function KeepSized() {
   useEffect(() => {
     const ro = new ResizeObserver(() => map.invalidateSize({ animate: false }))
     ro.observe(map.getContainer())
-    return () => ro.disconnect()
+    // the side column settles after fonts and the sticky offsets: measure once more when it has
+    const t = window.setTimeout(() => map.invalidateSize({ animate: false }), 400)
+    return () => { ro.disconnect(); window.clearTimeout(t) }
   }, [map])
   return null
+}
+
+const LEGEND: PvMode[] = ['walk', 'train', 'metro', 'bus', 'ferry', 'flight']
+const LEGEND_KEY = 'tpv-map-legend'
+
+/** Mode legend drawn on the map; hidden or shown with one switch, remembered. */
+function Legend({ modes }: { modes: PvMode[] }) {
+  const [open, setOpen] = useState(() => { try { return localStorage.getItem(LEGEND_KEY) !== '0' } catch { return true } })
+  const toggle = () => setOpen(o => { try { localStorage.setItem(LEGEND_KEY, o ? '0' : '1') } catch { /* ignore */ } return !o })
+  if (!modes.length) return null
+  return <div className={`tpv-map-legend${open ? ' is-open' : ''}`}>
+    <button type="button" onClick={toggle} aria-expanded={open}>{open ? 'Ukryj legendę' : 'Legenda'}</button>
+    {open && <ul aria-label="Legenda mapy">{modes.map(m => <li key={m}><i className={`mode-${m}`} />{MODE_LABEL[m]}</li>)}</ul>}
+  </div>
 }
 
 interface Line { id: string; dayActive: boolean; mode: PvMode; pts: [number, number][]; label: string }
@@ -82,7 +98,7 @@ export default function PlanViewMap({ days, activeDate, onPick }: { days: PvDay[
   const fitPts = focusPts.length ? focusPts : allPts
 
   return <div className="tpv-map">
-    <MapContainer center={fitPts[0] ?? [45, 12]} zoom={6} scrollWheelZoom={false} className="tpv-map-canvas" attributionControl>
+    <MapContainer center={fitPts[0] ?? [45, 12]} zoom={6} scrollWheelZoom={false} zoomControl={false} className="tpv-map-canvas" attributionControl>
       <TileLayer url={tiles.url} attribution={tiles.attribution} />
       <KeepSized />
       <Fit points={fitPts} focus={`${activeDate}|${fitPts.length}`} />
@@ -100,6 +116,7 @@ export default function PlanViewMap({ days, activeDate, onPick }: { days: PvDay[
         <Tooltip direction="top" offset={[0, -10]}>{p.name}</Tooltip>
       </Marker>)}
     </MapContainer>
+    <Legend modes={LEGEND.filter(m => lines.some(l => l.mode === m || (m === 'metro' && l.mode === 'tram') || (m === 'bus' && l.mode === 'taxi')))} />
     {!pts.length && <div className="tpv-map-empty">Punkty planu nie mają jeszcze współrzędnych.</div>}
   </div>
 }

@@ -880,7 +880,7 @@ export function JourneyHero({ travelId }: { travelId: string }) {
 }
 
 /** `hero={false}` leaves the trip summary out — a travel's Dzień po dniu tab shows it in Przegląd instead. */
-export default function JourneyView({ travelId, variant = 'full', hero = true }: { travelId: string; variant?: 'full' | 'stream'; hero?: boolean }) {
+export default function JourneyView({ travelId, variant = 'full', hero = true, dayNav = true }: { travelId: string; variant?: 'full' | 'stream'; hero?: boolean; dayNav?: boolean }) {
   const openLightbox = useUIStore(s => s.openLightbox)
   const [image, setImage] = useState<string | null>(null)
   const openEntity = useEntityModal(st => st.openEntity)
@@ -993,7 +993,7 @@ export default function JourneyView({ travelId, variant = 'full', hero = true }:
     <div className={variant === 'stream' ? 'jr jr--stream' : 'jr'}>
       {hero && <Hero travel={travel} journey={journey} />}
 
-      {journey.days.length > 0 && <DayNav days={journey.days} active={active} max={journey.totals.maxDayCost} onJump={jump} />}
+      {dayNav && journey.days.length > 0 && <DayNav days={journey.days} active={active} max={journey.totals.maxDayCost} onJump={jump} />}
 
       {!hasContent ? (
         <EmptyState

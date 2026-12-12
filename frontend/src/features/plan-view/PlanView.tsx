@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AlertTriangle, Bed, Bike, Bus, CalendarDays, Car, CarTaxiFront, Check, CheckCircle2, Clock, ExternalLink, Footprints, Info,
   Landmark, Lightbulb, LoaderCircle, Minus, Pencil, Plane, RefreshCw, Ship, Sparkles, Ticket, TrainFront, Train, TramFront,
-  Undo2, Users, Wallet, X, Route, Plus,
+  Undo2, Ban, Users, Wallet, X, Route, Plus,
 } from 'lucide-react'
 import { planViewApi } from '../../api/planView'
 import { weatherApi } from '../../api/index'
@@ -144,7 +144,6 @@ export default function PlanView({ travelId, editable = false, onOpenScratchpad 
       <aside className="tpv-side">
         <div className="tpv-side-sticky">
           <PlanViewMap days={days} activeDate={activeDate} onPick={id => { const el = document.getElementById(`tpv-item-${id}`); el?.scrollIntoView({ behavior: 'smooth', block: 'center' }); el?.classList.add('is-flash'); window.setTimeout(() => el?.classList.remove('is-flash'), 1400) }} />
-          <MapLegend />
           <Bookings view={view} canWrite={canWrite} onToggle={b => save({ ...view, modules: { ...view.modules, bookings: { ...view.modules.bookings!, items: view.modules.bookings!.items.map(x => x.id === b.id ? { ...x, status: x.status === 'done' ? 'todo' : 'done' } : x) } } })} />
           <BudgetCard view={view} facts={facts} people={people} />
           <Tips view={view} />
@@ -290,13 +289,16 @@ function ItemRow({ it, people, tickets, canWrite, travelId, onDone, onEdit, onSt
         {ticketUrls.map((u, i) => <a key={u} className="tpv-link" href={mediaUrl(u)} target="_blank" rel="noreferrer"><Ticket size={13} />{ticketUrls.length > 1 ? `Bilet ${i + 1}` : 'Bilet'}</a>)}
         {it.booking?.link && <a className="tpv-link" href={it.booking.link} target="_blank" rel="noreferrer"><ExternalLink size={13} />Strona</a>}
         {ref && <button type="button" className="tpv-link" onClick={() => openRecord(ref)}><ExternalLink size={13} />{it.source ? 'Rekord' : 'Zapis w podróży'}</button>}
-        {canWrite && it.kind !== 'note' && it.kind !== 'free' && (it.status === 'planned'
-          ? <span className="tpv-exec">
-            <button type="button" className="tpv-exec-btn is-primary" onClick={onDone} title={it.source ? 'Odhacz — rekord już jest w danych' : 'Przenieś do danych podróży dokładnie tak, jak w planie'}><Check size={13} />Zgodnie z planem</button>
-            {!it.source && <button type="button" className="tpv-exec-btn" onClick={onEdit}><Pencil size={13} />Zmień i zapisz</button>}
-            <button type="button" className="tpv-exec-btn is-quiet" onClick={() => onStatus('skipped')}>Pomiń</button>
-          </span>
-          : <button type="button" className="tpv-exec-btn is-quiet" onClick={() => onStatus('planned')}><Undo2 size={13} />Przywróć do planu</button>)}
+        {canWrite && it.kind !== 'note' && it.kind !== 'free' && <span className="tpv-exec" role="group" aria-label="Wykonanie">
+          <button type="button" className={`tpv-exec-btn is-icon is-primary${it.status === 'done' ? ' is-on' : ''}`} aria-pressed={it.status === 'done'}
+            onClick={it.status === 'done' ? () => onStatus('planned') : onDone}
+            title={it.status === 'done' ? 'Wykonane zgodnie z planem (kliknij, aby cofnąć)' : it.source ? 'Zgodnie z planem: rekord już jest w danych' : 'Zgodnie z planem: zapisz w danych podróży tak, jak w planie'}
+            aria-label="Zgodnie z planem"><Check size={14} /></button>
+          {!it.source && !it.recordRef && <button type="button" className="tpv-exec-btn is-icon" onClick={onEdit} title="Zmień i zapisz w danych podróży" aria-label="Zmień i zapisz"><Pencil size={14} /></button>}
+          {it.status !== 'done' && <button type="button" className={`tpv-exec-btn is-icon is-quiet${it.status === 'skipped' ? ' is-on' : ''}`} aria-pressed={it.status === 'skipped'}
+            onClick={() => onStatus(it.status === 'skipped' ? 'planned' : 'skipped')}
+            title={it.status === 'skipped' ? 'Pominięte (kliknij, aby przywrócić)' : 'Pomiń'} aria-label="Pomiń"><Ban size={14} /></button>}
+        </span>}
       </div>
     </div>
     {total != null && !it.source && <div className="tpv-stub">
@@ -332,11 +334,6 @@ function useOpenRecord(travelId: string) {
 }
 
 /* ── side column ───────────────────────────────────────────────────────── */
-
-function MapLegend() {
-  const modes: PvMode[] = ['walk', 'train', 'metro', 'bus', 'ferry', 'flight']
-  return <ul className="tpv-legend" aria-label="Legenda mapy">{modes.map(m => <li key={m}><i className={`mode-${m}`} />{MODE_LABEL[m]}</li>)}</ul>
-}
 
 function Bookings({ view, canWrite, onToggle }: { view: PlanViewDoc; canWrite: boolean; onToggle: (b: PvBooking) => void }) {
   const items = view.modules.bookings?.items ?? []
