@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
 import { MapContainer, TileLayer, Polyline, CircleMarker, Popup, useMap } from 'react-leaflet'
 import L from 'leaflet'
-import { X, Maximize2, Minimize2, Plane, Train, Bus, Car, Ship, Bike, FileText, Footprints } from 'lucide-react'
+import { X, Maximize2, Minimize2, FileText } from 'lucide-react'
+import { getTransportIcon } from '../../utils/transportIcons'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { TRANSPORT_CONFIG } from '../../config/constants'
@@ -15,16 +16,8 @@ import { bookingRows } from '../forms/BookingFields'
 
 // ── Transport icon ────────────────────────────────────────────────
 function TransportIcon({ type, size = 22 }: { type: string; size?: number }) {
-  const p = { size }
-  switch (type) {
-    case 'flight':  return <Plane {...p} />
-    case 'train':   return <Train {...p} />
-    case 'bus':     return <Bus {...p} />
-    case 'ferry':   return <Ship {...p} />
-    case 'bicycle': return <Bike {...p} />
-    case 'walk':    return <Footprints size={size} />
-    default:        return <Car {...p} />
-  }
+  const Icon = getTransportIcon(type)
+  return <Icon size={size} />
 }
 
 // ── Single field in expense-modal-grid ───────────────────────────

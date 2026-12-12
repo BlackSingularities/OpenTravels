@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  ArrowLeft, BedDouble, Camera, Car, Check, ChevronDown, FileUp, Footprints, Link2, Loader2,
-  MapPin, Mic, Plane, Route, Sparkles, Trash2, Wand2,
+  ArrowLeft, BedDouble, Camera, Check, ChevronDown, FileUp, Link2, Loader2,
+  MapPin, Mic, Route, Sparkles, Trash2, Wand2,
 } from 'lucide-react'
+import { Car, Footprints, Plane } from '../components/icons/vehicleIcons'
 import { recorderApi, type ApplyBody } from '../api/recorder'
 import { travelsApi } from '../api'
 import { useModule } from '../hooks/useInstance'

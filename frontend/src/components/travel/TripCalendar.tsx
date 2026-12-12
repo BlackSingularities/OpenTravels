@@ -548,6 +548,7 @@ export default function TripCalendar({ travel, travelId, photos: photosProp, mod
                               {timeStr && <span className="timeline-time">{timeStr}</span>}
                               <span className="transport-icon-emoji"><TransportIcon size={14} /></span>
                               <span>{label}</span>
+                              {item.done && <AppIcon name="check" size={12} className="calendar-done" title="Zrealizowano" />}
                             </div>
                           )
                         }
@@ -561,6 +562,7 @@ export default function TripCalendar({ travel, travelId, photos: photosProp, mod
                                 {Icon ? <Icon size={14} /> : <AppIcon name={item.icon as never} size={14} />}
                               </span>
                               <span>{item.name}</span>
+                              {item.done && <AppIcon name="check" size={12} className="calendar-done" title="Zrealizowano" />}
                               {item.amount && <strong className="activity-item-amount num">{item.amount}</strong>}
                             </div>
                           )

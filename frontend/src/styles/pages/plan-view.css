@@ -140,6 +140,7 @@
   .tpv-tag.is-ok { background: var(--ok-soft); color: var(--ok); }
   .tpv-tag.is-warn { background: var(--warn-soft); color: var(--warn); }
   .tpv-tag.is-done { background: var(--navy); color: var(--ink-inverse); }
+  .tpv-route-arrow { vertical-align: middle; margin-inline: 5px; }
   .tpv-item-route { margin: 3px 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
   .tpv-item-meta { margin: 5px 0 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--fs-xs); color: var(--ink-3); font-variant-numeric: tabular-nums; }
   .tpv-item-meta span { display: inline-flex; align-items: center; gap: 4px; }

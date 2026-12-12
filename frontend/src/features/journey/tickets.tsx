@@ -13,7 +13,6 @@ import MarkdownText from '../../components/ui/MarkdownText'
 import Note, { factIcon, parseNote } from '../../components/ui/StructuredNote'
 import RouteMap, { greatCircle, toLatLng, type LatLng } from './RouteMap'
 import type { Photo } from '../../types'
-import { providerLogo } from '../../components/accommodation/AccommodationModal'
 import QueuedImage from '../../components/ui/QueuedImage'
 
 // ── shared bits ─────────────────────────────────────────────────────────────
@@ -57,9 +56,7 @@ function rateLine(cost: Money): string | null {
  * put their amount in the same right-hand slot so a day reads down one column.
  */
 function ProviderMark({ name }: { name: string }) {
-  const logo = providerLogo(name)
-  if (!logo || logo.endsWith('default.svg')) return <span className="jr-ticket-carrier">{name}</span>
-  return <img className="jr-provider-logo" src={logo} alt={name} title={name} />
+  return <span className="jr-ticket-carrier">{name}</span>
 }
 
 function CostStub({ cost, label = 'Koszt', note, children }: {

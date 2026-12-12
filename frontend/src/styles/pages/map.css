@@ -3,6 +3,33 @@
    (components/map/WorldMap2D, MapDock, ClusterLayer, mapVisuals)
    ════════════════════════════════════════════════════════════════════════ */
 @layer pages {
+  .leaflet-control-zoom a {
+    position: relative;
+  }
+
+  .leaflet-control-zoom a > span {
+    display: none;
+  }
+
+  .leaflet-control-zoom a::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 18px;
+    height: 18px;
+    background: currentColor;
+    mask: var(--map-zoom-icon) center / contain no-repeat;
+  }
+
+  .leaflet-control-zoom-in {
+    --map-zoom-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 12h14M12 5v14'/%3E%3C/svg%3E");
+  }
+
+  .leaflet-control-zoom-out {
+    --map-zoom-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");
+  }
+
   /* ── markers ─────────────────────────────────────────────────── */
   /* Leaflet divIcons. `.mk` is the bare wrapper Leaflet positions; the shapes
      live inside it so hover transforms never fight Leaflet's own translate. */
@@ -209,7 +236,7 @@
   .map-pop__title svg { width: 14px; height: 14px; flex-shrink: 0; }
   .map-pop__title .map-pop__tag { margin-left: auto; }
   .map-pop__route { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-bottom: 4px; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }
-  .map-pop__route .arr { color: var(--ink-4); }
+  .map-pop__route .arr { color: var(--ink-4); vertical-align: middle; }
   .map-pop__sub { margin-bottom: 3px; font-size: var(--fs-xs); color: var(--ink-3); }
   .map-pop__meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-size: var(--fs-xs); color: var(--ink-2); }
   .map-pop__meta span { display: inline-flex; align-items: center; gap: 3px; }

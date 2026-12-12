@@ -2,7 +2,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   X, ChevronLeft, ChevronRight, Info, Pencil, Download, ExternalLink, Maximize, Minimize,
-  Plus, RotateCcw, Loader2, Video, Image as ImageIcon,
+  Plus, Minus, RotateCcw, Loader2, Video, Image as ImageIcon,
 } from 'lucide-react'
 import { useUIStore } from '../../stores/uiStore'
 import { photosApi } from '../../api/index'
@@ -25,10 +25,6 @@ const readPanel = () => {
   } catch { /* storage blocked */ }
   return window.innerWidth >= 900
 }
-
-const Minus = ({ size = 16 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true"><path d="M5 12h14" /></svg>
-)
 
 export default function Lightbox() {
   const photoId = useUIStore(s => s.lightboxPhotoId)

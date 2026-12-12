@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bed, Car, Check, CreditCard, Loader2, Plane, RefreshCw, Save, Train } from 'lucide-react'
+import { Bed, Check, CreditCard, Loader2, RefreshCw, Save } from 'lucide-react'
+import { Car, Plane, Train } from '../components/icons/vehicleIcons'
 import { bulkApi } from '../api/bulk'
 
 type TabId = 'accommodations' | 'flights' | 'car-trips' | 'other-transports' | 'expenses'

@@ -224,7 +224,7 @@ export default function LibraryTab() {
         </div>
         <p className="adm-hint">
           Zdjęcia bez GPS są normalnie widoczne w galerii — brakuje im tylko punktu na mapie.
-          Współrzędne można im nadać w <strong>Edycja danych → Zdjęcia</strong>; nadane ręcznie
+          Współrzędne można im nadać w <strong>Ustawienia i edycja → Zdjęcia</strong>; nadane ręcznie
           przetrwają każde kolejne skanowanie.
         </p>
       </AdminPanel>

@@ -2,9 +2,11 @@ import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import {
-  BookOpen, CalendarDays, CloudRain, Coins, Compass, Footprints, Globe2, Landmark,
-  MapPin, Route, Sparkles, Users, UtensilsCrossed,
+  BookOpen, CalendarDays, Coins, Compass, Globe2, Landmark,
+  MapPin, Plus, Route, Sparkles, Users, UtensilsCrossed,
 } from 'lucide-react'
+import { Footprints } from '../../components/icons/vehicleIcons'
+import { ClimateIcon } from '../../components/icons/WeatherIcon'
 import {
   Bar, BarChart, CartesianGrid, Cell, ComposedChart, Legend, Line, Pie, PieChart,
   ResponsiveContainer, Tooltip, XAxis, YAxis,
@@ -50,7 +52,7 @@ const has = (value: unknown): boolean => {
 
 function Section({ id, icon: Icon, title, children, action }: {
   id?: string
-  icon: typeof MapPin
+  icon: React.ComponentType<{ size: number }>
   title: string
   children: React.ReactNode
   action?: React.ReactNode
@@ -426,6 +428,7 @@ export default function SummaryTab({ travel, travelId }: Props) {
             {summary.attractions!.map((attraction, i) => (
               <details key={i} className="summary-attraction">
                 <summary>
+                  <Plus size={18} className="summary-attraction-toggle" />
                   <strong>{attraction.name}</strong>
                   {attraction.city && <span>{attraction.city}</span>}
                 </summary>
@@ -449,7 +452,7 @@ export default function SummaryTab({ travel, travelId }: Props) {
 
       {/* ── climate ── */}
       {has(summary.climate?.byCity) && (
-        <Section icon={CloudRain} title="Klimat i pogoda" id="klimat">
+        <Section icon={ClimateIcon} title="Klimat i pogoda" id="klimat">
           {summary.seasonContext && <p className="summary-note">{summary.seasonContext}</p>}
           <div className="summary-climate-grid">
             {summary.climate!.byCity!.map((entry, i) => (

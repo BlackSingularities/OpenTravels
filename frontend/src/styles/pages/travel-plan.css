@@ -208,7 +208,7 @@
 .plan-md li { margin: .1em 0; }
 .plan-md li.is-task { list-style: none; margin-left: -1.25em; display: flex; gap: .4em; align-items: baseline; }
 .plan-md li.is-done { color: var(--ink-3, var(--ink-2)); text-decoration: line-through; }
-.plan-md .md-check { flex: none; display: inline-grid; place-items: center; width: 1em; height: 1em; border: 1px solid currentColor; border-radius: 3px; font-size: .85em; line-height: 1; }
+.plan-md .md-check { flex: none; position: relative; top: .18em; }
 .plan-md code { padding: 0 .3em; border-radius: 4px; background: color-mix(in srgb, currentColor 10%, transparent); font-size: .92em; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
 .plan-md blockquote { margin: 0 0 .45em; padding: .2em .6em; border-radius: 6px; background: color-mix(in srgb, currentColor 7%, transparent); }
 .plan-md a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
@@ -221,7 +221,6 @@
 .plan-tb-btn:hover:not(:disabled) { background: var(--fill, rgba(14, 34, 53, .06)); }
 .plan-tb-btn[aria-pressed="true"] { background: var(--navy-soft, #e3e9f2); color: var(--navy, #0e2235); }
 .plan-tb-btn:disabled { opacity: .4; cursor: default; }
-.plan-tb-fs { font-weight: 700; font-size: 13px; } .plan-tb-fs small { font-size: 10px; }
 .plan-tb-swatch { width: 12px; height: 4px; border-radius: 2px; border: 1px solid var(--rule, #d6dbe1); }
 .plan-tb-pop { position: relative; }
 .plan-tb-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 2; min-width: 190px; padding: 5px; display: grid; gap: 1px; background: var(--surface, #fff); border: 1px solid var(--rule, #d6dbe1); border-radius: 10px; box-shadow: 0 12px 30px rgba(14, 34, 53, .2); }

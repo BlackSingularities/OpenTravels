@@ -1,20 +1,12 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from 'react-leaflet'
-import L from 'leaflet'
-import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png'
-import markerIcon from 'leaflet/dist/images/marker-icon.png'
-import markerShadow from 'leaflet/dist/images/marker-shadow.png'
+import type L from 'leaflet'
+import { pinIcon } from '../map/mapVisuals'
 import { MAP_PROVIDERS, DEFAULT_MAP_PROVIDER } from '../../config/mapProviders'
 import client from '../../api/client'
 import { Map } from 'lucide-react'
 
-// Fix Leaflet marker icons in Vite/webpack builds
-delete (L.Icon.Default.prototype as unknown as Record<string, unknown>)._getIconUrl
-L.Icon.Default.mergeOptions({
-  iconUrl: markerIcon,
-  iconRetinaUrl: markerIcon2x,
-  shadowUrl: markerShadow,
-})
+const locationPin = pinIcon('pin', 'var(--copper)')
 
 export interface LocationPickerProps {
   coordinates: string
@@ -314,6 +306,7 @@ export default function LocationPicker({
             {parsedCoords && (
               <Marker
                 position={parsedCoords}
+                icon={locationPin}
                 draggable
                 eventHandlers={{ dragend: handleMarkerDrag }}
               />

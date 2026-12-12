@@ -1,0 +1,159 @@
+@layer components {
+  .icon-motion-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+  }
+
+  .icon-motion-toggle input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--copper);
+  }
+
+  svg[data-vehicle] {
+    color: var(--vehicle-ink-light);
+  }
+
+  :is(.dark, .preview-dark) svg[data-vehicle] {
+    color: var(--vehicle-ink-dark);
+  }
+
+  :is(.dark, .preview-dark) svg[data-vehicle] [data-dark-fill] {
+    fill: var(--vehicle-dark-fill);
+  }
+
+  :is(.dark, .preview-dark) svg[data-vehicle] [data-dark-stroke] {
+    stroke: var(--vehicle-dark-stroke);
+  }
+
+  .vehicle-cues {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.icon-motion-off) .vehicle-cues {
+      display: inline;
+      stroke-width: 1.65;
+    }
+
+    :root:not(.icon-motion-off) .vehicle-air {
+      animation: vehicle-air 2.2s linear infinite;
+    }
+
+    :root:not(.icon-motion-off) .vehicle-track {
+      stroke-dasharray: .65 1.5;
+      animation: vehicle-flow 2.2s linear infinite;
+    }
+
+    :root:not(.icon-motion-off) .vehicle-wheel {
+      stroke: #243B54;
+      opacity: .96;
+      animation: wheel-turn 2.2s linear infinite;
+    }
+
+    :root:not(.icon-motion-off) .vehicle-road {
+      animation: vehicle-road 0.75s linear infinite;
+    }
+
+    :root:not(.icon-motion-off) .vehicle-step {
+      animation: vehicle-step 1.18s ease-in-out infinite;
+    }
+
+    :root:not(.icon-motion-off) .vehicle-step-right {
+      animation-delay: -.59s;
+    }
+
+    :root:not(.icon-motion-off) .weather-rays {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: weather-rays 4.8s ease-in-out infinite;
+    }
+
+    :root:not(.icon-motion-off) .weather-pulse {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: weather-pulse 4.8s ease-in-out infinite;
+    }
+
+    :root:not(.icon-motion-off) .weather-light {
+      animation: weather-light 4.8s ease-in-out infinite;
+    }
+
+    :root:not(.icon-motion-off) .weather-wind {
+      animation: weather-wind 4.8s ease-in-out infinite;
+    }
+
+    :root:not(.icon-motion-off) .weather-snow {
+      animation: weather-snow 2.4s ease-in-out infinite;
+    }
+
+    :root:not(.icon-motion-off) .weather-fall {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: weather-fall 1.6s linear infinite;
+    }
+  }
+
+  @keyframes vehicle-road {
+    to { stroke-dashoffset: 4.7; }
+  }
+
+  @keyframes vehicle-step {
+    0%, 100% { translate: 0 0; }
+    50% { translate: .35px -1.6px; }
+  }
+
+  @keyframes vehicle-air {
+    0% { translate: 0 0; opacity: 0; }
+    16%, 84% { opacity: .96; }
+    100% { translate: var(--air-x) var(--air-y); opacity: 0; }
+  }
+
+  @keyframes vehicle-flow {
+    0% { stroke-dashoffset: .65; opacity: 0; }
+    18%, 78% { opacity: .94; }
+    100% { stroke-dashoffset: -1; opacity: 0; }
+  }
+
+  @keyframes wheel-turn {
+    to { rotate: 360deg; }
+  }
+
+  @keyframes weather-rays {
+    0%, 100% { scale: .8; }
+    50% { scale: 1.08; }
+  }
+
+  @keyframes weather-pulse {
+    0%, 100% { scale: .68; }
+    50% { scale: 1.14; }
+  }
+
+  @keyframes weather-light {
+    0%, 100% { opacity: .66; }
+    50% { opacity: 1; }
+  }
+
+  @keyframes weather-wind {
+    0%, 100% { translate: -1.15px 0; }
+    50% { translate: 1.15px 0; }
+  }
+
+  @keyframes weather-snow {
+    0% { translate: 0 -.8px; opacity: .46; }
+    28% { translate: .75px -.4px; }
+    50% { opacity: 1; }
+    72% { translate: -.75px .4px; }
+    100% { translate: 0 .8px; opacity: .46; }
+  }
+
+  @keyframes weather-fall {
+    0% { translate: 0 -2.35px; scale: .82; opacity: .3; }
+    23%, 72% { opacity: 1; }
+    100% { translate: 0 2.35px; scale: 1.12; opacity: .28; }
+  }
+}

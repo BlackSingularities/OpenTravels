@@ -12,13 +12,6 @@ import ClusterLayer, { type PointMarker } from './ClusterLayer'
 import MapDock, { type DockGroup } from './MapDock'
 import { parseCoords as pc, greatCircle, pinIcon, chipIcon, photoIcon, endpointIcon } from './mapVisuals'
 
-delete (L.Icon.Default.prototype as any)._getIconUrl
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-})
-
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface Flight {
@@ -293,7 +286,7 @@ function FlightRoute({ f, showMarkers, gpsOnly }: { f: Flight; showMarkers: bool
             <AppIcon name="plane" /> {f.airline} {f.flightNumber}
             <span className="map-pop__tag" style={{ background: TC.flight }}>Lot</span>
           </p>
-          <p className="map-pop__route">{f.from.city} <span className="arr">→</span> {f.to.city}</p>
+          <p className="map-pop__route">{f.from.city} <AppIcon name="arrow-right" size={14} className="arr" /> {f.to.city}</p>
           {f.departureTime && <p className="map-pop__sub"><AppIcon name="calendar" /> {fd(f.departureTime)}</p>}
           <div className="map-pop__meta">
             {f.distance ? <span><AppIcon name="distance" /> {f.distance} km</span> : null}
@@ -331,7 +324,7 @@ function CarRoute({ c, showMarkers, gpsOnly }: { c: CarTrip; showMarkers: boolea
             <AppIcon name="car" /> Przejazd
             <span className="map-pop__tag" style={{ background: TC.car }}>Auto</span>
           </p>
-          <p className="map-pop__route">{c.from} <span className="arr">→</span> {c.to}</p>
+          <p className="map-pop__route">{c.from} <AppIcon name="arrow-right" size={14} className="arr" /> {c.to}</p>
           {c.vehicle && <p className="map-pop__sub"><AppIcon name="car" /> {c.vehicle}</p>}
           <div className="map-pop__meta">
             {c.date ? <span><AppIcon name="calendar" /> {fd(c.date)}</span> : null}
@@ -368,7 +361,7 @@ function TransportRoute({ t, showMarkers, gpsOnly }: { t: Transport; showMarkers
             <AppIcon name={iconName} /> {TYPE_LABEL[t.type] ?? 'Transport'}
             <span className="map-pop__tag" style={{ background: color }}>{TYPE_LABEL[t.type] ?? t.type}</span>
           </p>
-          <p className="map-pop__route">{t.from} <span className="arr">→</span> {t.to}</p>
+          <p className="map-pop__route">{t.from} <AppIcon name="arrow-right" size={14} className="arr" /> {t.to}</p>
           <div className="map-pop__meta">
             {t.departureTime ? <span><AppIcon name="calendar" /> {fd(t.departureTime)}</span> : null}
             {t.distance ? <span><AppIcon name="distance" /> {t.distance} km</span> : null}
@@ -462,10 +455,7 @@ function MapCompass({ map }: { map: L.Map | null }) {
         if (d && !d.moved) map?.setBearing(0)
       }}
     >
-      <svg viewBox="0 0 24 24" style={{ transform: `rotate(${-bearing}deg)` }} aria-hidden="true">
-        <path d="M12 3 15 12H9z" fill="var(--danger, #c0392b)" />
-        <path d="M12 21 9 12h6z" fill="currentColor" opacity="0.45" />
-      </svg>
+      <AppIcon name="navigation" style={{ transform: "rotate(" + (-bearing - 45) + "deg)" }} />
     </button>
   )
 }

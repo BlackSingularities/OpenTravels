@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import AppIcon from '../icons/AppIcon'
 
 interface MarkdownTextProps {
   text?: string | null
@@ -126,7 +127,7 @@ export default function MarkdownText({ text, className }: MarkdownTextProps) {
               {block.items.map((item, itemIndex) => {
                 const task = /^\[([ xX])\]\s+(.*)$/.exec(item)
                 return task
-                  ? <li key={itemIndex} className={`is-task${task[1] !== ' ' ? ' is-done' : ''}`}><span className="md-check" aria-hidden="true">{task[1] !== ' ' ? '✓' : ''}</span>{renderInline(task[2])}</li>
+                  ? <li key={itemIndex} className={`is-task${task[1] !== ' ' ? ' is-done' : ''}`}><AppIcon name={task[1] === ' ' ? 'square' : 'square-check'} className="md-check" size="1em" title={task[1] === ' ' ? 'Do zrobienia' : 'Zrobione'} />{renderInline(task[2])}</li>
                   : <li key={itemIndex}>{renderInline(item)}</li>
               })}
             </Tag>

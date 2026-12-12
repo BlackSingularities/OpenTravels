@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { FileText, ImageOff, X } from '../icons/appIconAdapter'
+import { FileText, ImageOff, X } from 'lucide-react'
 import { mediaUrl } from '../../config/env'
 import MediaImage from './MediaImage'
 import { isImageFile } from '../../utils/fileType'

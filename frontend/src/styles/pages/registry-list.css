@@ -125,7 +125,6 @@
 }
 
 @layer pages {
-  .reg-chip-logo { width: 14px; height: 14px; object-fit: contain; border-radius: 3px; }
 
   /* ── Noclegi: photo on top, stay details below ───────────── */
   .acc-tile { padding-top: 0; }
@@ -140,7 +139,7 @@
   }
   .acc-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--t-slow) var(--ease-out); }
   .acc-tile:hover .acc-photo img { transform: scale(1.04); }
-  .acc-flag, .acc-provider, .acc-nights {
+  .acc-flag, .acc-nights {
     position: absolute;
     display: grid; place-items: center;
     border-radius: var(--r-sm);
@@ -149,8 +148,6 @@
   }
   .acc-flag { left: 10px; top: 10px; padding: 4px; }
   .acc-flag .country-flag { width: 20px; height: 14px; }
-  .acc-provider { right: 10px; top: 10px; width: 30px; height: 30px; padding: 5px; }
-  .acc-provider img { width: 100%; height: 100%; object-fit: contain; }
   .acc-nights { left: 10px; bottom: 10px; padding: 3px 9px; border-radius: var(--r-pill); font-size: var(--fs-2xs); font-weight: 700; color: var(--ink); }
   .acc-tile .reg-facts { justify-content: center; }
   .acc-amenities { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -232,9 +229,6 @@
 }
 
 @layer pages {
-  /* flag and provider logo sit straight on the photo — no white plate */
-  .acc-flag, .acc-provider { background: none; box-shadow: none; padding: 0; }
+  .acc-flag { background: none; box-shadow: none; padding: 0; }
   .acc-flag .country-flag { width: 24px; height: 17px; border-radius: 2px; box-shadow: 0 1px 4px rgba(9, 22, 35, 0.45); }
-  .acc-provider { width: 28px; height: 28px; }
-  .acc-provider img { filter: drop-shadow(0 1px 3px rgba(9, 22, 35, 0.55)); }
 }

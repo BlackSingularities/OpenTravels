@@ -44,7 +44,7 @@ const NAV_GROUPS: { title: string; items: NavEntry[] }[] = [
 const isMobile = () => window.innerWidth < 1024
 
 function SettingsPopover({ onClose }: { onClose: () => void }) {
-  const { darkMode, toggleDarkMode, mapProvider, setMapProvider } = useUIStore()
+  const { darkMode, toggleDarkMode, iconMotion, setIconMotion, mapProvider, setMapProvider } = useUIStore()
   const { logout } = useAuthStore()
   const navigate = useNavigate()
   const ref = useRef<HTMLDivElement>(null)
@@ -85,6 +85,10 @@ function SettingsPopover({ onClose }: { onClose: () => void }) {
           </div>
         </div>
 
+        <label className="icon-motion-toggle">
+          <span className="settings-popover-label">Animacje ikon</span>
+          <input type="checkbox" role="switch" checked={iconMotion} onChange={(event) => setIconMotion(event.currentTarget.checked)} />
+        </label>
         <label className="settings-popover-row">
           <span className="settings-popover-label">Podkład mapy</span>
           <select className="field-select" value={mapProvider} onChange={e => setMapProvider(e.target.value as MapProviderKey)}>

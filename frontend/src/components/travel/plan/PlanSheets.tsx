@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  ClipboardPaste, Table2, FileText, Search, Maximize, Minimize, Copy, Download, Pencil, Trash2, CopyPlus,
+  AArrowDown, AArrowUp, ClipboardPaste, Table2, FileText, Search, Maximize, Minimize, Copy, Download, Pencil, Trash2, CopyPlus,
   ArrowLeftRight, Merge, Palette, WrapText, Rows3, Columns3, CalendarPlus, ChevronLeft, ChevronRight, Plus, X, Replace,
   Bold, Italic, Underline, Strikethrough, AlignLeft, AlignCenter, AlignRight, PaintBucket, Baseline, Link2, RemoveFormatting, ChevronDown, Check,
 } from 'lucide-react'
@@ -350,8 +350,8 @@ function SheetGrid({ cells, view, query, editable, fallbackYear, onCells }: {
         {tb(!selCell.a, 'Do lewej', () => patchSel({ a: undefined }), <AlignLeft size={14} />)}
         {tb(selCell.a === 'c', 'Wyśrodkuj', () => patchSel({ a: 'c' }), <AlignCenter size={14} />)}
         {tb(selCell.a === 'r', 'Do prawej', () => patchSel({ a: 'r' }), <AlignRight size={14} />)}
-        {tb(selCell.fs === 'sm', 'Mniejszy tekst', () => patchSel({ fs: selCell.fs === 'sm' ? undefined : 'sm' }), <span className="plan-tb-fs">A<small>−</small></span>)}
-        {tb(selCell.fs === 'lg', 'Większy tekst', () => patchSel({ fs: selCell.fs === 'lg' ? undefined : 'lg' }), <span className="plan-tb-fs">A<small>+</small></span>)}
+        {tb(selCell.fs === 'sm', 'Mniejszy tekst', () => patchSel({ fs: selCell.fs === 'sm' ? undefined : 'sm' }), <AArrowDown size={16} />)}
+        {tb(selCell.fs === 'lg', 'Większy tekst', () => patchSel({ fs: selCell.fs === 'lg' ? undefined : 'lg' }), <AArrowUp size={16} />)}
       </div>
       <div className="plan-tb-group">
         <div className="plan-tb-pop">

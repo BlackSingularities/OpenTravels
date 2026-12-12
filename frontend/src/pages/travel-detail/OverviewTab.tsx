@@ -7,9 +7,9 @@ import { queryKeys } from '../../config/queryKeys'
 import {
   Building2, MapPin, Camera, Wallet, Route, Gift, Calendar, Clock, Calculator,
   Trophy, ChevronLeft, ChevronRight,
-  LogIn, LogOut, Ruler, X, Plane, Car, Train, Bus, Ship,
-  Utensils, ShoppingBag, Bed, Store, CreditCard, type LucideIcon,
+  LogIn, LogOut, Ruler, X, Utensils, ShoppingBag, Bed, Store, CreditCard, type LucideIcon,
 } from 'lucide-react'
+import { Plane, Car, Train, Bus, Ship } from '../../components/icons/vehicleIcons'
 import ImageWithFallback from '../../components/ui/ImageWithFallback'
 import TripCalendar from '../../components/travel/TripCalendar'
 import TravelMiniMap, { type Route as MapRoute } from '../../components/travel/TravelMiniMap'
@@ -46,10 +46,6 @@ const TRANSPORT_CFG: Record<string, { icon: LucideIcon; label: string; color: st
   taxi:     { icon: Car, label: 'Taxi', color: TRANSPORT_CONFIG.taxi.color },
   'tuk-tuk':{ icon: Car, label: 'Tuk-tuk', color: TRANSPORT_CONFIG['tuk-tuk'].color },
   scooter:  { icon: Car, label: 'Skuter', color: TRANSPORT_CONFIG.scooter.color },
-}
-const PROVIDER_LOGO: Record<string, string> = {
-  airbnb:  'https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/Airbnb_Logo_B%C3%A9lo.svg/120px-Airbnb_Logo_B%C3%A9lo.svg.png',
-  booking: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/be/Booking.com_logo.svg/120px-Booking.com_logo.svg.png',
 }
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
@@ -136,8 +132,7 @@ function AccommodationCard({ acc }: { acc: any }) {
   const nights = (accCheckIn && accCheckOut) ? accommodationNights(acc) : null
   const perNight = (nights && acc.price && nights > 0) ? acc.price / nights : null
 
-  const providerKey = (acc.provider ?? acc.usługodawca ?? '').toLowerCase()
-  const providerLogo = Object.entries(PROVIDER_LOGO).find(([k]) => providerKey.includes(k))?.[1]
+  const provider = acc.provider || acc.usługodawca
 
   const amenities = [
     acc.beds      && `${acc.beds} ${acc.beds === 1 ? 'łóżko' : acc.beds < 5 ? 'łóżka' : 'łóżek'}`,
@@ -190,9 +185,9 @@ function AccommodationCard({ acc }: { acc: any }) {
                 <Building2 size={34} />
               </div>
             )}
-            {providerLogo && (
-              <div className="accommodation-provider-logo">
-                <img src={providerLogo} alt={acc.provider ?? acc.usługodawca} />
+            {provider && (
+              <div className="accommodation-provider">
+                {provider}
               </div>
             )}
             {photos.length > 1 && (

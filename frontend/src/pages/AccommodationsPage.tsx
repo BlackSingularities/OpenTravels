@@ -12,7 +12,7 @@ import AppIcon, { type AppIconName } from '../components/icons/AppIcon'
 import CountryFlag from '../components/ui/CountryFlag'
 import ImageWithFallback from '../components/ui/ImageWithFallback'
 import RegistryList, { byDateAsc, byDateDesc, byNumberDesc, type RegistryColumn } from '../components/registry/RegistryList'
-import { providerLogo, accommodationAddress, pricePerNightPln } from '../components/accommodation/AccommodationModal'
+import { accommodationAddress, pricePerNightPln } from '../components/accommodation/AccommodationModal'
 
 /** A stay with the figures every tile, sort and sum needs, computed once. */
 interface StayRow {
@@ -26,8 +26,8 @@ interface StayRow {
 }
 
 const AMENITIES: Array<[string, AppIconName, string]> = [
-  ['wifi', 'wifi', 'Wi-Fi'], ['airConditioning', 'thermometer', 'Klimatyzacja'], ['kitchen', 'food', 'Kuchnia'],
-  ['washingMachine', 'refresh', 'Pralka'], ['balcony', 'tree', 'Balkon'], ['elevator', 'layers', 'Winda'],
+  ['wifi', 'wifi', 'Wi-Fi'], ['airConditioning', 'air-vent', 'Klimatyzacja'], ['kitchen', 'food', 'Kuchnia'],
+  ['washingMachine', 'washing-machine', 'Pralka'], ['balcony', 'door-open', 'Balkon'], ['elevator', 'move-vertical', 'Winda'],
 ]
 
 const time = (v: string) => (v.includes('T') ? v.slice(11, 16) : null)
@@ -50,7 +50,6 @@ function toRow(acc: any, i: number): StayRow {
 function StayTile({ row, onOpen }: { row: StayRow; onOpen: () => void }) {
   const { acc } = row
   const photo = acc.photos?.[0]
-  const logo = providerLogo(acc.provider)
   const amenities = AMENITIES.filter(([k]) => acc[k])
   const floor = acc.floor != null && acc.floor !== '' ? (Number(acc.floor) === 0 ? 'parter' : `piętro ${acc.floor}`) : null
   return (
@@ -60,7 +59,6 @@ function StayTile({ row, onOpen }: { row: StayRow; onOpen: () => void }) {
           ? <ImageWithFallback src={imgUrl(photo)} alt="" />
           : <AppIcon name="hotel" size={34} />}
         {acc.country && <span className="acc-flag" title={acc.country}><CountryFlag country={acc.country} /></span>}
-        {logo && <span className="acc-provider" title={acc.provider}><img src={logo} alt={acc.provider} /></span>}
         {row.nights > 0 && <span className="acc-nights num">{pluralize(row.nights, 'noc', 'noce', 'nocy')}</span>}
       </span>
 
@@ -72,6 +70,7 @@ function StayTile({ row, onOpen }: { row: StayRow; onOpen: () => void }) {
       {accommodationAddress(acc) && <span className="reg-text">{accommodationAddress(acc)}</span>}
 
       <span className="reg-facts">
+        {acc.provider && <span className="reg-fact"><AppIcon name="store" size={12} />{acc.provider}</span>}
         {time(row.checkIn) && <span className="reg-fact"><AppIcon name="login" size={12} />{time(row.checkIn)}</span>}
         {time(row.checkOut) && <span className="reg-fact"><AppIcon name="logout" size={12} />{time(row.checkOut)}</span>}
         {acc.beds && <span className="reg-fact"><AppIcon name="bed" size={12} />{acc.beds}</span>}
@@ -113,8 +112,7 @@ export default function AccommodationsPage() {
 
   const providers = distinct(r => r.acc.provider)
   const chips = providers.map(p => {
-    const logo = providerLogo(p)
-    return { key: p, label: p, icon: logo ? <img className="reg-chip-logo" src={logo} alt="" /> : undefined, match: (r: StayRow) => r.acc.provider === p }
+    return { key: p, label: p, icon: <AppIcon name="store" size={14} />, match: (r: StayRow) => r.acc.provider === p }
   })
 
   const columns: RegistryColumn<StayRow>[] = [

@@ -2,9 +2,10 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  AlertTriangle, Backpack, Clock, CloudRain, Compass, Globe2, Loader2, MapPin, Printer,
+  AlertTriangle, Backpack, Clock, Compass, Globe2, Loader2, MapPin, Printer,
   RefreshCw, Route, ShieldCheck, Sparkles, UtensilsCrossed, Wallet, Wand2,
 } from 'lucide-react'
+import { ClimateIcon } from '../components/icons/WeatherIcon'
 import {
   Bar, CartesianGrid, Cell, ComposedChart, Legend, Line, Pie, PieChart,
   ResponsiveContainer, Tooltip, XAxis, YAxis,
@@ -50,7 +51,7 @@ function asArray<T>(value: T[] | null | undefined): T[] {
 
 function Section({ id, icon: Icon, title, children, onRegenerate, regenerating }: {
   id: string
-  icon: typeof MapPin
+  icon: React.ComponentType<{ size: number }>
   title: string
   children: React.ReactNode
   onRegenerate?: () => void
@@ -400,7 +401,7 @@ export default function PlanViewPage() {
 
       {/* ── climate ── */}
       {(climateData.length > 0 || has(plan.climate?.whatToExpect)) && (
-        <Section id="klimat" icon={CloudRain} title="Klimat i pogoda">
+        <Section id="klimat" icon={ClimateIcon} title="Klimat i pogoda">
           {plan.climate?.whatToExpect && <p className="summary-note">{plan.climate.whatToExpect}</p>}
           {climateData.length > 0 && (
             <ResponsiveContainer width="100%" height={240}>
