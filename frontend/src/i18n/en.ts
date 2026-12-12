@@ -2845,8 +2845,6 @@ const en: Record<string, string> = {
   'od': 'from',
   'do': 'to',
   'osoba': 'person',
-  'rok': 'year',
-  'lat': 'years',
   'Układam od nowa {date}…': 'Arranging {date} again…',
   'Ceny i rozkłady to stan z planowania — sprawdź je przed wyjazdem.': 'Prices and timetables are from the time of planning. Check them before you go.',
   'punkt zwiedzania': 'sight',
