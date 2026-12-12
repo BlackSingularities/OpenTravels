@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { CalendarDays, Pencil } from 'lucide-react'
 import PlanDocument from '../../features/plan/PlanDocument'
 import PlanView from '../../features/plan-view/PlanView'
-import { useAuthStore } from '../../stores/authStore'
 
 type Page = 'plan' | 'scratch'
 
@@ -15,14 +14,13 @@ type Page = 'plan' | 'scratch'
  *   Read in the travel view (with ticking items off into real data), generated in the editor.
  */
 export default function TravelPlanTab({ travelId, editable = false }: { travelId: string; editable?: boolean }) {
-  const { isDemo } = useAuthStore()
   const key = `travel-plan-page:${travelId}`
   const [page, setPage] = useState<Page>(() => (sessionStorage.getItem(key) as Page) || 'plan')
   const go = (p: Page) => { setPage(p); try { sessionStorage.setItem(key, p) } catch { /* ignore */ } }
 
   if (!editable) return <>
     <PlanView key={travelId} travelId={travelId} />
-    {!isDemo && <p className="tpv-edit-link"><Link to={`/travel/${travelId}/edit?tab=plan`}><Pencil size={14} />Brudnopis i generowanie planu</Link></p>}
+    <p className="tpv-edit-link"><Link to={`/travel/${travelId}/edit?tab=plan`}><Pencil size={14} />Brudnopis i generowanie planu</Link></p>
   </>
 
   return <div className="tpv-workspace">

@@ -208,13 +208,15 @@ CREATE TABLE IF NOT EXISTS library_items (
     PRIMARY KEY (id, user_id)
 );
 
-CREATE TABLE IF NOT EXISTS share_tokens (
+-- Invitations to a household; the token itself is never stored.
+CREATE TABLE IF NOT EXISTS invites (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    token TEXT UNIQUE NOT NULL,
-    travel_id TEXT NOT NULL,
-    user_id INTEGER NOT NULL REFERENCES users(id),
-    expires_at TEXT,
-    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
+    token_hash TEXT UNIQUE NOT NULL,
+    owner_user_id INTEGER NOT NULL REFERENCES users(id),
+    created_by INTEGER NOT NULL REFERENCES users(id),
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+    expires_at TEXT NOT NULL,
+    used_at TEXT
 );
 
 -- DataService filters every flat table by user_id (and often travel_id) on
@@ -228,7 +230,6 @@ CREATE INDEX IF NOT EXISTS idx_other_transports_user_travel ON other_transports(
 CREATE INDEX IF NOT EXISTS idx_photos_user_travel ON photos(user_id, travel_id);
 CREATE INDEX IF NOT EXISTS idx_souvenirs_user_travel ON souvenirs(user_id, travel_id);
 CREATE INDEX IF NOT EXISTS idx_expenses_user_travel ON expenses(user_id, travel_id);
-CREATE INDEX IF NOT EXISTS idx_share_tokens_travel ON share_tokens(travel_id);
 CREATE INDEX IF NOT EXISTS idx_travel_plans_user ON travel_plans(user_id);
 CREATE INDEX IF NOT EXISTS idx_recordings_user ON recordings(user_id);
 CREATE INDEX IF NOT EXISTS idx_ai_usage_user_period ON ai_usage(user_id, period_start);

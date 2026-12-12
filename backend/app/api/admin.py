@@ -16,7 +16,8 @@ from ..services.email_service import send_activation_email, send_password_reset_
 from starlette.concurrency import run_in_threadpool
 from ..services import media_service
 from ..services import admin_insights_service as insights
-from ..services import editor_service
+from ..services import editor_service, invite_service
+from .. import instance
 from ..config import settings
 from ..database import db
 
@@ -75,11 +76,11 @@ def _status(u: User) -> str:
 
 
 def _activation_url(token: str) -> str:
-    return f"{settings.app_base_url}/activate?token={token}"
+    return f"{instance.base_url()}/activate?token={token}"
 
 
 def _reset_url(token: str) -> str:
-    return f"{settings.app_base_url}/reset-password?token={token}"
+    return f"{instance.base_url()}/reset-password?token={token}"
 
 
 def _user_dict(u: User) -> dict:
@@ -112,28 +113,25 @@ async def analytics(_: User = Depends(get_admin_user)):
     t0 = _time.monotonic()
     with db() as conn:
         # ── Users ────────────────────────────────────────────────
-        users_total    = conn.execute("SELECT COUNT(*) FROM users WHERE is_demo=0").fetchone()[0]
-        users_active   = conn.execute("SELECT COUNT(*) FROM users WHERE is_active=1 AND is_approved=1 AND is_demo=0").fetchone()[0]
-        users_pending  = conn.execute("SELECT COUNT(*) FROM users WHERE is_approved=0 AND is_demo=0").fetchone()[0]
-        users_blocked  = conn.execute("SELECT COUNT(*) FROM users WHERE is_active=0 AND is_approved=1 AND is_demo=0").fetchone()[0]
-        users_admin    = conn.execute("SELECT COUNT(*) FROM users WHERE is_admin=1 AND is_demo=0").fetchone()[0]
+        users_total    = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+        users_active   = conn.execute("SELECT COUNT(*) FROM users WHERE is_active=1 AND is_approved=1").fetchone()[0]
+        users_pending  = conn.execute("SELECT COUNT(*) FROM users WHERE is_approved=0").fetchone()[0]
+        users_blocked  = conn.execute("SELECT COUNT(*) FROM users WHERE is_active=0 AND is_approved=1").fetchone()[0]
+        users_admin    = conn.execute("SELECT COUNT(*) FROM users WHERE is_admin=1").fetchone()[0]
         # Activation funnel: registered → approved → activated
-        users_approved   = conn.execute("SELECT COUNT(*) FROM users WHERE is_approved=1 AND is_demo=0").fetchone()[0]
+        users_approved   = conn.execute("SELECT COUNT(*) FROM users WHERE is_approved=1").fetchone()[0]
         # Accounts from before e-mail activation have no activated_at but are active.
         users_activated  = conn.execute(
-            "SELECT COUNT(*) FROM users WHERE (activated_at IS NOT NULL OR (is_active=1 AND is_approved=1)) AND is_demo=0"
+            "SELECT COUNT(*) FROM users WHERE (activated_at IS NOT NULL OR (is_active=1 AND is_approved=1))"
         ).fetchone()[0]
 
-        # ── Content (excluding demo) ──────────────────────────────
-        demo_row = conn.execute("SELECT id FROM users WHERE is_demo=1 LIMIT 1").fetchone()
-        demo_id  = demo_row[0] if demo_row else -1
-
-        travels_total         = conn.execute("SELECT COUNT(*) FROM travels WHERE user_id != ? AND id != 'demo-seed-version'", (demo_id,)).fetchone()[0]
-        photos_total          = conn.execute("SELECT COUNT(*) FROM photos WHERE user_id != ?", (demo_id,)).fetchone()[0]
-        flights_total         = conn.execute("SELECT COUNT(*) FROM flights WHERE user_id != ?", (demo_id,)).fetchone()[0]
-        expenses_total        = conn.execute("SELECT COUNT(*) FROM expenses WHERE user_id != ?", (demo_id,)).fetchone()[0]
-        car_trips_total       = conn.execute("SELECT COUNT(*) FROM car_trips WHERE user_id != ?", (demo_id,)).fetchone()[0]
-        other_transports_total= conn.execute("SELECT COUNT(*) FROM other_transports WHERE user_id != ?", (demo_id,)).fetchone()[0]
+        # ── Content ───────────────────────────────────────────────
+        travels_total         = conn.execute("SELECT COUNT(*) FROM travels").fetchone()[0]
+        photos_total          = conn.execute("SELECT COUNT(*) FROM photos").fetchone()[0]
+        flights_total         = conn.execute("SELECT COUNT(*) FROM flights").fetchone()[0]
+        expenses_total        = conn.execute("SELECT COUNT(*) FROM expenses").fetchone()[0]
+        car_trips_total       = conn.execute("SELECT COUNT(*) FROM car_trips").fetchone()[0]
+        other_transports_total= conn.execute("SELECT COUNT(*) FROM other_transports").fetchone()[0]
 
         # ── Per-user averages ─────────────────────────────────────
         active_users_count = max(users_active, 1)
@@ -144,12 +142,11 @@ async def analytics(_: User = Depends(get_admin_user)):
         # ── Top users: travels + photos ───────────────────────────
         top_users = conn.execute("""
             SELECT u.username,
-                   COUNT(DISTINCT CASE WHEN t.id != 'demo-seed-version' THEN t.id END) AS travel_count,
+                   COUNT(DISTINCT t.id) AS travel_count,
                    COUNT(DISTINCT p.id) AS photo_count
             FROM users u
             LEFT JOIN travels t  ON t.user_id = u.id
             LEFT JOIN photos  p  ON p.user_id = u.id
-            WHERE u.is_demo = 0
             GROUP BY u.id
             ORDER BY travel_count DESC, photo_count DESC
             LIMIT 10
@@ -159,7 +156,7 @@ async def analytics(_: User = Depends(get_admin_user)):
         regs = conn.execute("""
             SELECT DATE(created_at) AS day, COUNT(*) AS cnt
             FROM users
-            WHERE is_demo = 0 AND created_at >= DATE('now', '-29 days')
+            WHERE created_at >= DATE('now', '-29 days')
             GROUP BY day ORDER BY day
         """).fetchall()
 
@@ -167,15 +164,9 @@ async def analytics(_: User = Depends(get_admin_user)):
         regs_monthly = conn.execute("""
             SELECT strftime('%Y-%m', created_at) AS month, COUNT(*) AS cnt
             FROM users
-            WHERE is_demo = 0 AND created_at >= DATE('now', '-365 days')
+            WHERE created_at >= DATE('now', '-365 days')
             GROUP BY month ORDER BY month
         """).fetchall()
-
-        # ── Share tokens ──────────────────────────────────────────
-        shares_total = conn.execute("SELECT COUNT(*) FROM share_tokens").fetchone()[0]
-        shares_active = conn.execute(
-            "SELECT COUNT(*) FROM share_tokens WHERE expires_at IS NULL OR expires_at > datetime('now')"
-        ).fetchone()[0]
 
     db_query_ms = round((_time.monotonic() - t0) * 1000, 1)
 
@@ -224,10 +215,6 @@ async def analytics(_: User = Depends(get_admin_user)):
             "photos_per_user": avg_photos,
             "flights_per_user": avg_flights,
         },
-        "sharing": {
-            "tokens_total": shares_total,
-            "tokens_active": shares_active,
-        },
         "top_users": [
             {"username": r[0], "travel_count": r[1], "photo_count": r[2]}
             for r in top_users
@@ -258,20 +245,6 @@ async def activity(limit: int = 60, _: User = Depends(get_admin_user)):
     return insights.activity(max(1, min(limit, 200)))
 
 
-@router.get("/shares")
-async def shares(_: User = Depends(get_admin_user)):
-    return insights.shares()
-
-
-@router.delete("/shares/{share_id}")
-async def revoke_share(share_id: int, _: User = Depends(get_admin_user)):
-    with db() as conn:
-        deleted = conn.execute("DELETE FROM share_tokens WHERE id = ?", (share_id,)).rowcount
-    if not deleted:
-        raise HTTPException(404, "Link nie istnieje")
-    return {"status": "revoked"}
-
-
 @router.get("/system")
 async def system(_: User = Depends(get_admin_user)):
     return await run_in_threadpool(insights.system_info)
@@ -285,6 +258,28 @@ async def list_users(_: User = Depends(get_admin_user)):
 @router.get("/users/pending")
 async def list_pending(_: User = Depends(get_admin_user)):
     return [_user_dict(u) for u in get_pending_users()]
+
+
+@router.get("/invites")
+async def list_invites(_: User = Depends(get_admin_user)):
+    return invite_service.open_invites()
+
+
+@router.post("/invites")
+async def create_invite(admin: User = Depends(get_admin_user)):
+    """A link for one person. It is shown once: only its hash is stored."""
+    if instance.registration() != "invite":
+        raise HTTPException(409, "Zaproszenia działają tylko w trybie dla domowników")
+    invite = invite_service.create(admin.id)
+    token = invite.pop("token")
+    return {**invite, "link": f"{instance.base_url()}/register?invite={token}"}
+
+
+@router.delete("/invites/{invite_id}")
+async def revoke_invite(invite_id: int, _: User = Depends(get_admin_user)):
+    if not invite_service.revoke(invite_id):
+        raise HTTPException(404, "Zaproszenie nie istnieje")
+    return {"status": "revoked"}
 
 
 @router.post("/users/{user_id}/approve")
@@ -320,8 +315,6 @@ def _require_user(user_id: int) -> User:
     user = get_user_by_id(user_id)
     if not user:
         raise HTTPException(404, "Użytkownik nie istnieje")
-    if user.is_demo:
-        raise HTTPException(403, "Konta demo nie można modyfikować")
     return user
 
 
@@ -365,8 +358,9 @@ async def admin_cancel_password_reset(user_id: int, _: User = Depends(get_admin_
 @router.post("/users/{user_id}/password")
 async def admin_set_password(user_id: int, body: SetPasswordBody, admin: User = Depends(get_admin_user)):
     _require_user(user_id)
-    if len(body.password) < 6:
-        raise HTTPException(422, "Hasło jest za krótkie (min. 6 znaków)")
+    minimum = instance.min_password_length()
+    if len(body.password) < minimum:
+        raise HTTPException(422, f"Hasło jest za krótkie (min. {minimum} znaków)")
     set_password(user_id, body.password)
     return {"status": "password_set", "self": user_id == admin.id}
 

@@ -12,18 +12,6 @@ def _auth(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
-def test_demo_account_is_read_only(client):
-    demo_token = client.get("/api/auth/demo").json()["access_token"]
-
-    response = client.post(
-        "/api/editor/travels",
-        headers=_auth(demo_token),
-        json={"name": "Nie powinno powstać"},
-    )
-
-    assert response.status_code == 403
-
-
 def test_users_cannot_read_each_others_travels(client, admin_token):
     created = client.post(
         "/api/editor/travels",

@@ -1,7 +1,7 @@
 """Read-only figures for the admin panel: per-user footprint, AI spend,
 an activity log stitched from timestamps already stored, and system state.
 
-Nothing here writes; every query skips the demo account."""
+Nothing here writes."""
 import os
 import platform
 import shutil
@@ -12,17 +12,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from .. import instance
 from ..config import settings
 from ..database import db
 
 _STARTED_AT = time.time()
 
 _FLAT_TABLES = ("travels", "photos", "flights", "car_trips", "other_transports", "expenses", "souvenirs", "travel_plans")
-
-
-def _demo_id(conn) -> int:
-    row = conn.execute("SELECT id FROM users WHERE is_demo=1 LIMIT 1").fetchone()
-    return row[0] if row else -1
 
 
 def _dir_size(path: Path) -> tuple[int, int]:
@@ -57,25 +53,19 @@ def _upload_roots() -> dict[str, Path]:
 def user_stats() -> list[dict[str, Any]]:
     period = _period_start()
     with db() as conn:
-        demo = _demo_id(conn)
         counts: dict[int, dict[str, int]] = {}
         for table in _FLAT_TABLES:
-            extra = " AND id != 'demo-seed-version'" if table == "travels" else ""
             for uid, cnt in conn.execute(
-                f"SELECT user_id, COUNT(*) FROM {table} WHERE user_id != ?{extra} GROUP BY user_id", (demo,)
+                f"SELECT user_id, COUNT(*) FROM {table} GROUP BY user_id"
             ).fetchall():
                 counts.setdefault(uid, {})[table] = cnt
         countries: dict[int, int] = {
             uid: cnt for uid, cnt in conn.execute(
                 """SELECT t.user_id, COUNT(DISTINCT c.value)
                    FROM travels t, json_each(t.data, '$.countries') c
-                   WHERE t.user_id != ? AND t.id != 'demo-seed-version'
-                   GROUP BY t.user_id""", (demo,)
+                   GROUP BY t.user_id"""
             ).fetchall()
         }
-        shares = dict(conn.execute(
-            "SELECT user_id, COUNT(*) FROM share_tokens WHERE expires_at IS NULL OR expires_at > datetime('now') GROUP BY user_id"
-        ).fetchall())
         ai_month = {r[0]: (r[1], r[2]) for r in conn.execute(
             "SELECT user_id, SUM(amount_usd), COUNT(*) FROM ai_usage WHERE period_start=? GROUP BY user_id", (period,)
         ).fetchall()}
@@ -84,9 +74,9 @@ def user_stats() -> list[dict[str, Any]]:
         ).fetchall()}
         last_travel = dict(conn.execute(
             """SELECT user_id, MAX(json_extract(data, '$.startDate')) FROM travels
-               WHERE user_id != ? AND id != 'demo-seed-version' GROUP BY user_id""", (demo,)
+               GROUP BY user_id"""
         ).fetchall())
-        user_ids = [r[0] for r in conn.execute("SELECT id FROM users WHERE is_demo=0").fetchall()]
+        user_ids = [r[0] for r in conn.execute("SELECT id FROM users").fetchall()]
 
     roots = _upload_roots()
     out = []
@@ -105,7 +95,6 @@ def user_stats() -> list[dict[str, Any]]:
             "souvenirs": c.get("souvenirs", 0),
             "plans": c.get("travel_plans", 0),
             "countries": countries.get(uid, 0),
-            "activeShares": shares.get(uid, 0),
             "lastTravelStart": last_travel.get(uid),
             "storageBytes": sum(storage.values()),
             "storage": storage,
@@ -180,7 +169,7 @@ def activity(limit: int = 60) -> list[dict[str, Any]]:
     with db() as conn:
         users = conn.execute(
             """SELECT id, username, created_at, approved_at, activated_at, last_login_at, password_changed_at
-               FROM users WHERE is_demo=0"""
+               FROM users"""
         ).fetchall()
         for r in users:
             for kind, at in (("registered", r[2]), ("approved", r[3]), ("activated", r[4]),
@@ -194,13 +183,6 @@ def activity(limit: int = 60) -> list[dict[str, Any]]:
         ).fetchall():
             events.append({"kind": "ai", "at": r[0], "userId": r[1], "username": r[2],
                            "detail": r[3], "usd": round(r[4] or 0, 6)})
-        for r in conn.execute(
-            """SELECT s.created_at, s.user_id, u.username, json_extract(t.data, '$.name')
-               FROM share_tokens s LEFT JOIN users u ON u.id = s.user_id
-               LEFT JOIN travels t ON t.id = s.travel_id AND t.user_id = s.user_id
-               ORDER BY s.created_at DESC LIMIT ?""", (limit,)
-        ).fetchall():
-            events.append({"kind": "share", "at": r[0], "userId": r[1], "username": r[2], "detail": r[3]})
 
     def _key(e: dict) -> str:
         # Mixed formats ('2026-10-01T10:00:00Z' vs '2026-10-01 10:00:00') sort the same once normalised.
@@ -210,61 +192,38 @@ def activity(limit: int = 60) -> list[dict[str, Any]]:
     return events[:limit]
 
 
-# ── shares ──────────────────────────────────────────────────────────────────
-
-def shares() -> list[dict[str, Any]]:
-    with db() as conn:
-        rows = conn.execute(
-            """SELECT s.id, s.travel_id, s.user_id, u.username, json_extract(t.data, '$.name'),
-                      s.created_at, s.expires_at,
-                      (s.expires_at IS NULL OR s.expires_at > datetime('now')) AS active
-               FROM share_tokens s LEFT JOIN users u ON u.id = s.user_id
-               LEFT JOIN travels t ON t.id = s.travel_id AND t.user_id = s.user_id
-               ORDER BY s.created_at DESC"""
-        ).fetchall()
-    return [
-        {"id": r[0], "travelId": r[1], "userId": r[2], "username": r[3], "travelName": r[4],
-         "createdAt": r[5], "expiresAt": r[6], "active": bool(r[7])}
-        for r in rows
-    ]
-
-
 # ── content ─────────────────────────────────────────────────────────────────
 
 def content_extras() -> dict[str, Any]:
     with db() as conn:
-        demo = _demo_id(conn)
-        base = "FROM travels WHERE user_id != ? AND id != 'demo-seed-version'"
+        base = "FROM travels"
         by_year = conn.execute(
             f"""SELECT substr(json_extract(data, '$.startDate'), 1, 4) AS y, COUNT(*) {base}
-                AND json_extract(data, '$.startDate') IS NOT NULL GROUP BY y ORDER BY y""", (demo,)
+                WHERE json_extract(data, '$.startDate') IS NOT NULL GROUP BY y ORDER BY y"""
         ).fetchall()
         top_countries = conn.execute(
             """SELECT c.value, COUNT(*) FROM travels t, json_each(t.data, '$.countries') c
-               WHERE t.user_id != ? AND t.id != 'demo-seed-version'
-               GROUP BY c.value ORDER BY COUNT(*) DESC LIMIT 12""", (demo,)
+               GROUP BY c.value ORDER BY COUNT(*) DESC LIMIT 12"""
         ).fetchall()
         countries = conn.execute(
-            """SELECT COUNT(DISTINCT c.value) FROM travels t, json_each(t.data, '$.countries') c
-               WHERE t.user_id != ? AND t.id != 'demo-seed-version'""", (demo,)
+            """SELECT COUNT(DISTINCT c.value) FROM travels t, json_each(t.data, '$.countries') c"""
         ).fetchone()[0]
         accommodations = conn.execute(
-            f"SELECT COALESCE(SUM(json_array_length(data, '$.accommodation')), 0) {base}", (demo,)
+            f"SELECT COALESCE(SUM(json_array_length(data, '$.accommodation')), 0) {base}"
         ).fetchone()[0]
         with_summary = conn.execute(
-            f"SELECT COUNT(*) {base} AND json_extract(data, '$.summary') IS NOT NULL", (demo,)
+            f"SELECT COUNT(*) {base} WHERE json_extract(data, '$.summary') IS NOT NULL"
         ).fetchone()[0]
-        souvenirs = conn.execute("SELECT COUNT(*) FROM souvenirs WHERE user_id != ?", (demo,)).fetchone()[0]
-        plans = conn.execute("SELECT COUNT(*) FROM travel_plans WHERE user_id != ?", (demo,)).fetchone()[0]
+        souvenirs = conn.execute("SELECT COUNT(*) FROM souvenirs").fetchone()[0]
+        plans = conn.execute("SELECT COUNT(*) FROM travel_plans").fetchone()[0]
         photos_unassigned = conn.execute(
-            "SELECT COUNT(*) FROM photos WHERE user_id != ? AND (travel_id IS NULL OR travel_id = '')", (demo,)
+            "SELECT COUNT(*) FROM photos WHERE (travel_id IS NULL OR travel_id = '')"
         ).fetchone()[0]
         recent_travels = conn.execute(
             f"""SELECT t.id, json_extract(t.data, '$.name'), json_extract(t.data, '$.startDate'),
                        json_extract(t.data, '$.endDate'), u.username
                 FROM travels t JOIN users u ON u.id = t.user_id
-                WHERE t.user_id != ? AND t.id != 'demo-seed-version'
-                ORDER BY json_extract(t.data, '$.startDate') DESC LIMIT 8""", (demo,)
+                ORDER BY json_extract(t.data, '$.startDate') DESC LIMIT 8"""
         ).fetchall()
     return {
         "byYear": [{"year": r[0], "count": r[1]} for r in by_year if r[0]],
@@ -401,7 +360,7 @@ def system_info() -> dict[str, Any]:
         disk = None
 
     return {
-        "app": {"version": "2.0.0", "baseUrl": settings.app_base_url, "uptimeSeconds": int(time.time() - _STARTED_AT),
+        "app": {"version": "2.0.0", "baseUrl": instance.base_url(), "uptimeSeconds": int(time.time() - _STARTED_AT),
                 "startedAt": datetime.fromtimestamp(_STARTED_AT, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")},
         "runtime": {"python": sys.version.split()[0], "sqlite": sqlite3.sqlite_version,
                     "platform": f"{platform.system()} {platform.release()}"},

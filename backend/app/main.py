@@ -12,6 +12,7 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 
+from . import modules
 from .config import settings
 from .services.media_security import is_media_path, verify_media_signature
 
@@ -36,11 +37,10 @@ from .api.editor import router as editor_router
 from .api.ai import router as ai_router
 from .api.planner import router as planner_router
 from .api.routing import router as routing_router
-from .api.sharing import router as sharing_router
-from .api.public import router as public_router
 from .api.bulk import router as bulk_router
 from .api.geocode import router as geocode_router
-from .api.subscription import router as subscription_router
+from .api.setup import router as setup_router
+from .api.legacy_android import router as legacy_android_router
 from .api.app_release import router as app_release_router
 from .api.recorder import router as recorder_router
 from .api.library import router as library_router
@@ -79,6 +79,16 @@ app.add_middleware(
 # the hundreds of KB with GPS coordinate arrays) — nothing upstream of this
 # container currently gzips API responses.
 app.add_middleware(GZipMiddleware, minimum_size=1024)
+
+
+# ---------------------------------------------------------------------------
+# Switched-off modules do not exist
+# ---------------------------------------------------------------------------
+@app.middleware("http")
+async def hide_inactive_modules(request: Request, call_next):
+    if request.url.path.startswith("/api/") and modules.blocked_by(request.url.path):
+        return JSONResponse(status_code=404, content={"detail": "Not Found"})
+    return await call_next(request)
 
 
 # ---------------------------------------------------------------------------
@@ -170,11 +180,10 @@ app.include_router(editor_router)
 app.include_router(ai_router)
 app.include_router(planner_router)
 app.include_router(routing_router)
-app.include_router(sharing_router)
-app.include_router(public_router)
 app.include_router(bulk_router)
 app.include_router(geocode_router)
-app.include_router(subscription_router)
+app.include_router(setup_router)
+app.include_router(legacy_android_router)
 app.include_router(app_release_router)
 app.include_router(recorder_router)
 app.include_router(library_router)
@@ -192,17 +201,14 @@ async def startup():
     # records can be converted without unnecessary network calls.
     currency_service.load_from_disk()
     init_db()
+    from . import instance
+    instance.forget_cache()
     # NAS library: rows left behind by a folder removed mid-scan (or a scan cut
     # off by a restart of the container) are dropped; the NAS is not touched.
     from .services import library_service
     library_service.purge_orphans()
     from .services.user_service import encrypt_legacy_sensitive_settings
     encrypt_legacy_sensitive_settings()
-    from .services.demo_seed import seed_demo
-    try:
-        seed_demo()
-    except Exception as e:
-        logger.warning("Demo seed warning: %s", e)
     # Canonicalize the data model (idempotent — English keys/slugs, [lat,lng]
     # coordinates, GPX-derived distance/endpoints). Safe to run on every startup;
     # a fresh deploy migrates prod once, later restarts are no-ops.
@@ -234,6 +240,8 @@ async def startup():
     except Exception as e:
         logger.warning("Currency conversion backfill warning: %s", e)
     asyncio.create_task(_media_cleanup_loop())
+    from .services import backup_service
+    asyncio.create_task(backup_service.loop())
     logger.info("Travels API started")
 
 

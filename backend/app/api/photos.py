@@ -3,6 +3,7 @@ from starlette.concurrency import run_in_threadpool
 from pathlib import Path
 from typing import List, Optional
 
+from .. import modules
 from ..dependencies import get_current_user
 from ..services.user_service import User, get_effective_user_id
 from ..services.data_service import get_data_service
@@ -93,7 +94,7 @@ async def list_photos(
 async def photos_meta(current_user: User = Depends(get_current_user)):
     uid = get_effective_user_id(current_user.id)
     photos = get_data_service(current_user.id).photos
-    library = lib.meta(uid)
+    library = lib.meta(uid) if modules.is_active("library") else {"cameras": [], "years": [], "total": 0, "withoutGps": 0}
 
     cameras = sorted({p.get("camera") for p in photos if p.get("camera")} | set(library["cameras"]))
     tags = sorted({t for p in photos for t in (p.get("tags") or [])})

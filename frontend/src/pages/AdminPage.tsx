@@ -2,31 +2,33 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  LayoutDashboard, Users, Globe, Bot, Images, Gauge, Link2, FolderTree,
+  LayoutDashboard, Users, Globe, Bot, Images, Gauge, Link2, FolderTree, Settings,
 } from 'lucide-react'
 import { useAuthStore } from '../stores/authStore'
 import { useTopBarSlot } from '../hooks/useTopBarSlot'
 import { withBase } from '../config/env'
 import BarStats from '../components/ui/BarStats'
-import { formatAiCredits } from '../utils/aiCredits'
+import { useQuery } from '@tanstack/react-query'
+import { instanceApi } from '../api/instance'
+import { queryKeys } from '../config/queryKeys'
+import { useInstance } from '../hooks/useInstance'
 import MediaManager from './admin/MediaManager'
 import LibraryTab from './admin/LibraryTab'
 import OverviewTab from './admin/OverviewTab'
 import UsersTab from './admin/UsersTab'
 import ContentTab from './admin/ContentTab'
 import AiTab from './admin/AiTab'
+import InstanceTab from './admin/InstanceTab'
 import SystemTab from './admin/SystemTab'
 import IntegrationsTab from './admin/IntegrationsTab'
 import {
-  fmtBytes, fmtNum, useAdminAiUsage, useAdminAnalytics, useAdminSystem, useAdminUsers,
+  fmtBytes, fmtNum, fmtUsd, useAdminAiUsage, useAdminAnalytics, useAdminSystem, useAdminUsers,
 } from './admin/adminData'
 import { userStatus } from './admin/UserManageModal'
 
-export type AdminTab = 'overview' | 'users' | 'content' | 'ai' | 'media' | 'library' | 'system' | 'integrations'
+export type AdminTab = 'overview' | 'users' | 'content' | 'ai' | 'media' | 'library' | 'system' | 'integrations' | 'instance'
 
 export type Ping = { ms: number | null; state: 'ok' | 'slow' | 'error' | 'checking' }
-
-const TAB_IDS: AdminTab[] = ['overview', 'users', 'content', 'ai', 'media', 'library', 'system', 'integrations']
 
 /** Round-trip to the readiness probe every 10 s — the one number that says the API is alive. */
 function usePing(): Ping {
@@ -59,11 +61,12 @@ export default function AdminPage() {
 
 function AdminConsole() {
   const [params, setParams] = useSearchParams()
-  const raw = params.get('tab') as AdminTab | null
-  const tab: AdminTab = raw && TAB_IDS.includes(raw) ? raw : 'overview'
   const go = (next: AdminTab) => setParams(next === 'overview' ? {} : { tab: next }, { replace: true })
 
   const ping = usePing()
+  const { data: instance } = useInstance()
+  const { data: modules = [] } = useQuery({ queryKey: queryKeys.modules(), queryFn: instanceApi.modules })
+  const unfinished = modules.filter(m => m.enabled && !m.ready).length
   const slot = useTopBarSlot()
   const { data: users = [] } = useAdminUsers()
   const { data: analytics } = useAdminAnalytics()
@@ -72,28 +75,30 @@ function AdminConsole() {
 
   const pending = users.filter(u => userStatus(u) === 'pending').length
   const awaiting = users.filter(u => userStatus(u) === 'awaiting_activation').length
-  const integrationsOn = system ? [system.integrations.smtp, system.integrations.openrouter].filter(Boolean).length : null
   const storageTotal = system?.storage.reduce((s, x) => s + x.bytes, 0)
 
-  const nav: { id: AdminTab; label: string; icon: React.ElementType; meta?: string; alert?: number }[] = [
+  const all: { id: AdminTab; label: string; icon: React.ElementType; meta?: string; alert?: number; hidden?: boolean }[] = [
     { id: 'overview', label: 'Przegląd', icon: LayoutDashboard },
-    { id: 'users', label: 'Konta', icon: Users, meta: users.length ? fmtNum(users.length) : undefined, alert: pending + awaiting },
+    { id: 'users', label: 'Konta', icon: Users, meta: users.length ? fmtNum(users.length) : undefined, alert: pending + awaiting, hidden: instance?.mode === 'solo' },
     { id: 'content', label: 'Treści', icon: Globe, meta: analytics ? `${fmtNum(analytics.content.travels)} podr.` : undefined },
-    { id: 'ai', label: 'Zużycie AI', icon: Bot, meta: ai ? `${formatAiCredits(ai.month.usd)} kr.` : undefined },
+    { id: 'ai', label: 'Zużycie AI', icon: Bot, meta: ai ? fmtUsd(ai.month.usd) : undefined, hidden: !instance?.modules?.ai },
     { id: 'media', label: 'Media', icon: Images },
-    { id: 'library', label: 'Biblioteka NAS', icon: FolderTree },
+    { id: 'library', label: 'Biblioteka', icon: FolderTree, hidden: !instance?.modules?.library },
     { id: 'system', label: 'System', icon: Gauge, meta: ping.ms !== null ? `${ping.ms} ms` : ping.state === 'error' ? 'błąd' : undefined },
-    { id: 'integrations', label: 'Integracje', icon: Link2, meta: integrationsOn !== null ? `${integrationsOn}/2` : undefined, alert: integrationsOn !== null && integrationsOn < 2 ? 2 - integrationsOn : 0 },
+    { id: 'integrations', label: 'Integracje', icon: Link2, alert: unfinished, hidden: !modules.some(m => (m.id === 'ai' || m.id === 'mail') && m.enabled) },
+    { id: 'instance', label: 'Moduły i serwer', icon: Settings },
   ]
+  const nav = all.filter(item => !item.hidden)
+  const tab: AdminTab = nav.find(item => item.id === params.get('tab'))?.id ?? 'overview'
 
   const stats = (
     <BarStats
       label="Najważniejsze liczby"
       stats={[
-        { icon: 'people', label: 'Konta', value: analytics ? fmtNum(analytics.users.total) : '—' },
+        ...(instance?.mode === 'solo' ? [] : [{ icon: 'people' as const, label: 'Konta', value: analytics ? fmtNum(analytics.users.total) : '—' }]),
         { icon: 'trips', label: 'Podróże', value: analytics ? fmtNum(analytics.content.travels) : '—' },
         { icon: 'photo', label: 'Zdjęcia', value: analytics ? fmtNum(analytics.content.photos) : '—' },
-        { icon: 'ai', label: 'AI w miesiącu', value: ai ? `${formatAiCredits(ai.month.usd)} kr.` : '—' },
+        ...(instance?.modules?.ai ? [{ icon: 'ai' as const, label: 'AI w miesiącu', value: ai ? fmtUsd(ai.month.usd) : '—' }] : []),
         { icon: 'folder', label: 'Dysk', value: storageTotal !== undefined ? fmtBytes(storageTotal) : '—' },
         { icon: 'wifi', label: 'API', value: <span className={`adm-ping adm-ping--${ping.state}`}>{ping.ms !== null ? `${ping.ms} ms` : ping.state === 'error' ? 'niedostępne' : '…'}</span> },
       ]}
@@ -130,6 +135,7 @@ function AdminConsole() {
         {tab === 'library' && <LibraryTab />}
         {tab === 'system' && <SystemTab ping={ping} />}
         {tab === 'integrations' && <IntegrationsTab />}
+        {tab === 'instance' && <InstanceTab />}
       </main>
     </div>
   )

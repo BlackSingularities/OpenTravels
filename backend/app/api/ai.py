@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
-from ..dependencies import get_current_user, get_writable_user, get_ai_editor_user
+from ..dependencies import get_current_user
 from ..services.user_service import User, get_effective_user_id
 from ..services import ai_editor_service as svc
 
@@ -50,7 +50,7 @@ async def draft_ai_editor(
     apply_policy: str = Form(default="empty_only"),
     files: list[UploadFile] = File(default=[]),
     file_purposes: str = Form(default="[]"),
-    current_user: User = Depends(get_ai_editor_user),
+    current_user: User = Depends(get_current_user),
 ):
     if mode not in ("create", "edit", "auto"):
         raise HTTPException(400, "Invalid AI editor mode")
@@ -69,7 +69,7 @@ async def draft_ai_editor(
 
 
 @router.post("/editor/apply")
-async def apply_ai_editor(body: ApplyBody, current_user: User = Depends(get_ai_editor_user)):
+async def apply_ai_editor(body: ApplyBody, current_user: User = Depends(get_current_user)):
     try:
         return svc.apply_ai_draft(get_effective_user_id(current_user.id), body.draft, body.acceptedChangeIds, body.applyPolicy)
     except ValueError as exc:
@@ -79,7 +79,7 @@ async def apply_ai_editor(body: ApplyBody, current_user: User = Depends(get_ai_e
 
 
 @router.post("/editor/validate")
-async def validate_ai_editor(body: ValidateBody, current_user: User = Depends(get_ai_editor_user)):
+async def validate_ai_editor(body: ValidateBody, current_user: User = Depends(get_current_user)):
     return svc.validate_ai_draft(
         get_effective_user_id(current_user.id),
         body.draft,

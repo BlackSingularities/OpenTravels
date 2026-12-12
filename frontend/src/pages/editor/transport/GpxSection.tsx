@@ -7,8 +7,7 @@ import { MAP_PROVIDERS, DEFAULT_MAP_PROVIDER } from '../../../config/mapProvider
 import { withBase } from '../../../config/env'
 import RouteEditor from '../../../components/map/RouteEditor'
 import type { GpxStats } from '../../../types'
-import { ChevronDown, ChevronUp, Clock, Crown, Loader2, LockKeyhole, MapPin, Pencil, RefreshCw, Route, Ruler, Trash2, TrendingUp, Upload } from 'lucide-react'
-import { useSubscription } from '../../../components/premium/PremiumGate'
+import { ChevronDown, ChevronUp, Clock, Loader2, MapPin, Pencil, RefreshCw, Route, Ruler, Trash2, TrendingUp, Upload } from 'lucide-react'
 
 // ── GPX map: parse .gpx URL → polyline ───────────────────────────────────────
 
@@ -130,7 +129,6 @@ export default function GpxSection({
   endCoord?: string
   onChanged: (url: string | null, stats: GpxStats | null, startCoord?: string, endCoord?: string) => void
 }) {
-  const { data: subscription } = useSubscription()
   const [uploading, setUploading] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -143,13 +141,6 @@ export default function GpxSection({
   useEffect(() => {
     if (currentUrl) setShowMap(true)
   }, [currentUrl])
-
-  if (subscription && !subscription.features.gpx_editor) return (
-    <div className="gpx-premium-lock">
-      <div><LockKeyhole /><span><strong>Zaawansowane trasy GPX</strong><small>Importowanie, rysowanie i edycja śladów są dostępne w Premium.</small></span></div>
-      <a href="/account"><Crown /> Zobacz plany</a>
-    </div>
-  )
 
   const handleUpload = async (file: File) => {
     if (!itemId) return

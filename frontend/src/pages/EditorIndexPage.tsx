@@ -1,3 +1,4 @@
+import { useModule } from '../hooks/useInstance'
 import { useState, useMemo, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -30,6 +31,7 @@ const STEPS: Array<{ icon: LucideIcon; label: string }> = [
 ]
 
 export default function EditorIndexPage() {
+  const hasAi = useModule('ai')
   const queryClient = useQueryClient()
   const navigate = useNavigate()
 
@@ -270,12 +272,12 @@ export default function EditorIndexPage() {
             >
               <Eye size={12} /> Podgląd
             </Link>
-            <button
+            {hasAi && <button
               onClick={() => navigate(`/editor/ai?travel=${selected.id}`)}
               style={{ display: 'block', width: '100%', textAlign: 'center', fontSize: '0.75rem', padding: '0.4rem', borderRadius: 6, background: 'var(--bg-secondary)', color: 'var(--text-secondary)', border: '1px solid var(--border-color)', cursor: 'pointer' }}
             >
               <Bot size={12} /> Edytor AI
-            </button>
+            </button>}
             <Link
               to="/editor/bulk"
               style={{ display: 'block', textAlign: 'center', fontSize: '0.75rem', padding: '0.4rem', borderRadius: 6, background: 'var(--bg-secondary)', color: 'var(--text-secondary)', textDecoration: 'none', border: '1px solid var(--border-color)' }}

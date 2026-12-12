@@ -8,11 +8,6 @@ _PNG_BYTES = base64.b64decode(
 )
 
 
-def _demo_headers(client: TestClient) -> dict[str, str]:
-    token = client.get("/api/auth/demo").json()["access_token"]
-    return {"Authorization": f"Bearer {token}"}
-
-
 def _create_travel(client: TestClient, headers: dict[str, str], name: str) -> str:
     r = client.post("/api/editor/travels", json={"name": name}, headers=headers)
     assert r.status_code == 200
@@ -88,11 +83,3 @@ def test_bulk_delete_photos(client: TestClient, admin_token: str):
     assert r.status_code == 200
     assert r.json()["deleted"] == 1
     assert client.get(f"/api/photos/{photo_id}", headers=headers).status_code == 404
-
-
-def test_bulk_photo_endpoints_reject_demo(client: TestClient):
-    # Demo is read-only, so get_writable_user rejects it (403) before the
-    # bulk_editor premium check would ever run — same as every other /api/bulk/* route.
-    headers = _demo_headers(client)
-    r = client.put("/api/bulk/photos/coordinates", headers=headers, json={"ids": ["x"], "coordinates": None})
-    assert r.status_code == 403

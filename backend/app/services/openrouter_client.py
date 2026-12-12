@@ -243,7 +243,7 @@ def complete_json(
     }
     response = chat(provider, payload)
     if usage_user_id is not None:
-        from .subscription_service import record_usage, response_cost
+        from .ai_usage_service import record_usage, response_cost
         record_usage(usage_user_id, response_cost(response), usage_operation, {"model": model, "provider": provider["id"]})
     content = (response.get("choices") or [{}])[0].get("message", {}).get("content") or ""
     return extract_json(content), model

@@ -5,7 +5,7 @@ from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, Request
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
-from ..dependencies import get_writable_user, get_gpx_user, get_ai_summary_user, get_admin_user
+from ..dependencies import get_current_user, get_admin_user
 from ..services import library_service
 from ..services.user_service import User, get_effective_user_id
 from ..services import editor_service as svc
@@ -74,7 +74,7 @@ def _check_document(file: UploadFile, data: bytes) -> None:
 @router.post("/travels")
 async def create_travel(
     body: Dict[str, Any] = Body(default={}),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     uid = get_effective_user_id(current_user.id)
     new_id = svc.create_travel(uid, body)
@@ -86,7 +86,7 @@ async def create_travel(
 async def update_travel(
     travel_id: str,
     body: Dict[str, Any] = Body(default={}),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     uid = get_effective_user_id(current_user.id)
     ok = svc.update_travel(uid, travel_id, body)
@@ -162,7 +162,7 @@ def _clean_plan_sheet(raw: Any) -> Dict[str, Any]:
 async def update_travel_plan(
     travel_id: str,
     body: Dict[str, Any] = Body(default={}),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     if "blocks" in body:
         try:
@@ -204,7 +204,7 @@ def generate_plan_block(
     travel_id: str,
     kind: str,
     body: Dict[str, Any] = Body(default={}),
-    current_user: User = Depends(get_ai_summary_user),
+    current_user: User = Depends(get_current_user),
 ):
     """Build a day schedule or a trip map from text with AI and return it **without saving**."""
     if kind not in ("days", "map"):
@@ -230,7 +230,7 @@ def generate_plan_block(
 # ── plan visualisation (planView) ───────────────────────────────────────────
 
 @router.put("/travels/{travel_id}/plan-view")
-def update_plan_view(travel_id: str, body: Dict[str, Any] = Body(default={}), current_user: User = Depends(get_writable_user)):
+def update_plan_view(travel_id: str, body: Dict[str, Any] = Body(default={}), current_user: User = Depends(get_current_user)):
     """Save the whole visualisation (party, ticked bookings, edited items)."""
     try:
         return view_svc.save_view(get_effective_user_id(current_user.id), travel_id, body)
@@ -243,7 +243,7 @@ def update_plan_view(travel_id: str, body: Dict[str, Any] = Body(default={}), cu
 @router.post("/travels/{travel_id}/plan-view/generate")
 @limiter.limit("6/minute")
 def generate_plan_view(request: Request, travel_id: str, body: Dict[str, Any] = Body(default={}),
-                       current_user: User = Depends(get_ai_summary_user)):
+                       current_user: User = Depends(get_current_user)):
     """Regenerate the plan (scope all | frame | day:RRRR-MM-DD) with AI and save it; the previous version is kept for undo."""
     scope = body.get("scope") if isinstance(body.get("scope"), str) else "all"
     try:
@@ -257,7 +257,7 @@ def generate_plan_view(request: Request, travel_id: str, body: Dict[str, Any] = 
 
 
 @router.post("/travels/{travel_id}/plan-view/undo")
-def undo_plan_view(travel_id: str, current_user: User = Depends(get_writable_user)):
+def undo_plan_view(travel_id: str, current_user: User = Depends(get_current_user)):
     view = view_svc.restore_previous(get_effective_user_id(current_user.id), travel_id)
     if view is None:
         raise HTTPException(404, "Brak wcześniejszej wersji planu")
@@ -266,7 +266,7 @@ def undo_plan_view(travel_id: str, current_user: User = Depends(get_writable_use
 
 @router.post("/travels/{travel_id}/plan-view/items/{item_id}/execute")
 def execute_plan_item(travel_id: str, item_id: str, body: Dict[str, Any] = Body(default={}),
-                      current_user: User = Depends(get_writable_user)):
+                      current_user: User = Depends(get_current_user)):
     """Move a plan item into the trip's data. ``dryRun`` returns the record it would create."""
     override = body.get("record") if isinstance(body.get("record"), dict) else None
     try:
@@ -279,7 +279,7 @@ def execute_plan_item(travel_id: str, item_id: str, body: Dict[str, Any] = Body(
 
 @router.post("/travels/{travel_id}/plan-view/items/{item_id}/status")
 def set_plan_item_status(travel_id: str, item_id: str, body: Dict[str, Any] = Body(default={}),
-                         current_user: User = Depends(get_writable_user)):
+                         current_user: User = Depends(get_current_user)):
     try:
         return view_svc.set_item_status(get_effective_user_id(current_user.id), travel_id, item_id, str(body.get("status") or ""))
     except LookupError:
@@ -292,7 +292,7 @@ def set_plan_item_status(travel_id: str, item_id: str, body: Dict[str, Any] = Bo
 async def update_travel_summary(
     travel_id: str,
     body: Dict[str, Any] = Body(default={}),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     """Save the "Podsumowanie" blob. Sections merge shallowly so a list entry can
     actually be deleted; `update_travel` preserves the key across metadata saves."""
@@ -308,7 +308,7 @@ async def generate_travel_summary(
     request: Request,
     travel_id: str,
     body: Dict[str, Any] = Body(default={}),
-    current_user: User = Depends(get_ai_summary_user),
+    current_user: User = Depends(get_current_user),
 ):
     """Generate a summary (or one section) and return it **without saving**, so a
     bad generation can never overwrite hand-written text."""
@@ -331,7 +331,7 @@ async def generate_travel_summary(
 @router.delete("/travels/{travel_id}")
 async def delete_travel(
     travel_id: str,
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     uid = get_effective_user_id(current_user.id)
     ok = svc.delete_travel(uid, travel_id)
@@ -349,7 +349,7 @@ async def delete_travel(
 async def create_flight(
     travel_id: str,
     body: Dict[str, Any] = Body(default={}),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     new_id = svc.create_flight(get_effective_user_id(current_user.id), travel_id, body)
     return {"id": new_id, "ok": True}
@@ -359,7 +359,7 @@ async def create_flight(
 async def update_flight(
     flight_id: str,
     body: Dict[str, Any] = Body(default={}),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     ok = svc.update_flight(get_effective_user_id(current_user.id), flight_id, body)
     if not ok:
@@ -370,7 +370,7 @@ async def update_flight(
 @router.delete("/flights/{flight_id}")
 async def delete_flight(
     flight_id: str,
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     ok = svc.delete_flight(get_effective_user_id(current_user.id), flight_id)
     if not ok:
@@ -386,7 +386,7 @@ async def delete_flight(
 async def create_car_trip(
     travel_id: str,
     body: Dict[str, Any] = Body(default={}),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     new_id = svc.create_car_trip(get_effective_user_id(current_user.id), travel_id, body)
     return {"id": new_id, "ok": True}
@@ -396,7 +396,7 @@ async def create_car_trip(
 async def update_car_trip(
     trip_id: str,
     body: Dict[str, Any] = Body(default={}),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     ok = svc.update_car_trip(get_effective_user_id(current_user.id), trip_id, body)
     if not ok:
@@ -407,7 +407,7 @@ async def update_car_trip(
 @router.delete("/car-trips/{trip_id}")
 async def delete_car_trip(
     trip_id: str,
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     ok = svc.delete_car_trip(get_effective_user_id(current_user.id), trip_id)
     if not ok:
@@ -423,7 +423,7 @@ async def delete_car_trip(
 async def create_other_transport(
     travel_id: str,
     body: Dict[str, Any] = Body(default={}),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     new_id = svc.create_other_transport(get_effective_user_id(current_user.id), travel_id, body)
     return {"id": new_id, "ok": True}
@@ -433,7 +433,7 @@ async def create_other_transport(
 async def update_other_transport(
     transport_id: str,
     body: Dict[str, Any] = Body(default={}),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     ok = svc.update_other_transport(get_effective_user_id(current_user.id), transport_id, body)
     if not ok:
@@ -444,7 +444,7 @@ async def update_other_transport(
 @router.delete("/other-transports/{transport_id}")
 async def delete_other_transport(
     transport_id: str,
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     ok = svc.delete_other_transport(get_effective_user_id(current_user.id), transport_id)
     if not ok:
@@ -460,7 +460,7 @@ async def delete_other_transport(
 async def upload_model3d(
     item_id: str,
     file: UploadFile = File(...),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     if not file.filename:
         raise HTTPException(400, "Brak nazwy pliku")
@@ -476,7 +476,7 @@ async def upload_model3d(
 @router.delete("/expenses/{item_id}/model3d")
 async def delete_model3d(
     item_id: str,
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     svc.delete_model3d(get_effective_user_id(current_user.id), item_id)
     return {"ok": True}
@@ -491,7 +491,7 @@ async def upload_gpx(
     transport_type: str,
     item_id: str,
     file: UploadFile = File(...),
-    current_user: User = Depends(get_gpx_user),
+    current_user: User = Depends(get_current_user),
 ):
     if transport_type not in ("flight", "car_trip", "other_transport"):
         raise HTTPException(400, "Nieprawidłowy typ transportu")
@@ -508,7 +508,7 @@ async def upload_gpx(
 async def delete_gpx(
     transport_type: str,
     item_id: str,
-    current_user: User = Depends(get_gpx_user),
+    current_user: User = Depends(get_current_user),
 ):
     if transport_type not in ("flight", "car_trip", "other_transport"):
         raise HTTPException(400, "Nieprawidłowy typ transportu")
@@ -524,7 +524,7 @@ async def delete_gpx(
 async def create_accommodation(
     travel_id: str,
     body: Dict[str, Any] = Body(default={}),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     try:
         new_id = svc.add_accommodation(get_effective_user_id(current_user.id), travel_id, body)
@@ -538,7 +538,7 @@ async def update_accommodation(
     travel_id: str,
     acc_id: str,
     body: Dict[str, Any] = Body(default={}),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     ok = svc.update_accommodation(get_effective_user_id(current_user.id), travel_id, acc_id, body)
     if not ok:
@@ -550,7 +550,7 @@ async def update_accommodation(
 async def delete_accommodation(
     travel_id: str,
     acc_id: str,
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     ok = svc.delete_accommodation(get_effective_user_id(current_user.id), travel_id, acc_id)
     if not ok:
@@ -566,7 +566,7 @@ async def delete_accommodation(
 async def create_expense_item(
     travel_id: str,
     body: Dict[str, Any] = Body(default={}),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     new_id = svc.create_expense_item(get_effective_user_id(current_user.id), travel_id, body)
     return {"id": new_id, "ok": True}
@@ -576,7 +576,7 @@ async def create_expense_item(
 async def update_expense_item(
     item_id: str,
     body: Dict[str, Any] = Body(default={}),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     ok = svc.update_expense_item(get_effective_user_id(current_user.id), item_id, body)
     if not ok:
@@ -587,7 +587,7 @@ async def update_expense_item(
 @router.delete("/expenses/{item_id}")
 async def delete_expense_item(
     item_id: str,
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     ok = svc.delete_expense_item(get_effective_user_id(current_user.id), item_id)
     if not ok:
@@ -604,7 +604,7 @@ async def upload_photo(
     file: UploadFile = File(...),
     travel_id: str = Form(...),
     metadata: Optional[str] = Form(default=None),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     meta: dict = {}
     if metadata:
@@ -693,7 +693,7 @@ async def upload_video(
 async def update_photo(
     photo_id: str,
     body: Dict[str, Any] = Body(default={}),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     ok = svc.update_photo(get_effective_user_id(current_user.id), photo_id, body)
     if not ok:
@@ -704,7 +704,7 @@ async def update_photo(
 @router.delete("/photos/{photo_id}")
 async def delete_photo(
     photo_id: str,
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     photo = svc.get_photo(get_effective_user_id(current_user.id), photo_id)
     if not photo:
@@ -728,7 +728,7 @@ async def upload_image(
     file: UploadFile = File(...),
     travel_id: str = Form(...),
     subfolder: str = Form(default="misc"),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     file_bytes = await file.read()
     _check_image(file, file_bytes)
@@ -747,7 +747,7 @@ async def upload_document(
     file: UploadFile = File(...),
     travel_id: str = Form(...),
     subfolder: str = Form(default="attachments"),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     """Upload a PDF / image / receipt attachment (activities, expenses, tickets)."""
     file_bytes = await file.read()
@@ -771,7 +771,7 @@ async def upload_document(
 @router.delete("/images")
 async def delete_image_file(
     body: Dict[str, Any] = Body(...),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     url = body.get("url")
     if not url:

@@ -56,7 +56,7 @@ export default function ResetPasswordPage() {
       const data = await authApi.resetPassword(token!, password)
       setToken(data.access_token)
       const me = await authApi.me()
-      setUserInfo({ username: me.username, isAdmin: me.is_admin, userId: me.id, isDemo: false })
+      setUserInfo({ username: me.username, isAdmin: me.is_admin, userId: me.id })
       queryClient.clear()
       setState('success')
       setTimeout(() => navigate('/', { replace: true }), 1800)

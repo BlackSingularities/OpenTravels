@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { adminApi } from '../../api/auth'
-import { subscriptionApi, type SubscriptionStatus } from '../../api/subscription'
+import { useModule } from '../../hooks/useInstance'
 import type { AdminUser } from './UserManageModal'
 
 // ── shapes returned by /api/admin/* ─────────────────────────────────────────
@@ -10,7 +10,6 @@ export interface Analytics {
   funnel: { registered: number; approved: number; activated: number; active: number }
   content: { travels: number; photos: number; flights: number; car_trips: number; other_transports: number; expenses: number }
   averages: { travels_per_user: number; photos_per_user: number; flights_per_user: number }
-  sharing: { tokens_total: number; tokens_active: number }
   top_users: { username: string; travel_count: number; photo_count: number }[]
   content_extras: ContentExtras
   registrations_30d: { day: string; count: number }[]
@@ -40,7 +39,6 @@ export interface UserStats {
   souvenirs: number
   plans: number
   countries: number
-  activeShares: number
   lastTravelStart: string | null
   storageBytes: number
   storage: { images: number; gpx: number; models3d: number }
@@ -59,7 +57,7 @@ export interface AiUsage {
   recent: { at: string; username: string | null; operation: string; usd: number; model: string | null }[]
 }
 
-export type ActivityKind = 'registered' | 'approved' | 'activated' | 'login' | 'password' | 'ai' | 'share'
+export type ActivityKind = 'registered' | 'approved' | 'activated' | 'login' | 'password' | 'ai'
 
 export interface ActivityEvent {
   kind: ActivityKind
@@ -68,17 +66,6 @@ export interface ActivityEvent {
   username: string | null
   detail?: string | null
   usd?: number
-}
-
-export interface ShareRow {
-  id: number
-  travelId: string
-  userId: number
-  username: string | null
-  travelName: string | null
-  createdAt: string
-  expiresAt: string | null
-  active: boolean
 }
 
 export interface SystemInfo {
@@ -91,18 +78,14 @@ export interface SystemInfo {
   integrations: { smtp: boolean; openrouter: boolean; openrouterModel: string | null; sentry: boolean; brouter: string }
 }
 
-export type AdminSubscription = SubscriptionStatus & { userId: number; username: string }
-
 // ── queries shared between tabs (one cache entry each) ──────────────────────
 
 export const useAdminUsers = () => useQuery<AdminUser[]>({ queryKey: ['admin', 'users'], queryFn: adminApi.users })
 export const useAdminUserStats = () => useQuery<UserStats[]>({ queryKey: ['admin', 'user-stats'], queryFn: adminApi.usersStats, staleTime: 60_000 })
-export const useAdminSubscriptions = () => useQuery<AdminSubscription[]>({ queryKey: ['admin', 'subscriptions'], queryFn: subscriptionApi.adminUsers })
 export const useAdminAnalytics = () => useQuery<Analytics>({ queryKey: ['admin', 'analytics'], queryFn: adminApi.analytics, refetchInterval: 60_000 })
-export const useAdminAiUsage = () => useQuery<AiUsage>({ queryKey: ['admin', 'ai-usage'], queryFn: adminApi.aiUsage })
+export const useAdminAiUsage = () => useQuery<AiUsage>({ queryKey: ['admin', 'ai-usage'], queryFn: adminApi.aiUsage, enabled: useModule('ai') })
 export const useAdminActivity = () => useQuery<ActivityEvent[]>({ queryKey: ['admin', 'activity'], queryFn: () => adminApi.activity(80), refetchInterval: 60_000 })
 export const useAdminSystem = () => useQuery<SystemInfo>({ queryKey: ['admin', 'system'], queryFn: adminApi.system, refetchInterval: 60_000 })
-export const useAdminShares = () => useQuery<ShareRow[]>({ queryKey: ['admin', 'shares'], queryFn: adminApi.shares })
 
 // ── formatting ──────────────────────────────────────────────────────────────
 
@@ -113,6 +96,12 @@ export function fmtBytes(b: number | null | undefined) {
   if (v < 1024 ** 3) return `${(v / 1024 ** 2).toFixed(1).replace('.', ',')} MB`
   if (v < 1024 ** 4) return `${(v / 1024 ** 3).toFixed(2).replace('.', ',')} GB`
   return `${(v / 1024 ** 4).toFixed(2).replace('.', ',')} TB`
+}
+
+/** Cost reported by the AI provider; tiny amounts keep their meaningful digits. */
+export function fmtUsd(v: number | null | undefined) {
+  const usd = v ?? 0
+  return `${usd.toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: usd > 0 && usd < 0.1 ? 4 : 2 })} USD`
 }
 
 export function fmtDate(s?: string | null) {
@@ -195,11 +184,4 @@ export const CACHE_SOURCE_LABEL: Record<string, string> = {
   wiki: 'Wikipedia',
   wikivoyage: 'Wikivoyage',
   poi: 'Miejsca (Overpass)',
-}
-
-export const PLAN_LABEL: Record<string, string> = {
-  free: 'Free',
-  premium: 'Premium',
-  premium_plus: 'Premium Plus',
-  premium_max: 'Premium Max',
 }

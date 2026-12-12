@@ -1,12 +1,8 @@
-import { useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { Trash2 } from 'lucide-react'
-import { adminApi } from '../../api/auth'
 import CountryFlag from '../../components/ui/CountryFlag'
 import { axisStyle, chartTooltipStyle, gridStyle, useChartPalette } from '../../config/chartTheme'
 import AdminPanel, { AdminEmpty, AdminLoading, Meter } from './AdminPanel'
-import { fmtAgo, fmtDate, fmtNum, useAdminAnalytics, useAdminShares } from './adminData'
+import { fmtDate, fmtNum, useAdminAnalytics } from './adminData'
 
 export default function ContentTab() {
   const { data: a, isLoading } = useAdminAnalytics()
@@ -35,7 +31,6 @@ export default function ContentTab() {
         <div><dt>Zdjęcia</dt><dd className="num">{fmtNum(a.content.photos)}</dd></div>
         <div><dt>Zdjęcia bez podróży</dt><dd className="num">{fmtNum(x.photosUnassigned)}</dd></div>
         <div><dt>Z podsumowaniem</dt><dd className="num">{fmtNum(x.withSummary)}<small> / {fmtNum(a.content.travels)}</small></dd></div>
-        <div><dt>Aktywne linki</dt><dd className="num">{fmtNum(a.sharing.tokens_active)}<small> / {fmtNum(a.sharing.tokens_total)}</small></dd></div>
       </dl>
 
       <div className="adm-grid adm-grid--2">
@@ -98,64 +93,6 @@ export default function ContentTab() {
           )}
         </AdminPanel>
       </div>
-
-      <SharesPanel />
     </div>
-  )
-}
-
-function SharesPanel() {
-  const qc = useQueryClient()
-  const { data: shares = [], isLoading } = useAdminShares()
-  const [showExpired, setShowExpired] = useState(false)
-  const [confirm, setConfirm] = useState<number | null>(null)
-  const revoke = useMutation({
-    mutationFn: (id: number) => adminApi.revokeShare(id),
-    onSuccess: () => { setConfirm(null); qc.invalidateQueries({ queryKey: ['admin'] }) },
-  })
-  const visible = showExpired ? shares : shares.filter(s => s.active)
-  const expired = shares.length - shares.filter(s => s.active).length
-
-  return (
-    <AdminPanel
-      title="Publiczne linki do podróży"
-      flush
-      aside={expired > 0 ? (
-        <label className="adm-check"><input type="checkbox" checked={showExpired} onChange={e => setShowExpired(e.target.checked)} /> Pokaż wygasłe ({expired})</label>
-      ) : undefined}
-    >
-      {isLoading ? <AdminLoading /> : visible.length === 0 ? <AdminEmpty>Nikt nie udostępnia teraz żadnej podróży.</AdminEmpty> : (
-        <div className="adm-table-scroll">
-          <table className="adm-table">
-            <thead><tr><th>Podróż</th><th>Konto</th><th>Utworzony</th><th>Wygasa</th><th aria-label="Akcje" /></tr></thead>
-            <tbody>
-              {visible.map(s => (
-                <tr key={s.id} className={s.active ? undefined : 'is-dim'}>
-                  <td className="adm-ellipsis">
-                    {s.travelName ?? <span className="adm-muted">usunięta podróż</span>}
-                  </td>
-                  <td className="adm-muted">{s.username ?? '—'}</td>
-                  <td className="adm-muted adm-nowrap">{fmtAgo(s.createdAt)}</td>
-                  <td className="adm-nowrap">{s.expiresAt ? fmtDate(s.expiresAt) : 'bezterminowo'}{!s.active && <span className="adm-status adm-status--red">wygasł</span>}</td>
-                  <td className="r">
-                    {confirm === s.id ? (
-                      <div className="adm-row-actions">
-                        <button type="button" className="adm-btn adm-btn--bad" disabled={revoke.isPending} onClick={() => revoke.mutate(s.id)}>Unieważnij</button>
-                        <button type="button" className="btn-quiet" onClick={() => setConfirm(null)}>Anuluj</button>
-                      </div>
-                    ) : (
-                      <button type="button" className="icon-btn" title="Unieważnij link" aria-label="Unieważnij link" onClick={() => setConfirm(s.id)}>
-                        <Trash2 size={15} />
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <p className="adm-panel-note">Unieważniony link przestaje działać od razu. Właściciel może utworzyć nowy w widoku podróży.</p>
-    </AdminPanel>
   )
 }

@@ -1,144 +1,79 @@
-import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRight, Check, CheckCircle, Eye, EyeOff, LockKeyhole, Mail, Map, Route, Sparkles, UserPlus } from 'lucide-react'
 import { authApi } from '../api/auth'
-import { useAuthStore } from '../stores/authStore'
-import { queryKeys } from '../config/queryKeys'
 import BrandLogo from '../components/brand/BrandLogo'
-import './register.css'
+import { errorText } from '../features/instance/options'
+import { useInstance } from '../hooks/useInstance'
+import { t } from '../i18n'
+import { useAuthStore } from '../stores/authStore'
 
+/** A new account: by invitation in a household, with approval among independent users. */
 export default function RegisterPage() {
   const navigate = useNavigate()
-  const { setToken, setUserInfo, token, isDemo } = useAuthStore()
-  const [username, setUsername] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
-  const [error, setError] = useState('')
+  const [params] = useSearchParams()
+  const invite = params.get('invite') ?? undefined
+  const { data: instance } = useInstance()
+  const { setToken, setUserInfo } = useAuthStore()
+  const [form, setForm] = useState({ username: '', email: '', password: '', repeat: '' })
+  const [problem, setProblem] = useState('')
   const [pending, setPending] = useState(false)
+  const set = (patch: Partial<typeof form>) => setForm(f => ({ ...f, ...patch }))
 
-  const { data: status } = useQuery({
-    queryKey: queryKeys.auth.status(),
-    queryFn: authApi.status,
-    staleTime: Infinity,
+  const byInvite = instance?.registration === 'invite'
+  const { data: inviteState } = useQuery({
+    queryKey: ['auth', 'invite', invite], queryFn: () => authApi.checkInvite(invite!), enabled: byInvite && !!invite, retry: false,
   })
 
-  const isFirstUser = status?.setup_required
-
-  useEffect(() => {
-    if (token && !isDemo && !isFirstUser) navigate('/dashboard', { replace: true })
-  }, [token, isDemo, isFirstUser, navigate])
-
-  const mutation = useMutation({
-    mutationFn: () => authApi.register(username, email, password),
-    onSuccess: async (data) => {
-      if (data.access_token) {
-        setToken(data.access_token)
-        const me = await authApi.me()
-        setUserInfo({ username: me.username, isAdmin: me.is_admin, userId: me.id })
-        navigate('/dashboard', { replace: true })
-      } else {
-        setPending(true)
-      }
+  const register = useMutation({
+    mutationFn: () => authApi.register(form.username, form.email, form.password, invite),
+    onSuccess: async data => {
+      if (!data.access_token) return setPending(true)
+      setToken(data.access_token)
+      const me = await authApi.me()
+      setUserInfo({ username: me.username, isAdmin: me.is_admin, userId: me.id })
+      navigate('/dashboard', { replace: true })
     },
-    onError: (err: any) => {
-      setError(err.response?.data?.detail || err.message || 'Nie udało się utworzyć konta')
-    },
+    onError: err => setProblem(errorText(err, t('Nie udało się utworzyć konta.'))),
   })
 
-  const handleSubmit = (event: React.FormEvent) => {
-    event.preventDefault()
-    setError('')
-    if (!username || !email || !password || !confirmPassword) {
-      setError('Wypełnij wszystkie pola')
-      return
-    }
-    if (password !== confirmPassword) {
-      setError('Hasła nie są identyczne')
-      return
-    }
-    if (password.length < 6) {
-      setError('Hasło musi mieć co najmniej 6 znaków')
-      return
-    }
-    mutation.mutate()
-  }
+  if (!instance) return null
+  if (instance.registration === 'closed') return <Navigate to="/login" replace />
 
-  if (pending) {
-    return (
-      <main className="register-page register-page-success">
-        <div className="register-success-card">
-          <span className="register-success-icon"><CheckCircle /></span>
-          <span className="register-eyebrow">KONTO UTWORZONE</span>
-          <h1>Jeszcze jeden krok.</h1>
-          <p>Twoje konto czeka na zatwierdzenie. Po aktywacji otrzymasz wiadomość z linkiem i od razu zaczniesz zapisywać swoje podróże.</p>
-          <Link to="/login" className="register-submit">Przejdź do logowania <ArrowRight /></Link>
-          <Link to="/" className="register-back"><ArrowLeft /> Wróć na stronę główną</Link>
-        </div>
-      </main>
-    )
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault()
+    setProblem('')
+    if (form.password !== form.repeat) return setProblem(t('Hasła nie są takie same.'))
+    register.mutate()
   }
+  const invalid = byInvite && (!invite || inviteState?.valid === false)
 
   return (
-    <main className="register-page">
-      <div className="register-atmosphere" aria-hidden="true"><i /><i /><i /><i /><i /></div>
-      <section className="register-story">
-        <Link to="/" className="register-brand"><BrandLogo inverted subtitle="Atlas podróży" /></Link>
-        <div className="register-story-copy">
-          <span className="register-eyebrow"><Sparkles /> BEZPŁATNY START</span>
-          <h1>Twoje podróże.<br /><em>Wreszcie połączone.</em></h1>
-          <p>Od pierwszego biletu po ostatnie zdjęcie — zachowuj trasy, miejsca, koszty i wspomnienia w jednym spójnym atlasie.</p>
-          <div className="register-benefits">
-            <div><span><Route /></span><p><strong>Jedna chronologia</strong><small>Transport, noclegi i aktywności zawsze we właściwym dniu.</small></p></div>
-            <div><span><Map /></span><p><strong>Mapa całej podróży</strong><small>Punkty, trasy GPX i odwiedzone miejsca w jednym widoku.</small></p></div>
-            <div><span><LockKeyhole /></span><p><strong>Pełna kontrola</strong><small>Zacznij bez karty i wybierz dodatkowe narzędzia, kiedy będą potrzebne.</small></p></div>
-          </div>
-        </div>
-        <div className="register-story-foot"><i /><span>ZAPISUJ</span><i /><span>ANALIZUJ</span><i /><span>PLANUJ</span></div>
-      </section>
-
-      <section className="register-form-side">
-        <div className="register-mobile-head"><Link to="/"><BrandLogo /></Link></div>
-        <div className="register-form-card">
-          <Link to="/" className="register-back"><ArrowLeft /> Wróć</Link>
-          <span className="register-eyebrow">{isFirstUser ? 'KONFIGURACJA APLIKACJI' : 'NOWE KONTO'}</span>
-          <h2>{isFirstUser ? 'Utwórz konto administratora' : 'Zacznij od własnej podróży.'}</h2>
-          <p className="register-lead">Bezpłatne konto daje dostęp do klasycznego edytora, mapy, galerii i pełnego zapisu podróży.</p>
-
-          {isFirstUser && <div className="register-setup-note"><Sparkles /><span><strong>Pierwsze uruchomienie</strong>To konto otrzyma uprawnienia administratora.</span></div>}
-
-          <form onSubmit={handleSubmit} className="register-form">
-            <label>
-              <span>Nazwa użytkownika</span>
-              <div className="register-input"><UserPlus /><input type="text" value={username} onChange={event => setUsername(event.target.value)} placeholder="np. adam" autoComplete="username" autoFocus /></div>
-            </label>
-            <label>
-              <span>Adres e-mail</span>
-              <div className="register-input"><Mail /><input type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="adres@email.pl" autoComplete="email" /></div>
-            </label>
-            <div className="register-password-grid">
-              <label>
-                <span>Hasło</span>
-                <div className="register-input"><LockKeyhole /><input type={showPassword ? 'text' : 'password'} value={password} onChange={event => setPassword(event.target.value)} placeholder="Min. 6 znaków" autoComplete="new-password" /><button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Ukryj hasło' : 'Pokaż hasło'}>{showPassword ? <EyeOff /> : <Eye />}</button></div>
-              </label>
-              <label>
-                <span>Powtórz hasło</span>
-                <div className="register-input"><Check /><input type={showPassword ? 'text' : 'password'} value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} placeholder="Powtórz hasło" autoComplete="new-password" /></div>
-              </label>
-            </div>
-
-            {error && <div className="register-error" role="alert">{error}</div>}
-
-            <button type="submit" disabled={mutation.isPending} className="register-submit">
-              {mutation.isPending ? 'Tworzenie konta…' : 'Utwórz bezpłatne konto'} <ArrowRight />
-            </button>
+    <main className="setup setup--narrow">
+      <header className="setup-head"><BrandLogo /></header>
+      <section className="setup-card">
+        {pending ? <>
+          <h1>{t('Konto czeka na zatwierdzenie')}</h1>
+          <p className="setup-lead">{t('Administrator musi je zatwierdzić. Potem dostaniesz link aktywacyjny.')}</p>
+        </> : invalid ? <>
+          <h1>{t('Potrzebne jest zaproszenie')}</h1>
+          <p className="setup-lead">{t('Ten link jest nieprawidłowy, wygasł albo został już użyty. Poproś administratora o nowy.')}</p>
+        </> : (
+          <form className="adm-form" onSubmit={submit}>
+            <h1>{byInvite ? t('Dołącz do wspólnych podróży') : t('Nowe konto')}</h1>
+            <label className="field"><span className="field-label">{t('Nazwa użytkownika')}</span>
+              <input required minLength={2} autoComplete="username" autoFocus value={form.username} onChange={e => set({ username: e.target.value })} /></label>
+            <label className="field"><span className="field-label">{t('Adres e-mail')}</span>
+              <input required type="email" autoComplete="email" value={form.email} onChange={e => set({ email: e.target.value })} /></label>
+            <label className="field"><span className="field-label">{t('Hasło (min. {n} znaków)', { n: instance.minPassword })}</span>
+              <input required type="password" minLength={instance.minPassword} autoComplete="new-password" value={form.password} onChange={e => set({ password: e.target.value })} /></label>
+            <label className="field"><span className="field-label">{t('Powtórz hasło')}</span>
+              <input required type="password" autoComplete="new-password" value={form.repeat} onChange={e => set({ repeat: e.target.value })} /></label>
+            {problem && <p className="adm-notice adm-notice--bad" role="alert">{problem}</p>}
+            <footer className="setup-foot"><button className="btn-primary" disabled={register.isPending}>{t('Utwórz konto')}</button></footer>
           </form>
-
-          <p className="register-login">Masz już konto? <Link to="/login">Zaloguj się</Link></p>
-          <small className="register-legal">Tworząc konto, akceptujesz zasady korzystania z aplikacji i <Link to="/privacy">politykę prywatności</Link>.</small>
-        </div>
+        )}
+        <p className="setup-alt"><Link to="/login">{t('Przejdź do logowania')}</Link></p>
       </section>
     </main>
   )

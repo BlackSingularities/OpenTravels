@@ -7,7 +7,7 @@ def _h(token: str) -> dict:
 
 def test_admin_insight_endpoints_respond(client, admin_token):
     for path in ("/api/admin/users/stats", "/api/admin/ai-usage", "/api/admin/activity",
-                 "/api/admin/shares", "/api/admin/system", "/api/admin/analytics"):
+                 "/api/admin/backups", "/api/admin/invites", "/api/admin/system", "/api/admin/analytics"):
         r = client.get(path, headers=_h(admin_token))
         assert r.status_code == 200, f"{path}: {r.text}"
 
@@ -34,7 +34,7 @@ def test_activity_contains_registration(client, admin_token):
 
 
 def test_revoke_missing_share_is_404(client, admin_token):
-    r = client.delete("/api/admin/shares/999999", headers=_h(admin_token))
+    r = client.delete("/api/admin/invites/999999", headers=_h(admin_token))
     assert r.status_code == 404
 
 

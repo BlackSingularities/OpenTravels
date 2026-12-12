@@ -2,7 +2,7 @@
 from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Body, Depends, HTTPException
 
-from ..dependencies import get_premium_writable_user as get_writable_user
+from ..dependencies import get_current_user
 from ..services.user_service import User, get_effective_user_id
 from ..services.data_service import DataService, get_data_service
 from ..services import editor_service as svc
@@ -25,7 +25,7 @@ def _travel_name_map(ds: DataService) -> Dict[str, str]:
 # ── List endpoints ────────────────────────────────────────────────────────────
 
 @router.get("/accommodations")
-async def list_accommodations(current_user: User = Depends(get_writable_user)):
+async def list_accommodations(current_user: User = Depends(get_current_user)):
     uid = get_effective_user_id(current_user.id)
     ds = get_data_service(uid)
     result = []
@@ -52,7 +52,7 @@ async def list_accommodations(current_user: User = Depends(get_writable_user)):
 
 
 @router.get("/flights")
-async def list_flights(current_user: User = Depends(get_writable_user)):
+async def list_flights(current_user: User = Depends(get_current_user)):
     uid = get_effective_user_id(current_user.id)
     ds = get_data_service(uid)
     names = _travel_name_map(ds)
@@ -60,7 +60,7 @@ async def list_flights(current_user: User = Depends(get_writable_user)):
 
 
 @router.get("/car-trips")
-async def list_car_trips(current_user: User = Depends(get_writable_user)):
+async def list_car_trips(current_user: User = Depends(get_current_user)):
     uid = get_effective_user_id(current_user.id)
     ds = get_data_service(uid)
     names = _travel_name_map(ds)
@@ -68,7 +68,7 @@ async def list_car_trips(current_user: User = Depends(get_writable_user)):
 
 
 @router.get("/other-transports")
-async def list_other_transports(current_user: User = Depends(get_writable_user)):
+async def list_other_transports(current_user: User = Depends(get_current_user)):
     uid = get_effective_user_id(current_user.id)
     ds = get_data_service(uid)
     names = _travel_name_map(ds)
@@ -76,7 +76,7 @@ async def list_other_transports(current_user: User = Depends(get_writable_user))
 
 
 @router.get("/expenses")
-async def list_expense_items(current_user: User = Depends(get_writable_user)):
+async def list_expense_items(current_user: User = Depends(get_current_user)):
     uid = get_effective_user_id(current_user.id)
     ds = get_data_service(uid)
     names = _travel_name_map(ds)
@@ -87,7 +87,7 @@ async def list_expense_items(current_user: User = Depends(get_writable_user)):
 async def save_grid(
     entity: str,
     rows: List[Dict[str, Any]] = Body(..., embed=True),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     """Persist many spreadsheet-edited rows in one request."""
     uid = get_effective_user_id(current_user.id)
@@ -114,28 +114,28 @@ async def save_grid(
 # ── Bulk delete ───────────────────────────────────────────────────────────────
 
 @router.delete("/flights")
-async def bulk_delete_flights(ids: List[str] = Body(..., embed=True), current_user: User = Depends(get_writable_user)):
+async def bulk_delete_flights(ids: List[str] = Body(..., embed=True), current_user: User = Depends(get_current_user)):
     uid = get_effective_user_id(current_user.id)
     count = svc.bulk_delete_flat(uid, "flights", ids)
     return {"deleted": count}
 
 
 @router.delete("/car-trips")
-async def bulk_delete_car_trips(ids: List[str] = Body(..., embed=True), current_user: User = Depends(get_writable_user)):
+async def bulk_delete_car_trips(ids: List[str] = Body(..., embed=True), current_user: User = Depends(get_current_user)):
     uid = get_effective_user_id(current_user.id)
     count = svc.bulk_delete_flat(uid, "car_trips", ids)
     return {"deleted": count}
 
 
 @router.delete("/other-transports")
-async def bulk_delete_other_transports(ids: List[str] = Body(..., embed=True), current_user: User = Depends(get_writable_user)):
+async def bulk_delete_other_transports(ids: List[str] = Body(..., embed=True), current_user: User = Depends(get_current_user)):
     uid = get_effective_user_id(current_user.id)
     count = svc.bulk_delete_flat(uid, "other_transports", ids)
     return {"deleted": count}
 
 
 @router.delete("/expenses")
-async def bulk_delete_expenses(ids: List[str] = Body(..., embed=True), current_user: User = Depends(get_writable_user)):
+async def bulk_delete_expenses(ids: List[str] = Body(..., embed=True), current_user: User = Depends(get_current_user)):
     uid = get_effective_user_id(current_user.id)
     count = svc.bulk_delete_flat(uid, "expenses", ids)
     return {"deleted": count}
@@ -145,7 +145,7 @@ async def bulk_delete_expenses(ids: List[str] = Body(..., embed=True), current_u
 async def bulk_set_photo_coordinates(
     ids: List[str] = Body(...),
     coordinates: Optional[List[float]] = Body(None),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     uid = get_effective_user_id(current_user.id)
     # The photo editor works across both sources, so one call may carry
@@ -160,7 +160,7 @@ async def bulk_set_photo_coordinates(
 
 
 @router.delete("/photos")
-async def bulk_delete_photos(ids: List[str] = Body(..., embed=True), current_user: User = Depends(get_writable_user)):
+async def bulk_delete_photos(ids: List[str] = Body(..., embed=True), current_user: User = Depends(get_current_user)):
     uid = get_effective_user_id(current_user.id)
     count = svc.bulk_delete_flat(uid, "photos", ids)
     return {"deleted": count}
@@ -169,7 +169,7 @@ async def bulk_delete_photos(ids: List[str] = Body(..., embed=True), current_use
 @router.delete("/accommodations")
 async def bulk_delete_accommodations(
     items: List[Dict[str, str]] = Body(..., embed=True),
-    current_user: User = Depends(get_writable_user)
+    current_user: User = Depends(get_current_user)
 ):
     """items: [{travel_id, acc_id}]"""
     uid = get_effective_user_id(current_user.id)
@@ -182,7 +182,7 @@ async def bulk_delete_accommodations(
 @router.put("/flights/reassign")
 async def reassign_flights(
     body: Dict[str, Any] = Body(...),
-    current_user: User = Depends(get_writable_user)
+    current_user: User = Depends(get_current_user)
 ):
     uid = get_effective_user_id(current_user.id)
     count = svc.reassign_flat(uid, "flights", body.get("ids", []), body["travel_id"])
@@ -192,7 +192,7 @@ async def reassign_flights(
 @router.put("/car-trips/reassign")
 async def reassign_car_trips(
     body: Dict[str, Any] = Body(...),
-    current_user: User = Depends(get_writable_user)
+    current_user: User = Depends(get_current_user)
 ):
     uid = get_effective_user_id(current_user.id)
     count = svc.reassign_flat(uid, "car_trips", body.get("ids", []), body["travel_id"])
@@ -202,7 +202,7 @@ async def reassign_car_trips(
 @router.put("/other-transports/reassign")
 async def reassign_other_transports(
     body: Dict[str, Any] = Body(...),
-    current_user: User = Depends(get_writable_user)
+    current_user: User = Depends(get_current_user)
 ):
     uid = get_effective_user_id(current_user.id)
     count = svc.reassign_flat(uid, "other_transports", body.get("ids", []), body["travel_id"])
@@ -212,7 +212,7 @@ async def reassign_other_transports(
 @router.put("/photos/reassign")
 async def reassign_photos(
     body: Dict[str, Any] = Body(...),
-    current_user: User = Depends(get_writable_user)
+    current_user: User = Depends(get_current_user)
 ):
     uid = get_effective_user_id(current_user.id)
     count = svc.reassign_flat(uid, "photos", body.get("ids", []), body["travel_id"])
@@ -222,7 +222,7 @@ async def reassign_photos(
 @router.put("/expenses/reassign")
 async def reassign_expenses(
     body: Dict[str, Any] = Body(...),
-    current_user: User = Depends(get_writable_user)
+    current_user: User = Depends(get_current_user)
 ):
     uid = get_effective_user_id(current_user.id)
     count = svc.reassign_flat(uid, "expenses", body.get("ids", []), body["travel_id"])
@@ -232,7 +232,7 @@ async def reassign_expenses(
 @router.put("/accommodations/reassign")
 async def reassign_accommodations(
     body: Dict[str, Any] = Body(...),
-    current_user: User = Depends(get_writable_user)
+    current_user: User = Depends(get_current_user)
 ):
     """body: {items: [{travel_id, acc_id}], travel_id: str}"""
     uid = get_effective_user_id(current_user.id)

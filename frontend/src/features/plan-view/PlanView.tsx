@@ -1,3 +1,4 @@
+import { useModule } from '../../hooks/useInstance'
 import { useStoredToggle } from '../../hooks/useStoredToggle'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -13,7 +14,6 @@ import CountryFlag from '../../components/ui/CountryFlag'
 import { travelsApi } from '../../api/travels'
 import { queryKeys } from '../../config/queryKeys'
 import { mediaUrl } from '../../config/env'
-import { useAuthStore } from '../../stores/authStore'
 import { useEntityModal } from '../../stores/entityModalStore'
 import MarkdownText from '../../components/ui/MarkdownText'
 import { confirm } from '../../components/ui/confirm'
@@ -36,8 +36,7 @@ export default function PlanView({ travelId, editable = false, onOpenScratchpad 
   travelId: string; editable?: boolean; onOpenScratchpad?: () => void
 }) {
   const qc = useQueryClient()
-  const { isDemo } = useAuthStore()
-  const canWrite = !isDemo
+  const hasAi = useModule('ai')
   const { data, isLoading, isError } = useQuery({ queryKey: queryKeys.travels.planView(travelId), queryFn: () => planViewApi.get(travelId) })
   const [busy, setBusy] = useState<Busy>(null)
   const [error, setError] = useState('')
@@ -87,13 +86,13 @@ export default function PlanView({ travelId, editable = false, onOpenScratchpad 
   if (isLoading) return <div className="tpv-loading" aria-busy="true"><LoaderCircle size={18} className="tpv-spin" />Wczytywanie planu…</div>
   if (isError || !facts) return <p role="alert" className="tpv-error">Nie udało się wczytać planu. Odśwież stronę.</p>
 
-  const toolbar = editable && canWrite && <div className="tpv-toolbar" role="toolbar" aria-label="Plan — generowanie">
-    <button type="button" className="btn-primary" disabled={!!busy} onClick={async () => {
+  const toolbar = editable && <div className="tpv-toolbar" role="toolbar" aria-label="Plan — generowanie">
+    {hasAi && <button type="button" className="btn-primary" disabled={!!busy} onClick={async () => {
       if (view && !await confirm('Wszystkie dni, przegląd i rezerwacje powstaną od nowa z brudnopisu i danych podróży. Odhaczone punkty zostaną. Poprzednią wersję przywrócisz przyciskiem „Cofnij”.', { title: 'Wygenerować cały plan od nowa?', confirmLabel: 'Generuj' })) return
       run('all', 'Generuję cały plan — każdy dzień osobno, to potrwa 1–3 minuty…')
-    }}>{busy?.startsWith('Generuję cały') ? <LoaderCircle size={15} className="tpv-spin" /> : <Sparkles size={15} />}{view ? 'Wygeneruj od nowa' : 'Wygeneruj plan z brudnopisu'}</button>
-    {view && <button type="button" className="btn-secondary" disabled={!!busy} onClick={() => run('frame', 'Odświeżam przegląd, rezerwacje i wskazówki…')}><RefreshCw size={15} />Przegląd i rezerwacje</button>}
-    {view && <button type="button" className="btn-secondary" disabled={!!busy} onClick={async () => { setBusy('Przywracam…'); try { setView(await planViewApi.undo(travelId)) } catch { setError('Nie ma wcześniejszej wersji do przywrócenia.') } finally { setBusy(null) } }}><Undo2 size={15} />Cofnij generowanie</button>}
+    }}>{busy?.startsWith('Generuję cały') ? <LoaderCircle size={15} className="tpv-spin" /> : <Sparkles size={15} />}{view ? 'Wygeneruj od nowa' : 'Wygeneruj plan z brudnopisu'}</button>}
+    {hasAi && view && <button type="button" className="btn-secondary" disabled={!!busy} onClick={() => run('frame', 'Odświeżam przegląd, rezerwacje i wskazówki…')}><RefreshCw size={15} />Przegląd i rezerwacje</button>}
+    {hasAi && view && <button type="button" className="btn-secondary" disabled={!!busy} onClick={async () => { setBusy('Przywracam…'); try { setView(await planViewApi.undo(travelId)) } catch { setError('Nie ma wcześniejszej wersji do przywrócenia.') } finally { setBusy(null) } }}><Undo2 size={15} />Cofnij generowanie</button>}
     <button type="button" className="btn-secondary" onClick={() => setPartyOpen(o => !o)} aria-expanded={partyOpen}><Users size={15} />Skład: {people} {people === 1 ? 'osoba' : people < 5 ? 'osoby' : 'osób'}</button>
     {onOpenScratchpad && <button type="button" className="btn-secondary tpv-toolbar-end" onClick={onOpenScratchpad}><Pencil size={15} />Brudnopis</button>}
   </div>
@@ -114,8 +113,8 @@ export default function PlanView({ travelId, editable = false, onOpenScratchpad 
       <div className="tpv-empty">
         <CalendarDays size={28} />
         <h2>Plan jeszcze nie powstał</h2>
-        <p>Brudnopis to miejsce na wszystko: wklejone rozkłady, zrzuty map, notatki „może”. Z niego i z lotów, noclegów oraz składu ekipy AI ułoży plan dzień po dniu — z mapą, czasami przejazdów, cenami i listą rezerwacji.</p>
-        {!editable && canWrite && <a className="btn-primary" href={`${window.location.pathname.replace(/\/travel\/([^/]+).*/, '/travel/$1/edit')}?tab=plan`}><Pencil size={14} />Otwórz plan w edytorze</a>}
+        <p>{hasAi ? 'Brudnopis to miejsce na wszystko: wklejone rozkłady, zrzuty map, notatki „może”. Z niego i z lotów, noclegów oraz składu ekipy AI ułoży plan dzień po dniu — z mapą, czasami przejazdów, cenami i listą rezerwacji.' : 'Trasę, rozpiskę dni i listę rzeczy do załatwienia zapiszesz w brudnopisie.'}</p>
+        {!editable && <a className="btn-primary" href={`${window.location.pathname.replace(/\/travel\/([^/]+).*/, '/travel/$1/edit')}?tab=plan`}><Pencil size={14} />Otwórz plan w edytorze</a>}
       </div>
     </section>
   }
@@ -135,8 +134,8 @@ export default function PlanView({ travelId, editable = false, onOpenScratchpad 
       <div className="jr-feed tpv-feed" ref={daysRef}>
         <span className="jr-spine" aria-hidden="true" />
         {days.map(d => <DayModule key={d.date} day={d} index={dayIndex(facts.travel.start, d.date)} country={country}
-          weather={weatherByDate.get(d.date)} people={people} tickets={data!.tickets} canWrite={canWrite}
-          editable={editable && canWrite} busy={!!busy}
+          weather={weatherByDate.get(d.date)} people={people} tickets={data!.tickets}
+          editable={editable && hasAi} busy={!!busy}
           onRegenerate={() => run(`day:${d.date}`, `Układam od nowa ${shortDate(d.date)}…`)}
           onDone={async it => { setBusy('Zapisuję w podróży…'); try { setView((await planViewApi.execute(travelId, it.id)).view) } catch { setError('Nie udało się przenieść punktu do danych podróży.') } finally { setBusy(null) } }}
           onEdit={it => setExecuting(it)}
@@ -155,7 +154,7 @@ export default function PlanView({ travelId, editable = false, onOpenScratchpad 
           {mapOpen && <PlanViewMap days={days} activeDate={activeDate} onPick={id => { const el = document.getElementById(`tpv-item-${id}`); el?.scrollIntoView({ behavior: 'smooth', block: 'center' }); el?.classList.add('is-flash'); window.setTimeout(() => el?.classList.remove('is-flash'), 1400) }} />}
         </div>
         <div className="tpv-side-sticky">
-          <Bookings view={view} canWrite={canWrite} onToggle={b => save({ ...view, modules: { ...view.modules, bookings: { ...view.modules.bookings!, items: view.modules.bookings!.items.map(x => x.id === b.id ? { ...x, status: x.status === 'done' ? 'todo' : 'done' } : x) } } })} />
+          <Bookings view={view} onToggle={b => save({ ...view, modules: { ...view.modules, bookings: { ...view.modules.bookings!, items: view.modules.bookings!.items.map(x => x.id === b.id ? { ...x, status: x.status === 'done' ? 'todo' : 'done' } : x) } } })} />
           <BudgetCard view={view} facts={facts} people={people} />
           <Tips view={view} />
         </div>
@@ -176,9 +175,9 @@ const KIND_CAT: Record<string, string> = { stay: 'stay', sight: 'activity', acti
 
 /* ── one day ───────────────────────────────────────────────────────────── */
 
-function DayModule({ day, index, country, weather, people, tickets, canWrite, editable, busy, onRegenerate, onDone, onEdit, onStatus, travelId }: {
+function DayModule({ day, index, country, weather, people, tickets, editable, busy, onRegenerate, onDone, onEdit, onStatus, travelId }: {
   day: PvDay; index: number; country?: string; weather?: WeatherDay
-  people: number; tickets: Record<string, string[]>; canWrite: boolean; editable: boolean; busy: boolean; travelId: string
+  people: number; tickets: Record<string, string[]>; editable: boolean; busy: boolean; travelId: string
   onRegenerate: () => void; onDone: (it: PvItem) => void; onEdit: (it: PvItem) => void; onStatus: (it: PvItem, s: 'planned' | 'done' | 'skipped') => void
 }) {
   const strip = useMemo(() => routeStrip(day), [day])
@@ -241,7 +240,7 @@ function DayModule({ day, index, country, weather, people, tickets, canWrite, ed
       </ol>}
 
       <ol className="jr-items">
-        {day.items.map(it => <ItemRow key={it.id} it={it} people={people} tickets={tickets} canWrite={canWrite} travelId={travelId}
+        {day.items.map(it => <ItemRow key={it.id} it={it} people={people} tickets={tickets} travelId={travelId}
           onDone={() => onDone(it)} onEdit={() => onEdit(it)} onStatus={s => onStatus(it, s)} />)}
       </ol>
       {!!day.notes?.length && <ul className="tpv-day-notes">{day.notes.map((n, i) => <li key={i}><AlertTriangle size={14} /><span>{n}</span></li>)}</ul>}
@@ -249,8 +248,8 @@ function DayModule({ day, index, country, weather, people, tickets, canWrite, ed
   </section>
 }
 
-function ItemRow({ it, people, tickets, canWrite, travelId, onDone, onEdit, onStatus }: {
-  it: PvItem; people: number; tickets: Record<string, string[]>; canWrite: boolean; travelId: string
+function ItemRow({ it, people, tickets, travelId, onDone, onEdit, onStatus }: {
+  it: PvItem; people: number; tickets: Record<string, string[]>; travelId: string
   onDone: () => void; onEdit: () => void; onStatus: (s: 'planned' | 'done' | 'skipped') => void
 }) {
   const mode = itemMode(it)
@@ -300,7 +299,7 @@ function ItemRow({ it, people, tickets, canWrite, travelId, onDone, onEdit, onSt
         {ticketUrls.map((u, i) => <a key={u} className="tpv-link" href={mediaUrl(u)} target="_blank" rel="noreferrer"><Ticket size={13} />{ticketUrls.length > 1 ? `Bilet ${i + 1}` : 'Bilet'}</a>)}
         {it.booking?.link && <a className="tpv-link" href={it.booking.link} target="_blank" rel="noreferrer"><ExternalLink size={13} />Strona</a>}
         {ref && <button type="button" className="tpv-link" onClick={() => openRecord(ref)}><ExternalLink size={13} />{it.source ? 'Rekord' : 'Zapis w podróży'}</button>}
-        {canWrite && it.kind !== 'note' && it.kind !== 'free' && <span className="tpv-exec" role="group" aria-label="Wykonanie">
+        {it.kind !== 'note' && it.kind !== 'free' && <span className="tpv-exec" role="group" aria-label="Wykonanie">
           <button type="button" className={`tpv-exec-btn is-icon is-primary${it.status === 'done' ? ' is-on' : ''}`} aria-pressed={it.status === 'done'}
             onClick={it.status === 'done' ? () => onStatus('planned') : onDone}
             title={it.status === 'done' ? 'Wykonane zgodnie z planem (kliknij, aby cofnąć)' : it.source ? 'Zgodnie z planem: rekord już jest w danych' : 'Zgodnie z planem: zapisz w danych podróży tak, jak w planie'}
@@ -346,7 +345,7 @@ function useOpenRecord(travelId: string) {
 
 /* ── side column ───────────────────────────────────────────────────────── */
 
-function Bookings({ view, canWrite, onToggle }: { view: PlanViewDoc; canWrite: boolean; onToggle: (b: PvBooking) => void }) {
+function Bookings({ view, onToggle }: { view: PlanViewDoc; onToggle: (b: PvBooking) => void }) {
   const items = view.modules.bookings?.items ?? []
   if (!items.length) return null
   const done = items.filter(b => b.status === 'done').length
@@ -356,7 +355,7 @@ function Bookings({ view, canWrite, onToggle }: { view: PlanViewDoc; canWrite: b
     <div className="tpv-bar" aria-hidden="true"><i style={{ width: `${(done / items.length) * 100}%` }} /></div>
     <ul className="tpv-bookings">{sorted.map(b => <li key={b.id} className={b.status === 'done' ? 'is-done' : ''}>
       <label>
-        <input type="checkbox" checked={b.status === 'done'} disabled={!canWrite} onChange={() => onToggle(b)} />
+        <input type="checkbox" checked={b.status === 'done'} onChange={() => onToggle(b)} />
         <span className="tpv-bk-text">
           <b>{b.title}</b>
           {b.detail && <small>{b.detail}</small>}

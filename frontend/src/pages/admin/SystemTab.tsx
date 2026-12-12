@@ -9,7 +9,7 @@ import type { Ping } from '../AdminPage'
 const TABLE_LABEL: Record<string, string> = {
   users: 'Konta', travels: 'Podróże', photos: 'Zdjęcia', flights: 'Loty', car_trips: 'Przejazdy autem',
   other_transports: 'Inne przejazdy', expenses: 'Wydatki i aktywności', souvenirs: 'Pamiątki',
-  travel_plans: 'Plany podróży', share_tokens: 'Linki udostępniania', ai_usage: 'Operacje AI',
+  travel_plans: 'Plany podróży', ai_usage: 'Operacje AI',
   external_cache: 'Cache zewnętrznych API', app_settings: 'Ustawienia aplikacji',
   library_items: 'Zdjęcia z NAS', library_folders: 'Foldery NAS', recordings: 'Nagrania GPS', recording_points: 'Punkty nagrań GPS',
 }

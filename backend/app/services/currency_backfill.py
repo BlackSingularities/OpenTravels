@@ -18,8 +18,7 @@ def backfill_currency_conversions() -> dict[str, int]:
         for table in ("flights", "car_trips", "other_transports", "expenses", "souvenirs"):
             try:
                 rows = conn.execute(
-                    f"SELECT id, user_id, data FROM {table} "
-                    "WHERE user_id NOT IN (SELECT id FROM users WHERE is_demo=1)"
+                    f"SELECT id, user_id, data FROM {table}"
                 ).fetchall()
             except Exception:
                 continue
@@ -40,8 +39,7 @@ def backfill_currency_conversions() -> dict[str, int]:
                 changed[table] += 1
 
         for row in conn.execute(
-            "SELECT id, user_id, data FROM travels "
-            "WHERE user_id NOT IN (SELECT id FROM users WHERE is_demo=1)"
+            "SELECT id, user_id, data FROM travels"
         ).fetchall():
             try:
                 travel = json.loads(row["data"])

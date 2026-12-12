@@ -20,11 +20,18 @@ def client() -> TestClient:
 
 @pytest.fixture(scope="session")
 def admin_token(client: TestClient) -> str:
-    """Rejestruje pierwszego użytkownika (staje się adminem) i zwraca token."""
-    r = client.post("/api/auth/register", json={
-        "username": "admin_test",
-        "email": "admin@test.com",
-        "password": "testpass123",
+    """Przechodzi kreator: pierwsze konto zostaje administratorem."""
+    r = client.post("/api/setup", json={
+        "username": "admin_test", "email": "admin@test.com", "password": "testpass123",
+        "mode": "independent", "access": "lan", "baseUrl": "http://testserver",
     })
-    assert r.status_code == 200, f"Rejestracja admina nie powiodła się: {r.text}"
-    return r.json()["access_token"]
+    assert r.status_code == 200, f"Kreator nie powiódł się: {r.text}"
+    token = r.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    # Every module active: an AI provider that is configured but never reached
+    # and a mail server that refuses the connection at once.
+    client.put("/api/settings/modules", headers=headers, json={"ai": True, "mail": True})
+    client.put("/api/settings/ai", headers=headers, json={"ai_openrouter_api_key": "test-key", "ai_openrouter_model": "test/model"})
+    client.put("/api/settings/smtp", headers=headers, json={"smtp_host": "127.0.0.1", "smtp_port": 9, "smtp_user": "test"})
+    client.post("/api/setup/complete", headers=headers)
+    return token

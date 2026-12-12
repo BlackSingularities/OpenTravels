@@ -44,6 +44,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
+from .. import modules
+from ..instance import home_timezone
 from ..config import settings
 from ..database import db
 from .media_security import sign_media_url
@@ -674,12 +676,10 @@ def local_to_polish(wall: str, lat: float, lon: float) -> str:
         moment = datetime.strptime(wall[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=z)
     except ValueError:
         return wall
-    return moment.astimezone(ZoneInfo(CAMERA_TZ)).strftime("%Y-%m-%dT%H:%M:%S")
+    return moment.astimezone(ZoneInfo(home_timezone())).strftime("%Y-%m-%dT%H:%M:%S")
 
 
 DAY_ONLY_SOURCES = ("folder", "month", "filename", "path", "mtime")
-CAMERA_TZ = "Europe/Warsaw"
-
 
 def _zone_or_none(name: Optional[str]):
     from zoneinfo import ZoneInfo
@@ -717,12 +717,12 @@ def _travel_zones(blob: Dict[str, Any]) -> List[Tuple[datetime, str]]:
 def _zone_at(stays: List[Tuple[datetime, str]], moment: datetime) -> str:
     """Zone of the stay the trip was at in `moment` (UTC)."""
     if not stays:
-        return CAMERA_TZ
+        return home_timezone()
     from datetime import timedelta
     if moment < stays[0][0]:
         # the travel day to the first stay already counts as being there;
         # earlier than that the camera is still at home
-        return stays[0][1] if moment >= stays[0][0] - timedelta(hours=24) else CAMERA_TZ
+        return stays[0][1] if moment >= stays[0][0] - timedelta(hours=24) else home_timezone()
     zone = stays[0][1]
     for cin, tz in stays:
         if cin <= moment:
@@ -751,7 +751,7 @@ def match_travels(user_id: int) -> int:
     from zoneinfo import ZoneInfo
     from .derived_fields import _tz_for
 
-    warsaw = ZoneInfo(CAMERA_TZ)
+    warsaw = ZoneInfo(home_timezone())
     with db() as conn:
         travels = []
         zones: Dict[str, List[Tuple[datetime, str]]] = {}
@@ -806,7 +806,7 @@ def match_travels(user_id: int) -> int:
             def place(travel_id: Optional[str]) -> Tuple[str, Optional[str]]:
                 if moment is None:
                     return taken, None
-                tz = gps_tz or (_zone_at(zones.get(travel_id) or [], moment) if travel_id else CAMERA_TZ)
+                tz = gps_tz or (_zone_at(zones.get(travel_id) or [], moment) if travel_id else home_timezone())
                 return _local(moment, tz), tz
 
             found = item["travel_id"]
@@ -819,7 +819,7 @@ def match_travels(user_id: int) -> int:
                 elif gps_tz:
                     local_at, local_tz = _local(moment, gps_tz), gps_tz
                 else:
-                    local_at, local_tz = taken, CAMERA_TZ  # outside any trip: at home
+                    local_at, local_tz = taken, home_timezone()  # outside any trip: at home
                 for tid, start, end in travels:
                     at, tz = place(tid)
                     if at and start <= at[:10] <= end:
@@ -1113,6 +1113,8 @@ def query_items(
     limit: Optional[int] = None,
     offset: int = 0,
 ) -> Tuple[List[Dict[str, Any]], int]:
+    if not modules.is_active("library"):
+        return [], 0
     where = ["user_id=?"]
     params: List[Any] = [user_id]
     if hidden_only:
@@ -1267,6 +1269,8 @@ def set_coordinates_bulk(user_id: int, item_ids: List[str], coordinates: Optiona
 
 def map_pins(user_id: int, travel_ids: Optional[set] = None) -> List[Dict[str, Any]]:
     """Library frames that carry coordinates, in the shape the map expects."""
+    if not modules.is_active("library"):
+        return []
     with db() as conn:
         rows = conn.execute(
             "SELECT * FROM library_items WHERE user_id=? AND hidden=0 AND lat IS NOT NULL ORDER BY taken_at DESC",

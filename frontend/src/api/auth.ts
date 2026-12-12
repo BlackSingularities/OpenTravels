@@ -1,11 +1,10 @@
 import client from './client'
 
 export const authApi = {
-  status: () => client.get('/auth/status').then(r => r.data),
   login: (username: string, password: string) =>
     client.post('/auth/login', { username, password }).then(r => r.data),
-  register: (username: string, email: string, password: string) =>
-    client.post('/auth/register', { username, email, password }).then(r => r.data),
+  register: (username: string, email: string, password: string, invite?: string) =>
+    client.post('/auth/register', { username, email, password, invite }).then(r => r.data),
   activate: (token: string) =>
     client.get('/auth/activate', { params: { token } }).then(r => r.data),
   forgotPassword: (email: string) =>
@@ -17,7 +16,8 @@ export const authApi = {
   changePassword: (currentPassword: string, newPassword: string) =>
     client.post('/auth/change-password', { current_password: currentPassword, new_password: newPassword }).then(r => r.data),
   me: () => client.get('/auth/me').then(r => r.data),
-  demo: () => client.get('/auth/demo').then(r => r.data),
+  checkInvite: (token: string): Promise<{ valid: boolean }> =>
+    client.get('/auth/invite', { params: { token } }).then(r => r.data),
 }
 
 export const adminApi = {
@@ -53,8 +53,6 @@ export const adminApi = {
   usersStats: () => client.get('/admin/users/stats').then(r => r.data),
   aiUsage: () => client.get('/admin/ai-usage').then(r => r.data),
   activity: (limit = 60) => client.get('/admin/activity', { params: { limit } }).then(r => r.data),
-  shares: () => client.get('/admin/shares').then(r => r.data),
-  revokeShare: (id: number) => client.delete(`/admin/shares/${id}`).then(r => r.data),
   system: () => client.get('/admin/system').then(r => r.data),
   media: () => client.get('/admin/media').then(r => r.data),
   deleteMedia: (paths: string[]) => client.post('/admin/media/delete', { paths }).then(r => r.data),

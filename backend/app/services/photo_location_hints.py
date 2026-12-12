@@ -23,10 +23,11 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 from zoneinfo import ZoneInfo
 
+from .. import modules
+from ..instance import home_timezone
 from ..database import db
 from .derived_fields import _as_coord, _tz_for
 
-CAMERA_TZ = "Europe/Warsaw"
 # how far from the photo's moment a record still counts as a hint
 WINDOW = timedelta(hours=6)
 # a NAS file without an EXIF time only knows its day (folder date, noon placeholder)
@@ -74,12 +75,12 @@ def to_utc(local: Optional[datetime], tz_name: Optional[str]) -> Optional[dateti
         return None
     if local.tzinfo is not None:
         return local.astimezone(timezone.utc)
-    z = _zone(tz_name) or ZoneInfo(CAMERA_TZ)
+    z = _zone(tz_name) or ZoneInfo(home_timezone())
     return local.replace(tzinfo=z).astimezone(timezone.utc)
 
 
 def _local_label(utc: datetime, tz_name: Optional[str]) -> str:
-    z = _zone(tz_name) or ZoneInfo(CAMERA_TZ)
+    z = _zone(tz_name) or ZoneInfo(home_timezone())
     return utc.astimezone(z).strftime("%Y-%m-%dT%H:%M")
 
 
@@ -159,7 +160,7 @@ def photo_moment(photo: Dict[str, Any]) -> Tuple[Optional[datetime], bool, str]:
     if photo.get("source") == "library":
         raw = photo.get("datePl") or photo.get("date") or ""  # `date` is already local at the place
         day_only = (photo.get("dateSource") or "") in DAY_ONLY_SOURCES or len(raw) < 16
-        return to_utc(_parse_naive(raw), CAMERA_TZ), day_only, CAMERA_TZ
+        return to_utc(_parse_naive(raw), home_timezone()), day_only, home_timezone()
     # uploads: a camera keeps Polish time, a phone the local zone (services/photo_time.py)
     from .photo_time import clock_zone, wall_time
     wall, day_only = wall_time(photo)
@@ -298,7 +299,7 @@ def _stay_hints(ds, moment: datetime) -> List[Dict[str, Any]]:
                 cout += timedelta(hours=12)
             if not (cin - timedelta(hours=2) <= moment <= cout + timedelta(hours=2)):
                 continue
-            local_h = moment.astimezone(_zone(tz) or ZoneInfo(CAMERA_TZ)).hour
+            local_h = moment.astimezone(_zone(tz) or ZoneInfo(home_timezone())).hour
             night = local_h >= 21 or local_h < 8
             h = _hint("stay", acc.get("name") or acc.get("city") or "Nocleg", c, None, moment, tz=tz,
                       detail=("noc — prawdopodobnie na miejscu" if night else "pobyt w tym czasie") + (f" · {acc.get('city')}" if acc.get("city") else ""),
@@ -363,8 +364,10 @@ def _photo_hints(user_id: int, ds, moment: datetime, exclude: set) -> List[Dict[
         at, day_only, tz = photo_moment(p)
         if at and not day_only and abs(at - moment) <= WINDOW:
             cands.append((at, p, tz))
-    lo = (moment - WINDOW).astimezone(ZoneInfo(CAMERA_TZ)).strftime("%Y-%m-%dT%H:%M:%S")
-    hi = (moment + WINDOW).astimezone(ZoneInfo(CAMERA_TZ)).strftime("%Y-%m-%dT%H:%M:%S")
+    lo = (moment - WINDOW).astimezone(ZoneInfo(home_timezone())).strftime("%Y-%m-%dT%H:%M:%S")
+    hi = (moment + WINDOW).astimezone(ZoneInfo(home_timezone())).strftime("%Y-%m-%dT%H:%M:%S")
+    if not modules.is_active("library"):
+        lo = hi = ""  # matches nothing: these frames belong to a switched-off module
     with db() as c:
         rows = c.execute(
             "SELECT * FROM library_items WHERE user_id=? AND hidden=0 AND lat IS NOT NULL AND taken_at BETWEEN ? AND ?",
@@ -459,8 +462,8 @@ def location_hints(user_id: int, ds, photos: List[Dict[str, Any]]) -> Dict[str, 
     return {
         "moment": {
             "utc": moment.strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "camera": _local_label(moment, CAMERA_TZ),
-            "cameraZone": CAMERA_TZ,
+            "camera": _local_label(moment, home_timezone()),
+            "cameraZone": home_timezone(),
             "local": _local_label(moment, best_tz) if best_tz else None,
             "localZone": best_tz,
             "dayOnly": day_only,

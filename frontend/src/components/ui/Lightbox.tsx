@@ -5,7 +5,6 @@ import {
   Plus, RotateCcw, Loader2, Video, Image as ImageIcon,
 } from 'lucide-react'
 import { useUIStore } from '../../stores/uiStore'
-import { useAuthStore } from '../../stores/authStore'
 import { photosApi } from '../../api/index'
 import { travelsApi } from '../../api/travels'
 import { queryKeys } from '../../config/queryKeys'
@@ -39,7 +38,6 @@ export default function Lightbox() {
 
 function PhotoViewer({ photoId }: { photoId: string }) {
   const { lightboxPhotoIds: ids, closeLightbox, showNextPhoto, showPreviousPhoto } = useUIStore()
-  const isDemo = useAuthStore(s => s.isDemo)
   const queryClient = useQueryClient()
 
   const { data: photo, isError } = useQuery<Photo>({
@@ -216,7 +214,7 @@ function PhotoViewer({ photoId }: { photoId: string }) {
     : undefined
 
   const downloadName = photo?.filename || 'zdjecie'
-  const editable = !!photo && !isDemo
+  const editable = !!photo
 
   return (
     <div className={`pv${panelOpen ? ' pv-with-panel' : ''}`} role="dialog" aria-modal="true" aria-label="Podgląd zdjęcia">

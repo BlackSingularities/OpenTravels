@@ -7,7 +7,7 @@ import {
 } from 'lucide-react'
 import { recorderApi, type ApplyBody } from '../api/recorder'
 import { travelsApi } from '../api'
-import { useSubscription } from '../components/premium/PremiumGate'
+import { useModule } from '../hooks/useInstance'
 import { queryKeys } from '../config/queryKeys'
 import { TRANSPORT_TYPE_LABELS } from '../config/constants'
 import { mediaUrl } from '../config/env'
@@ -65,8 +65,7 @@ export default function RecordingPage() {
   const navigate = useNavigate()
   const qc = useQueryClient()
   const fileRef = useRef<HTMLInputElement>(null)
-  const { data: sub } = useSubscription()
-  const aiAllowed = !!sub?.features?.recorder_ai
+  const aiAllowed = useModule('ai')
 
   const { data: rec, isLoading } = useQuery({
     queryKey: queryKeys.recorder.recording(recordingId), queryFn: () => recorderApi.get(recordingId),

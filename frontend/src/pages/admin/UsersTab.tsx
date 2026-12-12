@@ -4,16 +4,16 @@ import {
   CheckCircle, XCircle, ChevronDown, KeyRound, Link2, Unlink, Copy, Check,
 } from 'lucide-react'
 import { adminApi } from '../../api/auth'
-import { subscriptionApi } from '../../api/subscription'
-import { aiCreditsToUsd, formatAiCredits, usdToAiCredits } from '../../utils/aiCredits'
-import AdminPanel, { AdminEmpty, AdminLoading, Meter } from './AdminPanel'
+import { useInstance } from '../../hooks/useInstance'
+import AdminPanel, { AdminEmpty, AdminLoading } from './AdminPanel'
+import InvitesPanel from './InvitesPanel'
 import UserManageModal, {
   LinkBox, STATUS_LABEL, fmtDateTime, userStatus, type AdminUser, type LinkResult, type UserStatus,
 } from './UserManageModal'
 import {
-  PLAN_LABEL, fmtAgo, fmtBytes, fmtDate, fmtNum,
-  useAdminSubscriptions, useAdminUserStats, useAdminUsers,
-  type AdminSubscription, type UserStats,
+  fmtAgo, fmtBytes, fmtDate, fmtNum, fmtUsd,
+  useAdminUserStats, useAdminUsers,
+  type UserStats,
 } from './adminData'
 import FilterBar, { FilterPill, FilterSearch } from '../../components/ui/FilterBar'
 
@@ -36,7 +36,8 @@ export default function UsersTab() {
   const qc = useQueryClient()
   const { data: users = [], isLoading } = useAdminUsers()
   const { data: stats = [] } = useAdminUserStats()
-  const { data: subs = [] } = useAdminSubscriptions()
+  const { data: instance } = useInstance()
+  const hasAi = instance?.modules?.ai ?? false
   const [filter, setFilter] = useState<Filter>('all')
   const [sort, setSort] = useState<Sort>('login')
   const [query, setQuery] = useState('')
@@ -45,7 +46,6 @@ export default function UsersTab() {
   const [approved, setApproved] = useState<Record<number, LinkResult>>({})
 
   const statsBy = useMemo(() => new Map(stats.map(s => [s.userId, s])), [stats])
-  const subsBy = useMemo(() => new Map(subs.map(s => [s.userId, s])), [subs])
 
   const refresh = () => qc.invalidateQueries({ queryKey: ['admin'] })
   const approve = useMutation({
@@ -93,6 +93,7 @@ export default function UsersTab() {
 
   return (
     <div className="adm-stack">
+      {instance?.mode === 'household' && <InvitesPanel />}
       <div className="reg-toolbar">
         <div className="reg-chips" role="tablist" aria-label="Status konta">
           {chips.filter(c => c.id === 'all' || counts[c.id] > 0).map(c => (
@@ -106,7 +107,7 @@ export default function UsersTab() {
           lead={<FilterSearch value={query} onChange={setQuery} placeholder="Nazwa lub email" />}
           trail={
             <FilterPill label="Sortowanie" icon="statistics" value={sort} allLabel="Domyślne"
-              options={SORTS.map(s => ({ value: s.id, label: s.label }))}
+              options={SORTS.filter(s => s.id !== 'ai' || hasAi).map(s => ({ value: s.id, label: s.label }))}
               onChange={v => setSort((v || SORTS[0].id) as Sort)} />
           }
           activeCount={query ? 1 : 0}
@@ -124,7 +125,7 @@ export default function UsersTab() {
                 <tr>
                   <th>Konto</th>
                   <th>Status</th>
-                  <th>Plan i AI w miesiącu</th>
+                  {hasAi && <th className="r">AI w miesiącu</th>}
                   <th className="r">Podróże</th>
                   <th className="r">Zdjęcia</th>
                   <th className="r">Dysk</th>
@@ -136,7 +137,6 @@ export default function UsersTab() {
                 {rows.map(u => {
                   const st = userStatus(u)
                   const s = statsBy.get(u.id)
-                  const sub = subsBy.get(u.id)
                   const isOpen = open === u.id
                   return (
                     <Fragment key={u.id}>
@@ -152,7 +152,7 @@ export default function UsersTab() {
                           </div>
                         </td>
                         <td><StatusBadge status={st} /></td>
-                        <td><PlanCell sub={sub} stats={s} /></td>
+                        {hasAi && <td className="r num">{s ? fmtUsd(s.ai.monthUsd) : '—'}</td>}
                         <td className="r num">{s ? fmtNum(s.travels) : '—'}</td>
                         <td className="r num">{s ? fmtNum(s.photos) : '—'}</td>
                         <td className="r num">{s ? fmtBytes(s.storageBytes) : '—'}</td>
@@ -177,8 +177,8 @@ export default function UsersTab() {
                       </tr>
                       {isOpen && (
                         <tr className="adm-user-detail-row">
-                          <td colSpan={8}>
-                            <UserDetail user={u} users={users} stats={s} sub={sub} approved={approved[u.id]} onManage={() => setManageId(u.id)} />
+                          <td colSpan={hasAi ? 8 : 7}>
+                            <UserDetail user={u} users={users} stats={s} hasAi={hasAi} approved={approved[u.id]} onManage={() => setManageId(u.id)} />
                           </td>
                         </tr>
                       )}
@@ -201,30 +201,11 @@ function StatusBadge({ status }: { status: UserStatus }) {
   return <span className={`adm-status adm-status--${s.tone}`}>{s.label}</span>
 }
 
-function PlanCell({ sub, stats }: { sub?: AdminSubscription; stats?: UserStats }) {
-  if (!sub) return <span className="adm-muted">—</span>
-  const plan = sub.isAdmin ? 'Bez limitu' : PLAN_LABEL[sub.tier] ?? sub.planName
-  const used = stats?.ai.monthUsd ?? sub.ai.usedUsd
-  const limit = sub.ai.limitUsd
-  return (
-    <div className="adm-plan">
-      <span className="adm-plan-name">{plan}</span>
-      {limit ? (
-        <>
-          <Meter value={used} max={limit} label="Zużycie limitu AI"
-            tone={used / limit >= 0.9 ? 'var(--bad)' : used / limit >= 0.7 ? 'var(--warn)' : 'var(--teal)'} />
-          <span className="adm-plan-use num">{formatAiCredits(used)}/{formatAiCredits(limit)}</span>
-        </>
-      ) : used > 0 ? <span className="adm-plan-use num">{formatAiCredits(used)} kr.</span> : null}
-    </div>
-  )
-}
-
-function UserDetail({ user, users, stats, sub, approved, onManage }: {
+function UserDetail({ user, users, stats, hasAi, approved, onManage }: {
   user: AdminUser
   users: AdminUser[]
   stats?: UserStats
-  sub?: AdminSubscription
+  hasAi: boolean
   approved?: LinkResult
   onManage: () => void
 }) {
@@ -262,7 +243,6 @@ function UserDetail({ user, users, stats, sub, approved, onManage }: {
             <div><dt>Wydatki</dt><dd className="num">{fmtNum(stats.expenses)}</dd></div>
             <div><dt>Pamiątki</dt><dd className="num">{fmtNum(stats.souvenirs)}</dd></div>
             <div><dt>Plany</dt><dd className="num">{fmtNum(stats.plans)}</dd></div>
-            <div><dt>Aktywne linki</dt><dd className="num">{fmtNum(stats.activeShares)}</dd></div>
           </dl>
         ) : <AdminLoading />}
         {stats?.lastTravelStart && <p className="adm-hint">Najnowsza podróż zaczyna się {fmtDate(stats.lastTravelStart)}</p>}
@@ -280,7 +260,16 @@ function UserDetail({ user, users, stats, sub, approved, onManage }: {
         ) : <AdminLoading />}
       </section>
 
-      <PlanEditor user={user} sub={sub} stats={stats} />
+      {hasAi && stats && (
+        <section className="adm-detail-block">
+          <h3>Koszt AI</h3>
+          <dl className="adm-facts adm-facts--list">
+            <div><dt>W tym miesiącu</dt><dd className="num">{fmtUsd(stats.ai.monthUsd)}, operacje: {fmtNum(stats.ai.monthOps)}</dd></div>
+            <div><dt>Od początku</dt><dd className="num">{fmtUsd(stats.ai.totalUsd)}</dd></div>
+            <div><dt>Ostatnio</dt><dd>{stats.ai.lastAt ? fmtAgo(stats.ai.lastAt) : 'nigdy'}</dd></div>
+          </dl>
+        </section>
+      )}
       <DataLinkEditor user={user} users={users} />
 
       {(approved?.activation_link || user.activation_link || user.reset_link) && (
@@ -315,56 +304,6 @@ function CopyEmail({ email }: { email: string }) {
     }}>
       {done ? <Check size={14} /> : <Copy size={14} />} {done ? 'Skopiowano' : 'Kopiuj email'}
     </button>
-  )
-}
-
-function PlanEditor({ user, sub, stats }: { user: AdminUser; sub?: AdminSubscription; stats?: UserStats }) {
-  const qc = useQueryClient()
-  const initial = {
-    tier: sub?.isAdmin ? 'premium_max' : sub?.tier ?? 'free',
-    limit: sub?.ai.limitUsd == null || !sub ? '' : String(usdToAiCredits(sub.ai.limitUsd)),
-  }
-  const [draft, setDraft] = useState(initial)
-  const save = useMutation({
-    mutationFn: () => subscriptionApi.updateUser(user.id, draft.tier, draft.limit === '' ? null : aiCreditsToUsd(Number(draft.limit))),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'subscriptions'] }),
-  })
-  const dirty = draft.tier !== initial.tier || draft.limit !== initial.limit
-
-  return (
-    <section className="adm-detail-block">
-      <h3>Plan i limit AI</h3>
-      {user.is_admin ? (
-        <p className="adm-hint">Administrator ma wszystkie funkcje i nie ma limitu AI.</p>
-      ) : (
-        <div className="adm-form-row">
-          <label className="field">
-            <span className="field-label">Plan</span>
-            <select className="field-select" value={draft.tier} onChange={e => setDraft(d => ({ ...d, tier: e.target.value }))}>
-              <option value="free">Free</option>
-              <option value="premium">Premium: 24,99 zł, 300 kredytów</option>
-              <option value="premium_plus">Premium Plus: 40,99 zł, 500 kredytów</option>
-              <option value="premium_max">Premium Max: 99,99 zł, 1500 kredytów</option>
-            </select>
-          </label>
-          <label className="field adm-field-narrow">
-            <span className="field-label">Własny limit</span>
-            <input type="number" min="0" step="10" placeholder="z planu" value={draft.limit}
-              onChange={e => setDraft(d => ({ ...d, limit: e.target.value }))} />
-          </label>
-          <button type="button" className="btn-secondary" disabled={!dirty || save.isPending} onClick={() => save.mutate()}>
-            {save.isPending ? 'Zapisywanie…' : save.isSuccess && !dirty ? 'Zapisano' : 'Zapisz plan'}
-          </button>
-        </div>
-      )}
-      {stats && (
-        <dl className="adm-facts adm-facts--list">
-          <div><dt>W tym miesiącu</dt><dd className="num">{formatAiCredits(stats.ai.monthUsd)} kr. w {fmtNum(stats.ai.monthOps)} operacjach</dd></div>
-          <div><dt>Od początku</dt><dd className="num">{formatAiCredits(stats.ai.totalUsd)} kr.</dd></div>
-          <div><dt>Ostatnio</dt><dd>{stats.ai.lastAt ? fmtAgo(stats.ai.lastAt) : 'nigdy'}</dd></div>
-        </dl>
-      )}
-    </section>
   )
 }
 

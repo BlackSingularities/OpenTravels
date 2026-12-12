@@ -1,8 +1,8 @@
 export const queryKeys = {
-  auth: {
-    status: () => ['auth', 'status'] as const,
-    me: () => ['auth', 'me'] as const,
-  },
+  /** Differs for a guest and a signed-in user, hence the token. */
+  instance: (token: string | null) => ['instance', token] as const,
+  instanceSettings: () => ['admin', 'instance'] as const,
+  modules: () => ['modules'] as const,
   travels: {
     all: (filters?: object) => ['travels', filters] as const,
     meta: () => ['travels', 'meta'] as const,

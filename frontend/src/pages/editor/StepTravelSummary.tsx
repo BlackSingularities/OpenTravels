@@ -1,3 +1,4 @@
+import { useModule } from '../../hooks/useInstance'
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, RefreshCw, Save, Sparkles } from 'lucide-react'
@@ -61,6 +62,8 @@ export default function StepTravelSummary({ travelId }: Props) {
     setDirty(true)
   }
 
+  const hasAi = useModule('ai')
+
   const generate = async () => {
     setGenerating(true)
     setError(null)
@@ -97,7 +100,7 @@ export default function StepTravelSummary({ travelId }: Props) {
   const c = metrics?.counts
   return (
     <EdStep className="summary-step" title="Podsumowanie"
-      lead="Rzeczowy opis wyjazdu i każdej miejscowości, bez ocen i wrażeń. Liczby pochodzą z zapisanych noclegów, przejazdów i wydatków. Wygenerowany tekst trafia najpierw do formularza; zapisuje się dopiero przyciskiem."
+      lead={`Rzeczowy opis wyjazdu i każdej miejscowości. Liczby pochodzą z zapisanych noclegów, przejazdów i wydatków.${hasAi ? ' Wygenerowany tekst trafia najpierw do formularza; zapisuje się dopiero przyciskiem.' : ''}`}
       figures={c ? [
         { label: 'Dni', value: metrics?.days || '—' },
         { label: 'Miejscowości', value: c.cities },
@@ -107,16 +110,16 @@ export default function StepTravelSummary({ travelId }: Props) {
         { label: 'Dystans', value: metrics?.distance?.totalKm ? <>{Math.round(metrics.distance.totalKm).toLocaleString('pl-PL')}<small>km</small></> : '—' },
       ] : undefined}
       actions={<>
-        <button type="button" className="btn-secondary" onClick={generate} disabled={generating}>
+        {hasAi && <button type="button" className="btn-secondary" onClick={generate} disabled={generating}>
           {generating ? <Loader2 size={15} className="spin-icon" /> : <Sparkles size={15} />}
           {generating ? 'Generowanie...' : 'Wygeneruj'}
-        </button>
+        </button>}
         <button type="button" className="btn-primary" onClick={save} disabled={saving || !dirty}>
           {saving ? <RefreshCw size={15} className="spin-icon" /> : <Save size={15} />}
           {saving ? 'Zapisywanie...' : dirty ? 'Zapisz podsumowanie' : 'Zapisane'}
         </button>
       </>}
-      toolbar={
+      toolbar={hasAi &&
         <div className="summary-step-scopes">
           <label htmlFor="summary-scope">Co wygenerować</label>
           <select id="summary-scope" value={scope} onChange={e => setScope(e.target.value as SummaryScope)}>

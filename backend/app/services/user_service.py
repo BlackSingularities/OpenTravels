@@ -19,16 +19,12 @@ class User:
     is_active: bool
     is_approved: bool
     is_admin: bool
-    is_demo: bool
     data_owner_user_id: Optional[int]
     created_at: str
     approved_at: Optional[str]
     activated_at: Optional[str]
     activation_token: Optional[str]
     approval_token: Optional[str]
-    plan_tier: str
-    ai_limit_override_usd: Optional[float]
-    subscription_started_at: Optional[str]
     activation_token_expires_at: Optional[str] = None
     reset_token: Optional[str] = None
     reset_token_expires_at: Optional[str] = None
@@ -43,14 +39,10 @@ def _row_to_user(row) -> User:
         hashed_password=row["hashed_password"],
         is_active=bool(row["is_active"]), is_approved=bool(row["is_approved"]),
         is_admin=bool(row["is_admin"]),
-        is_demo=bool(row["is_demo"]) if "is_demo" in row.keys() else False,
         data_owner_user_id=row["data_owner_user_id"] if "data_owner_user_id" in row.keys() else None,
         created_at=row["created_at"],
         approved_at=row["approved_at"], activated_at=row["activated_at"],
         activation_token=row["activation_token"], approval_token=row["approval_token"],
-        plan_tier=row["plan_tier"] if "plan_tier" in row.keys() else "free",
-        ai_limit_override_usd=row["ai_limit_override_usd"] if "ai_limit_override_usd" in row.keys() else None,
-        subscription_started_at=row["subscription_started_at"] if "subscription_started_at" in row.keys() else None,
         activation_token_expires_at=_opt(row, "activation_token_expires_at"),
         reset_token=_opt(row, "reset_token"),
         reset_token_expires_at=_opt(row, "reset_token_expires_at"),
@@ -307,33 +299,15 @@ def unblock_user(user_id: int) -> None:
 
 
 def delete_user(user_id: int) -> None:
+    """Remove the account and every row that belongs to it."""
     with db() as conn:
         conn.execute("UPDATE users SET data_owner_user_id=NULL WHERE data_owner_user_id=?", (user_id,))
-        conn.execute("DELETE FROM ai_usage WHERE user_id=?", (user_id,))
-        conn.execute("DELETE FROM travels WHERE user_id=?", (user_id,))
-        conn.execute("DELETE FROM flights WHERE user_id=?", (user_id,))
-        conn.execute("DELETE FROM car_trips WHERE user_id=?", (user_id,))
-        conn.execute("DELETE FROM other_transports WHERE user_id=?", (user_id,))
-        conn.execute("DELETE FROM souvenirs WHERE user_id=?", (user_id,))
-        conn.execute("DELETE FROM photos WHERE user_id=?", (user_id,))
+        conn.execute("DELETE FROM invites WHERE created_by=? OR owner_user_id=?", (user_id, user_id))
+        tables = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()]
+        for table in tables:
+            if any(c[1] == "user_id" for c in conn.execute(f"PRAGMA table_info({table})").fetchall()):
+                conn.execute(f"DELETE FROM {table} WHERE user_id=?", (user_id,))
         conn.execute("DELETE FROM users WHERE id=?", (user_id,))
-
-
-def get_demo_user() -> Optional[User]:
-    with db() as conn:
-        row = conn.execute("SELECT * FROM users WHERE is_demo=1 LIMIT 1").fetchone()
-        return _row_to_user(row) if row else None
-
-
-def create_demo_user() -> User:
-    with db() as conn:
-        cur = conn.execute(
-            """INSERT INTO users (email, username, hashed_password, is_active, is_approved,
-               is_admin, is_demo) VALUES (?,?,?,1,1,0,1)""",
-            ("demo@travels.app", "demo", "demo_no_login")
-        )
-        new_id = cur.lastrowid
-    return get_user_by_id(new_id)
 
 
 def has_any_admin() -> bool:

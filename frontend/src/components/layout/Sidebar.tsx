@@ -4,8 +4,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useUIStore } from '../../stores/uiStore'
 import { useAuthStore } from '../../stores/authStore'
 import { MAP_PROVIDERS, type MapProviderKey } from '../../config/mapProviders'
-import { useSubscription } from '../premium/PremiumGate'
-import type { FeatureKey } from '../../api/subscription'
+import type { ModuleId } from '../../api/instance'
+import { useInstance } from '../../hooks/useInstance'
 import { travelsApi } from '../../api/travels'
 import { queryKeys } from '../../config/queryKeys'
 import type { TravelSummary } from '../../types'
@@ -13,7 +13,7 @@ import BrandLogo from '../brand/BrandLogo'
 import CountryFlag from '../ui/CountryFlag'
 import AppIcon, { type AppIconName } from '../icons/AppIcon'
 
-type NavEntry = { to: string; icon: AppIconName; label: string; end?: boolean; feature?: FeatureKey; badge?: string }
+type NavEntry = { to: string; icon: AppIconName; label: string; end?: boolean; module?: ModuleId }
 
 const NAV_GROUPS: { title: string; items: NavEntry[] }[] = [
   {
@@ -21,7 +21,7 @@ const NAV_GROUPS: { title: string; items: NavEntry[] }[] = [
     items: [
       { to: '/dashboard', icon: 'dashboard', label: 'Pulpit', end: true },
       { to: '/journey', icon: 'route', label: 'Oś czasu' },
-      { to: '/recorder', icon: 'recorder', label: 'Rejestrator' },
+      { to: '/recorder', icon: 'recorder', label: 'Rejestrator', module: 'recorder' },
       { to: '/map', icon: 'map', label: 'Mapa świata' },
       { to: '/gallery', icon: 'gallery', label: 'Galeria' },
     ],
@@ -42,7 +42,7 @@ const isMobile = () => window.innerWidth < 1024
 
 function SettingsPopover({ onClose }: { onClose: () => void }) {
   const { darkMode, toggleDarkMode, mapProvider, setMapProvider } = useUIStore()
-  const { logout, isDemo } = useAuthStore()
+  const { logout } = useAuthStore()
   const navigate = useNavigate()
   const ref = useRef<HTMLDivElement>(null)
 
@@ -91,11 +91,9 @@ function SettingsPopover({ onClose }: { onClose: () => void }) {
           </select>
         </label>
 
-        {!isDemo && (
-          <button type="button" className="settings-popover-logout" onClick={handleLogout}>
-            <AppIcon name="logout" size={16} /> Wyloguj
-          </button>
-        )}
+        <button type="button" className="settings-popover-logout" onClick={handleLogout}>
+          <AppIcon name="logout" size={16} /> Wyloguj
+        </button>
       </div>
     </>
   )
@@ -204,7 +202,7 @@ function TravelJump({ onNavigate }: { onNavigate: () => void }) {
   )
 }
 
-function NavItem({ entry, locked, onClick }: { entry: NavEntry; locked?: boolean; onClick: () => void }) {
+function NavItem({ entry, onClick }: { entry: NavEntry; onClick: () => void }) {
   return (
     <NavLink
       to={entry.to}
@@ -215,17 +213,15 @@ function NavItem({ entry, locked, onClick }: { entry: NavEntry; locked?: boolean
     >
       <AppIcon name={entry.icon} size={18} />
       <span className="nav-item-label">{entry.label}</span>
-      {entry.badge && <span className="nav-item-badge">{entry.badge}</span>}
-      {locked && <span className="nav-item-lock" title="Wymaga planu Premium"><AppIcon name="lock" size={12} /></span>}
     </NavLink>
   )
 }
 
 export default function Sidebar() {
   const { sidebarOpen, setSidebarOpen, toggleSidebar } = useUIStore()
-  const { isAdmin, isDemo } = useAuthStore()
+  const { isAdmin, username } = useAuthStore()
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const { data: subscription } = useSubscription()
+  const modules = useInstance().data?.modules
   const location = useLocation()
   const statsOnRoute = location.pathname.startsWith('/statistics')
   const toolsOnRoute = ['/admin', '/editor'].some(r => location.pathname.startsWith(r))
@@ -236,8 +232,6 @@ export default function Sidebar() {
   useEffect(() => { if (statsOnRoute) setStatsExpanded(true) }, [statsOnRoute])
 
   const closeOnMobile = () => { if (isMobile()) setSidebarOpen(false) }
-  const features = subscription?.features
-  const planLabel = isDemo ? 'Demo' : subscription?.isAdmin ? 'Admin' : subscription?.isPremium ? 'Premium' : 'Free'
 
   return (
     <>
@@ -255,26 +249,14 @@ export default function Sidebar() {
           </button>
         </div>
 
-        {isDemo && (
-          <div className="sidebar-demo-note">
-            <strong>Tryb demonstracyjny</strong>
-            <span>Przeglądasz przykładowe podróże. Załóż konto, żeby dodać własne.</span>
-          </div>
-        )}
-
         <TravelJump onNavigate={closeOnMobile} />
 
         <nav className="sidebar-nav">
           {NAV_GROUPS.map(group => (
             <div className="nav-section" key={group.title}>
               <div className="nav-section-title">{group.title}</div>
-              {group.items.map(entry => (
-                <NavItem
-                  key={entry.to}
-                  entry={entry}
-                  locked={entry.feature ? !features?.[entry.feature] : false}
-                  onClick={closeOnMobile}
-                />
+              {group.items.filter(entry => !entry.module || modules?.[entry.module]).map(entry => (
+                <NavItem key={entry.to} entry={entry} onClick={closeOnMobile} />
               ))}
             </div>
           ))}
@@ -291,7 +273,6 @@ export default function Sidebar() {
               >
                 <AppIcon name="statistics" size={18} />
                 <span className="nav-item-label">Statystyki</span>
-                {!features?.statistics && <span className="nav-item-lock" title="Wymaga konta"><AppIcon name="lock" size={12} /></span>}
                 <AppIcon name="chevron-down" size={14} className="nav-group-chevron" />
               </button>
               <div className="nav-subitems">
@@ -305,71 +286,52 @@ export default function Sidebar() {
                 </div>
               </div>
             </div>
-            <NavItem
-              entry={{ to: '/planner', icon: 'planner', label: 'Generator planów', feature: 'planner' }}
-              locked={!features?.planner}
-              onClick={closeOnMobile}
-            />
+            {modules?.ai && <NavItem entry={{ to: '/planner', icon: 'planner', label: 'Generator planów' }} onClick={closeOnMobile} />}
           </div>
         </nav>
 
         <div className="sidebar-footer">
-          {isDemo ? (
-            <>
-              <Link to="/register" onClick={closeOnMobile} className="sidebar-cta" title="Zarejestruj się">
-                <AppIcon name="user-plus" size={18} />
-                <span className="nav-item-label">Załóż konto</span>
-              </Link>
-              <Link to="/login" onClick={closeOnMobile} className="nav-item" title="Zaloguj się">
-                <AppIcon name="login" size={18} />
-                <span className="nav-item-label">Zaloguj się</span>
-              </Link>
-            </>
-          ) : (
-            <div className={`nav-group${toolsExpanded ? ' open' : ''}`}>
-              <button
-                type="button"
-                onClick={() => setToolsExpanded(v => !v)}
-                className={`nav-item nav-group-trigger${toolsOnRoute ? ' active' : ''}`}
-                aria-expanded={toolsExpanded}
-                title="Edycja danych"
-              >
-                <AppIcon name="edit" size={18} />
-                <span className="nav-item-label">Edycja danych</span>
-                <AppIcon name="chevron-down" size={14} className="nav-group-chevron" />
-              </button>
-              <div className="nav-subitems">
-                <div>
-                  <NavLink to="/editor" end className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`} onClick={closeOnMobile}>
-                    <span>Edytor podróży</span>
-                  </NavLink>
+          <div className={`nav-group${toolsExpanded ? ' open' : ''}`}>
+            <button
+              type="button"
+              onClick={() => setToolsExpanded(v => !v)}
+              className={`nav-item nav-group-trigger${toolsOnRoute ? ' active' : ''}`}
+              aria-expanded={toolsExpanded}
+              title="Edycja danych"
+            >
+              <AppIcon name="edit" size={18} />
+              <span className="nav-item-label">Edycja danych</span>
+              <AppIcon name="chevron-down" size={14} className="nav-group-chevron" />
+            </button>
+            <div className="nav-subitems">
+              <div>
+                <NavLink to="/editor" end className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`} onClick={closeOnMobile}>
+                  <span>Edytor podróży</span>
+                </NavLink>
+                {modules?.ai && (
                   <NavLink to="/editor/ai" className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`} onClick={closeOnMobile}>
                     <span>Edytor AI</span>
-                    {!features?.ai_editor && <AppIcon name="lock" size={11} className="nav-item-lock" />}
                   </NavLink>
-                  <NavLink to="/editor/bulk" className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`} onClick={closeOnMobile}>
-                    <span>Edytor zbiorczy</span>
-                    {!features?.bulk_editor && <AppIcon name="lock" size={11} className="nav-item-lock" />}
+                )}
+                <NavLink to="/editor/bulk" className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`} onClick={closeOnMobile}>
+                  <span>Edytor zbiorczy</span>
+                </NavLink>
+                <NavLink to="/editor/photos" className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`} onClick={closeOnMobile}>
+                  <span>Edytor zdjęć</span>
+                </NavLink>
+                {isAdmin && (
+                  <NavLink to="/admin" className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`} onClick={closeOnMobile}>
+                    <span>Panel administratora</span>
                   </NavLink>
-                  <NavLink to="/editor/photos" className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`} onClick={closeOnMobile}>
-                    <span>Edytor zdjęć</span>
-                    {!features?.bulk_editor && <AppIcon name="lock" size={11} className="nav-item-lock" />}
-                  </NavLink>
-                  {isAdmin && (
-                    <NavLink to="/admin" className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`} onClick={closeOnMobile}>
-                      <span>Panel administratora</span>
-                    </NavLink>
-                  )}
-                </div>
+                )}
               </div>
             </div>
-          )}
+          </div>
 
           <div className="sidebar-footer-row">
-            <Link to="/account" onClick={closeOnMobile} className="nav-item sidebar-plan" title="Plan i limit AI">
-              <AppIcon name="crown" size={18} />
-              <span className="nav-item-label">{isDemo ? 'Plany Premium' : 'Plan i limit AI'}</span>
-              <span className="nav-plan-pill">{planLabel}</span>
+            <Link to="/account" onClick={closeOnMobile} className="nav-item sidebar-plan" title="Konto">
+              <AppIcon name="people" size={18} />
+              <span className="nav-item-label">{username ?? 'Konto'}</span>
             </Link>
             <button
               type="button"

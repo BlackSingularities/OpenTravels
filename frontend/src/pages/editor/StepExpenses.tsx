@@ -1,3 +1,4 @@
+import { useModule } from '../../hooks/useInstance'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ImagePlus, Link2, X, Check, Ticket, ShoppingBag, Search, Users, Wallet } from 'lucide-react'
@@ -257,6 +258,7 @@ export default function StepExpenses({ travelId, tripStart }: StepExpensesProps)
     }))
   }
 
+  const canUpload = useModule('photo_upload')
   const handleUploadPhotos = async (files: FileList | File[] | null) => {
     const imageFiles = Array.from(files ?? []).filter(isImageFile)
     if (!imageFiles.length) return
@@ -613,12 +615,12 @@ export default function StepExpenses({ travelId, tripStart }: StepExpensesProps)
           />
 
           {form.kind === 'activity' ? (
-            <FileDropArea className="field" accept="image/*" disabled={uploadingPhotos} hint="Upuść zdjęcia aktywności" onFiles={files => void handleUploadPhotos(files)}>
+            <FileDropArea className="field" accept="image/*" disabled={uploadingPhotos || !canUpload} hint="Upuść zdjęcia aktywności" onFiles={files => void handleUploadPhotos(files)}>
               <div className="activity-photo-header">
                 <label>Zdjęcia z galerii</label>
                 <span>{form.photos.length} wybr.</span>
               </div>
-              <div className="activity-photo-actions">
+              {canUpload && <div className="activity-photo-actions">
                 <label className="btn-secondary activity-photo-upload">
                   <ImagePlus size={14} />
                   {uploadingPhotos ? 'Wgrywanie...' : 'Dodaj zdjęcia'}
@@ -633,8 +635,8 @@ export default function StepExpenses({ travelId, tripStart }: StepExpensesProps)
                     }}
                   />
                 </label>
-              </div>
-              <small className="file-drop-hint">Możesz też przeciągnąć tu jedno lub wiele zdjęć — trafią do galerii i zostaną zaznaczone.</small>
+              </div>}
+              {canUpload && <small className="file-drop-hint">Możesz też przeciągnąć tu jedno lub wiele zdjęć — trafią do galerii i zostaną zaznaczone.</small>}
               {photosLoading ? (
                 <div className="empty-state activity-photo-empty">Ładowanie zdjęć...</div>
               ) : galleryPhotos.length === 0 ? (

@@ -11,11 +11,11 @@ from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, Request
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
-from ..dependencies import get_current_user, get_writable_user
+from ..dependencies import get_current_user
 from ..services import editor_service
 from ..services import recorder_service as svc
 from ..services.media_security import strip_media_signature
-from ..services.subscription_service import require_ai_budget
+from .. import modules
 from ..services.user_service import User, get_effective_user_id
 from .editor import _check_image
 
@@ -39,7 +39,7 @@ async def list_recordings(current_user: User = Depends(get_current_user)):
 
 
 @router.post("/recordings")
-async def create_recording(body: Dict[str, Any] = Body(default={}), current_user: User = Depends(get_writable_user)):
+async def create_recording(body: Dict[str, Any] = Body(default={}), current_user: User = Depends(get_current_user)):
     try:
         return svc.create_recording(_uid(current_user), body)
     except ValueError as exc:
@@ -55,7 +55,7 @@ async def get_recording(rec_id: str, current_user: User = Depends(get_current_us
 
 
 @router.put("/recordings/{rec_id}")
-async def update_recording(rec_id: str, body: Dict[str, Any] = Body(default={}), current_user: User = Depends(get_writable_user)):
+async def update_recording(rec_id: str, body: Dict[str, Any] = Body(default={}), current_user: User = Depends(get_current_user)):
     rec = svc.update_recording(_uid(current_user), rec_id, body)
     if rec is None:
         _not_found()
@@ -63,14 +63,14 @@ async def update_recording(rec_id: str, body: Dict[str, Any] = Body(default={}),
 
 
 @router.delete("/recordings/{rec_id}")
-async def delete_recording(rec_id: str, current_user: User = Depends(get_writable_user)):
+async def delete_recording(rec_id: str, current_user: User = Depends(get_current_user)):
     if not svc.delete_recording(_uid(current_user), rec_id):
         _not_found()
     return {"ok": True}
 
 
 @router.post("/recordings/{rec_id}/points")
-async def add_points(rec_id: str, body: Dict[str, Any] = Body(default={}), current_user: User = Depends(get_writable_user)):
+async def add_points(rec_id: str, body: Dict[str, Any] = Body(default={}), current_user: User = Depends(get_current_user)):
     points = body.get("points")
     if not isinstance(points, list):
         raise HTTPException(400, "Brak listy punktów")
@@ -94,7 +94,7 @@ async def import_track(
     start: Optional[str] = Form(default=None),
     end: Optional[str] = Form(default=None),
     replace: bool = Form(default=True),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     data = await file.read()
     if len(data) > _MAX_TRACK_FILE:
@@ -108,7 +108,7 @@ async def import_track(
 
 
 @router.post("/recordings/{rec_id}/notes")
-async def add_note(rec_id: str, body: Dict[str, Any] = Body(default={}), current_user: User = Depends(get_writable_user)):
+async def add_note(rec_id: str, body: Dict[str, Any] = Body(default={}), current_user: User = Depends(get_current_user)):
     try:
         return svc.add_note(_uid(current_user), rec_id, body)
     except LookupError:
@@ -118,14 +118,14 @@ async def add_note(rec_id: str, body: Dict[str, Any] = Body(default={}), current
 
 
 @router.put("/recordings/{rec_id}/notes/{note_id}")
-async def update_note(rec_id: str, note_id: str, body: Dict[str, Any] = Body(default={}), current_user: User = Depends(get_writable_user)):
+async def update_note(rec_id: str, note_id: str, body: Dict[str, Any] = Body(default={}), current_user: User = Depends(get_current_user)):
     if not svc.update_note(_uid(current_user), rec_id, note_id, str(body.get("text") or "")):
         _not_found()
     return {"ok": True}
 
 
 @router.delete("/recordings/{rec_id}/notes/{note_id}")
-async def delete_note(rec_id: str, note_id: str, current_user: User = Depends(get_writable_user)):
+async def delete_note(rec_id: str, note_id: str, current_user: User = Depends(get_current_user)):
     if not svc.update_note(_uid(current_user), rec_id, note_id, None):
         _not_found()
     return {"ok": True}
@@ -136,7 +136,7 @@ async def upload_photo(
     rec_id: str,
     file: UploadFile = File(...),
     metadata: Optional[str] = Form(default=None),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     """A photo taken in the recorder. Goes straight into the recording's travel
     (or stays travel-less until the draft is applied) with the phone's position."""
@@ -177,11 +177,11 @@ async def analyze(
     request: Request,
     rec_id: str,
     body: Dict[str, Any] = Body(default={}),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     use_ai = bool(body.get("ai"))
     if use_ai:
-        require_ai_budget(current_user, "recorder_ai")
+        modules.require("ai")
     try:
         return svc.analyze(_uid(current_user), rec_id, use_ai=use_ai)
     except LookupError:
@@ -193,7 +193,7 @@ async def analyze(
 
 
 @router.post("/recordings/{rec_id}/apply")
-async def apply(rec_id: str, body: Dict[str, Any] = Body(default={}), current_user: User = Depends(get_writable_user)):
+async def apply(rec_id: str, body: Dict[str, Any] = Body(default={}), current_user: User = Depends(get_current_user)):
     try:
         return svc.apply_draft(_uid(current_user), rec_id, body)
     except LookupError:

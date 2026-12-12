@@ -6,7 +6,6 @@ import { photosApi } from '../../api/index'
 import { travelsApi } from '../../api/travels'
 import { useAuthStore } from '../../stores/authStore'
 import { queryKeys } from '../../config/queryKeys'
-import ShareModal from '../travel/ShareModal'
 import CountryFlag from '../ui/CountryFlag'
 import AppIcon, { type AppIconName } from '../icons/AppIcon'
 import type { TravelSummary } from '../../types'
@@ -23,7 +22,7 @@ const PAGE_TITLES: Array<[string, string, string?]> = [
   ['/admin', 'Panel administratora'],
   ['/dashboard', 'Pulpit', 'Podróże'],
   ['/journey', 'Oś czasu', 'Podróże'],
-  ['/account', 'Plan i limit AI'],
+  ['/account', 'Konto'],
   ['/gallery', 'Galeria', 'Podróże'],
   ['/map', 'Mapa świata', 'Podróże'],
   ['/transport', 'Transport', 'Rejestr'],
@@ -74,7 +73,6 @@ export default function TopBar() {
     expensesLayout, setExpensesLayout,
     accommodationsLayout, setAccommodationsLayout,
     attractionsLayout, setAttractionsLayout,
-    travelShareOpen, setTravelShareOpen,
     dashboardStatsCollapsed, toggleDashboardStatsCollapsed,
   } = useUIStore()
   const { token } = useAuthStore()
@@ -213,9 +211,6 @@ export default function TopBar() {
 
           {isTravelDetail && (
             <>
-              <button type="button" className="icon-btn" onClick={() => setTravelShareOpen(true)} title="Udostępnij podróż" aria-label="Udostępnij podróż">
-                <AppIcon name="share-out" size={16} />
-              </button>
               {(newer || older) && (
                 <div className="top-bar-pager" aria-label="Sąsiednie podróże">
                   {newer
@@ -242,13 +237,6 @@ export default function TopBar() {
         </div>
       </header>
 
-      {isTravelDetail && travelShareOpen && travelDetail && (
-        <ShareModal
-          travelId={travelId!}
-          travelName={travelDetail.name}
-          onClose={() => setTravelShareOpen(false)}
-        />
-      )}
     </>
   )
 }

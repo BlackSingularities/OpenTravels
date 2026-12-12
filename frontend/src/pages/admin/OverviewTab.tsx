@@ -3,17 +3,17 @@ import {
   Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
 import {
-  UserPlus, UserCheck, KeyRound, LogIn, Sparkles, Share2, ShieldCheck,
-  Clock, Mail, Bot, Gauge, CheckCircle2, ChevronRight,
+  UserPlus, UserCheck, KeyRound, LogIn, Sparkles, ShieldCheck,
+  Clock, Mail, Gauge, CheckCircle2, ChevronRight,
 } from 'lucide-react'
 import AdminPanel, { AdminEmpty, AdminLoading } from './AdminPanel'
 import {
-  aiOperationLabel, dayKey, plural, fmtNum, fmtTime, useAdminActivity, useAdminAiUsage,
-  useAdminAnalytics, useAdminSubscriptions, useAdminSystem, useAdminUsers,
+  aiOperationLabel, dayKey, plural, fmtNum, fmtTime, fmtUsd, useAdminActivity, useAdminAiUsage,
+  useAdminAnalytics, useAdminSystem, useAdminUsers,
   type ActivityEvent, type ActivityKind,
 } from './adminData'
 import { userStatus } from './UserManageModal'
-import { formatAiCredits, usdToAiCredits } from '../../utils/aiCredits'
+import { useInstance } from '../../hooks/useInstance'
 import { axisStyle, chartTooltipStyle, gridStyle, useChartPalette } from '../../config/chartTheme'
 import type { AdminTab, Ping } from '../AdminPage'
 
@@ -23,8 +23,7 @@ const EVENT: Record<ActivityKind, { icon: React.ElementType; text: (e: ActivityE
   activated: { icon: UserCheck, text: () => 'konto aktywowane', tone: 'ok' },
   login: { icon: LogIn, text: () => 'ostatnie logowanie', tone: 'ink' },
   password: { icon: KeyRound, text: () => 'zmiana hasła', tone: 'warn' },
-  ai: { icon: Sparkles, text: e => `${aiOperationLabel(e.detail ?? '')}, ${formatAiCredits(e.usd)} kr.`, tone: 'teal' },
-  share: { icon: Share2, text: e => `udostępniony link${e.detail ? `: ${e.detail}` : ''}`, tone: 'info' },
+  ai: { icon: Sparkles, text: e => `${aiOperationLabel(e.detail ?? '')}, ${fmtUsd(e.usd)}`, tone: 'teal' },
 }
 
 function dayHeading(key: string) {
@@ -38,7 +37,7 @@ function dayHeading(key: string) {
 
 export default function OverviewTab({ go, ping }: { go: (t: AdminTab) => void; ping: Ping }) {
   const { data: users = [] } = useAdminUsers()
-  const { data: subs = [] } = useAdminSubscriptions()
+  const { data: instance } = useInstance()
   const { data: analytics } = useAdminAnalytics()
   const { data: ai } = useAdminAiUsage()
   const { data: system } = useAdminSystem()
@@ -63,25 +62,16 @@ export default function OverviewTab({ go, ping }: { go: (t: AdminTab) => void; p
       key: 'awaiting', icon: Mail, tone: 'info', tab: 'users', action: 'Pokaż',
       text: `Nieaktywowane konta: ${awaiting.map(u => u.username).join(', ')}`,
     })
-    const nearLimit = subs.filter(s => !s.isAdmin && s.ai.limitUsd && s.ai.usedUsd / s.ai.limitUsd >= 0.8)
-    if (nearLimit.length) items.push({
-      key: 'ai-limit', icon: Bot, tone: 'warn', tab: 'ai', action: 'Sprawdź',
-      text: `Blisko limitu AI: ${nearLimit.map(s => `${s.username} (${Math.round((s.ai.usedUsd / s.ai.limitUsd!) * 100)}%)`).join(', ')}`,
-    })
-    if (system && !system.integrations.smtp) items.push({
+    if (system && !system.integrations.smtp && instance?.mode === 'independent') items.push({
       key: 'smtp', icon: Mail, tone: 'bad', tab: 'integrations', action: 'Skonfiguruj',
-      text: 'SMTP nie jest skonfigurowane — linki aktywacyjne trzeba przekazywać ręcznie',
-    })
-    if (system && !system.integrations.openrouter) items.push({
-      key: 'openrouter', icon: Bot, tone: 'bad', tab: 'integrations', action: 'Skonfiguruj',
-      text: 'Brak skonfigurowanego dostawcy AI — funkcje AI nie działają',
+      text: 'Poczta nie jest skonfigurowana, więc linki aktywacyjne trzeba przekazywać ręcznie',
     })
     if (ping.state === 'slow' || ping.state === 'error') items.push({
       key: 'ping', icon: Gauge, tone: ping.state === 'error' ? 'bad' : 'warn', tab: 'system', action: 'System',
       text: ping.state === 'error' ? 'API nie odpowiada na sondę gotowości' : `API odpowiada wolno (${ping.ms} ms)`,
     })
     return items
-  }, [users, subs, system, ping])
+  }, [users, system, ping, instance])
 
   // ── 30-day activity: registrations + AI calls on one axis ──
   const days = useMemo(() => {
@@ -237,10 +227,9 @@ export default function OverviewTab({ go, ping }: { go: (t: AdminTab) => void; p
         {ai && (
           <AdminPanel title="AI w tym miesiącu">
             <dl className="adm-facts adm-facts--row">
-              <div><dt>Kredyty</dt><dd className="num">{formatAiCredits(ai.month.usd)}</dd></div>
+              <div><dt>Koszt</dt><dd className="num">{fmtUsd(ai.month.usd)}</dd></div>
               <div><dt>Operacje</dt><dd className="num">{fmtNum(ai.month.ops)}</dd></div>
-              <div><dt>Koszt</dt><dd className="num">${ai.month.usd.toFixed(2)}</dd></div>
-              <div><dt>Od początku</dt><dd className="num">{fmtNum(usdToAiCredits(ai.total.usd))} kr.</dd></div>
+              <div><dt>Od początku</dt><dd className="num">{fmtUsd(ai.total.usd)}</dd></div>
             </dl>
           </AdminPanel>
         )}

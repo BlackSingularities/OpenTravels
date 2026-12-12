@@ -11,6 +11,7 @@ class RegisterRequest(BaseModel):
     username: str
     email: str
     password: str
+    invite: Optional[str] = None
 
 
 class ForgotPasswordRequest(BaseModel):

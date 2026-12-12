@@ -96,4 +96,4 @@ def test_settings_store_provider_keys_encrypted(client: TestClient, admin_token:
     bad = client.put("/api/settings/ai", headers=h, json={"ai_main_provider": "nope"})
     assert bad.status_code == 400
     # Put the main slot back so other tests see the default provider.
-    client.put("/api/settings/ai", headers=h, json={"ai_main_provider": "openrouter", "ai_openrouter_model": ""})
+    client.put("/api/settings/ai", headers=h, json={"ai_main_provider": "openrouter", "ai_openrouter_model": "test/model"})

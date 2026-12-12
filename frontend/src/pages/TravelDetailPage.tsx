@@ -5,7 +5,6 @@ import { useParams, useNavigate, useLocation, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { travelsApi } from '../api/travels'
 import { queryKeys } from '../config/queryKeys'
-import { useAuthStore } from '../stores/authStore'
 import { formatCurrency, formatDate, formatDistance, pluralize } from '../utils/formatters'
 import { getTransportIcon } from '../utils/transportIcons'
 import { TRANSPORT_CONFIG } from '../config/constants'
@@ -184,7 +183,6 @@ function Tabs({ active, onSelect }: { active: string; onSelect: (id: string) => 
 export default function TravelDetailPage() {
   const { travelId, tab } = useParams<{ travelId: string; tab?: string }>()
   const navigate = useNavigate()
-  const { isDemo } = useAuthStore()
   const activeTab = VALID_TABS.has(tab ?? '') ? tab! : 'overview'
   // wide screens: manifest moves into the app top bar (TopBar renders #topbar-slot)
   const slot = useTopBarSlot()
@@ -259,11 +257,9 @@ export default function TravelDetailPage() {
       <Link to={`/journey/${travelId}`} className={inBar ? 'icon-btn' : 'btn-secondary'} title="Prezentacja na osi czasu">
         <AppIcon name="present" size={16} />{!inBar && ' Prezentacja'}
       </Link>
-      {!isDemo && (
-        <Link to={`/travel/${travelId}/edit`} className={inBar ? 'icon-btn' : 'btn-primary'} title="Edytuj podróż">
-          <AppIcon name="edit-square" size={16} />{!inBar && ' Edytuj'}
-        </Link>
-      )}
+      <Link to={`/travel/${travelId}/edit`} className={inBar ? 'icon-btn' : 'btn-primary'} title="Edytuj podróż">
+        <AppIcon name="edit-square" size={16} />{!inBar && ' Edytuj'}
+      </Link>
     </>
   )
 

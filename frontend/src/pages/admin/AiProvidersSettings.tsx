@@ -91,8 +91,7 @@ export default function AiProvidersSettings() {
     },
     onSuccess: () => {
       setKeys({}); setClear({}); setBases({})
-      qc.invalidateQueries({ queryKey: ['admin'] })
-      qc.invalidateQueries({ queryKey: ['ai'] })
+      void qc.invalidateQueries()
     },
   })
 
@@ -116,8 +115,8 @@ export default function AiProvidersSettings() {
         <form className="adm-form" onSubmit={e => { e.preventDefault(); save.mutate() }}>
           <p className="adm-hint">
             Dodaj klucze dostawców, z których chcesz korzystać, a potem przypisz model do każdej funkcji.
-            Klucze są szyfrowane na serwerze i nigdy nie wracają do przeglądarki. Koszty liczą się w limitach kont
-            (dokładnie dla OpenRoutera; u innych dostawców szacunkowo).
+            Klucze są szyfrowane na serwerze i nigdy nie wracają do przeglądarki. Koszt w statystykach pochodzi od dostawcy;
+            nie każdy go podaje.
           </p>
 
           <div className="adm-ai-providers" role="list">

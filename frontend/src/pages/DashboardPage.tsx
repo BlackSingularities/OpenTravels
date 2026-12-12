@@ -76,8 +76,6 @@ export default function DashboardPage() {
     return result
   }, [travels, filterCountry, filterYear, search])
 
-  // Statistics need an account; demo users get the same tiles rebuilt from the travel list.
-  const list = travels as TravelSummary[]
   const tiles: Array<{ icon: AppIconName; value: number; label: string }> | null = stats
     ? [
         { icon: 'trips', value: stats.general.totalTravels, label: 'Podróży' },
@@ -87,16 +85,7 @@ export default function DashboardPage() {
         { icon: 'gift', value: stats.general.totalSouvenirs ?? 0, label: 'Zakupów' },
         { icon: 'wallet', value: Math.round(stats.financial.totalPln), label: 'PLN wydano' },
       ]
-    : list.length
-      ? [
-          { icon: 'trips', value: list.length, label: 'Podróży' },
-          { icon: 'countries', value: new Set(list.flatMap(t => t.countries)).size, label: 'Krajów' },
-          { icon: 'distance', value: Math.round(list.reduce((s, t) => s + (t.totalDistanceKm ?? 0), 0)), label: 'Kilometrów' },
-          { icon: 'calendar', value: list.reduce((s, t) => s + (t.durationDays ?? 0), 0), label: 'Dni w drodze' },
-          { icon: 'city', value: list.reduce((s, t) => s + (t.citiesCount ?? 0), 0), label: 'Miast' },
-          { icon: 'hotel', value: list.reduce((s, t) => s + (t.accommodationCount ?? 0), 0), label: 'Noclegów' },
-        ]
-      : null
+    : null
 
   const topCountries = stats?.dashboard?.topCountries ?? []
   const longestTravels = stats?.dashboard?.longestTravels ?? []

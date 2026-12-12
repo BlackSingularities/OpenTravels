@@ -1,3 +1,4 @@
+import { useModule } from '../../hooks/useInstance'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
@@ -10,7 +11,6 @@ import {
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
 import { queryKeys } from '../../config/queryKeys'
-import { useAuthStore } from '../../stores/authStore'
 import type { PlanBlock, PlanBlockType, PlanDayRow, Travel } from '../../types'
 import MarkdownText from '../../components/ui/MarkdownText'
 import PlanPasteDialog, { type PastePayload } from '../../components/travel/plan/PlanPasteDialog'
@@ -39,7 +39,7 @@ const fmtRange = (t: Travel) => {
 
 export default function PlanDocument({ travelId, editable = false }: { travelId: string; editable?: boolean }) {
   const qc = useQueryClient()
-  const { isDemo } = useAuthStore()
+  const hasAi = useModule('ai')
   const { data: travel, isLoading, isError } = useQuery<Travel>({ queryKey: queryKeys.travels.detail(travelId), queryFn: () => travelsApi.get(travelId) })
 
   const [blocks, setBlocks] = useState<PlanBlock[]>([])
@@ -229,22 +229,22 @@ export default function PlanDocument({ travelId, editable = false }: { travelId:
   return <section className={`travel-plan plan-doc${editable ? ' is-editing' : ''}`} aria-label="Plan podróży">
     {editable && <Ribbon state={state} savedAt={savedAt} onSave={save} onUndo={undo} onRedo={redo}
       canUndo={history.current.past.length > 0} canRedo={history.current.future.length > 0}
-      onInsert={t => insert(t)} onPaste={() => setPaste({ after: activeId })} onAi={k => setAi({ kind: k, after: activeId })} />}
+      onInsert={t => insert(t)} onPaste={() => setPaste({ after: activeId })} onAi={hasAi ? k => setAi({ kind: k, after: activeId }) : undefined} />}
 
     <div className="plan-doc-layout">
       <article className="plan-page">
         <header className="plan-page-head">
           <h1>{travel.name}</h1>
           <p>{fmtRange(travel)}{travel.participants?.length ? `, ${travel.participants.length} ${travel.participants.length === 1 ? 'osoba' : travel.participants.length < 5 ? 'osoby' : 'osób'}` : ''}</p>
-          {!editable && !isDemo && <Link className="btn-secondary plan-edit-link" to={`/travel/${travelId}/edit?tab=plan`}><Pencil size={14} />Edytuj w edytorze</Link>}
+          {!editable && <Link className="btn-secondary plan-edit-link" to={`/travel/${travelId}/edit?tab=plan`}><Pencil size={14} />Edytuj w edytorze</Link>}
         </header>
         {restored && <p className="plan-restored" role="status">Przywrócono niezapisane zmiany z tej karty przeglądarki. Zapiszą się same za chwilę.</p>}
 
         {visible.length === 0 && (editable
           ? <Starter onPick={kinds => { const made = kinds.map(k => newBlock(k, people)); update(made); setActiveId(made[0].id) }}
-              onAi={k => setAi({ kind: k, after: null })} onPaste={() => setPaste({ after: null })} />
+              onAi={hasAi ? k => setAi({ kind: k, after: null }) : undefined} onPaste={() => setPaste({ after: null })} />
           : <div className="plan-empty-read"><MapIcon size={26} /><h2>Plan jest jeszcze pusty</h2><p>Zapisz tu trasę, rozpiskę dni i listę rzeczy do załatwienia przed wyjazdem.</p>
-            {!isDemo && <Link className="btn-primary" to={`/travel/${travelId}/edit?tab=plan`}><Pencil size={14} />Zacznij planować</Link>}</div>)}
+            <Link className="btn-primary" to={`/travel/${travelId}/edit?tab=plan`}><Pencil size={14} />Zacznij planować</Link></div>)}
 
         {visible.map((b, i) => <div key={b.id}>
           {editable && <Inserter onInsert={t => insert(t, i === 0 ? null : visible[i - 1].id)} first={i === 0} onBefore={i === 0 ? t => update(prev => [newBlock(t, people), ...prev]) : undefined} />}
@@ -358,13 +358,15 @@ function SlashMenu({ rect, onPick, onClose }: { rect: DOMRect; onPick: (c: PlanB
   </div>
 }
 
-function Starter({ onPick, onAi, onPaste }: { onPick: (k: PlanBlockType[]) => void; onAi: (k: AiKind) => void; onPaste: () => void }) {
+function Starter({ onPick, onAi, onPaste }: { onPick: (k: PlanBlockType[]) => void; onAi?: (k: AiKind) => void; onPaste: () => void }) {
   return <div className="plan-starter">
     <h2>Od czego zaczynamy?</h2>
     <div className="plan-starter-grid">
       <button type="button" onClick={() => onPick(['text', 'map', 'days', 'checklist'])}><MapIcon size={20} /><b>Pełny plan wyjazdu</b><span>Wstęp, mapka trasy, rozpiska dni i lista przygotowań — do wypełnienia.</span></button>
-      <button type="button" onClick={() => onAi('map')}><Sparkles size={20} /><b>Mapka z opisu</b><span>Opisz trasę i przejazdy, a mapka z cenami powstanie sama.</span></button>
-      <button type="button" onClick={() => onAi('days')}><Sparkles size={20} /><b>Rozpiska z notatek</b><span>Wklej luźny tekst lub maila — zostanie ułożony po dniach.</span></button>
+      {onAi && <>
+        <button type="button" onClick={() => onAi('map')}><Sparkles size={20} /><b>Mapka z opisu</b><span>Opisz trasę i przejazdy, a mapka z cenami powstanie sama.</span></button>
+        <button type="button" onClick={() => onAi('days')}><Sparkles size={20} /><b>Rozpiska z notatek</b><span>Wklej luźny tekst lub maila — zostanie ułożony po dniach.</span></button>
+      </>}
       <button type="button" onClick={onPaste}><ClipboardPaste size={20} /><b>Wklej z arkusza</b><span>Plan z Excela lub Google Sheets razem z kolorami.</span></button>
       <button type="button" onClick={() => onPick(['text'])}><Type size={20} /><b>Pusta strona</b><span>Pisz jak w edytorze tekstu; „/” wstawia kartę.</span></button>
     </div>
@@ -375,7 +377,7 @@ function Starter({ onPick, onAi, onPaste }: { onPick: (k: PlanBlockType[]) => vo
 
 function Ribbon({ state, savedAt, onSave, onUndo, onRedo, canUndo, canRedo, onInsert, onPaste, onAi }: {
   state: SaveState; savedAt: Date | null; onSave: () => void; onUndo: () => void; onRedo: () => void; canUndo: boolean; canRedo: boolean
-  onInsert: (t: PlanBlockType) => void; onPaste: () => void; onAi: (k: AiKind) => void
+  onInsert: (t: PlanBlockType) => void; onPaste: () => void; onAi?: (k: AiKind) => void
 }) {
   const [style, setStyle] = useState<ReturnType<typeof currentStyle>>(null)
   useEffect(() => {
@@ -419,8 +421,8 @@ function Ribbon({ state, savedAt, onSave, onUndo, onRedo, canUndo, canRedo, onIn
       {b('Wklej plan z arkusza (albo Ctrl+V poza tekstem)', <ClipboardPaste size={16} />, onPaste, { label: 'Wklej' })}
     </div>
     <div className="plan-rb-group is-ai" aria-label="AI">
-      {b('Mapka wyjazdu z opisu (AI)', <Sparkles size={16} />, () => onAi('map'), { label: 'Mapka z AI' })}
-      {b('Rozpiska dni z tekstu (AI)', <Sparkles size={16} />, () => onAi('days'), { label: 'Dni z AI' })}
+      {onAi && b('Mapka wyjazdu z opisu (AI)', <Sparkles size={16} />, () => onAi('map'), { label: 'Mapka z AI' })}
+      {onAi && b('Rozpiska dni z tekstu (AI)', <Sparkles size={16} />, () => onAi('days'), { label: 'Dni z AI' })}
     </div>
     <div className={`plan-rb-status is-${state}`} role="status">
       {state === 'saving' ? <LoaderCircle size={14} className="plan-spin-icon" /> : state === 'error' ? <CloudOff size={14} /> : state === 'saved' ? <Check size={14} /> : null}

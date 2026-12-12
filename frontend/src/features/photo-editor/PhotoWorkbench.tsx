@@ -1,3 +1,4 @@
+import { useModule } from '../../hooks/useInstance'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -56,6 +57,8 @@ const isLib = (p: Photo) => p.source === 'library' || p.id.startsWith('lib:')
 export default function PhotoWorkbench({ travelId }: { travelId?: string }) {
   const qc = useQueryClient()
   const { isAdmin } = useAuthStore()
+  const canUpload = useModule('photo_upload')
+  const hasLibrary = useModule('library')
   const scoped = !!travelId
   const [source, setSource] = useState<Source>('all')
   const [gps, setGps] = useState<Gps>('all')
@@ -258,14 +261,14 @@ export default function PhotoWorkbench({ travelId }: { travelId?: string }) {
           : 'Kadry z NAS są tylko podlinkowane: przypiszesz je do podróży, ukryjesz albo ustawisz im miejsce, ale pliki zawsze zostają na NAS.'}</small>
       </div>
       <div className="pw-head-actions">
-        {isAdmin && <Link className="btn-secondary" to="/admin?tab=library"><Settings size={15} />Biblioteka NAS</Link>}
-        <button type="button" className="btn-secondary" onClick={() => fileRef.current?.click()}><Upload size={15} />Wgraj z dysku</button>
+        {isAdmin && hasLibrary && <Link className="btn-secondary" to="/admin?tab=library"><Settings size={15} />Biblioteka NAS</Link>}
+        {canUpload && <button type="button" className="btn-secondary" onClick={() => fileRef.current?.click()}><Upload size={15} />Wgraj z dysku</button>}
         <input ref={fileRef} type="file" multiple accept={isAdmin ? 'image/*,video/*' : 'image/*'} hidden onChange={e => { if (e.target.files?.length) void handleFiles(e.target.files); e.target.value = '' }} />
       </div>
     </header>
 
     <div className="pw-filters">
-      {seg(source, setSource, [['all', 'Wszystkie', undefined], ['library', 'NAS', counts?.nas], ['upload', 'Wgrane', counts?.up]], 'Źródło')}
+      {hasLibrary && seg(source, setSource, [['all', 'Wszystkie', undefined], ['library', 'NAS', counts?.nas], ['upload', 'Wgrane', counts?.up]], 'Źródło')}
       {seg(gps, setGps, [['all', 'Każda lokalizacja', undefined], ['no', 'Bez lokalizacji', counts?.noGps], ['yes', 'Z lokalizacją', undefined]], 'Lokalizacja')}
       {!scoped && <select className="pw-select" value={travelFilter} onChange={e => setTravelFilter(e.target.value)} aria-label="Podróż">
         <option value="all">Wszystkie podróże</option>

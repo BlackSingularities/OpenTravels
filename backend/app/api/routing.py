@@ -23,7 +23,7 @@ from starlette.concurrency import run_in_threadpool
 
 from ..config import settings
 
-from ..dependencies import get_current_user, get_writable_user
+from ..dependencies import get_current_user
 from ..services import editor_service, routing_service
 from ..services.user_service import User, get_effective_user_id
 
@@ -132,7 +132,7 @@ async def routing_save_gpx(
     transport_type: str,
     item_id: str,
     body: Dict[str, Any] = Body(default={}),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     """Compute a route and attach it to a transport record as a GPX track."""
     if transport_type not in _VALID_TRANSPORT:

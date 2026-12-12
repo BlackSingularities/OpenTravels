@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle, XCircle, Send } from 'lucide-react'
 import { adminApi } from '../../api/auth'
+import { instanceApi } from '../../api/instance'
+import { queryKeys } from '../../config/queryKeys'
 import AdminPanel, { AdminLoading } from './AdminPanel'
 import { useAdminSystem } from './adminData'
 import AiProvidersSettings from './AiProvidersSettings'
@@ -12,15 +14,17 @@ function StateTag({ on, onText, offText }: { on: boolean; onText: string; offTex
 
 export default function IntegrationsTab() {
   const { data: system } = useAdminSystem()
+  const { data: modules = [] } = useQuery({ queryKey: queryKeys.modules(), queryFn: instanceApi.modules })
+  const on = (id: string) => modules.some(m => m.id === id && m.enabled)
   return (
     <div className="adm-grid adm-grid--2 adm-grid--top">
-      <SmtpSettings configured={system?.integrations.smtp} />
-      <AiProvidersSettings />
+      {on('mail') && <SmtpSettings configured={system?.integrations.smtp} />}
+      {on('ai') && <AiProvidersSettings />}
     </div>
   )
 }
 
-function SmtpSettings({ configured }: { configured?: boolean }) {
+export function SmtpSettings({ configured }: { configured?: boolean }) {
   const qc = useQueryClient()
   const [testResult, setTestResult] = useState<{ success: boolean; to?: string; error?: string } | null>(null)
   const { data: smtp, isLoading } = useQuery({ queryKey: ['admin', 'smtp'], queryFn: adminApi.getSmtp })
@@ -38,7 +42,7 @@ function SmtpSettings({ configured }: { configured?: boolean }) {
 
   const save = useMutation({
     mutationFn: () => adminApi.saveSmtp({ ...form, smtp_port: parseInt(form.smtp_port) }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin'] }),
+    onSuccess: () => qc.invalidateQueries(),
   })
   const test = useMutation({
     mutationFn: adminApi.testSmtp,

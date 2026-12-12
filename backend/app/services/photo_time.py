@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 from zoneinfo import ZoneInfo
 
-CAMERA_TZ = "Europe/Warsaw"
+from ..instance import home_timezone
 
 # makes/models that are phones (camera field holds "Make Model" or just a model name)
 _PHONE_HINTS = (
@@ -36,9 +36,9 @@ def is_phone(camera: Optional[str]) -> bool:
 
 def _zone(name: Optional[str]) -> ZoneInfo:
     try:
-        return ZoneInfo(name) if name else ZoneInfo(CAMERA_TZ)
+        return ZoneInfo(name) if name else ZoneInfo(home_timezone())
     except Exception:
-        return ZoneInfo(CAMERA_TZ)
+        return ZoneInfo(home_timezone())
 
 
 def _parse(raw: str) -> Optional[datetime]:
@@ -72,14 +72,14 @@ def clock_zone(photo: Dict[str, Any]) -> str:
     """Zone the device's clock was in when it took the photo."""
     if photo.get("source") == "library":
         # NAS items come as wall time at the place with its zone (Polish when unknown)
-        return str(photo.get("timezone") or CAMERA_TZ)
+        return str(photo.get("timezone") or home_timezone())
     if not is_phone(photo.get("camera")):
-        return CAMERA_TZ
+        return home_timezone()
     if photo.get("timezone"):
         return str(photo["timezone"])
     from .derived_fields import _as_coord, _tz_for
     c = _as_coord(photo.get("coordinates"))
-    return (_tz_for(c) if c else None) or CAMERA_TZ
+    return (_tz_for(c) if c else None) or home_timezone()
 
 
 def taken_utc(photo: Dict[str, Any]) -> Optional[datetime]:

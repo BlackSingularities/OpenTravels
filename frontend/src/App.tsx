@@ -1,13 +1,13 @@
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useAuthStore } from './stores/authStore'
-import { authApi } from './api/auth'
 import AppLayout from './components/layout/AppLayout'
 import ErrorBoundary from './components/ui/ErrorBoundary'
-import CookieConsent from './components/ui/CookieConsent'
 import { BASE_PATH } from './config/env'
 import { useEffect, useLayoutEffect, lazy, Suspense } from 'react'
-import PremiumGate from './components/premium/PremiumGate'
+import ModuleGate from './components/ModuleGate'
+import { useInstance } from './hooks/useInstance'
+import { adoptInstanceLang, t } from './i18n'
 import BrandLogo from './components/brand/BrandLogo'
 
 const LoginPage = lazy(() => import('./pages/LoginPage'))
@@ -37,8 +37,7 @@ const RecordingPage = lazy(() => import('./pages/RecordingPage'))
 const PlanViewPage = lazy(() => import('./pages/PlanViewPage'))
 const JourneyPage = lazy(() => import('./pages/JourneyPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
-const PublicTravelPage = lazy(() => import('./pages/PublicTravelPage'))
-const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'))
+const SetupPage = lazy(() => import('./pages/SetupPage'))
 const AccountPage = lazy(() => import('./pages/AccountPage'))
 const DevTools = lazy(() =>
   import('@tanstack/react-query-devtools').then(m => ({ default: m.ReactQueryDevtools }))
@@ -59,10 +58,9 @@ function LoadingSpinner() {
 }
 
 function PrivateRoute() {
-  const { token, initialized } = useAuthStore()
+  const token = useAuthStore(s => s.token)
   const location = useLocation()
 
-  if (!initialized) return <LoadingSpinner />
   if (!token) return <Navigate to="/login" state={{ from: location }} replace />
 
   return (
@@ -74,29 +72,23 @@ function PrivateRoute() {
 
 /** No start page: a signed-in user lands on the dashboard, anyone else on the sign-in page. */
 function HomeRedirect() {
-  const { token, isDemo } = useAuthStore()
-  return <Navigate to={token && !isDemo ? '/dashboard' : '/login'} replace />
+  const token = useAuthStore(s => s.token)
+  return <Navigate to={token ? '/dashboard' : '/login'} replace />
 }
 
-function DemoInit() {
-  const { token, initialized, setDemo, markInitialized } = useAuthStore()
+/** Nothing is drawn until the server says whether it has been set up. */
+function InstanceGate() {
+  const { data, isError, refetch } = useInstance()
+  const { token, isAdmin } = useAuthStore()
+  const { pathname } = useLocation()
+  useEffect(() => { if (data && !data.setupRequired) adoptInstanceLang(data.language) }, [data])
 
-  useEffect(() => {
-    if (!token && !initialized) {
-      authApi.demo()
-        .then((data: any) => {
-          try {
-            const payload = JSON.parse(atob(data.access_token.split('.')[1]))
-            setDemo(data.access_token, Number(payload.sub) || 0)
-          } catch {
-            setDemo(data.access_token, 0)
-          }
-        })
-        .catch(() => markInitialized())
-    }
-  }, [token, initialized, setDemo, markInitialized])
-
-  return null
+  if (!data) return isError
+    ? <div className="app-offline"><p>{t('Serwer nie odpowiada.')}</p><button type="button" className="btn-primary" onClick={() => refetch()}>{t('Spróbuj ponownie')}</button></div>
+    : <LoadingSpinner />
+  const inSetup = data.setupRequired || (!data.setupDone && !!token && isAdmin)
+  if (inSetup !== (pathname === '/setup')) return <Navigate to={inSetup ? '/setup' : '/'} replace />
+  return <Outlet />
 }
 
 function ScrollToTop() {
@@ -123,47 +115,50 @@ export default function App() {
       <QueryClientProvider client={queryClient}>
         <BrowserRouter basename={BASE_PATH === '/' ? undefined : BASE_PATH.replace(/\/$/, '')}>
           <ScrollToTop />
-          <DemoInit />
-          <CookieConsent />
           <Suspense fallback={<LoadingSpinner />}>
             <Routes>
-              <Route index element={<HomeRedirect />} />
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/register" element={<RegisterPage />} />
-              <Route path="/activate" element={<ActivatePage />} />
-              <Route path="/reset-password" element={<ResetPasswordPage key="reset" />} />
-              <Route path="/forgot-password" element={<ResetPasswordPage key="forgot" />} />
-              <Route path="/privacy" element={<PrivacyPolicyPage />} />
-              <Route path="/shared/:token" element={<PublicTravelPage />} />
-              <Route element={<PrivateRoute />}>
-                <Route path="dashboard" element={<DashboardPage />} />
-                <Route path="admin" element={<AdminPage />} />
-                <Route path="gallery" element={<GalleryPage />} />
-                <Route path="map" element={<Map2DPage />} />
-                <Route path="journey" element={<JourneyPage />} />
-                <Route path="journey/:travelId" element={<JourneyPage />} />
-                <Route path="editor" element={<EditorIndexPage />} />
-                <Route path="editor/bulk" element={<PremiumGate feature="bulk_editor"><BulkEditorPage /></PremiumGate>} />
-                <Route path="editor/photos" element={<PremiumGate feature="bulk_editor"><PhotoEditorPage /></PremiumGate>} />
-                <Route path="editor/ai" element={<PremiumGate feature="ai_editor"><AiEditorPage /></PremiumGate>} />
-                <Route path="planner" element={<PremiumGate feature="planner"><PlannerPage /></PremiumGate>} />
-                <Route path="planner/:planId" element={<PremiumGate feature="planner"><PlanViewPage /></PremiumGate>} />
-                <Route path="recorder" element={<RecorderPage />} />
-                <Route path="recorder/:recordingId" element={<RecordingPage />} />
-                <Route path="account" element={<AccountPage />} />
-                <Route path="travel/new" element={<TravelEditorPage />} />
-                <Route path="travel/:travelId/edit" element={<TravelEditorPage />} />
-                <Route path="travel/:travelId" element={<TravelDetailPage />} />
-                <Route path="travel/:travelId/:tab" element={<TravelDetailPage />} />
-                <Route path="transport" element={<TransportPage />} />
-                <Route path="expenses" element={<ExpensesPage />} />
-                <Route path="accommodations" element={<AccommodationsPage />} />
-                <Route path="attractions" element={<AttractionsPage />} />
-                <Route path="statistics" element={<PremiumGate feature="statistics"><StatisticsPage /></PremiumGate>} />
-                <Route path="statistics/airports" element={<Navigate to="/statistics/transport" replace />} />
-                <Route path="statistics/transport" element={<PremiumGate feature="statistics"><TransportStatisticsPage /></PremiumGate>} />
-                <Route path="countries" element={<CountriesPage />} />
-                <Route path="*" element={<NotFoundPage />} />
+              <Route element={<InstanceGate />}>
+                <Route path="/setup" element={<SetupPage />} />
+                <Route index element={<HomeRedirect />} />
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/register" element={<RegisterPage />} />
+                <Route path="/activate" element={<ActivatePage />} />
+                <Route path="/reset-password" element={<ResetPasswordPage key="reset" />} />
+                <Route path="/forgot-password" element={<ResetPasswordPage key="forgot" />} />
+                <Route element={<PrivateRoute />}>
+                  <Route path="dashboard" element={<DashboardPage />} />
+                  <Route path="admin" element={<AdminPage />} />
+                  <Route path="gallery" element={<GalleryPage />} />
+                  <Route path="map" element={<Map2DPage />} />
+                  <Route path="journey" element={<JourneyPage />} />
+                  <Route path="journey/:travelId" element={<JourneyPage />} />
+                  <Route path="editor" element={<EditorIndexPage />} />
+                  <Route path="editor/bulk" element={<BulkEditorPage />} />
+                  <Route path="editor/photos" element={<PhotoEditorPage />} />
+                  <Route element={<ModuleGate module="ai" />}>
+                    <Route path="editor/ai" element={<AiEditorPage />} />
+                    <Route path="planner" element={<PlannerPage />} />
+                    <Route path="planner/:planId" element={<PlanViewPage />} />
+                  </Route>
+                  <Route element={<ModuleGate module="recorder" />}>
+                    <Route path="recorder" element={<RecorderPage />} />
+                    <Route path="recorder/:recordingId" element={<RecordingPage />} />
+                  </Route>
+                  <Route path="account" element={<AccountPage />} />
+                  <Route path="travel/new" element={<TravelEditorPage />} />
+                  <Route path="travel/:travelId/edit" element={<TravelEditorPage />} />
+                  <Route path="travel/:travelId" element={<TravelDetailPage />} />
+                  <Route path="travel/:travelId/:tab" element={<TravelDetailPage />} />
+                  <Route path="transport" element={<TransportPage />} />
+                  <Route path="expenses" element={<ExpensesPage />} />
+                  <Route path="accommodations" element={<AccommodationsPage />} />
+                  <Route path="attractions" element={<AttractionsPage />} />
+                  <Route path="statistics" element={<StatisticsPage />} />
+                  <Route path="statistics/airports" element={<Navigate to="/statistics/transport" replace />} />
+                  <Route path="statistics/transport" element={<TransportStatisticsPage />} />
+                  <Route path="countries" element={<CountriesPage />} />
+                  <Route path="*" element={<NotFoundPage />} />
+                </Route>
               </Route>
             </Routes>
           </Suspense>

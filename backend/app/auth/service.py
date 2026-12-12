@@ -13,7 +13,6 @@ def create_access_token(user: User) -> str:
         "sub": str(user.id),
         "username": user.username,
         "is_admin": user.is_admin,
-        "is_demo": user.is_demo,
         "tv": user.token_version,
         "exp": expire,
     }

@@ -14,7 +14,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from fastapi import Request, Response
 from fastapi.responses import FileResponse
 
-from ..dependencies import get_current_user, get_writable_user
+from ..dependencies import get_current_user
 from ..services.user_service import User, get_effective_user_id
 from ..services import library_service as lib
 
@@ -154,7 +154,7 @@ async def patch_item(item_id: str, patch: Dict[str, Any] = Body(...), current_us
 def patch_items(
     ids: List[str] = Body(...),
     patch: Dict[str, Any] = Body(...),
-    current_user: User = Depends(get_writable_user),
+    current_user: User = Depends(get_current_user),
 ):
     """One change for many NAS frames: travel, favourite, hidden, place name."""
     try:

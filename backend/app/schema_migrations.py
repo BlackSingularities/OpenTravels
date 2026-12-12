@@ -63,8 +63,42 @@ def _legacy_columns(conn: sqlite3.Connection) -> None:
     add_column(conn, "library_items", "local_tz", "TEXT")
 
 
+def _self_hosted(conn: sqlite3.Connection) -> None:
+    """Remove the demo account and describe an installation older than the wizard.
+
+    The columns of paid plans and the table of public links stay for one release,
+    unused, so nothing is lost while the new version proves itself.
+    """
+    demo = [row[0] for row in conn.execute("SELECT id FROM users WHERE is_demo=1")]
+    tables = [row[0] for row in conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite%'"
+    )]
+    for user_id in demo:
+        conn.execute("UPDATE users SET data_owner_user_id=NULL WHERE data_owner_user_id=?", (user_id,))
+        for table in tables:
+            if any(row[1] == "user_id" for row in conn.execute(f"PRAGMA table_info({table})")):
+                conn.execute(f"DELETE FROM {table} WHERE user_id=?", (user_id,))
+        conn.execute("DELETE FROM users WHERE id=?", (user_id,))
+
+    if not conn.execute("SELECT 1 FROM users WHERE is_admin=1").fetchone():
+        return  # nothing set up yet: the wizard will ask
+    accounts = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+    shared = conn.execute("SELECT 1 FROM users WHERE data_owner_user_id IS NOT NULL").fetchone()
+    described = {
+        "instance_setup_done": "1",
+        "instance_mode": "solo" if accounts == 1 else "household" if shared else "independent",
+        # Such an installation has its own backup routine or chose to have none;
+        # the administrator can turn this one on.
+        "instance_backup_daily": "0",
+        **{f"instance_module_{m}": "1" for m in ("ai", "mail", "library", "photo_upload", "recorder", "mobile")},
+    }
+    for key, value in described.items():
+        conn.execute("INSERT OR IGNORE INTO app_settings (key, value) VALUES (?,?)", (key, value))
+
+
 MIGRATIONS: Sequence[Migration] = (
     Migration(1, "legacy_columns", _legacy_columns),
+    Migration(2, "self_hosted", _self_hosted),
 )
 
 
@@ -77,7 +111,7 @@ def current_version(conn: sqlite3.Connection) -> int:
     return int(conn.execute("SELECT COALESCE(MAX(version), 0) FROM schema_migrations").fetchone()[0])
 
 
-def backup_database(db_path: Path, label: str) -> Path:
+def backup_database(db_path: Path, label: str, keep: int = KEEP_BACKUPS) -> Path:
     """Consistent copy of a live database (WAL included), verified before use."""
     folder = db_path.parent / "backups"
     folder.mkdir(parents=True, exist_ok=True)
@@ -96,7 +130,8 @@ def backup_database(db_path: Path, label: str) -> Path:
         target.unlink(missing_ok=True)
         raise MigrationError(f"Kopia bazy przed migracją jest uszkodzona: {state}")
     target.chmod(0o600)
-    for old in sorted(folder.glob(f"{db_path.stem}-*-before-v*.db"))[:-KEEP_BACKUPS]:
+    family = "before-v*" if label.startswith("before-v") else label
+    for old in sorted(folder.glob(f"{db_path.stem}-*-{family}.db"))[:-keep]:
         old.unlink(missing_ok=True)
     return target
 

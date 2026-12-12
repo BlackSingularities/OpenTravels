@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom'
 import type { TravelSummary } from '../../types'
 import { formatDateRange } from '../../utils/formatters'
 import { getFlagEmoji } from '../../utils/countryFlags'
-import { useAuthStore } from '../../stores/authStore'
 import { TRANSPORT_CONFIG } from '../../config/constants'
 import AppIcon, { type AppIconName } from '../icons/AppIcon'
 
@@ -44,7 +43,6 @@ function formatTravelTime(minutes?: number) {
 
 export default function TravelCard({ travel, expensePln }: TravelCardProps) {
   const navigate = useNavigate()
-  const { isDemo } = useAuthStore()
   const dateRange = formatDateRange(travel.startDate, travel.endDate)
   const days = travel.durationDays ?? 0
   const arcs = travel.mapArcs ?? []
@@ -71,20 +69,18 @@ export default function TravelCard({ travel, expensePln }: TravelCardProps) {
           </div>
         )}
 
-        {!isDemo && (
-          <button
-            className="travel-card-edit-btn"
-            title="Edytuj podróż"
-            aria-label={`Edytuj podróż ${travel.name}`}
-            onClick={event => {
-              event.preventDefault()
-              event.stopPropagation()
-              navigate(`/travel/${travel.id}/edit`)
-            }}
-          >
-            <AppIcon name="edit" size={15} />
-          </button>
-        )}
+        <button
+          className="travel-card-edit-btn"
+          title="Edytuj podróż"
+          aria-label={`Edytuj podróż ${travel.name}`}
+          onClick={event => {
+            event.preventDefault()
+            event.stopPropagation()
+            navigate(`/travel/${travel.id}/edit`)
+          }}
+        >
+          <AppIcon name="edit" size={15} />
+        </button>
       </div>
 
       <div className="travel-card-content">

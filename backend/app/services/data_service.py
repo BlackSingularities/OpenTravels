@@ -160,7 +160,7 @@ class DataService:
             travels = []
             for r in rows:
                 d = _j(r["data"])
-                if d.get("id"):  # skip metadata records (e.g. demo-seed-version)
+                if d.get("id"):  # skip metadata records
                     travels.append(_rewrite_travel(d))
             travels.sort(key=lambda t: t.get("startDate", ""), reverse=True)
             self._travels_cache = travels

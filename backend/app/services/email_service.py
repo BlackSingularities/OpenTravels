@@ -11,6 +11,9 @@ logger = logging.getLogger(__name__)
 
 
 def _smtp_config() -> Optional[dict]:
+    from .. import modules
+    if not modules.is_enabled("mail"):
+        return None
     cfg = get_smtp_settings()
     if not cfg.get("smtp_host") or not cfg.get("smtp_user"):
         return None
@@ -122,8 +125,8 @@ w Travels 2.0 i czeka na zatwierdzenie przez administratora.</p>
 
 
 def _admin_url() -> str:
-    from ..config import settings
-    return settings.app_base_url
+    from .. import instance
+    return instance.base_url()
 
 
 def _send(cfg: dict, to: str, subject: str, html: str) -> bool:

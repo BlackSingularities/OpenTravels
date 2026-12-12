@@ -1,17 +1,19 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { MapContainer, TileLayer, Marker, Polyline } from 'react-leaflet'
 import L from 'leaflet'
 import { authApi } from '../api/auth'
 import { useAuthStore } from '../stores/authStore'
-import { queryKeys } from '../config/queryKeys'
+import { useInstance } from '../hooks/useInstance'
+import { errorText } from '../features/instance/options'
+import { t } from '../i18n'
 import { Eye, EyeOff } from 'lucide-react'
 import BrandLogo from '../components/brand/BrandLogo'
 
 // ─── Decorative map data ──────────────────────────────────────────────────────
 
-const DEMO_CITIES: { pos: [number, number]; label: string }[] = [
+const MAP_CITIES: { pos: [number, number]; label: string }[] = [
   { pos: [52.23, 21.01], label: 'Warszawa' },
   { pos: [51.5, -0.1],   label: 'Londyn' },
   { pos: [48.85, 2.35],  label: 'Paryż' },
@@ -29,7 +31,7 @@ const DEMO_CITIES: { pos: [number, number]; label: string }[] = [
   { pos: [59.33, 18.07], label: 'Sztokholm' },
 ]
 
-const DEMO_ROUTES: [number, number][][] = [
+const MAP_ROUTES: [number, number][][] = [
   [[52.23, 21.01], [51.5, -0.1]],
   [[51.5, -0.1],   [40.71, -74.01]],
   [[40.71, -74.01],[-23.55, -46.64]],
@@ -56,35 +58,27 @@ const dotIcon = L.divIcon({
 export default function LoginPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const { setToken, setUserInfo, token, isDemo } = useAuthStore()
+  const { setToken, setUserInfo, token } = useAuthStore()
   const [username, setUsernameInput] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
 
-  const { data: status } = useQuery({
-    queryKey: queryKeys.auth.status(),
-    queryFn: authApi.status,
-    staleTime: Infinity,
-  })
+  const { data: instance } = useInstance()
 
-  useEffect(() => {
-    if (token && !isDemo && !status?.setup_required) {
-      navigate('/', { replace: true })
-    }
-  }, [token, isDemo, status, navigate])
+  useEffect(() => { if (token) navigate('/', { replace: true }) }, [token, navigate])
 
   const mutation = useMutation({
     mutationFn: () => authApi.login(username, password),
     onSuccess: async (data) => {
       setToken(data.access_token)
       const me = await authApi.me()
-      setUserInfo({ username: me.username, isAdmin: me.is_admin, userId: me.id, isDemo: false })
+      setUserInfo({ username: me.username, isAdmin: me.is_admin, userId: me.id })
       queryClient.clear()
       navigate('/', { replace: true })
     },
-    onError: (err: any) => {
-      setError(err.response?.data?.detail || err.message || 'Wystąpił błąd')
+    onError: err => {
+      setError(errorText(err, t('Wystąpił błąd')))
     },
   })
 
@@ -92,7 +86,7 @@ export default function LoginPage() {
     e.preventDefault()
     setError('')
     if (!username || !password) {
-      setError('Wypełnij wszystkie pola')
+      setError(t('Wypełnij wszystkie pola'))
       return
     }
     mutation.mutate()
@@ -139,7 +133,7 @@ export default function LoginPage() {
           >
             <TileLayer url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}" />
 
-            {DEMO_ROUTES.map((pts, i) => (
+            {MAP_ROUTES.map((pts, i) => (
               <Polyline
                 key={i}
                 positions={pts as [number, number][]}
@@ -151,7 +145,7 @@ export default function LoginPage() {
               />
             ))}
 
-            {DEMO_CITIES.map((city, i) => (
+            {MAP_CITIES.map((city, i) => (
               <Marker
                 key={i}
                 position={city.pos}
@@ -178,7 +172,7 @@ export default function LoginPage() {
             <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
               <BrandLogo className="auth-brand" inverted subtitle="Atlas podróży" />
               <p style={{ fontSize: '0.875rem', color: 'var(--rail-ink-2)', margin: '0.75rem 0 0' }}>
-                Zaloguj się, aby kontynuować
+                {t('Zaloguj się, aby kontynuować')}
               </p>
             </div>
 
@@ -191,7 +185,7 @@ export default function LoginPage() {
                     fontWeight: 500, color: 'var(--text-secondary)',
                     marginBottom: 6,
                   }}>
-                    Nazwa użytkownika
+                    {t('Nazwa użytkownika')}
                   </label>
                   <input
                     type="text"
@@ -199,7 +193,6 @@ export default function LoginPage() {
                     onChange={e => setUsernameInput(e.target.value)}
                     className="input"
                     style={{ width: '100%' }}
-                    placeholder="np. adam"
                     autoComplete="username"
                     autoFocus
                   />
@@ -211,7 +204,7 @@ export default function LoginPage() {
                     fontWeight: 500, color: 'var(--text-secondary)',
                     marginBottom: 6,
                   }}>
-                    Hasło
+                    {t('Hasło')}
                   </label>
                   <div style={{ position: 'relative' }}>
                     <input
@@ -259,27 +252,27 @@ export default function LoginPage() {
                   className="btn btn-primary"
                   style={{ width: '100%', justifyContent: 'center', padding: '0.625rem 1rem' }}
                 >
-                  {mutation.isPending ? 'Logowanie…' : 'Zaloguj się'}
+                  {mutation.isPending ? t('Logowanie…') : t('Zaloguj się')}
                 </button>
-                <p style={{ textAlign: 'center', fontSize: '0.8125rem', margin: '0.75rem 0 0' }}>
+                {instance?.passwordReset && <p style={{ textAlign: 'center', fontSize: '0.8125rem', margin: '0.75rem 0 0' }}>
                   <Link to="/forgot-password" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>
-                    Nie pamiętasz hasła?
+                    {t('Nie pamiętasz hasła?')}
                   </Link>
-                </p>
+                </p>}
               </form>
 
-              <p style={{
+              {instance?.registration === 'open' && <p style={{
                 textAlign: 'center', fontSize: '0.875rem',
                 color: 'var(--text-muted)', marginTop: '1rem', marginBottom: 0,
               }}>
-                Nie masz konta?{' '}
+                {t('Nie masz konta?')}{' '}
                 <Link
                   to="/register"
                   style={{ color: 'var(--accent-primary)', fontWeight: 500, textDecoration: 'none' }}
                 >
-                  Zarejestruj się
+                  {t('Zarejestruj się')}
                 </Link>
-              </p>
+              </p>}
             </div>
           </div>
         </div>
