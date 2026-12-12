@@ -3,6 +3,7 @@ import { Upload } from 'lucide-react'
 import { editorApi } from '../../api/editor'
 import AttachmentPreview from './AttachmentPreview'
 import FileDropArea from './FileDropArea'
+import { t } from '../../i18n'
 
 const DOC_ACCEPT = 'image/*,.pdf,.txt'
 
@@ -22,7 +23,7 @@ interface AttachmentsFieldProps {
  * accepted, and stores a flat list of URLs the backend signs on read.
  */
 export default function AttachmentsField({
-  travelId, value, onChange, subfolder = 'attachments', label = 'Załączniki (PDF, paragony)', hint,
+  travelId, value, onChange, subfolder = 'attachments', label = t('Załączniki (PDF, paragony)'), hint,
 }: AttachmentsFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
@@ -39,7 +40,7 @@ export default function AttachmentsField({
         const result = await editorApi.uploadDocument(travelId, file, subfolder)
         added.push(result.url)
       } catch {
-        setError('Nie udało się wgrać części plików (dozwolone: PDF, obrazy, TXT ≤ 30 MB).')
+        setError(t('Nie udało się wgrać części plików (dozwolone: PDF, obrazy, TXT ≤ 30 MB).'))
       }
     }
     if (added.length) onChange([...value, ...added])
@@ -59,7 +60,7 @@ export default function AttachmentsField({
       )}
       <label className="btn-upload">
         <Upload size={14} style={{ marginRight: 6, verticalAlign: 'middle' }} />
-        {uploading ? 'Wgrywanie...' : '+ Dodaj plik (PDF / obraz)'}
+        {uploading ? t('Wgrywanie...') : t('+ Dodaj plik (PDF / obraz)')}
         <input
           ref={inputRef}
           type="file"
@@ -70,7 +71,7 @@ export default function AttachmentsField({
           onChange={e => void handleFiles(e.target.files)}
         />
       </label>
-      <small className="file-drop-hint">{hint ? `${hint} ` : ''}Możesz też przeciągnąć tu jeden lub wiele plików.</small>
+      <small className="file-drop-hint">{hint ? `${hint} ` : ''}{t('Możesz też przeciągnąć tu jeden lub wiele plików.')}</small>
       {error && <div style={{ color: 'var(--color-danger)', fontSize: '0.8rem', marginTop: 4 }}>{error}</div>}
     </FileDropArea>
   )

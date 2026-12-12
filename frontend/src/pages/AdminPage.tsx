@@ -26,6 +26,7 @@ import {
   fmtBytes, fmtNum, fmtUsd, useAdminAiUsage, useAdminAnalytics, useAdminSystem, useAdminUsers,
 } from './admin/adminData'
 import { userStatus } from './admin/UserManageModal'
+import { t } from '../i18n'
 
 export type AdminTab = 'overview' | 'users' | 'content' | 'ai' | 'media' | 'library' | 'system' | 'integrations' | 'instance'
 
@@ -80,29 +81,29 @@ function AdminConsole() {
   const storageTotal = system?.storage.reduce((s, x) => s + x.bytes, 0)
 
   const all: { id: AdminTab; label: string; icon: React.ElementType; meta?: string; alert?: number; hidden?: boolean }[] = [
-    { id: 'overview', label: 'Przegląd', icon: LayoutDashboard },
-    { id: 'users', label: 'Konta', icon: Users, meta: users.length ? fmtNum(users.length) : undefined, alert: pending + awaiting, hidden: instance?.mode === 'solo' },
-    { id: 'content', label: 'Treści', icon: Globe, meta: analytics ? `${fmtNum(analytics.content.travels)} podr.` : undefined },
-    { id: 'ai', label: 'Zużycie AI', icon: Bot, meta: ai ? fmtUsd(ai.month.usd) : undefined, hidden: !instance?.modules?.ai },
-    { id: 'media', label: 'Media', icon: Images },
-    { id: 'library', label: 'Biblioteka', icon: FolderTree, hidden: !instance?.modules?.library },
-    { id: 'system', label: 'System', icon: Gauge, meta: ping.ms !== null ? `${ping.ms} ms` : ping.state === 'error' ? 'błąd' : undefined },
-    { id: 'integrations', label: 'Integracje', icon: Link2, alert: unfinished, hidden: !modules.some(m => (m.id === 'ai' || m.id === 'mail') && m.enabled) },
-    { id: 'instance', label: 'Moduły i serwer', icon: Settings, alert: update?.newer.length ? 1 : 0 },
+    { id: 'overview', label: t('Przegląd'), icon: LayoutDashboard },
+    { id: 'users', label: t('Konta'), icon: Users, meta: users.length ? fmtNum(users.length) : undefined, alert: pending + awaiting, hidden: instance?.mode === 'solo' },
+    { id: 'content', label: t('Treści'), icon: Globe, meta: analytics ? `${fmtNum(analytics.content.travels)} podr.` : undefined },
+    { id: 'ai', label: t('Zużycie AI'), icon: Bot, meta: ai ? fmtUsd(ai.month.usd) : undefined, hidden: !instance?.modules?.ai },
+    { id: 'media', label: t('Media'), icon: Images },
+    { id: 'library', label: t('Biblioteka'), icon: FolderTree, hidden: !instance?.modules?.library },
+    { id: 'system', label: t('System'), icon: Gauge, meta: ping.ms !== null ? `${ping.ms} ms` : ping.state === 'error' ? t('błąd') : undefined },
+    { id: 'integrations', label: t('Integracje'), icon: Link2, alert: unfinished, hidden: !modules.some(m => (m.id === 'ai' || m.id === 'mail') && m.enabled) },
+    { id: 'instance', label: t('Moduły i serwer'), icon: Settings, alert: update?.newer.length ? 1 : 0 },
   ]
   const nav = all.filter(item => !item.hidden)
   const tab: AdminTab = nav.find(item => item.id === params.get('tab'))?.id ?? 'overview'
 
   const stats = (
     <BarStats
-      label="Najważniejsze liczby"
+      label={t('Najważniejsze liczby')}
       stats={[
-        ...(instance?.mode === 'solo' ? [] : [{ icon: 'people' as const, label: 'Konta', value: analytics ? fmtNum(analytics.users.total) : '—' }]),
-        { icon: 'trips', label: 'Podróże', value: analytics ? fmtNum(analytics.content.travels) : '—' },
-        { icon: 'photo', label: 'Zdjęcia', value: analytics ? fmtNum(analytics.content.photos) : '—' },
-        ...(instance?.modules?.ai ? [{ icon: 'ai' as const, label: 'AI w miesiącu', value: ai ? fmtUsd(ai.month.usd) : '—' }] : []),
-        { icon: 'folder', label: 'Dysk', value: storageTotal !== undefined ? fmtBytes(storageTotal) : '—' },
-        { icon: 'wifi', label: 'API', value: <span className={`adm-ping adm-ping--${ping.state}`}>{ping.ms !== null ? `${ping.ms} ms` : ping.state === 'error' ? 'niedostępne' : '…'}</span> },
+        ...(instance?.mode === 'solo' ? [] : [{ icon: 'people' as const, label: t('Konta'), value: analytics ? fmtNum(analytics.users.total) : '—' }]),
+        { icon: 'trips', label: t('Podróże'), value: analytics ? fmtNum(analytics.content.travels) : '—' },
+        { icon: 'photo', label: t('Zdjęcia'), value: analytics ? fmtNum(analytics.content.photos) : '—' },
+        ...(instance?.modules?.ai ? [{ icon: 'ai' as const, label: t('AI w miesiącu'), value: ai ? fmtUsd(ai.month.usd) : '—' }] : []),
+        { icon: 'folder', label: t('Dysk'), value: storageTotal !== undefined ? fmtBytes(storageTotal) : '—' },
+        { icon: 'wifi', label: 'API', value: <span className={`adm-ping adm-ping--${ping.state}`}>{ping.ms !== null ? `${ping.ms} ms` : ping.state === 'error' ? t('niedostępne') : '…'}</span> },
       ]}
     />
   )
@@ -111,7 +112,7 @@ function AdminConsole() {
     <div className="adm">
       {slot ? createPortal(stats, slot) : <div className="adm-stats-inline">{stats}</div>}
 
-      <nav className="adm-nav" aria-label="Zakładki panelu">
+      <nav className="adm-nav" aria-label={t('Zakładki panelu')}>
         {nav.map(({ id, label, icon: Icon, meta, alert }) => (
           <button
             key={id}
@@ -123,7 +124,7 @@ function AdminConsole() {
             <Icon size={16} aria-hidden="true" />
             <span className="adm-nav-label">{label}</span>
             {meta && <span className="adm-nav-meta num">{meta}</span>}
-            {!!alert && <span className="adm-nav-alert" aria-label={`${alert} wymaga uwagi`}>{alert}</span>}
+            {!!alert && <span className="adm-nav-alert" aria-label={t('{alert} wymaga uwagi', { alert })}>{alert}</span>}
           </button>
         ))}
       </nav>

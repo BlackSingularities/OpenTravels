@@ -20,23 +20,23 @@ type NavEntry = { to: string; icon: AppIconName; label: string; end?: boolean; m
 
 const NAV_GROUPS: { title: string; items: NavEntry[] }[] = [
   {
-    title: 'Podróże',
+    title: t('Podróże'),
     items: [
-      { to: '/dashboard', icon: 'dashboard', label: 'Pulpit', end: true },
-      { to: '/journey', icon: 'route', label: 'Oś czasu' },
-      { to: '/recorder', icon: 'recorder', label: 'Rejestrator', module: 'recorder' },
-      { to: '/map', icon: 'map', label: 'Mapa świata' },
-      { to: '/gallery', icon: 'gallery', label: 'Galeria' },
+      { to: '/dashboard', icon: 'dashboard', label: t('Pulpit'), end: true },
+      { to: '/journey', icon: 'route', label: t('Oś czasu') },
+      { to: '/recorder', icon: 'recorder', label: t('Rejestrator'), module: 'recorder' },
+      { to: '/map', icon: 'map', label: t('Mapa świata') },
+      { to: '/gallery', icon: 'gallery', label: t('Galeria') },
     ],
   },
   {
-    title: 'Rejestr',
+    title: t('Rejestr'),
     items: [
-      { to: '/transport', icon: 'plane', label: 'Transport' },
-      { to: '/accommodations', icon: 'hotel', label: 'Noclegi' },
-      { to: '/attractions', icon: 'attraction', label: 'Aktywności i zakupy' },
-      { to: '/expenses', icon: 'expense', label: 'Wydatki' },
-      { to: '/countries', icon: 'countries', label: 'Kraje' },
+      { to: '/transport', icon: 'plane', label: t('Transport') },
+      { to: '/accommodations', icon: 'hotel', label: t('Noclegi') },
+      { to: '/attractions', icon: 'attraction', label: t('Aktywności i zakupy') },
+      { to: '/expenses', icon: 'expense', label: t('Wydatki') },
+      { to: '/countries', icon: 'countries', label: t('Kraje') },
     ],
   },
 ]
@@ -65,32 +65,32 @@ function SettingsPopover({ onClose }: { onClose: () => void }) {
   return (
     <>
       <div className="settings-scrim" onClick={onClose} />
-      <div className="settings-popover" role="dialog" aria-label="Ustawienia" ref={ref}>
+      <div className="settings-popover" role="dialog" aria-label={t('Ustawienia')} ref={ref}>
         <header className="settings-popover-head">
-          <span>Ustawienia</span>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Zamknij ustawienia">
+          <span>{t('Ustawienia')}</span>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label={t('Zamknij ustawienia')}>
             <AppIcon name="close" size={16} />
           </button>
         </header>
 
         <div className="settings-popover-row">
-          <span className="settings-popover-label">Motyw</span>
-          <div className="segmented" role="radiogroup" aria-label="Motyw">
+          <span className="settings-popover-label">{t('Motyw')}</span>
+          <div className="segmented" role="radiogroup" aria-label={t('Motyw')}>
             <button type="button" role="radio" aria-checked={!darkMode} className={!darkMode ? 'is-active' : ''} onClick={() => darkMode && toggleDarkMode()}>
-              <AppIcon name="sun" size={14} /> Jasny
+              <AppIcon name="sun" size={14} /> {t('Jasny')}
             </button>
             <button type="button" role="radio" aria-checked={darkMode} className={darkMode ? 'is-active' : ''} onClick={() => !darkMode && toggleDarkMode()}>
-              <AppIcon name="moon" size={14} /> Ciemny
+              <AppIcon name="moon" size={14} /> {t('Ciemny')}
             </button>
           </div>
         </div>
 
         <label className="icon-motion-toggle">
-          <span className="settings-popover-label">Animacje ikon</span>
+          <span className="settings-popover-label">{t('Animacje ikon')}</span>
           <input type="checkbox" role="switch" checked={iconMotion} onChange={(event) => setIconMotion(event.currentTarget.checked)} />
         </label>
         <label className="settings-popover-row">
-          <span className="settings-popover-label">Podkład mapy</span>
+          <span className="settings-popover-label">{t('Podkład mapy')}</span>
           <select className="field-select" value={mapProvider} onChange={e => setMapProvider(e.target.value as MapProviderKey)}>
             {Object.entries(MAP_PROVIDERS).map(([key, provider]) => (
               <option key={key} value={key}>{provider.name}</option>
@@ -99,7 +99,7 @@ function SettingsPopover({ onClose }: { onClose: () => void }) {
         </label>
 
         <button type="button" className="settings-popover-logout" onClick={handleLogout}>
-          <AppIcon name="logout" size={16} /> Wyloguj
+          <AppIcon name="logout" size={16} /> {t('Wyloguj')}
         </button>
       </div>
     </>
@@ -127,10 +127,10 @@ function TravelJump({ onNavigate }: { onNavigate: () => void }) {
     const q = deferred.trim().toLocaleLowerCase('pl-PL')
     if (!q) return []
     return travels
-      .filter(t =>
-        t.name.toLocaleLowerCase('pl-PL').includes(q) ||
-        t.countries.some(c => c.toLocaleLowerCase('pl-PL').includes(q)) ||
-        (t.startDate ?? '').startsWith(q),
+      .filter(trip =>
+        trip.name.toLocaleLowerCase('pl-PL').includes(q) ||
+        trip.countries.some(c => c.toLocaleLowerCase('pl-PL').includes(q)) ||
+        (trip.startDate ?? '').startsWith(q),
       )
       .slice(0, 7)
   }, [travels, deferred])
@@ -167,12 +167,12 @@ function TravelJump({ onNavigate }: { onNavigate: () => void }) {
         role="combobox"
         aria-expanded={open && results.length > 0}
         aria-controls="travel-jump-list"
-        aria-label="Szukaj podróży"
+        aria-label={t('Szukaj podróży')}
         autoComplete="off"
         spellCheck={false}
         data-1p-ignore="true"
         data-lpignore="true"
-        placeholder="Szukaj podróży"
+        placeholder={t('Szukaj podróży')}
         value={query}
         onFocus={() => setOpen(true)}
         onChange={e => { setQuery(e.target.value); setOpen(true) }}
@@ -183,10 +183,10 @@ function TravelJump({ onNavigate }: { onNavigate: () => void }) {
           if (e.key === 'Escape') { setQuery(''); setOpen(false) }
         }}
       />
-      <kbd className="travel-jump-kbd" aria-hidden="true">Ctrl K</kbd>
+      <kbd className="travel-jump-kbd" aria-hidden="true">{t('Ctrl K')}</kbd>
       {open && deferred.trim() && (
         <ul className="travel-jump-list" id="travel-jump-list" role="listbox">
-          {results.length === 0 && <li className="travel-jump-empty">Brak podróży pasujących do „{deferred.trim()}”</li>}
+          {results.length === 0 && <li className="travel-jump-empty">{t('Brak podróży pasujących do „')}{deferred.trim()}”</li>}
           {results.map((travel, i) => (
             <li key={travel.id} role="option" aria-selected={i === cursor}>
               <button
@@ -245,15 +245,15 @@ export default function Sidebar() {
 
   return (
     <>
-      <aside className={`sidebar${sidebarOpen ? ' open' : ''}`} aria-label="Nawigacja główna">
+      <aside className={`sidebar${sidebarOpen ? ` ${t('open')}` : ''}`} aria-label={t('Nawigacja główna')}>
         <div className="sidebar-header">
-          <BrandLogo to="/" subtitle="Atlas podróży" inverted />
+          <BrandLogo to="/" subtitle={t('Atlas podróży')} inverted />
           <button
             type="button"
             className="sidebar-collapse-btn"
             onClick={toggleSidebar}
-            aria-label={sidebarOpen ? 'Zwiń menu' : 'Rozwiń menu'}
-            title={sidebarOpen ? 'Zwiń menu' : 'Rozwiń menu'}
+            aria-label={sidebarOpen ? t('Zwiń menu') : t('Rozwiń menu')}
+            title={sidebarOpen ? t('Zwiń menu') : t('Rozwiń menu')}
           >
             <AppIcon name={sidebarOpen ? 'chevron-left' : 'chevron-right'} size={16} />
           </button>
@@ -272,69 +272,69 @@ export default function Sidebar() {
           ))}
 
           <div className="nav-section">
-            <div className="nav-section-title">Analiza i plany</div>
-            <div className={`nav-group${statsExpanded ? ' open' : ''}`}>
+            <div className="nav-section-title">{t('Analiza i plany')}</div>
+            <div className={`nav-group${statsExpanded ? ` ${t('open')}` : ''}`}>
               <button
                 type="button"
                 className={`nav-item nav-group-trigger${statsOnRoute ? ' active' : ''}`}
                 onClick={() => setStatsExpanded(v => !v)}
                 aria-expanded={statsExpanded}
-                title="Statystyki"
+                title={t('Statystyki')}
               >
                 <AppIcon name="statistics" size={18} />
-                <span className="nav-item-label">Statystyki</span>
+                <span className="nav-item-label">{t('Statystyki')}</span>
                 <AppIcon name="chevron-down" size={14} className="nav-group-chevron" />
               </button>
               <div className="nav-subitems">
                 <div>
                   <NavLink to="/statistics" end className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`} onClick={closeOnMobile}>
-                    <span>Ogólne</span>
+                    <span>{t('Ogólne')}</span>
                   </NavLink>
                   <NavLink to="/statistics/transport" className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`} onClick={closeOnMobile}>
-                    <span>Transport i lotniska</span>
+                    <span>{t('Transport i lotniska')}</span>
                   </NavLink>
                 </div>
               </div>
             </div>
             {modules?.reminders && <NavItem entry={{ to: '/reminders', icon: 'clock', label: t('Przypomnienia') }} count={reminders?.due} onClick={closeOnMobile} />}
             {modules?.documents && <NavItem entry={{ to: '/documents', icon: 'folder', label: t('Dokumenty') }} onClick={closeOnMobile} />}
-            {modules?.ai && <NavItem entry={{ to: '/planner', icon: 'planner', label: 'Generator planów' }} onClick={closeOnMobile} />}
+            {modules?.ai && <NavItem entry={{ to: '/planner', icon: 'planner', label: t('Generator planów') }} onClick={closeOnMobile} />}
             {modules?.ai && <NavItem entry={{ to: '/changes', icon: 'check', label: t('Do zatwierdzenia') }} count={pending.total} onClick={closeOnMobile} />}
           </div>
         </nav>
 
         <div className="sidebar-footer">
-          <div className={`nav-group${toolsExpanded ? ' open' : ''}`}>
+          <div className={`nav-group${toolsExpanded ? ` ${t('open')}` : ''}`}>
             <button
               type="button"
               onClick={() => setToolsExpanded(v => !v)}
               className={`nav-item nav-group-trigger${toolsOnRoute ? ' active' : ''}`}
               aria-expanded={toolsExpanded}
-              title="Edycja danych"
+              title={t('Edycja danych')}
             >
               <AppIcon name="edit" size={18} />
-              <span className="nav-item-label">Edycja danych</span>
+              <span className="nav-item-label">{t('Edycja danych')}</span>
               <AppIcon name="chevron-down" size={14} className="nav-group-chevron" />
             </button>
             <div className="nav-subitems">
               <div>
                 <NavLink to="/editor" end className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`} onClick={closeOnMobile}>
-                  <span>Edytor podróży</span>
+                  <span>{t('Edytor podróży')}</span>
                 </NavLink>
                 {modules?.ai && (
                   <NavLink to="/editor/ai" className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`} onClick={closeOnMobile}>
-                    <span>Edytor AI</span>
+                    <span>{t('Edytor AI')}</span>
                   </NavLink>
                 )}
                 <NavLink to="/editor/bulk" className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`} onClick={closeOnMobile}>
-                  <span>Edytor zbiorczy</span>
+                  <span>{t('Edytor zbiorczy')}</span>
                 </NavLink>
                 <NavLink to="/editor/photos" className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`} onClick={closeOnMobile}>
-                  <span>Edytor zdjęć</span>
+                  <span>{t('Edytor zdjęć')}</span>
                 </NavLink>
                 {isAdmin && (
                   <NavLink to="/admin" className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`} onClick={closeOnMobile}>
-                    <span>Panel administratora</span>
+                    <span>{t('Panel administratora')}</span>
                   </NavLink>
                 )}
               </div>
@@ -342,16 +342,16 @@ export default function Sidebar() {
           </div>
 
           <div className="sidebar-footer-row">
-            <Link to="/account" onClick={closeOnMobile} className="nav-item sidebar-plan" title="Konto">
+            <Link to="/account" onClick={closeOnMobile} className="nav-item sidebar-plan" title={t('Konto')}>
               <AppIcon name="people" size={18} />
-              <span className="nav-item-label">{username ?? 'Konto'}</span>
+              <span className="nav-item-label">{username ?? t('Konto')}</span>
             </Link>
             <button
               type="button"
               onClick={() => setSettingsOpen(o => !o)}
               className={`sidebar-settings-btn${settingsOpen ? ' active' : ''}`}
-              aria-label="Ustawienia"
-              title="Ustawienia"
+              aria-label={t('Ustawienia')}
+              title={t('Ustawienia')}
             >
               <AppIcon name="settings" size={18} />
             </button>

@@ -12,6 +12,7 @@ import { accommodationNights, effectiveCheckIn, effectiveCheckOut } from '../../
 import ImageWithFallback from '../ui/ImageWithFallback'
 import StructuredNote from '../ui/StructuredNote'
 import { bookingRows } from '../forms/BookingFields'
+import { t } from '../../i18n'
 
 export function accommodationAddress(acc: any): string {
   return acc.address || [acc.city, acc.country].filter(Boolean).join(', ')
@@ -88,11 +89,11 @@ export function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => 
 
   const amenities = [
     acc.wifi && { label: 'WiFi', icon: <Wifi size={13} /> },
-    acc.airConditioning && { label: 'Klimatyzacja', icon: <AirVent size={13} /> },
-    acc.kitchen && { label: 'Kuchnia', icon: <Utensils size={13} /> },
-    acc.washingMachine && { label: 'Pralka', icon: <WashingMachine size={13} /> },
-    acc.balcony && { label: 'Balkon', icon: <Trees size={13} /> },
-    acc.elevator && { label: 'Winda', icon: <Building2 size={13} /> },
+    acc.airConditioning && { label: t('Klimatyzacja'), icon: <AirVent size={13} /> },
+    acc.kitchen && { label: t('Kuchnia'), icon: <Utensils size={13} /> },
+    acc.washingMachine && { label: t('Pralka'), icon: <WashingMachine size={13} /> },
+    acc.balcony && { label: t('Balkon'), icon: <Trees size={13} /> },
+    acc.elevator && { label: t('Winda'), icon: <Building2 size={13} /> },
   ].filter(Boolean) as Array<{ label: string; icon: React.ReactNode }>
 
   const goToPhoto = (index: number) => setPhotoIndex((index + photos.length) % photos.length)
@@ -113,7 +114,7 @@ export function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => 
       <div className="expense-modal active" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
         <div className="expense-modal-content accommodation-expense-modal">
           <div className="expense-modal-header">
-            <button className="expense-modal-close" onClick={onClose} title="Zamknij" type="button">
+            <button className="expense-modal-close" onClick={onClose} title={t('Zamknij')} type="button">
               <X size={15} />
             </button>
             <div className="expense-modal-icon" style={{ position: 'relative', background: '#3182ce22', border: '2px solid #3182ce66', color: '#3182ce' }}>
@@ -173,15 +174,15 @@ export function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => 
 
             <div className="expense-modal-section">
               <div className="expense-modal-grid">
-                {field('Zameldowanie', formatDateWithTime(effectiveCheckIn(acc)), <LogIn size={12} />)}
-                {field('Wymeldowanie', formatDateWithTime(effectiveCheckOut(acc)), <LogOut size={12} />)}
-                {field('Noce', nights > 0 ? pluralize(nights, 'noc', 'noce', 'nocy') : null, <Moon size={12} />)}
-                {field('Łóżka', acc.beds ? `${acc.beds} ${acc.beds === 1 ? 'łóżko' : 'łóżka'}` : null, <Bed size={12} />)}
-                {field('Piętro', acc.floor != null && acc.floor !== '' ? (Number(acc.floor) === 0 ? 'Parter' : `Piętro ${acc.floor}`) : null, <Building2 size={12} />)}
-                {field('Usługodawca', acc.provider, <Hotel size={12} />)}
+                {field(t('Zameldowanie'), formatDateWithTime(effectiveCheckIn(acc)), <LogIn size={12} />)}
+                {field(t('Wymeldowanie'), formatDateWithTime(effectiveCheckOut(acc)), <LogOut size={12} />)}
+                {field(t('Noce'), nights > 0 ? pluralize(nights, 'noc', 'noce', 'nocy') : null, <Moon size={12} />)}
+                {field(t('Łóżka'), acc.beds ? `${acc.beds} ${acc.beds === 1 ? t('łóżko') : t('łóżka')}` : null, <Bed size={12} />)}
+                {field(t('Piętro'), acc.floor != null && acc.floor !== '' ? (Number(acc.floor) === 0 ? t('Parter') : t('Piętro {floor}', { floor: acc.floor })) : null, <Building2 size={12} />)}
+                {field(t('Usługodawca'), acc.provider, <Hotel size={12} />)}
                 {bookingRows(acc, acc.currency).map(([label, value]) => <Fragment key={label}>{field(label, value)}</Fragment>)}
-                {field('Koszt całkowity', acc.price ? formatPriceWithPln(acc.price, acc.currency || 'PLN', acc.pricePln) : null)}
-                {field('Cena za noc', pricePerNight ? `${formatCurrency(pricePerNight, 'PLN')}/noc` : null, <Calculator size={12} />)}
+                {field(t('Koszt całkowity'), acc.price ? formatPriceWithPln(acc.price, acc.currency || 'PLN', acc.pricePln) : null)}
+                {field(t('Cena za noc'), pricePerNight ? t('{pricePerNight}/noc', { pricePerNight: formatCurrency(pricePerNight, 'PLN') }) : null, <Calculator size={12} />)}
               </div>
             </div>
 
@@ -208,7 +209,7 @@ export function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => 
                     <Hotel size={18} />
                     <div>
                       <div className="font-weight-600">{acc.travelName}</div>
-                      <div className="font-size-0-75">Kliknij, aby przejść do podróży</div>
+                      <div className="font-size-0-75">{t('Kliknij, aby przejść do podróży')}</div>
                     </div>
                   </Link>
                 </div>
@@ -229,7 +230,7 @@ export function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => 
                 className="fullscreen-nav fullscreen-prev"
                 type="button"
                 onClick={() => goToFullscreenPhoto(fullscreenIndex - 1)}
-                title="Poprzednie zdjęcie"
+                title={t('Poprzednie zdjęcie')}
               >
                 <ArrowLeft size={26} />
               </button>
@@ -237,14 +238,14 @@ export function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => 
                 className="fullscreen-nav fullscreen-next"
                 type="button"
                 onClick={() => goToFullscreenPhoto(fullscreenIndex + 1)}
-                title="Następne zdjęcie"
+                title={t('Następne zdjęcie')}
               >
                 <ArrowRight size={26} />
               </button>
               <div className="fullscreen-counter">{fullscreenIndex + 1} / {photos.length}</div>
             </>
           )}
-          <img src={imgUrl(fullscreenPhoto)} alt="Zdjęcie noclegu" />
+          <img src={imgUrl(fullscreenPhoto)} alt={t('Zdjęcie noclegu')} />
         </div>
       )}
     </>

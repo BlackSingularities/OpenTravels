@@ -16,14 +16,15 @@ import OperationAlert from '../components/ui/OperationAlert'
 import EmptyState from '../components/ui/EmptyState'
 import { confirm } from '../components/ui/confirm'
 import type { PlanRequest } from '../types/planner'
+import { t } from '../i18n'
 
 const PACES: Array<{ id: PlanRequest['pace']; label: string; hint: string }> = [
-  { id: 'spokojne', label: 'Spokojne', hint: '1–2 punkty dziennie' },
-  { id: 'umiarkowane', label: 'Umiarkowane', hint: '2–3 punkty dziennie' },
-  { id: 'intensywne', label: 'Intensywne', hint: '4+ punktów dziennie' },
+  { id: 'spokojne', label: t('Spokojne'), hint: t('1–2 punkty dziennie') },
+  { id: 'umiarkowane', label: t('Umiarkowane'), hint: t('2–3 punkty dziennie') },
+  { id: 'intensywne', label: t('Intensywne'), hint: t('4+ punktów dziennie') },
 ]
 
-const MONTHS = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru']
+const MONTHS = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', t('paź'), 'lis', 'gru']
 
 const emptyRequest: PlanRequest = {
   destination: '',
@@ -69,7 +70,7 @@ export default function PlannerPage() {
       qc.invalidateQueries({ queryKey: queryKeys.planner.plans() })
       navigate(`/planner/${plan.id}`)
     },
-    onError: (err: any) => setError(err?.response?.data?.detail || err?.message || 'Nie udało się wygenerować planu.'),
+    onError: (err: any) => setError(err?.response?.data?.detail || err?.message || t('Nie udało się wygenerować planu.')),
   })
 
   const remove = useMutation({
@@ -92,53 +93,53 @@ export default function PlannerPage() {
       <div className="planner-grid">
         {/* ── request ── */}
         <section className="planner-form info-section">
-          <div className="info-section-title"><Compass size={16} /> Czego szukasz</div>
+          <div className="info-section-title"><Compass size={16} /> {t('Czego szukasz')}</div>
 
           <div className="planner-field-grid">
             <div className="field">
-              <label htmlFor="planner-destination">Cel podróży</label>
+              <label htmlFor="planner-destination">{t('Cel podróży')}</label>
               <input
                 id="planner-destination"
                 value={form.destination}
-                placeholder="np. Lizbona, Andaluzja, Hokkaido"
+                placeholder={t('np. Lizbona, Andaluzja, Hokkaido')}
                 onChange={e => set('destination', e.target.value)}
               />
             </div>
             <div className="field">
-              <label htmlFor="planner-country">Kraj</label>
+              <label htmlFor="planner-country">{t('Kraj')}</label>
               <input
                 id="planner-country"
                 value={form.country ?? ''}
-                placeholder="np. Portugalia"
+                placeholder={t('np. Portugalia')}
                 onChange={e => set('country', e.target.value)}
               />
             </div>
           </div>
 
           <LocationPicker
-            label="Współrzędne celu (opcjonalnie — inaczej wyszukamy po nazwie)"
+            label={t('Współrzędne celu (opcjonalnie — inaczej wyszukamy po nazwie)')}
             coordinates={coordinates}
             onChange={coords => setCoordinates(coords)}
           />
 
           <div className="planner-field-grid">
             <div className="field">
-              <label htmlFor="planner-start">Data wyjazdu</label>
+              <label htmlFor="planner-start">{t('Data wyjazdu')}</label>
               <input id="planner-start" type="date" value={form.startDate ?? ''} onChange={e => set('startDate', e.target.value)} />
             </div>
             <div className="field">
-              <label htmlFor="planner-end">Data powrotu</label>
+              <label htmlFor="planner-end">{t('Data powrotu')}</label>
               <input id="planner-end" type="date" value={form.endDate ?? ''} onChange={e => set('endDate', e.target.value)} />
             </div>
             <div className="field">
-              <label htmlFor="planner-days">Albo liczba dni</label>
+              <label htmlFor="planner-days">{t('Albo liczba dni')}</label>
               <input
                 id="planner-days" type="number" min={1} max={30}
                 value={form.days ?? ''} onChange={e => set('days', Number(e.target.value) || undefined)}
               />
             </div>
             <div className="field">
-              <label htmlFor="planner-travelers">Ile osób</label>
+              <label htmlFor="planner-travelers">{t('Ile osób')}</label>
               <input
                 id="planner-travelers" type="number" min={1}
                 value={form.travelers ?? ''} onChange={e => set('travelers', Number(e.target.value) || undefined)}
@@ -148,15 +149,15 @@ export default function PlannerPage() {
 
           <div className="planner-field-grid">
             <div className="field">
-              <label htmlFor="planner-budget-day">Budżet na dzień (PLN)</label>
+              <label htmlFor="planner-budget-day">{t('Budżet na dzień (PLN)')}</label>
               <input
                 id="planner-budget-day" type="number" min={0}
-                placeholder={profile?.budget?.avgPerDayPln ? `Twoja średnia: ${Math.round(profile.budget.avgPerDayPln)}` : undefined}
+                placeholder={profile?.budget?.avgPerDayPln ? t('Twoja średnia: {avgPerDayPln}', { avgPerDayPln: Math.round(profile.budget.avgPerDayPln) }) : undefined}
                 value={form.budgetPerDayPln ?? ''} onChange={e => set('budgetPerDayPln', Number(e.target.value) || undefined)}
               />
             </div>
             <div className="field">
-              <label htmlFor="planner-budget-total">Albo budżet całkowity (PLN)</label>
+              <label htmlFor="planner-budget-total">{t('Albo budżet całkowity (PLN)')}</label>
               <input
                 id="planner-budget-total" type="number" min={0}
                 value={form.budgetTotalPln ?? ''} onChange={e => set('budgetTotalPln', Number(e.target.value) || undefined)}
@@ -165,7 +166,7 @@ export default function PlannerPage() {
           </div>
 
           <div className="field">
-            <label>Tempo</label>
+            <label>{t('Tempo')}</label>
             <div className="planner-pace-strip">
               {PACES.map(pace => (
                 <button
@@ -181,16 +182,16 @@ export default function PlannerPage() {
             </div>
           </div>
 
-          <TagInput label="Zainteresowania" values={form.interests ?? []} onChange={v => set('interests', v)} placeholder="architektura, targi, szlaki…" />
-          <TagInput label="Musi się znaleźć" values={form.mustSee ?? []} onChange={v => set('mustSee', v)} placeholder="konkretne miejsca" />
-          <TagInput label="Czego unikać" values={form.avoid ?? []} onChange={v => set('avoid', v)} placeholder="tłumy, wczesne pobudki…" />
-          <TagInput label="Ograniczenia" values={form.constraints ?? []} onChange={v => set('constraints', v)} placeholder="dieta, mobilność, dzieci…" />
+          <TagInput label={t('Zainteresowania')} values={form.interests ?? []} onChange={v => set('interests', v)} placeholder={t('architektura, targi, szlaki…')} />
+          <TagInput label={t('Musi się znaleźć')} values={form.mustSee ?? []} onChange={v => set('mustSee', v)} placeholder={t('konkretne miejsca')} />
+          <TagInput label={t('Czego unikać')} values={form.avoid ?? []} onChange={v => set('avoid', v)} placeholder={t('tłumy, wczesne pobudki…')} />
+          <TagInput label={t('Ograniczenia')} values={form.constraints ?? []} onChange={v => set('constraints', v)} placeholder={t('dieta, mobilność, dzieci…')} />
 
           <div className="field">
-            <label htmlFor="planner-notes">Dodatkowe uwagi</label>
+            <label htmlFor="planner-notes">{t('Dodatkowe uwagi')}</label>
             <textarea
               id="planner-notes" rows={4}
-              placeholder="Opisz swobodnie, czego oczekujesz od tego wyjazdu."
+              placeholder={t('Opisz swobodnie, czego oczekujesz od tego wyjazdu.')}
               value={form.notes ?? ''} onChange={e => set('notes', e.target.value)}
             />
           </div>
@@ -199,23 +200,23 @@ export default function PlannerPage() {
 
           <button type="button" className="btn-primary planner-generate" onClick={() => { setError(null); generate.mutate() }} disabled={!canGenerate}>
             {generate.isPending ? <Loader2 size={16} className="spin-icon" /> : <Sparkles size={16} />}
-            {generate.isPending ? 'Generowanie planu…' : 'Wygeneruj plan'}
+            {generate.isPending ? t('Generowanie planu…') : t('Wygeneruj plan')}
           </button>
           {generate.isPending && (
             <p className="planner-hint">
-              Zbieramy dane o kierunku (Wikipedia, Wikivoyage, OSM, klimat) i układamy plan — to może potrwać minutę.
+              {t('Zbieramy dane o kierunku (Wikipedia, Wikivoyage, OSM, klimat) i układamy plan — to może potrwać minutę.')}
             </p>
           )}
         </section>
 
         {/* ── style profile ── */}
         <aside className="planner-profile info-section">
-          <div className="info-section-title"><Sparkles size={16} /> Twój styl podróżowania</div>
+          <div className="info-section-title"><Sparkles size={16} /> {t('Twój styl podróżowania')}</div>
           {profileLoading ? (
             <PlannerProfileLoading />
           ) : !profile || profile.travelCount === 0 ? (
             <p className="planner-hint">
-              Brak historii podróży — plan powstanie wyłącznie na podstawie Twojego zapytania.
+              {t('Brak historii podróży — plan powstanie wyłącznie na podstawie Twojego zapytania.')}
             </p>
           ) : (
             <>
@@ -225,28 +226,28 @@ export default function PlannerPage() {
 
               <div className="planner-profile-stats">
                 {profile.pace?.avgTripDays ? (
-                  <div><CalendarDays size={14} /><strong>{profile.pace.avgTripDays}</strong><span>dni / wyjazd</span></div>
+                  <div><CalendarDays size={14} /><strong>{profile.pace.avgTripDays}</strong><span>{t('dni / wyjazd')}</span></div>
                 ) : null}
                 {profile.budget?.avgPerDayPln ? (
-                  <div><Wallet size={14} /><strong>{formatCurrency(profile.budget.avgPerDayPln)}</strong><span>na dzień</span></div>
+                  <div><Wallet size={14} /><strong>{formatCurrency(profile.budget.avgPerDayPln)}</strong><span>{t('na dzień')}</span></div>
                 ) : null}
                 {profile.party?.typicalSize ? (
-                  <div><Users size={14} /><strong>{profile.party.typicalSize}</strong><span>osób</span></div>
+                  <div><Users size={14} /><strong>{profile.party.typicalSize}</strong><span>{t('osób')}</span></div>
                 ) : null}
                 {profile.accommodation?.avgNightsPerStay ? (
-                  <div><MapPin size={14} /><strong>{profile.accommodation.avgNightsPerStay}</strong><span>nocy / miejsce</span></div>
+                  <div><MapPin size={14} /><strong>{profile.accommodation.avgNightsPerStay}</strong><span>{t('nocy / miejsce')}</span></div>
                 ) : null}
               </div>
 
               {monthData.length > 0 && (
                 <>
-                  <h5>Kiedy wyjeżdżasz</h5>
+                  <h5>{t('Kiedy wyjeżdżasz')}</h5>
                   <ResponsiveContainer width="100%" height={140}>
                     <BarChart data={monthData} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
                       <CartesianGrid stroke="var(--border-light)" vertical={false} />
                       <XAxis dataKey="month" tick={axisStyle} tickLine={false} axisLine={false} />
                       <YAxis tick={axisStyle} tickLine={false} axisLine={false} width={24} allowDecimals={false} />
-                      <Tooltip contentStyle={chartTooltipStyle} formatter={(value) => [value, 'Wyjazdów']} />
+                      <Tooltip contentStyle={chartTooltipStyle} formatter={(value) => [value, t('Wyjazdów')]} />
                       <Bar dataKey="trips" fill={palette.seriesAt(0)} radius={[4, 4, 0, 0]} maxBarSize={18} />
                     </BarChart>
                   </ResponsiveContainer>
@@ -255,7 +256,7 @@ export default function PlannerPage() {
 
               {!!profile.interests?.topSubcategories?.length && (
                 <>
-                  <h5>Najczęstsze typy miejsc</h5>
+                  <h5>{t('Najczęstsze typy miejsc')}</h5>
                   <div className="planner-chips">
                     {profile.interests.topSubcategories.slice(0, 8).map(entry => (
                       <span key={entry.name}>{entry.name} <b>{entry.count}</b></span>
@@ -266,7 +267,7 @@ export default function PlannerPage() {
 
               {!!profile.geography?.countriesVisited?.length && (
                 <>
-                  <h5>Byłeś już w</h5>
+                  <h5>{t('Byłeś już w')}</h5>
                   <div className="planner-chips">
                     {profile.geography.countriesVisited.slice(0, 12).map(entry => (
                       <span key={entry.country}><CountryFlag country={entry.country} /> {entry.country}</span>
@@ -281,10 +282,10 @@ export default function PlannerPage() {
 
       {/* ── saved plans ── */}
       <section className="info-section">
-        <div className="info-section-title"><Compass size={16} /> Zapisane plany ({plans.length})</div>
+        <div className="info-section-title"><Compass size={16} /> {t('Zapisane plany (')}{plans.length})</div>
         {plansLoading ? (
           <div className="planner-loading-block" role="status" aria-live="polite">
-            <div className="planner-loading-label"><Loader2 size={15} className="spin-icon" /> Wczytywanie zapisanych planów…</div>
+            <div className="planner-loading-label"><Loader2 size={15} className="spin-icon" /> {t('Wczytywanie zapisanych planów…')}</div>
             <div className="planner-plan-grid" aria-hidden="true">
               {Array.from({ length: 3 }).map((_, i) => (
                 <div key={i} className="planner-plan-card planner-skeleton-card">
@@ -296,29 +297,29 @@ export default function PlannerPage() {
             </div>
           </div>
         ) : plans.length === 0 ? (
-          <EmptyState icon={Wand2} title="Brak planów" description="Wygeneruj pierwszy plan, korzystając z formularza powyżej." />
+          <EmptyState icon={Wand2} title={t('Brak planów')} description={t('Wygeneruj pierwszy plan, korzystając z formularza powyżej.')} />
         ) : (
           <div className="planner-plan-grid">
             {plans.map(plan => (
               <article key={plan.id} className="planner-plan-card">
                 <button type="button" className="planner-plan-open" onClick={() => navigate(`/planner/${plan.id}`)}>
-                  <strong>{plan.meta?.title || 'Plan bez tytułu'}</strong>
+                  <strong>{plan.meta?.title || t('Plan bez tytułu')}</strong>
                   <div className="planner-plan-meta">
                     {plan.meta?.destination?.country && (
                       <span><CountryFlag country={plan.meta.destination.country} /> {plan.meta.destination.country}</span>
                     )}
-                    <span>{plan.dayCount} dni</span>
+                    <span>{plan.dayCount} {t('dni')}</span>
                     {plan.meta?.startDate && <span>{formatDate(plan.meta.startDate)}</span>}
-                    {plan.convertedTravelId && <span className="planner-plan-badge">przekształcony</span>}
+                    {plan.convertedTravelId && <span className="planner-plan-badge">{t('przekształcony')}</span>}
                   </div>
-                  {plan.createdAt && <small>utworzono {formatDate(plan.createdAt.slice(0, 10))}</small>}
+                  {plan.createdAt && <small>{t('utworzono')} {formatDate(plan.createdAt.slice(0, 10))}</small>}
                 </button>
                 <button
                   type="button"
                   className="planner-plan-delete"
-                  title="Usuń plan"
+                  title={t('Usuń plan')}
                   onClick={async () => {
-                    if (await confirm(plan.meta?.title ?? 'Ten plan', { title: 'Usunąć plan?' })) remove.mutate(plan.id)
+                    if (await confirm(plan.meta?.title ?? t('Ten plan'), { title: t('Usunąć plan?') })) remove.mutate(plan.id)
                   }}
                 >
                   <Trash2 size={14} />
@@ -335,7 +336,7 @@ export default function PlannerPage() {
 function PlannerProfileLoading() {
   return (
     <div className="planner-loading-block planner-profile-loading" role="status" aria-live="polite">
-      <div className="planner-loading-label"><Loader2 size={15} className="spin-icon" /> Analizowanie historii podróży…</div>
+      <div className="planner-loading-label"><Loader2 size={15} className="spin-icon" /> {t('Analizowanie historii podróży…')}</div>
       <div className="planner-skeleton-lines" aria-hidden="true">
         <span className="planner-skeleton-line wide" />
         <span className="planner-skeleton-line medium" />

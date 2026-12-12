@@ -9,19 +9,20 @@ import EntityFieldsForm from '../../components/forms/EntityFieldsForm'
 import OperationAlert from '../../components/ui/OperationAlert'
 import type { SummaryScope, TravelSummary } from '../../types/summary'
 import { EdStep } from '../../features/editor-kit/EditorKit'
+import { locale, t } from '../../i18n'
 
 interface Props {
   travelId: string
 }
 
 const SCOPES: Array<{ id: SummaryScope; label: string; hint: string }> = [
-  { id: 'all', label: 'Całość', hint: 'wszystkie sekcje' },
-  { id: 'places', label: 'Miejscowości', hint: 'jedno wywołanie na miasto' },
-  { id: 'narrative', label: 'Przebieg', hint: 'tytuł, opis, trasa, etapy' },
-  { id: 'attractions', label: 'Obiekty', hint: 'odwiedzone atrakcje' },
-  { id: 'climate', label: 'Klimat', hint: 'normy i realna pogoda' },
-  { id: 'culture', label: 'Kultura', hint: 'zwyczaje, wydarzenia, kontekst' },
-  { id: 'practical', label: 'Praktyczne', hint: 'waluta, transport, słowniczek' },
+  { id: 'all', label: t('Całość'), hint: t('wszystkie sekcje') },
+  { id: 'places', label: t('Miejscowości'), hint: t('jedno wywołanie na miasto') },
+  { id: 'narrative', label: t('Przebieg'), hint: t('tytuł, opis, trasa, etapy') },
+  { id: 'attractions', label: t('Obiekty'), hint: t('odwiedzone atrakcje') },
+  { id: 'climate', label: t('Klimat'), hint: t('normy i realna pogoda') },
+  { id: 'culture', label: t('Kultura'), hint: t('zwyczaje, wydarzenia, kontekst') },
+  { id: 'practical', label: t('Praktyczne'), hint: t('waluta, transport, słowniczek') },
 ]
 
 /**
@@ -73,9 +74,9 @@ export default function StepTravelSummary({ travelId }: Props) {
       // Section-scoped generation must not wipe the sections it didn't touch.
       setForm(prev => ({ ...prev, ...draft }))
       setDirty(true)
-      setMessage('Wygenerowano propozycję — sprawdź pola i zapisz, jeśli pasują.')
+      setMessage(t('Wygenerowano propozycję — sprawdź pola i zapisz, jeśli pasują.'))
     } catch (err: any) {
-      setError(err?.response?.data?.detail || err?.message || 'Nie udało się wygenerować podsumowania.')
+      setError(err?.response?.data?.detail || err?.message || t('Nie udało się wygenerować podsumowania.'))
     } finally {
       setGenerating(false)
     }
@@ -89,9 +90,9 @@ export default function StepTravelSummary({ travelId }: Props) {
       await editorApi.updateSummary(travelId, form)
       await qc.invalidateQueries({ queryKey: queryKeys.travels.detail(travelId) })
       setDirty(false)
-      setMessage('Podsumowanie zapisane.')
+      setMessage(t('Podsumowanie zapisane.'))
     } catch (err: any) {
-      setError(err?.response?.data?.detail || err?.message || 'Nie udało się zapisać podsumowania.')
+      setError(err?.response?.data?.detail || err?.message || t('Nie udało się zapisać podsumowania.'))
     } finally {
       setSaving(false)
     }
@@ -99,37 +100,37 @@ export default function StepTravelSummary({ travelId }: Props) {
 
   const c = metrics?.counts
   return (
-    <EdStep className="summary-step" title="Podsumowanie"
-      lead={`Rzeczowy opis wyjazdu i każdej miejscowości. Liczby pochodzą z zapisanych noclegów, przejazdów i wydatków.${hasAi ? ' Wygenerowany tekst trafia najpierw do formularza; zapisuje się dopiero przyciskiem.' : ''}`}
+    <EdStep className="summary-step" title={t('Podsumowanie')}
+      lead={t('Rzeczowy opis wyjazdu i każdej miejscowości. Liczby pochodzą z zapisanych noclegów, przejazdów i wydatków.{x}', { x: hasAi ? ` ${t('Wygenerowany tekst trafia najpierw do formularza; zapisuje się dopiero przyciskiem.')}` : '' })}
       figures={c ? [
-        { label: 'Dni', value: metrics?.days || '—' },
-        { label: 'Miejscowości', value: c.cities },
-        { label: 'Nocy', value: c.nights },
-        { label: 'Przejazdy', value: c.flights + c.carTrips + c.otherTransports },
-        { label: 'Aktywności', value: c.activities },
-        { label: 'Dystans', value: metrics?.distance?.totalKm ? <>{Math.round(metrics.distance.totalKm).toLocaleString('pl-PL')}<small>km</small></> : '—' },
+        { label: t('Dni'), value: metrics?.days || '—' },
+        { label: t('Miejscowości'), value: c.cities },
+        { label: t('Nocy'), value: c.nights },
+        { label: t('Przejazdy'), value: c.flights + c.carTrips + c.otherTransports },
+        { label: t('Aktywności'), value: c.activities },
+        { label: t('Dystans'), value: metrics?.distance?.totalKm ? <>{Math.round(metrics.distance.totalKm).toLocaleString(locale)}<small>km</small></> : '—' },
       ] : undefined}
       actions={<>
         {hasAi && <button type="button" className="btn-secondary" onClick={generate} disabled={generating}>
           {generating ? <Loader2 size={15} className="spin-icon" /> : <Sparkles size={15} />}
-          {generating ? 'Generowanie...' : 'Wygeneruj'}
+          {generating ? t('Generowanie...') : t('Wygeneruj')}
         </button>}
         <button type="button" className="btn-primary" onClick={save} disabled={saving || !dirty}>
           {saving ? <RefreshCw size={15} className="spin-icon" /> : <Save size={15} />}
-          {saving ? 'Zapisywanie...' : dirty ? 'Zapisz podsumowanie' : 'Zapisane'}
+          {saving ? t('Zapisywanie...') : dirty ? t('Zapisz podsumowanie') : t('Zapisane')}
         </button>
       </>}
       toolbar={hasAi &&
         <div className="summary-step-scopes">
-          <label htmlFor="summary-scope">Co wygenerować</label>
+          <label htmlFor="summary-scope">{t('Co wygenerować')}</label>
           <select id="summary-scope" value={scope} onChange={e => setScope(e.target.value as SummaryScope)}>
             {SCOPES.map(entry => (
               <option key={entry.id} value={entry.id}>{entry.label} — {entry.hint}</option>
             ))}
           </select>
           {scope === 'places' && (
-            <select value={city} onChange={e => setCity(e.target.value)} aria-label="Miasto">
-              <option value="">Wszystkie miasta</option>
+            <select value={city} onChange={e => setCity(e.target.value)} aria-label={t('Miasto')}>
+              <option value="">{t('Wszystkie miasta')}</option>
               {cityOptions.map(name => <option key={name} value={name}>{name}</option>)}
             </select>
           )}
@@ -138,8 +139,8 @@ export default function StepTravelSummary({ travelId }: Props) {
 
       {generating && (
         <p className="summary-note">
-          Generowanie miejscowości to jedno zapytanie na miasto
-          {metrics?.counts.cities ? ` (${metrics.counts.cities})` : ''} — może potrwać dłuższą chwilę.
+          {t('Generowanie miejscowości to jedno zapytanie na miasto')}
+          {metrics?.counts.cities ? ` (${metrics.counts.cities})` : ''} {t('— może potrwać dłuższą chwilę.')}
         </p>
       )}
       {error && <OperationAlert tone="danger" message={error} onClose={() => setError(null)} />}

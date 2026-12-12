@@ -6,6 +6,7 @@ import TagInput from '../ui/TagInput'
 import AttachmentsField from '../ui/AttachmentsField'
 import LocationPicker from '../ui/LocationPicker'
 import { imgUrl } from '../../utils/imageUrl'
+import { t } from '../../i18n'
 
 type Data = Record<string, unknown>
 
@@ -55,7 +56,7 @@ const sameValue = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON
 
 function previewValue(raw: unknown): string {
   if (raw === undefined || raw === null || raw === '') return '—'
-  if (typeof raw === 'boolean') return raw ? 'Tak' : 'Nie'
+  if (typeof raw === 'boolean') return raw ? t('Tak') : t('Nie')
   if (Array.isArray(raw)) return raw.length ? raw.map(v => (typeof v === 'object' ? JSON.stringify(v) : String(v))).join(', ') : '—'
   if (typeof raw === 'object') return JSON.stringify(raw)
   return String(raw)
@@ -129,7 +130,7 @@ function EntityField({ def, root, value, before, hasBefore, onChange, onRevert, 
       case 'markdown':
         return (
           <div className="field">
-            <label>{def.label}{def.kind === 'markdown' && <span className="field-hint"> (Markdown)</span>}</label>
+            <label>{def.label}{def.kind === 'markdown' && <span className="field-hint"> {t('(Markdown)')}</span>}</label>
             <textarea
               rows={def.rows ?? 4}
               value={text}
@@ -178,13 +179,13 @@ function EntityField({ def, root, value, before, hasBefore, onChange, onRevert, 
   })()
 
   return (
-    <div className={`entity-field${changed ? ' entity-field-changed' : ''}`}>
+    <div className={`entity-field${changed ? ` ${t('entity-field-changed')}` : ''}`}>
       {control}
       {changed && (
         <div className="entity-field-before">
-          <span title="Wartość przed zmianą AI">było: {previewValue(before)}</span>
-          <button type="button" onClick={onRevert} title="Przywróć poprzednią wartość">
-            <Undo2 size={12} /> przywróć
+          <span title={t('Wartość przed zmianą AI')}>{t('było:')} {previewValue(before)}</span>
+          <button type="button" onClick={onRevert} title={t('Przywróć poprzednią wartość')}>
+            <Undo2 size={12} /> {t('przywróć')}
           </button>
         </div>
       )}
@@ -195,7 +196,7 @@ function EntityField({ def, root, value, before, hasBefore, onChange, onRevert, 
 // ── list helpers ────────────────────────────────────────────────────────────
 
 function UrlChips({ label, value, onChange }: { label: string; value: string[]; onChange: (next: string[]) => void }) {
-  if (!value.length) return <div className="field"><label>{label}</label><div className="entity-field-empty">Brak</div></div>
+  if (!value.length) return <div className="field"><label>{label}</label><div className="entity-field-empty">{t('Brak')}</div></div>
   return (
     <div className="field">
       <label>{label}</label>
@@ -203,7 +204,7 @@ function UrlChips({ label, value, onChange }: { label: string; value: string[]; 
         {value.map((url, i) => (
           <span key={`${url}-${i}`} className="attachment-chip">
             <a href={url} target="_blank" rel="noopener noreferrer">{url.split('/').pop()?.split('?')[0]}</a>
-            <button type="button" title="Usuń" onClick={() => onChange(value.filter((_, j) => j !== i))}><X size={12} /></button>
+            <button type="button" title={t('Usuń')} onClick={() => onChange(value.filter((_, j) => j !== i))}><X size={12} /></button>
           </span>
         ))}
       </div>
@@ -223,12 +224,12 @@ function PhotoChips({ label, value, onChange }: { label: string; value: unknown;
           {list.map((url, i) => (
             <div className="entity-photo-chip" key={`${url}-${i}`}>
               <img src={imgUrl(url)} alt="" loading="lazy" />
-              <button type="button" title="Usuń" onClick={() => remove(i)}><X size={12} /></button>
+              <button type="button" title={t('Usuń')} onClick={() => remove(i)}><X size={12} /></button>
             </div>
           ))}
         </div>
       ) : (
-        <div className="entity-field-empty">Brak — dodaj zdjęcia w zwykłym edytorze lub jako załącznik</div>
+        <div className="entity-field-empty">{t('Brak — dodaj zdjęcia w zwykłym edytorze lub jako załącznik')}</div>
       )}
     </div>
   )
@@ -253,8 +254,8 @@ function ObjectList({ def, root, value, onChange, travelId }: {
       {items.map((item, index) => (
         <div className="entity-object-item" key={index}>
           <div className="entity-object-item-head">
-            <span>{String(item?.[def.itemTitleKey ?? 'name'] ?? `Pozycja ${index + 1}`)}</span>
-            <button type="button" title="Usuń pozycję" onClick={() => onChange(items.filter((_, i) => i !== index))}>
+            <span>{String(item?.[def.itemTitleKey ?? 'name'] ?? t('Pozycja {index}', { index: index + 1 }))}</span>
+            <button type="button" title={t('Usuń pozycję')} onClick={() => onChange(items.filter((_, i) => i !== index))}>
               <Trash2 size={13} />
             </button>
           </div>
@@ -276,7 +277,7 @@ function ObjectList({ def, root, value, onChange, travelId }: {
         </div>
       ))}
       <button type="button" className="btn-secondary entity-object-add" onClick={() => onChange([...items, {}])}>
-        <Plus size={13} /> {def.addLabel ?? 'Dodaj pozycję'}
+        <Plus size={13} /> {def.addLabel ?? t('Dodaj pozycję')}
       </button>
     </div>
   )
@@ -307,7 +308,7 @@ export default function EntityFieldsForm({
   }, [section, value])
 
   if (!groups.length) {
-    return <div className="entity-field-empty">Ta sekcja nie ma pól do edycji.</div>
+    return <div className="entity-field-empty">{t('Ta sekcja nie ma pól do edycji.')}</div>
   }
 
   return (

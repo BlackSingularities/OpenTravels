@@ -12,6 +12,7 @@ import GpxSection from './GpxSection'
 import type { KindTabProps } from './kindTab'
 import type { GpxStats } from '../../../types'
 import BookingFields, { bookingForm, bookingPayload, type BookingForm } from '../../../components/forms/BookingFields'
+import { t } from '../../../i18n'
 
 const CURRENCIES = ['PLN', 'EUR', 'USD', 'GBP', 'NOK', 'SEK', 'DKK', 'CZK', 'CHF', 'HUF', 'RON']
 const CLASSES = ['Economy', 'Premium Economy', 'Business', 'First']
@@ -58,7 +59,7 @@ export default function FlightsTab({ travelId, ref, onToast }: KindTabProps<Flig
   // The list lives in StepTransport (React Query); refreshing it is all a save needs.
   const load = useCallback(() => queryClient.invalidateQueries({ queryKey: queryKeys.travels.transport(travelId) }), [queryClient, travelId])
 
-  const flashSaved = () => onToast?.('Zapisano')
+  const flashSaved = () => onToast?.(t('Zapisano'))
 
   const setF = <K extends keyof FlightForm>(k: K, v: FlightForm[K]) =>
     setForm(p => ({ ...p, [k]: v }))
@@ -104,7 +105,7 @@ export default function FlightsTab({ travelId, ref, onToast }: KindTabProps<Flig
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!form.fromCity.trim() || !form.toCity.trim()) {
-      setError('Skąd i dokąd są wymagane.')
+      setError(t('Skąd i dokąd są wymagane.'))
       return
     }
     setSaving(true)
@@ -160,7 +161,7 @@ export default function FlightsTab({ travelId, ref, onToast }: KindTabProps<Flig
       ...(form.gpxUrl ? { gpxUrl: form.gpxUrl, gpxStats: form.gpxStats } : {}),
     }
     if (ticketUploadFailed) {
-      setError('Nie udało się wgrać części biletów — pozostałe dane zapiszą się normalnie.')
+      setError(t('Nie udało się wgrać części biletów — pozostałe dane zapiszą się normalnie.'))
     }
     try {
       if (editId) {
@@ -177,7 +178,7 @@ export default function FlightsTab({ travelId, ref, onToast }: KindTabProps<Flig
       setEditLabel('')
       flashSaved()
     } catch {
-      setError('Błąd podczas zapisu lotu.')
+      setError(t('Błąd podczas zapisu lotu.'))
     } finally {
       setSaving(false)
     }
@@ -192,12 +193,12 @@ export default function FlightsTab({ travelId, ref, onToast }: KindTabProps<Flig
       void queryClient.invalidateQueries({ queryKey: ['transport'] })
       flashSaved()
     } catch {
-      onToast?.('Błąd podczas duplikowania lotu.', 'bad')
+      onToast?.(t('Błąd podczas duplikowania lotu.'), 'bad')
     }
   }
 
   const handleDelete = async (id: string) => {
-    if (!(await confirm('Usunąć ten lot?'))) return
+    if (!(await confirm(t('Usunąć ten lot?')))) return
     try {
       await editorApi.deleteFlight(id)
       await load()
@@ -205,7 +206,7 @@ export default function FlightsTab({ travelId, ref, onToast }: KindTabProps<Flig
       void queryClient.invalidateQueries({ queryKey: queryKeys.travels.timeline(travelId) })
       void queryClient.invalidateQueries({ queryKey: ['transport'] })
     } catch {
-      onToast?.('Błąd podczas usuwania.', 'bad')
+      onToast?.(t('Błąd podczas usuwania.'), 'bad')
     }
   }
 
@@ -216,7 +217,7 @@ export default function FlightsTab({ travelId, ref, onToast }: KindTabProps<Flig
       const result = await editorApi.uploadFr24(editId, file)
       setF('csvFile', result.csvFile)
     } catch {
-      setError('Błąd podczas wgrywania pliku FR24.')
+      setError(t('Błąd podczas wgrywania pliku FR24.'))
     } finally {
       setFr24Uploading(false)
       if (fr24InputRef.current) fr24InputRef.current.value = ''
@@ -229,7 +230,7 @@ export default function FlightsTab({ travelId, ref, onToast }: KindTabProps<Flig
       await editorApi.deleteFr24(editId)
       setF('csvFile', undefined)
     } catch {
-      onToast?.('Błąd podczas usuwania pliku FR24.', 'bad')
+      onToast?.(t('Błąd podczas usuwania pliku FR24.'), 'bad')
     }
   }
 
@@ -240,7 +241,7 @@ export default function FlightsTab({ travelId, ref, onToast }: KindTabProps<Flig
     <>
       {showModal && (
         <EditorModal
-          title={editId ? `Edytuj: ${editLabel}` : 'Nowy lot'}
+          title={editId ? t('Edytuj: {editLabel}', { editLabel }) : t('Nowy lot')}
           icon={<Plane size={22} />}
           maxWidth={780}
           onClose={handleCancel}
@@ -248,67 +249,67 @@ export default function FlightsTab({ travelId, ref, onToast }: KindTabProps<Flig
           saving={saving}
           error={error}
         >
-          <div className="editor-modal-section-label">Trasa</div>
+          <div className="editor-modal-section-label">{t('Trasa')}</div>
           <div className="form-row three">
-            <div className="field"><label>Skąd — miasto *</label><input type="text" value={form.fromCity} onChange={e => setF('fromCity', e.target.value)} placeholder="np. Warszawa" required /></div>
-            <div className="field"><label>Kod lotniska</label><input type="text" value={form.fromAirport} onChange={e => setF('fromAirport', e.target.value)} placeholder="WAW" maxLength={4} /></div>
-            <div className="field"><label>Kraj</label><input type="text" value={form.fromCountry} onChange={e => setF('fromCountry', e.target.value)} placeholder="Polska" /></div>
+            <div className="field"><label>{t('Skąd — miasto *')}</label><input type="text" value={form.fromCity} onChange={e => setF('fromCity', e.target.value)} placeholder={t('np. Warszawa')} required /></div>
+            <div className="field"><label>{t('Kod lotniska')}</label><input type="text" value={form.fromAirport} onChange={e => setF('fromAirport', e.target.value)} placeholder="WAW" maxLength={4} /></div>
+            <div className="field"><label>{t('Kraj')}</label><input type="text" value={form.fromCountry} onChange={e => setF('fromCountry', e.target.value)} placeholder={t('Polska')} /></div>
           </div>
 
           <LocationPicker
-            label="Wsp. lotniska startowego"
+            label={t('Wsp. lotniska startowego')}
             coordinates={form.fromCoordinates}
             onChange={(coords) => setF('fromCoordinates', coords)}
-            placeholder="np. 52.1657,20.9671"
+            placeholder={t('np. 52.1657,20.9671')}
           />
 
           <div className="form-row three">
-            <div className="field"><label>Dokąd — miasto *</label><input type="text" value={form.toCity} onChange={e => setF('toCity', e.target.value)} placeholder="np. Oslo" required /></div>
-            <div className="field"><label>Kod lotniska</label><input type="text" value={form.toAirport} onChange={e => setF('toAirport', e.target.value)} placeholder="OSL" maxLength={4} /></div>
-            <div className="field"><label>Kraj</label><input type="text" value={form.toCountry} onChange={e => setF('toCountry', e.target.value)} placeholder="Norwegia" /></div>
+            <div className="field"><label>{t('Dokąd — miasto *')}</label><input type="text" value={form.toCity} onChange={e => setF('toCity', e.target.value)} placeholder={t('np. Oslo')} required /></div>
+            <div className="field"><label>{t('Kod lotniska')}</label><input type="text" value={form.toAirport} onChange={e => setF('toAirport', e.target.value)} placeholder="OSL" maxLength={4} /></div>
+            <div className="field"><label>{t('Kraj')}</label><input type="text" value={form.toCountry} onChange={e => setF('toCountry', e.target.value)} placeholder={t('Norwegia')} /></div>
           </div>
 
           <LocationPicker
-            label="Wsp. lotniska docelowego"
+            label={t('Wsp. lotniska docelowego')}
             coordinates={form.toCoordinates}
             onChange={(coords) => setF('toCoordinates', coords)}
-            placeholder="np. 60.1939,11.1004"
+            placeholder={t('np. 60.1939,11.1004')}
           />
 
-          <div className="editor-modal-section-label">Szczegóły lotu</div>
+          <div className="editor-modal-section-label">{t('Szczegóły lotu')}</div>
           <div className="form-row">
-            <div className="field"><label>Data i godz. odlotu</label><input type="datetime-local" value={form.departureTime} onChange={e => setF('departureTime', e.target.value)} /></div>
-            <div className="field"><label>Data i godz. przylotu</label><input type="datetime-local" value={form.arrivalTime} onChange={e => setF('arrivalTime', e.target.value)} /></div>
+            <div className="field"><label>{t('Data i godz. odlotu')}</label><input type="datetime-local" value={form.departureTime} onChange={e => setF('departureTime', e.target.value)} /></div>
+            <div className="field"><label>{t('Data i godz. przylotu')}</label><input type="datetime-local" value={form.arrivalTime} onChange={e => setF('arrivalTime', e.target.value)} /></div>
           </div>
 
           <div className="form-row three">
-            <div className="field"><label>Numer lotu</label><input type="text" value={form.flightNumber} onChange={e => setF('flightNumber', e.target.value)} placeholder="LO123" /></div>
-            <div className="field"><label>Callsign</label><input type="text" value={form.callsign} onChange={e => setF('callsign', e.target.value)} placeholder="LOT123" /></div>
-            <div className="field"><label>Linia lotnicza</label><input type="text" value={form.airline} onChange={e => setF('airline', e.target.value)} placeholder="LOT" /></div>
+            <div className="field"><label>{t('Numer lotu')}</label><input type="text" value={form.flightNumber} onChange={e => setF('flightNumber', e.target.value)} placeholder="LO123" /></div>
+            <div className="field"><label>{t('Callsign')}</label><input type="text" value={form.callsign} onChange={e => setF('callsign', e.target.value)} placeholder="LOT123" /></div>
+            <div className="field"><label>{t('Linia lotnicza')}</label><input type="text" value={form.airline} onChange={e => setF('airline', e.target.value)} placeholder="LOT" /></div>
           </div>
 
           <div className="form-row three">
-            <div className="field"><label>Samolot</label><input type="text" value={form.aircraft} onChange={e => setF('aircraft', e.target.value)} placeholder="Boeing 737" /></div>
-            <div className="field"><label>Rejestracja</label><input type="text" value={form.registration} onChange={e => setF('registration', e.target.value)} placeholder="SP-LVA" /></div>
-            <div className="field"><label>Nr miejsca</label><input type="text" value={form.seatNumber} onChange={e => setF('seatNumber', e.target.value)} placeholder="12A" /></div>
+            <div className="field"><label>{t('Samolot')}</label><input type="text" value={form.aircraft} onChange={e => setF('aircraft', e.target.value)} placeholder={t('Boeing 737')} /></div>
+            <div className="field"><label>{t('Rejestracja')}</label><input type="text" value={form.registration} onChange={e => setF('registration', e.target.value)} placeholder="SP-LVA" /></div>
+            <div className="field"><label>{t('Nr miejsca')}</label><input type="text" value={form.seatNumber} onChange={e => setF('seatNumber', e.target.value)} placeholder="12A" /></div>
           </div>
 
           <div className="form-row three">
-            <div className="field"><label>Klasa</label><select value={form.flightClass} onChange={e => setF('flightClass', e.target.value)}>{CLASSES.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
-            <div className="field"><label>Waluta</label><select value={form.currency} onChange={e => setF('currency', e.target.value)}>{CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
-            <div className="field"><label>Cena</label><input type="number" min="0" step="0.01" value={form.price} onChange={e => setF('price', e.target.value)} placeholder="0.00" /></div>
+            <div className="field"><label>{t('Klasa')}</label><select value={form.flightClass} onChange={e => setF('flightClass', e.target.value)}>{CLASSES.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
+            <div className="field"><label>{t('Waluta')}</label><select value={form.currency} onChange={e => setF('currency', e.target.value)}>{CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
+            <div className="field"><label>{t('Cena')}</label><input type="number" min="0" step="0.01" value={form.price} onChange={e => setF('price', e.target.value)} placeholder="0.00" /></div>
           </div>
 
           <div className="form-row">
-            <div className="field"><label>Notatki</label><input type="text" value={form.notes} onChange={e => setF('notes', e.target.value)} placeholder="Opcjonalne uwagi" /></div>
+            <div className="field"><label>{t('Notatki')}</label><input type="text" value={form.notes} onChange={e => setF('notes', e.target.value)} placeholder={t('Opcjonalne uwagi')} /></div>
           </div>
           <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '-0.5rem 0 0' }}>
-            Cena w PLN, dystans i czas trwania wyliczają się automatycznie (kurs waluty, trasa GPX/FR24, strefy czasowe).
+            {t('Cena w PLN, dystans i czas trwania wyliczają się automatycznie (kurs waluty, trasa GPX/FR24, strefy czasowe).')}
           </p>
 
           <BookingFields flight value={form.booking} onChange={v => setF('booking', v)} />
 
-          <div className="editor-modal-section-label">Bilet i trasa GPX</div>
+          <div className="editor-modal-section-label">{t('Bilet i trasa GPX')}</div>
           <TicketAttachmentsField
             existingUrls={form.existingTicketUrls}
             files={form.ticketFiles}
@@ -325,7 +326,7 @@ export default function FlightsTab({ travelId, ref, onToast }: KindTabProps<Flig
             endCoord={form.toCoordinates}
             travelId={travelId}
             date={form.departureTime ? form.departureTime.slice(0, 10) : undefined}
-            title={[form.fromAirport, form.toAirport].filter(Boolean).join(' → ') || 'Lot'}
+            title={[form.fromAirport, form.toAirport].filter(Boolean).join(' → ') || t('Lot')}
             onChanged={(url, stats, startCoord, endCoord) => {
               setF('gpxUrl', url ?? undefined); setF('gpxStats', stats ?? undefined)
               // GPX ABSOLUTE RULE: track always wins over manual start/end/distance.
@@ -336,19 +337,19 @@ export default function FlightsTab({ travelId, ref, onToast }: KindTabProps<Flig
           />
 
           <div className="field">
-            <label>Trasa FlightRadar24 (CSV)</label>
+            <label>{t('Trasa FlightRadar24 (CSV)')}</label>
             {form.csvFile ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontSize: '0.85rem' }}>
                 <span style={{ color: 'var(--color-success, #22c55e)' }}>
                   {form.csvFile.split('/').pop()}
                 </span>
                 <button type="button" className="btn-danger" style={{ fontSize: '0.75rem', padding: '2px 8px' }}
-                  onClick={handleFr24Delete}>Usuń</button>
+                  onClick={handleFr24Delete}>{t('Usuń')}</button>
               </div>
             ) : (
-              <label className={`btn-upload${!editId ? ' disabled' : ''}`}
-                title={!editId ? 'Najpierw zapisz lot, żeby wgrać plik FR24' : undefined}>
-                {fr24Uploading ? 'Wgrywanie...' : '+ Dodaj plik FR24 CSV'}
+              <label className={`btn-upload${!editId ? ` ${t('disabled')}` : ''}`}
+                title={!editId ? t('Najpierw zapisz lot, żeby wgrać plik FR24') : undefined}>
+                {fr24Uploading ? t('Wgrywanie...') : t('+ Dodaj plik FR24 CSV')}
                 <input
                   ref={fr24InputRef}
                   type="file"

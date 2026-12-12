@@ -23,6 +23,7 @@ import AiBlockDialog, { type AiKind } from './AiBlockDialog'
 import { BLOCK_LABEL, blockId, newBlock, outline, planToBlocks } from './planModel'
 import { clearSlash, currentStyle, format, onActiveEditorChange, splitAtSlash, toggleTaskList } from './ribbonTarget'
 import '../../styles/pages/travel-plan.css'
+import { locale, t } from '../../i18n'
 
 const ICON: Record<PlanBlockType, typeof Type> = {
   text: Type, callout: Lightbulb, days: CalendarDays, sheet: Table2, checklist: ListTodo, map: MapIcon, divider: Minus, image: ImagePlus,
@@ -31,10 +32,10 @@ const INSERTABLE: PlanBlockType[] = ['text', 'image', 'map', 'days', 'checklist'
 
 type SaveState = 'saved' | 'dirty' | 'saving' | 'error'
 
-const fmtRange = (t: Travel) => {
-  if (!t.startDate) return 'Termin do ustalenia'
-  const f = (s: string) => new Date(`${s.slice(0, 10)}T12:00:00Z`).toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
-  return t.endDate && t.endDate !== t.startDate ? `${f(t.startDate)} – ${f(t.endDate)}` : f(t.startDate)
+const fmtRange = (trip: Travel) => {
+  if (!trip.startDate) return t('Termin do ustalenia')
+  const f = (s: string) => new Date(`${s.slice(0, 10)}T12:00:00Z`).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+  return trip.endDate && trip.endDate !== trip.startDate ? `${f(trip.startDate)} – ${f(trip.endDate)}` : f(trip.startDate)
 }
 
 export default function PlanDocument({ travelId, editable = false }: { travelId: string; editable?: boolean }) {
@@ -100,13 +101,13 @@ export default function PlanDocument({ travelId, editable = false }: { travelId:
   const duplicate = (id: string) => {
     const b = blocks.find(x => x.id === id); if (!b) return
     const copy = { ...JSON.parse(JSON.stringify(b)), id: blockId() } as PlanBlock
-    if (copy.type === 'sheet') copy.sheet = { ...copy.sheet, id: blockId(), title: `${copy.sheet.title} (kopia)` }
+    if (copy.type === 'sheet') copy.sheet = { ...copy.sheet, id: blockId(), title: t('{title} (kopia)', { title: copy.sheet.title }) }
     insertAfter(id, copy)
   }
   const remove = async (id: string) => {
     const b = blocks.find(x => x.id === id); if (!b) return
     const empty = (b.type === 'text' && !b.md.trim()) || b.type === 'divider'
-    if (!empty && !await confirm('Karta zniknie z planu. Możesz to cofnąć (Ctrl+Z), dopóki nie opuścisz strony.', { title: `Usunąć „${titleOf(b)}”?`, confirmLabel: 'Usuń', danger: true })) return
+    if (!empty && !await confirm(t('Karta zniknie z planu. Możesz to cofnąć (Ctrl+Z), dopóki nie opuścisz strony.'), { title: t('Usunąć „{b}”?', { b: titleOf(b) }), confirmLabel: t('Usuń'), danger: true })) return
     update(prev => prev.filter(x => x.id !== id))
   }
 
@@ -126,8 +127,8 @@ export default function PlanDocument({ travelId, editable = false }: { travelId:
   }, [travelId, draftKey, qc])
   useEffect(() => {
     if (!editable || state !== 'dirty') return
-    const t = window.setTimeout(save, 1600)
-    return () => window.clearTimeout(t)
+    const timer = window.setTimeout(save, 1600)
+    return () => window.clearTimeout(timer)
   }, [blocks, state, editable, save])
   useEffect(() => {
     if (!editable || state === 'saved') return
@@ -139,7 +140,7 @@ export default function PlanDocument({ travelId, editable = false }: { travelId:
   /* ── keyboard + clipboard on the whole document ── */
   useEffect(() => {
     if (!editable) return
-    const inField = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closest('input, textarea, select, [contenteditable="true"]')
+    const inField = (entry: EventTarget | null) => entry instanceof HTMLElement && !!entry.closest('input, textarea, select, [contenteditable="true"]')
     const onKey = (e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey
       if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); save() }
@@ -151,7 +152,7 @@ export default function PlanDocument({ travelId, editable = false }: { travelId:
       const images = [...(e.clipboardData?.files ?? [])].filter(f => f.type.startsWith('image/'))
       if (images.length) {
         e.preventDefault()
-        uploadPlanImages(travelId, images).then(imgs => insertAfter(activeId, { id: blockId(), type: 'image', title: 'Wycinki', images: imgs, md: '', layout: 'grid' })).catch(() => setState('error'))
+        uploadPlanImages(travelId, images).then(imgs => insertAfter(activeId, { id: blockId(), type: 'image', title: t('Wycinki'), images: imgs, md: '', layout: 'grid' })).catch(() => setState('error'))
         return
       }
       const html = e.clipboardData?.getData('text/html') ?? ''
@@ -169,7 +170,7 @@ export default function PlanDocument({ travelId, editable = false }: { travelId:
     if (existing) {
       setBlock(existing.id, { ...existing, rows: [...existing.rows, ...rows].sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || a.time.localeCompare(b.time)) })
       requestAnimationFrame(() => document.getElementById(`block-${existing.id}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
-    } else insertAfter(after, { id: blockId(), type: 'days', title: 'Rozpiska dni', rows })
+    } else insertAfter(after, { id: blockId(), type: 'days', title: t('Rozpiska dni'), rows })
   }
 
   /* ── slash menu: split the text block at the "/" line ── */
@@ -192,15 +193,15 @@ export default function PlanDocument({ travelId, editable = false }: { travelId:
 
   const items = useMemo(() => outline(blocks), [blocks])
 
-  if (isLoading || (travel && !loaded)) return <div className="plan-doc-loading" aria-busy="true"><span className="plan-spin" />Wczytywanie planu…</div>
-  if (isError || !travel) return <p role="alert" className="plan-inline-error">Nie udało się wczytać planu. Odśwież stronę i spróbuj ponownie.</p>
+  if (isLoading || (travel && !loaded)) return <div className="plan-doc-loading" aria-busy="true"><span className="plan-spin" />{t('Wczytywanie planu…')}</div>
+  if (isError || !travel) return <p role="alert" className="plan-inline-error">{t('Nie udało się wczytać planu. Odśwież stronę i spróbuj ponownie.')}</p>
   const fallbackYear = travel.startDate ? +travel.startDate.slice(0, 4) : undefined
 
   const renderBody = (b: PlanBlock): ReactNode => {
     const on = (nb: PlanBlock) => setBlock(b.id, nb)
     switch (b.type) {
       case 'text': return editable
-        ? <RichText value={b.md} onChange={md => on({ ...b, md })} label="Tekst planu" onSlash={rect => setSlash({ rect, blockId: b.id })}
+        ? <RichText value={b.md} onChange={md => on({ ...b, md })} label={t('Tekst planu')} onSlash={rect => setSlash({ rect, blockId: b.id })}
             onStructuredPaste={payload => { setPaste({ payload, after: b.id }); return true }} />
         : <MarkdownText text={b.md} className="plan-md plan-prose" />
       case 'callout': return <CalloutBlock block={b} editable={editable} onChange={on} />
@@ -226,28 +227,28 @@ export default function PlanDocument({ travelId, editable = false }: { travelId:
   }
   const visible = editable ? blocks : blocks.filter(hasContent)
 
-  return <section className={`travel-plan plan-doc${editable ? ' is-editing' : ''}`} aria-label="Plan podróży">
+  return <section className={`travel-plan plan-doc${editable ? ' is-editing' : ''}`} aria-label={t('Plan podróży')}>
     {editable && <Ribbon state={state} savedAt={savedAt} onSave={save} onUndo={undo} onRedo={redo}
       canUndo={history.current.past.length > 0} canRedo={history.current.future.length > 0}
-      onInsert={t => insert(t)} onPaste={() => setPaste({ after: activeId })} onAi={hasAi ? k => setAi({ kind: k, after: activeId }) : undefined} />}
+      onInsert={entry => insert(entry)} onPaste={() => setPaste({ after: activeId })} onAi={hasAi ? k => setAi({ kind: k, after: activeId }) : undefined} />}
 
     <div className="plan-doc-layout">
       <article className="plan-page">
         <header className="plan-page-head">
           <h1>{travel.name}</h1>
-          <p>{fmtRange(travel)}{travel.participants?.length ? `, ${travel.participants.length} ${travel.participants.length === 1 ? 'osoba' : travel.participants.length < 5 ? 'osoby' : 'osób'}` : ''}</p>
-          {!editable && <Link className="btn-secondary plan-edit-link" to={`/travel/${travelId}/edit?tab=plan`}><Pencil size={14} />Edytuj w edytorze</Link>}
+          <p>{fmtRange(travel)}{travel.participants?.length ? `, ${travel.participants.length} ${travel.participants.length === 1 ? 'osoba' : travel.participants.length < 5 ? 'osoby' : t('osób')}` : ''}</p>
+          {!editable && <Link className="btn-secondary plan-edit-link" to={`/travel/${travelId}/edit?tab=plan`}><Pencil size={14} />{t('Edytuj w edytorze')}</Link>}
         </header>
-        {restored && <p className="plan-restored" role="status">Przywrócono niezapisane zmiany z tej karty przeglądarki. Zapiszą się same za chwilę.</p>}
+        {restored && <p className="plan-restored" role="status">{t('Przywrócono niezapisane zmiany z tej karty przeglądarki. Zapiszą się same za chwilę.')}</p>}
 
         {visible.length === 0 && (editable
           ? <Starter onPick={kinds => { const made = kinds.map(k => newBlock(k, people)); update(made); setActiveId(made[0].id) }}
               onAi={hasAi ? k => setAi({ kind: k, after: null }) : undefined} onPaste={() => setPaste({ after: null })} />
-          : <div className="plan-empty-read"><MapIcon size={26} /><h2>Plan jest jeszcze pusty</h2><p>Zapisz tu trasę, rozpiskę dni i listę rzeczy do załatwienia przed wyjazdem.</p>
-            <Link className="btn-primary" to={`/travel/${travelId}/edit?tab=plan`}><Pencil size={14} />Zacznij planować</Link></div>)}
+          : <div className="plan-empty-read"><MapIcon size={26} /><h2>{t('Plan jest jeszcze pusty')}</h2><p>{t('Zapisz tu trasę, rozpiskę dni i listę rzeczy do załatwienia przed wyjazdem.')}</p>
+            <Link className="btn-primary" to={`/travel/${travelId}/edit?tab=plan`}><Pencil size={14} />{t('Zacznij planować')}</Link></div>)}
 
         {visible.map((b, i) => <div key={b.id}>
-          {editable && <Inserter onInsert={t => insert(t, i === 0 ? null : visible[i - 1].id)} first={i === 0} onBefore={i === 0 ? t => update(prev => [newBlock(t, people), ...prev]) : undefined} />}
+          {editable && <Inserter onInsert={entry => insert(entry, i === 0 ? null : visible[i - 1].id)} first={i === 0} onBefore={i === 0 ? entry => update(prev => [newBlock(entry, people), ...prev]) : undefined} />}
           <BlockShell block={b} editable={editable} active={activeId === b.id} onFocus={() => setActiveId(b.id)}
             onTitle={title => setBlock(b.id, b.type === 'sheet' ? { ...b, sheet: { ...b.sheet, title } } : { ...b, title })}
             onMove={d => move(b.id, d)} onDuplicate={() => duplicate(b.id)} onRemove={() => remove(b.id)}
@@ -255,11 +256,11 @@ export default function PlanDocument({ travelId, editable = false }: { travelId:
             {renderBody(b)}
           </BlockShell>
         </div>)}
-        {editable && visible.length > 0 && <Inserter onInsert={t => insert(t, visible[visible.length - 1].id)} last />}
+        {editable && visible.length > 0 && <Inserter onInsert={entry => insert(entry, visible[visible.length - 1].id)} last />}
       </article>
 
-      {items.length > 2 && <nav className="plan-outline" aria-label="Spis treści planu">
-        <h2>W tym planie</h2>
+      {items.length > 2 && <nav className="plan-outline" aria-label={t('Spis treści planu')}>
+        <h2>{t('W tym planie')}</h2>
         <ol>{items.map((it, i) => {
           const Icon = ICON[it.type]
           return <li key={`${it.id}-${i}`} className={`is-l${it.level}${it.type !== 'text' && it.type !== 'callout' ? ' is-card' : ''}`}>
@@ -289,22 +290,22 @@ const titleOf = (b: PlanBlock) => (b.type === 'sheet' ? b.sheet.title : b.title)
 
 function BlockShell({ block, editable, active, first, last, children, onFocus, onTitle, onMove, onDuplicate, onRemove }: {
   block: PlanBlock; editable: boolean; active: boolean; first: boolean; last: boolean; children: ReactNode
-  onFocus: () => void; onTitle: (t: string) => void; onMove: (d: -1 | 1) => void; onDuplicate: () => void; onRemove: () => void
+  onFocus: () => void; onTitle: (entry: string) => void; onMove: (d: -1 | 1) => void; onDuplicate: () => void; onRemove: () => void
 }) {
   const isCard = block.type !== 'text' && block.type !== 'divider'
   const Icon = ICON[block.type]
-  const tools = editable && <div className="plan-block-tools" role="toolbar" aria-label={`Karta: ${titleOf(block)}`}>
-    <button type="button" className="plan-tb-btn" title="Wyżej" aria-label="Przesuń wyżej" disabled={first} onClick={() => onMove(-1)}><ArrowUp size={14} /></button>
-    <button type="button" className="plan-tb-btn" title="Niżej" aria-label="Przesuń niżej" disabled={last} onClick={() => onMove(1)}><ArrowDown size={14} /></button>
-    <button type="button" className="plan-tb-btn" title="Duplikuj" aria-label="Duplikuj" onClick={onDuplicate}><CopyPlus size={14} /></button>
-    <button type="button" className="plan-tb-btn is-danger" title="Usuń" aria-label="Usuń" onClick={onRemove}><Trash2 size={14} /></button>
+  const tools = editable && <div className="plan-block-tools" role="toolbar" aria-label={t('Karta: {block}', { block: titleOf(block) })}>
+    <button type="button" className="plan-tb-btn" title={t('Wyżej')} aria-label={t('Przesuń wyżej')} disabled={first} onClick={() => onMove(-1)}><ArrowUp size={14} /></button>
+    <button type="button" className="plan-tb-btn" title={t('Niżej')} aria-label={t('Przesuń niżej')} disabled={last} onClick={() => onMove(1)}><ArrowDown size={14} /></button>
+    <button type="button" className="plan-tb-btn" title={t('Duplikuj')} aria-label={t('Duplikuj')} onClick={onDuplicate}><CopyPlus size={14} /></button>
+    <button type="button" className="plan-tb-btn is-danger" title={t('Usuń')} aria-label={t('Usuń')} onClick={onRemove}><Trash2 size={14} /></button>
   </div>
   return <div id={`block-${block.id}`} className={`pd-block is-${block.type}${isCard ? ' is-card' : ''}${active ? ' is-active' : ''}`} onFocusCapture={onFocus} onMouseDown={onFocus}>
     {isCard ? <>
       <header className="plan-card-head">
         <span className="plan-card-type"><Icon size={15} />{BLOCK_LABEL[block.type]}</span>
         {block.type !== 'callout' && (editable
-          ? <input className="plan-card-title" value={block.type === 'sheet' ? block.sheet.title : block.title ?? ''} placeholder={BLOCK_LABEL[block.type]} onChange={e => onTitle(e.target.value)} aria-label="Tytuł karty" />
+          ? <input className="plan-card-title" value={block.type === 'sheet' ? block.sheet.title : block.title ?? ''} placeholder={BLOCK_LABEL[block.type]} onChange={e => onTitle(e.target.value)} aria-label={t('Tytuł karty')} />
           : <h2 className="plan-card-title">{titleOf(block)}</h2>)}
         {tools}
       </header>
@@ -313,29 +314,29 @@ function BlockShell({ block, editable, active, first, last, children, onFocus, o
   </div>
 }
 
-function Inserter({ onInsert, onBefore, first, last }: { onInsert: (t: PlanBlockType) => void; onBefore?: (t: PlanBlockType) => void; first?: boolean; last?: boolean }) {
+function Inserter({ onInsert, onBefore, first, last }: { onInsert: (entry: PlanBlockType) => void; onBefore?: (entry: PlanBlockType) => void; first?: boolean; last?: boolean }) {
   const [open, setOpen] = useState(false)
-  const pick = (t: PlanBlockType) => { (onBefore ?? onInsert)(t); setOpen(false) }
+  const pick = (entry: PlanBlockType) => { (onBefore ?? onInsert)(entry); setOpen(false) }
   return <div className={`plan-inserter${open ? ' is-open' : ''}${last ? ' is-last' : ''}${first ? ' is-first' : ''}`}>
-    <button type="button" className="plan-inserter-btn" aria-expanded={open} onClick={() => setOpen(o => !o)} title="Wstaw tutaj"><Plus size={14} />{last && <span>Dodaj na końcu</span>}</button>
+    <button type="button" className="plan-inserter-btn" aria-expanded={open} onClick={() => setOpen(o => !o)} title={t('Wstaw tutaj')}><Plus size={14} />{last && <span>{t('Dodaj na końcu')}</span>}</button>
     {open && <div className="plan-inserter-menu" onMouseLeave={() => setOpen(false)}>
-      {INSERTABLE.map(t => { const Icon = ICON[t]; return <button key={t} type="button" onClick={() => pick(t)}><Icon size={14} />{BLOCK_LABEL[t]}</button> })}
+      {INSERTABLE.map(entry => { const Icon = ICON[entry]; return <button key={entry} type="button" onClick={() => pick(entry)}><Icon size={14} />{BLOCK_LABEL[entry]}</button> })}
     </div>}
   </div>
 }
 
 function SlashMenu({ rect, onPick, onClose }: { rect: DOMRect; onPick: (c: PlanBlockType | 'paste' | `ai-${AiKind}`) => void; onClose: () => void }) {
   const options: Array<{ id: PlanBlockType | 'paste' | `ai-${AiKind}`; label: string; hint: string; icon: typeof Type }> = [
-    { id: 'image', label: 'Obrazy i wycinki', hint: 'zrzuty map, rozkłady, bilety', icon: ImagePlus },
-    { id: 'map', label: 'Mapka wyjazdu', hint: 'miejsca i przejazdy z cenami', icon: MapIcon },
-    { id: 'days', label: 'Rozpiska dni', hint: 'plan dzień po dniu', icon: CalendarDays },
-    { id: 'checklist', label: 'Lista przygotowań', hint: 'do odhaczenia przed wyjazdem', icon: ListTodo },
-    { id: 'sheet', label: 'Tabela', hint: 'pusta tabela do wypełnienia', icon: Table2 },
-    { id: 'callout', label: 'Ramka', hint: 'wskazówka albo ostrzeżenie', icon: Lightbulb },
-    { id: 'divider', label: 'Separator', hint: 'linia oddzielająca', icon: Minus },
-    { id: 'paste', label: 'Wklej plan z arkusza', hint: 'Excel, Google Sheets, terminarz', icon: ClipboardPaste },
-    { id: 'ai-map', label: 'Mapka z opisu (AI)', hint: 'z tekstu powstaje trasa', icon: Sparkles },
-    { id: 'ai-days', label: 'Rozpiska z tekstu (AI)', hint: 'porządkuje notatki po dniach', icon: Sparkles },
+    { id: 'image', label: t('Obrazy i wycinki'), hint: t('zrzuty map, rozkłady, bilety'), icon: ImagePlus },
+    { id: 'map', label: t('Mapka wyjazdu'), hint: t('miejsca i przejazdy z cenami'), icon: MapIcon },
+    { id: 'days', label: t('Rozpiska dni'), hint: t('plan dzień po dniu'), icon: CalendarDays },
+    { id: 'checklist', label: t('Lista przygotowań'), hint: t('do odhaczenia przed wyjazdem'), icon: ListTodo },
+    { id: 'sheet', label: t('Tabela'), hint: t('pusta tabela do wypełnienia'), icon: Table2 },
+    { id: 'callout', label: t('Ramka'), hint: t('wskazówka albo ostrzeżenie'), icon: Lightbulb },
+    { id: 'divider', label: t('Separator'), hint: t('linia oddzielająca'), icon: Minus },
+    { id: 'paste', label: t('Wklej plan z arkusza'), hint: t('Excel, Google Sheets, terminarz'), icon: ClipboardPaste },
+    { id: 'ai-map', label: t('Mapka z opisu (AI)'), hint: t('z tekstu powstaje trasa'), icon: Sparkles },
+    { id: 'ai-days', label: t('Rozpiska z tekstu (AI)'), hint: t('porządkuje notatki po dniach'), icon: Sparkles },
   ]
   const [i, setI] = useState(0)
   useEffect(() => {
@@ -351,7 +352,7 @@ function SlashMenu({ rect, onPick, onClose }: { rect: DOMRect; onPick: (c: PlanB
     return () => { document.removeEventListener('keydown', onKey, true); document.removeEventListener('mousedown', onDown) }
   })
   const top = Math.min(rect.bottom + 6, window.innerHeight - 380)
-  return <div className="plan-slash" role="listbox" aria-label="Wstaw kartę" style={{ top, left: Math.min(rect.left, window.innerWidth - 300) }}>
+  return <div className="plan-slash" role="listbox" aria-label={t('Wstaw kartę')} style={{ top, left: Math.min(rect.left, window.innerWidth - 300) }}>
     {options.map((o, k) => <button key={o.id} type="button" role="option" aria-selected={k === i} className={k === i ? 'is-on' : ''} onMouseEnter={() => setI(k)} onMouseDown={e => e.preventDefault()} onClick={() => onPick(o.id)}>
       <o.icon size={16} /><span><b>{o.label}</b><small>{o.hint}</small></span>
     </button>)}
@@ -360,15 +361,15 @@ function SlashMenu({ rect, onPick, onClose }: { rect: DOMRect; onPick: (c: PlanB
 
 function Starter({ onPick, onAi, onPaste }: { onPick: (k: PlanBlockType[]) => void; onAi?: (k: AiKind) => void; onPaste: () => void }) {
   return <div className="plan-starter">
-    <h2>Od czego zaczynamy?</h2>
+    <h2>{t('Od czego zaczynamy?')}</h2>
     <div className="plan-starter-grid">
-      <button type="button" onClick={() => onPick(['text', 'map', 'days', 'checklist'])}><MapIcon size={20} /><b>Pełny plan wyjazdu</b><span>Wstęp, mapka trasy, rozpiska dni i lista przygotowań — do wypełnienia.</span></button>
+      <button type="button" onClick={() => onPick(['text', 'map', 'days', 'checklist'])}><MapIcon size={20} /><b>{t('Pełny plan wyjazdu')}</b><span>{t('Wstęp, mapka trasy, rozpiska dni i lista przygotowań — do wypełnienia.')}</span></button>
       {onAi && <>
-        <button type="button" onClick={() => onAi('map')}><Sparkles size={20} /><b>Mapka z opisu</b><span>Opisz trasę i przejazdy, a mapka z cenami powstanie sama.</span></button>
-        <button type="button" onClick={() => onAi('days')}><Sparkles size={20} /><b>Rozpiska z notatek</b><span>Wklej luźny tekst lub maila — zostanie ułożony po dniach.</span></button>
+        <button type="button" onClick={() => onAi('map')}><Sparkles size={20} /><b>{t('Mapka z opisu')}</b><span>{t('Opisz trasę i przejazdy, a mapka z cenami powstanie sama.')}</span></button>
+        <button type="button" onClick={() => onAi('days')}><Sparkles size={20} /><b>{t('Rozpiska z notatek')}</b><span>{t('Wklej luźny tekst lub maila — zostanie ułożony po dniach.')}</span></button>
       </>}
-      <button type="button" onClick={onPaste}><ClipboardPaste size={20} /><b>Wklej z arkusza</b><span>Plan z Excela lub Google Sheets razem z kolorami.</span></button>
-      <button type="button" onClick={() => onPick(['text'])}><Type size={20} /><b>Pusta strona</b><span>Pisz jak w edytorze tekstu; „/” wstawia kartę.</span></button>
+      <button type="button" onClick={onPaste}><ClipboardPaste size={20} /><b>{t('Wklej z arkusza')}</b><span>{t('Plan z Excela lub Google Sheets razem z kolorami.')}</span></button>
+      <button type="button" onClick={() => onPick(['text'])}><Type size={20} /><b>{t('Pusta strona')}</b><span>{t('Pisz jak w edytorze tekstu; „/” wstawia kartę.')}</span></button>
     </div>
   </div>
 }
@@ -377,7 +378,7 @@ function Starter({ onPick, onAi, onPaste }: { onPick: (k: PlanBlockType[]) => vo
 
 function Ribbon({ state, savedAt, onSave, onUndo, onRedo, canUndo, canRedo, onInsert, onPaste, onAi }: {
   state: SaveState; savedAt: Date | null; onSave: () => void; onUndo: () => void; onRedo: () => void; canUndo: boolean; canRedo: boolean
-  onInsert: (t: PlanBlockType) => void; onPaste: () => void; onAi?: (k: AiKind) => void
+  onInsert: (entry: PlanBlockType) => void; onPaste: () => void; onAi?: (k: AiKind) => void
 }) {
   const [style, setStyle] = useState<ReturnType<typeof currentStyle>>(null)
   useEffect(() => {
@@ -388,46 +389,46 @@ function Ribbon({ state, savedAt, onSave, onUndo, onRedo, canUndo, canRedo, onIn
   }, [])
   const noText = style === null
   const b = (title: string, icon: ReactNode, onClick: () => void, opts: { disabled?: boolean; label?: string } = {}) =>
-    <button type="button" className={`plan-rb${opts.label ? ' has-label' : ''}`} title={title} aria-label={title} disabled={opts.disabled} onMouseDown={e => e.preventDefault()} onClick={onClick}>{icon}{opts.label && <span>{opts.label}</span>}</button>
-  const status = { saved: savedAt ? `Zapisano ${savedAt.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}` : 'Wszystko zapisane', dirty: 'Niezapisane zmiany', saving: 'Zapisywanie…', error: 'Nie udało się zapisać' }[state]
-  return <div className="plan-ribbon" role="toolbar" aria-label="Narzędzia planu">
-    <div className="plan-rb-group" aria-label="Historia">
-      {b('Cofnij (Ctrl+Z)', <Undo2 size={16} />, onUndo, { disabled: !canUndo })}
-      {b('Ponów (Ctrl+Y)', <Redo2 size={16} />, onRedo, { disabled: !canRedo })}
+    <button type="button" className={`plan-rb${opts.label ? ` ${t('has-label')}` : ''}`} title={title} aria-label={title} disabled={opts.disabled} onMouseDown={e => e.preventDefault()} onClick={onClick}>{icon}{opts.label && <span>{opts.label}</span>}</button>
+  const status = { saved: savedAt ? t('Zapisano {x}', { x: savedAt.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) }) : t('Wszystko zapisane'), dirty: t('Niezapisane zmiany'), saving: t('Zapisywanie…'), error: t('Nie udało się zapisać') }[state]
+  return <div className="plan-ribbon" role="toolbar" aria-label={t('Narzędzia planu')}>
+    <div className="plan-rb-group" aria-label={t('Historia')}>
+      {b(t('Cofnij (Ctrl+Z)'), <Undo2 size={16} />, onUndo, { disabled: !canUndo })}
+      {b(t('Ponów (Ctrl+Y)'), <Redo2 size={16} />, onRedo, { disabled: !canRedo })}
     </div>
-    <div className="plan-rb-group" aria-label="Tekst">
-      <select className="plan-rb-style" value={style ?? 'p'} disabled={noText} aria-label="Styl akapitu" title={noText ? 'Kliknij w tekst, aby go sformatować' : 'Styl akapitu'}
+    <div className="plan-rb-group" aria-label={t('Tekst')}>
+      <select className="plan-rb-style" value={style ?? 'p'} disabled={noText} aria-label={t('Styl akapitu')} title={noText ? t('Kliknij w tekst, aby go sformatować') : t('Styl akapitu')}
         onChange={e => { format('formatBlock', e.target.value); setStyle(currentStyle()) }}>
-        <option value="p">Tekst</option><option value="h2">Nagłówek</option><option value="h3">Podtytuł</option><option value="blockquote">Cytat</option>
+        <option value="p">{t('Tekst')}</option><option value="h2">{t('Nagłówek')}</option><option value="h3">{t('Podtytuł')}</option><option value="blockquote">{t('Cytat')}</option>
       </select>
-      {b('Pogrubienie (Ctrl+B)', <Bold size={16} />, () => format('bold'), { disabled: noText })}
-      {b('Kursywa (Ctrl+I)', <Italic size={16} />, () => format('italic'), { disabled: noText })}
-      {b('Przekreślenie', <Strikethrough size={16} />, () => format('strikeThrough'), { disabled: noText })}
-      {b('Link (Ctrl+K)', <Link2 size={16} />, () => { const url = window.prompt('Adres linku', 'https://'); if (url && /^https?:\/\//i.test(url)) format('createLink', url) }, { disabled: noText })}
-      {b('Lista punktowana', <List size={16} />, () => format('insertUnorderedList'), { disabled: noText })}
-      {b('Lista numerowana', <ListOrdered size={16} />, () => format('insertOrderedList'), { disabled: noText })}
-      {b('Lista zadań', <ListChecks size={16} />, toggleTaskList, { disabled: noText })}
-      {b('Wyczyść formatowanie', <RemoveFormatting size={16} />, () => { format('removeFormat'); format('formatBlock', 'p') }, { disabled: noText })}
+      {b(t('Pogrubienie (Ctrl+B)'), <Bold size={16} />, () => format('bold'), { disabled: noText })}
+      {b(t('Kursywa (Ctrl+I)'), <Italic size={16} />, () => format('italic'), { disabled: noText })}
+      {b(t('Przekreślenie'), <Strikethrough size={16} />, () => format('strikeThrough'), { disabled: noText })}
+      {b(t('Link (Ctrl+K)'), <Link2 size={16} />, () => { const url = window.prompt(t('Adres linku'), 'https://'); if (url && /^https?:\/\//i.test(url)) format('createLink', url) }, { disabled: noText })}
+      {b(t('Lista punktowana'), <List size={16} />, () => format('insertUnorderedList'), { disabled: noText })}
+      {b(t('Lista numerowana'), <ListOrdered size={16} />, () => format('insertOrderedList'), { disabled: noText })}
+      {b(t('Lista zadań'), <ListChecks size={16} />, toggleTaskList, { disabled: noText })}
+      {b(t('Wyczyść formatowanie'), <RemoveFormatting size={16} />, () => { format('removeFormat'); format('formatBlock', 'p') }, { disabled: noText })}
     </div>
-    <div className="plan-rb-group" aria-label="Wstaw">
-      {b('Wstaw obrazy i wycinki (albo wklej obraz Ctrl+V)', <ImagePlus size={16} />, () => onInsert('image'), { label: 'Obrazy' })}
-      {b('Wstaw mapkę wyjazdu', <MapIcon size={16} />, () => onInsert('map'), { label: 'Mapka' })}
-      {b('Wstaw rozpiskę dni', <CalendarDays size={16} />, () => onInsert('days'), { label: 'Dni' })}
-      {b('Wstaw listę przygotowań', <ListTodo size={16} />, () => onInsert('checklist'), { label: 'Lista' })}
-      {b('Wstaw tabelę', <Table2 size={16} />, () => onInsert('sheet'), { label: 'Tabela' })}
-      {b('Wstaw ramkę', <Lightbulb size={16} />, () => onInsert('callout'))}
-      {b('Wstaw akapit tekstu', <Type size={16} />, () => onInsert('text'))}
-      {b('Wstaw separator', <Minus size={16} />, () => onInsert('divider'))}
-      {b('Wklej plan z arkusza (albo Ctrl+V poza tekstem)', <ClipboardPaste size={16} />, onPaste, { label: 'Wklej' })}
+    <div className="plan-rb-group" aria-label={t('Wstaw')}>
+      {b(t('Wstaw obrazy i wycinki (albo wklej obraz Ctrl+V)'), <ImagePlus size={16} />, () => onInsert('image'), { label: t('Obrazy') })}
+      {b(t('Wstaw mapkę wyjazdu'), <MapIcon size={16} />, () => onInsert('map'), { label: t('Mapka') })}
+      {b(t('Wstaw rozpiskę dni'), <CalendarDays size={16} />, () => onInsert('days'), { label: t('Dni') })}
+      {b(t('Wstaw listę przygotowań'), <ListTodo size={16} />, () => onInsert('checklist'), { label: t('Lista') })}
+      {b(t('Wstaw tabelę'), <Table2 size={16} />, () => onInsert('sheet'), { label: t('Tabela') })}
+      {b(t('Wstaw ramkę'), <Lightbulb size={16} />, () => onInsert('callout'))}
+      {b(t('Wstaw akapit tekstu'), <Type size={16} />, () => onInsert('text'))}
+      {b(t('Wstaw separator'), <Minus size={16} />, () => onInsert('divider'))}
+      {b(t('Wklej plan z arkusza (albo Ctrl+V poza tekstem)'), <ClipboardPaste size={16} />, onPaste, { label: t('Wklej') })}
     </div>
     <div className="plan-rb-group is-ai" aria-label="AI">
-      {onAi && b('Mapka wyjazdu z opisu (AI)', <Sparkles size={16} />, () => onAi('map'), { label: 'Mapka z AI' })}
-      {onAi && b('Rozpiska dni z tekstu (AI)', <Sparkles size={16} />, () => onAi('days'), { label: 'Dni z AI' })}
+      {onAi && b(t('Mapka wyjazdu z opisu (AI)'), <Sparkles size={16} />, () => onAi('map'), { label: t('Mapka z AI') })}
+      {onAi && b(t('Rozpiska dni z tekstu (AI)'), <Sparkles size={16} />, () => onAi('days'), { label: t('Dni z AI') })}
     </div>
     <div className={`plan-rb-status is-${state}`} role="status">
       {state === 'saving' ? <LoaderCircle size={14} className="plan-spin-icon" /> : state === 'error' ? <CloudOff size={14} /> : state === 'saved' ? <Check size={14} /> : null}
       <span>{status}</span>
-      <button type="button" className="btn-primary plan-rb-save" onClick={onSave} disabled={state === 'saving' || state === 'saved'}><Save size={14} />{state === 'error' ? 'Spróbuj ponownie' : 'Zapisz'}</button>
+      <button type="button" className="btn-primary plan-rb-save" onClick={onSave} disabled={state === 'saving' || state === 'saved'}><Save size={14} />{state === 'error' ? t('Spróbuj ponownie') : t('Zapisz')}</button>
     </div>
   </div>
 }

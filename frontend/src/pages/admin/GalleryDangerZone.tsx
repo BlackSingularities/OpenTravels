@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Trash2, AlertTriangle } from 'lucide-react'
 import { adminApi } from '../../api/auth'
+import { t } from '../../i18n'
 
-const CONFIRM_WORD = 'USUŃ'
+const CONFIRM_WORD = t('USUŃ')
 
 /**
  * Deliberately separate from the "unused files" cleanup above — this wipes
@@ -41,13 +42,13 @@ export default function GalleryDangerZone() {
       <div className="admin-media-orphan-row">
         <AlertTriangle size={15} className="admin-media-orphan-icon" />
         <span>
-          Galeria zawiera <strong>{count}</strong> {count === 1 ? 'zdjęcie' : 'zdjęć'}. Wyczyszczenie usuwa je
+          {t('Galeria zawiera')} <strong>{count}</strong> {count === 1 ? t('zdjęcie') : t('zdjęć')}. Wyczyszczenie usuwa je
           wszystkie (używane i nieużywane) razem z plikami — nie da się cofnąć. Okładki podróży, zdjęcia noclegów
           i pamiątek zostają nietknięte, bo są zapisane osobno.
         </span>
         {!open && (
           <button className="btn-admin-action btn-admin-action--red" onClick={() => setOpen(true)} disabled={count === 0}>
-            <Trash2 size={12} /> Wyczyść całą galerię
+            <Trash2 size={12} /> {t('Wyczyść całą galerię')}
           </button>
         )}
       </div>
@@ -55,7 +56,7 @@ export default function GalleryDangerZone() {
       {open && (
         <div className="admin-confirm-row" style={{ marginTop: '0.6rem' }}>
           <span className="admin-confirm-text">
-            Aby potwierdzić, wpisz <strong>{CONFIRM_WORD}</strong>:
+            {t('Aby potwierdzić, wpisz')} <strong>{CONFIRM_WORD}</strong>:
           </span>
           <input
             className="admin-input"
@@ -70,14 +71,14 @@ export default function GalleryDangerZone() {
             disabled={typed.trim().toUpperCase() !== CONFIRM_WORD || wipe.isPending}
             onClick={() => wipe.mutate()}
           >
-            {wipe.isPending ? '…' : `Usuń ${count} zdjęć`}
+            {wipe.isPending ? '…' : t('Usuń {count} zdjęć', { count })}
           </button>
-          <button className="admin-confirm-no" onClick={() => { setOpen(false); setTyped('') }}>Anuluj</button>
+          <button className="admin-confirm-no" onClick={() => { setOpen(false); setTyped('') }}>{t('Anuluj')}</button>
         </div>
       )}
 
       {wipe.isError && (
-        <p className="admin-crop-error" style={{ marginTop: '0.4rem' }}>Nie udało się wyczyścić galerii.</p>
+        <p className="admin-crop-error" style={{ marginTop: '0.4rem' }}>{t('Nie udało się wyczyścić galerii.')}</p>
       )}
     </div>
   )

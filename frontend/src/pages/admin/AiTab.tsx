@@ -5,10 +5,11 @@ import AdminPanel, { AdminEmpty, AdminLoading, Meter } from './AdminPanel'
 import {
   aiOperationLabel, fmtAgo, fmtNum, fmtUsd, useAdminAiUsage,
 } from './adminData'
+import { locale, t } from '../../i18n'
 
 function monthLabel(m: string) {
   const [y, mo] = m.split('-')
-  return new Date(Number(y), Number(mo) - 1).toLocaleDateString('pl-PL', { month: 'short', year: '2-digit' })
+  return new Date(Number(y), Number(mo) - 1).toLocaleDateString(locale, { month: 'short', year: '2-digit' })
 }
 
 export default function AiTab() {
@@ -34,14 +35,14 @@ export default function AiTab() {
   return (
     <div className="adm-stack">
       <dl className="adm-figures">
-        <div><dt>Koszt w tym miesiącu</dt><dd className="num">{fmtUsd(ai.month.usd)}</dd></div>
-        <div><dt>Operacje w tym miesiącu</dt><dd className="num">{fmtNum(ai.month.ops)}</dd></div>
-        <div><dt>Średnio na operację</dt><dd className="num">{fmtUsd(ai.month.ops ? ai.month.usd / ai.month.ops : 0)}</dd></div>
-        <div><dt>Od początku</dt><dd className="num">{fmtUsd(ai.total.usd)}</dd></div>
+        <div><dt>{t('Koszt w tym miesiącu')}</dt><dd className="num">{fmtUsd(ai.month.usd)}</dd></div>
+        <div><dt>{t('Operacje w tym miesiącu')}</dt><dd className="num">{fmtNum(ai.month.ops)}</dd></div>
+        <div><dt>{t('Średnio na operację')}</dt><dd className="num">{fmtUsd(ai.month.ops ? ai.month.usd / ai.month.ops : 0)}</dd></div>
+        <div><dt>{t('Od początku')}</dt><dd className="num">{fmtUsd(ai.total.usd)}</dd></div>
       </dl>
 
       <div className="adm-grid adm-grid--2">
-        <AdminPanel title="Koszt miesięcznie" aside={<span className="adm-hint">w dolarach, według dostawcy</span>}>
+        <AdminPanel title={t('Koszt miesięcznie')} aside={<span className="adm-hint">{t('w dolarach, według dostawcy')}</span>}>
           <div className="adm-chart" style={{ height: 220 }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={months} margin={{ top: 4, right: 0, bottom: 0, left: -20 }}>
@@ -49,15 +50,15 @@ export default function AiTab() {
                 <XAxis dataKey="label" tick={axisStyle} tickLine={false} axisLine={false} interval={1} />
                 <YAxis tick={axisStyle} tickLine={false} axisLine={false} />
                 <Tooltip contentStyle={chartTooltipStyle} cursor={{ fill: 'var(--fill)' }}
-                  formatter={(v, _n, item) => [`${fmtUsd(Number(v))} w ${fmtNum((item.payload as { ops: number }).ops)} op.`, 'Zużycie']} />
+                  formatter={(v, _n, item) => [t('{v} w {ops} op.', { v: fmtUsd(Number(v)), ops: fmtNum((item.payload as { ops: number }).ops) }), t('Zużycie')]} />
                 <Bar dataKey="usd" fill={palette.seriesAt(0)} radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </AdminPanel>
 
-        <AdminPanel title="Funkcje w tym miesiącu">
-          {ai.byOperation.length === 0 ? <AdminEmpty>W tym miesiącu nikt nie używał AI.</AdminEmpty> : (
+        <AdminPanel title={t('Funkcje w tym miesiącu')}>
+          {ai.byOperation.length === 0 ? <AdminEmpty>{t('W tym miesiącu nikt nie używał AI.')}</AdminEmpty> : (
             <ul className="adm-bars">
               {ai.byOperation.map(o => (
                 <li key={o.operation}>
@@ -70,7 +71,7 @@ export default function AiTab() {
           )}
           {ai.byModel.length > 0 && (
             <>
-              <h3 className="adm-subhead">Modele</h3>
+              <h3 className="adm-subhead">{t('Modele')}</h3>
               <ul className="adm-bars">
                 {ai.byModel.map(m => (
                   <li key={m.model}>
@@ -84,10 +85,10 @@ export default function AiTab() {
           )}
         </AdminPanel>
 
-        <AdminPanel title="Konta w tym miesiącu" flush>
-          {ai.byUser.length === 0 ? <AdminEmpty>Brak zużycia w tym miesiącu.</AdminEmpty> : (
+        <AdminPanel title={t('Konta w tym miesiącu')} flush>
+          {ai.byUser.length === 0 ? <AdminEmpty>{t('Brak zużycia w tym miesiącu.')}</AdminEmpty> : (
             <table className="adm-table adm-table--compact">
-              <thead><tr><th>Konto</th><th className="r">Operacje</th><th className="r">Koszt</th><th className="r">Udział</th></tr></thead>
+              <thead><tr><th>{t('Konto')}</th><th className="r">{t('Operacje')}</th><th className="r">{t('Koszt')}</th><th className="r">{t('Udział')}</th></tr></thead>
               <tbody>
                 {ai.byUser.map(u => (
                   <tr key={u.userId}>
@@ -103,11 +104,11 @@ export default function AiTab() {
         </AdminPanel>
       </div>
 
-      <AdminPanel title="Ostatnie operacje" aside={<span className="adm-hint">40 najnowszych</span>} flush>
-        {ai.recent.length === 0 ? <AdminEmpty>Nikt jeszcze nie użył AI.</AdminEmpty> : (
+      <AdminPanel title={t('Ostatnie operacje')} aside={<span className="adm-hint">{t('40 najnowszych')}</span>} flush>
+        {ai.recent.length === 0 ? <AdminEmpty>{t('Nikt jeszcze nie użył AI.')}</AdminEmpty> : (
           <div className="adm-table-scroll">
             <table className="adm-table">
-              <thead><tr><th>Kiedy</th><th>Konto</th><th>Funkcja</th><th>Model</th><th className="r">Koszt</th></tr></thead>
+              <thead><tr><th>{t('Kiedy')}</th><th>{t('Konto')}</th><th>{t('Funkcja')}</th><th>{t('Model')}</th><th className="r">{t('Koszt')}</th></tr></thead>
               <tbody>
                 {ai.recent.map((r, i) => (
                   <tr key={`${r.at}-${i}`}>

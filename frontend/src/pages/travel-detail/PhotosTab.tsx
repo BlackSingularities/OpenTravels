@@ -7,6 +7,7 @@ import EmptyState from '../../components/ui/EmptyState'
 import PhotoMasonryGrid from '../../components/ui/PhotoMasonryGrid'
 import type { Photo } from '../../types'
 import { byTakenTime } from '../../utils/photoOrder'
+import { t } from '../../i18n'
 
 interface Props { travelId: string; day?: string | null }
 
@@ -31,7 +32,7 @@ export default function PhotosTab({ travelId, day = null }: Props) {
   )
 
   if (!photos.length) {
-    return <EmptyState icon={Images} title="Brak zdjęć" description="Ta podróż nie ma jeszcze zdjęć" />
+    return <EmptyState icon={Images} title={t('Brak zdjęć')} description={t('Ta podróż nie ma jeszcze zdjęć')} />
   }
 
   const byDate: Record<string, Photo[]> = {}

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { t } from '../../i18n'
 
 /** One block of the admin console: a heading, an optional aside on the right, the body. */
 export default function AdminPanel({ title, aside, children, className, flush }: {
@@ -10,7 +11,7 @@ export default function AdminPanel({ title, aside, children, className, flush }:
   flush?: boolean
 }) {
   return (
-    <section className={`adm-panel${flush ? ' adm-panel--flush' : ''}${className ? ` ${className}` : ''}`}>
+    <section className={`adm-panel${flush ? ` ${t('adm-panel--flush')}` : ''}${className ? ` ${className}` : ''}`}>
       <header className="adm-panel-head">
         <h2>{title}</h2>
         {aside && <div className="adm-panel-aside">{aside}</div>}
@@ -20,7 +21,7 @@ export default function AdminPanel({ title, aside, children, className, flush }:
   )
 }
 
-export function AdminLoading({ label = 'Wczytywanie…' }: { label?: string }) {
+export function AdminLoading({ label = t('Wczytywanie…') }: { label?: string }) {
   return <p className="adm-loading" role="status">{label}</p>
 }
 

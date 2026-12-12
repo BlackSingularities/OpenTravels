@@ -14,6 +14,7 @@ import { accommodationNights, effectiveCheckIn, effectiveCheckOut } from '../../
 import { EdAdd, EdBadge, EdDays, EdEmpty, EdLoading, EdRow, EdStep, fmtMoney, fmtShortDate, fmtTime, sumPln, useEdToast } from '../../features/editor-kit/EditorKit'
 import FileDropArea from '../../components/ui/FileDropArea'
 import BookingFields, { bookingForm, bookingPayload, type BookingForm } from '../../components/forms/BookingFields'
+import { t } from '../../i18n'
 
 interface StepAccommodationProps {
   travelId: string
@@ -28,11 +29,11 @@ const CHECK_IN_TYPES = ['Recepcja', 'Samodzielne', 'Skrytka na klucz', 'Keypad',
 
 const AMENITIES = [
   { key: 'wifi', label: 'WiFi' },
-  { key: 'kitchen', label: 'Kuchnia' },
-  { key: 'airConditioning', label: 'Klimatyzacja' },
-  { key: 'washingMachine', label: 'Pralka' },
-  { key: 'elevator', label: 'Winda' },
-  { key: 'balcony', label: 'Balkon' },
+  { key: 'kitchen', label: t('Kuchnia') },
+  { key: 'airConditioning', label: t('Klimatyzacja') },
+  { key: 'washingMachine', label: t('Pralka') },
+  { key: 'elevator', label: t('Winda') },
+  { key: 'balcony', label: t('Balkon') },
 ]
 
 interface AccForm {
@@ -122,7 +123,7 @@ export default function StepAccommodation({ travelId, onDataChange, tripStart }:
 
   useEffect(() => { loadItems() }, [loadItems])
 
-  const flashSaved = () => toast.show('Zapisano')
+  const flashSaved = () => toast.show(t('Zapisano'))
 
   const openAdd = () => {
     setEditId(null)
@@ -194,8 +195,8 @@ export default function StepAccommodation({ travelId, onDataChange, tripStart }:
       }
     }
     if (failed) setError(failed === list.length && list.length === 1
-      ? 'Błąd podczas uploadu zdjęcia noclegu.'
-      : `Nie udało się wgrać ${failed} z ${list.length} zdjęć noclegu.`)
+      ? t('Błąd podczas uploadu zdjęcia noclegu.')
+      : t('Nie udało się wgrać {failed} z {list} zdjęć noclegu.', { failed, list: list.length }))
     setPhotoUploading(false)
     if (photoInputRef.current) photoInputRef.current.value = ''
   }
@@ -207,7 +208,7 @@ export default function StepAccommodation({ travelId, onDataChange, tripStart }:
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!form.name.trim() || !form.city.trim()) {
-      setError('Nazwa obiektu i miasto są wymagane.')
+      setError(t('Nazwa obiektu i miasto są wymagane.'))
       return
     }
     setSaving(true)
@@ -253,7 +254,7 @@ export default function StepAccommodation({ travelId, onDataChange, tripStart }:
       flashSaved()
       onDataChange?.()
     } catch {
-      setError('Błąd podczas zapisu noclegu.')
+      setError(t('Błąd podczas zapisu noclegu.'))
     } finally {
       setSaving(false)
     }
@@ -269,12 +270,12 @@ export default function StepAccommodation({ travelId, onDataChange, tripStart }:
       flashSaved()
       onDataChange?.()
     } catch {
-      toast.show('Nie udało się zduplikować noclegu.', 'bad')
+      toast.show(t('Nie udało się zduplikować noclegu.'), 'bad')
     }
   }
 
   const handleDelete = async (id: string) => {
-    if (!(await confirm('Usunąć ten nocleg?'))) return
+    if (!(await confirm(t('Usunąć ten nocleg?')))) return
     try {
       await editorApi.deleteAccommodation(travelId, id)
       await loadItems()
@@ -283,7 +284,7 @@ export default function StepAccommodation({ travelId, onDataChange, tripStart }:
       void queryClient.invalidateQueries({ queryKey: ['accommodations'] })
       onDataChange?.()
     } catch {
-      toast.show('Nie udało się usunąć noclegu.', 'bad')
+      toast.show(t('Nie udało się usunąć noclegu.'), 'bad')
     }
   }
 
@@ -291,20 +292,20 @@ export default function StepAccommodation({ travelId, onDataChange, tripStart }:
   const costPln = sumPln(items, it => it.pricePln ?? (it.currency === 'PLN' ? Number(it.price) : null))
 
   return (
-    <EdStep title="Noclegi"
-      lead="Gdzie spaliście, od kiedy do kiedy i za ile. Jeśli zameldowanie wyszło inaczej niż w rezerwacji, wpisz rzeczywiste godziny — liczba nocy i oś czasu wezmą je pod uwagę."
+    <EdStep title={t('Noclegi')}
+      lead={t('Gdzie spaliście, od kiedy do kiedy i za ile. Jeśli zameldowanie wyszło inaczej niż w rezerwacji, wpisz rzeczywiste godziny — liczba nocy i oś czasu wezmą je pod uwagę.')}
       figures={items.length ? [
-        { label: 'Noclegi', value: items.length },
-        { label: 'Nocy', value: nights || '—' },
-        { label: 'Koszt', value: costPln != null ? fmtMoney(Math.round(costPln)) : '—' },
-        { label: 'Średnio za noc', value: costPln != null && nights ? fmtMoney(Math.round(costPln / nights)) : '—' },
+        { label: t('Noclegi'), value: items.length },
+        { label: t('Nocy'), value: nights || '—' },
+        { label: t('Koszt'), value: costPln != null ? fmtMoney(Math.round(costPln)) : '—' },
+        { label: t('Średnio za noc'), value: costPln != null && nights ? fmtMoney(Math.round(costPln / nights)) : '—' },
       ] : undefined}
-      actions={<EdAdd label="Dodaj nocleg" onAdd={openAdd} />}>
+      actions={<EdAdd label={t('Dodaj nocleg')} onAdd={openAdd} />}>
       {toast.node}
       {loading ? <EdLoading /> : items.length === 0 ? (
-        <EdEmpty icon={<Bed size={22} />} title="Nie ma jeszcze żadnego noclegu"
-          text="Dodaj hotel, apartament albo kemping. Adres i współrzędne wyszukasz w formularzu, zdjęcia dołączysz od razu."
-          action={<EdAdd label="Dodaj pierwszy nocleg" onAdd={openAdd} />} />
+        <EdEmpty icon={<Bed size={22} />} title={t('Nie ma jeszcze żadnego noclegu')}
+          text={t('Dodaj hotel, apartament albo kemping. Adres i współrzędne wyszukasz w formularzu, zdjęcia dołączysz od razu.')}
+          action={<EdAdd label={t('Dodaj pierwszy nocleg')} onAdd={openAdd} />} />
       ) : (
         <EdDays items={items} dateOf={it => effectiveCheckIn(it)} tripStart={tripStart} render={item => {
           const n = accommodationNights(item)
@@ -314,15 +315,15 @@ export default function StepAccommodation({ travelId, onDataChange, tripStart }:
             media={item.photos?.[0] ? <img src={imgUrl(item.photos[0])} alt="" loading="lazy" /> : undefined}
             icon={<Building2 size={20} />}
             time={fmtTime(cin)}
-            title={item.name || 'Bez nazwy'}
+            title={item.name || t('Bez nazwy')}
             meta={[
               [item.city, item.country].filter(Boolean).join(', '),
-              cin && cout ? <><CalendarDays size={12} />{fmtShortDate(cin)} – {fmtShortDate(cout)}{fmtTime(cout) ? `, wyjazd ${fmtTime(cout)}` : ''}</> : 'Brak dat',
+              cin && cout ? <><CalendarDays size={12} />{fmtShortDate(cin)} – {fmtShortDate(cout)}{fmtTime(cout) ? t(', wyjazd {cout}', { cout: fmtTime(cout) }) : ''}</> : t('Brak dat'),
               item.provider,
             ]}
             badges={<>
               {n > 0 && <EdBadge>{n} {n === 1 ? 'noc' : n < 5 ? 'noce' : 'nocy'}</EdBadge>}
-              {actual && <EdBadge tone="info" title="Wpisane rzeczywiste zameldowanie lub wymeldowanie">rzeczywiste</EdBadge>}
+              {actual && <EdBadge tone="info" title={t('Wpisane rzeczywiste zameldowanie lub wymeldowanie')}>{t('rzeczywiste')}</EdBadge>}
             </>}
             price={item.price ? fmtMoney(Number(item.price), item.currency || 'PLN') : undefined}
             priceNote={item.price && n > 1 ? `${fmtMoney(Math.round(Number(item.price) / n), item.currency || 'PLN')} / noc` : undefined}
@@ -334,7 +335,7 @@ export default function StepAccommodation({ travelId, onDataChange, tripStart }:
 
       {showModal && (
         <EditorModal
-          title={editId ? `Edytuj: ${editName}` : 'Nowy nocleg'}
+          title={editId ? t('Edytuj: {editName}', { editName }) : t('Nowy nocleg')}
           subtitle={form.city || undefined}
           icon={<Building2 size={22} />}
           onClose={handleCancel}
@@ -342,20 +343,20 @@ export default function StepAccommodation({ travelId, onDataChange, tripStart }:
           saving={saving}
           error={error}
         >
-          <div className="editor-modal-section-label">Podstawowe dane</div>
+          <div className="editor-modal-section-label">{t('Podstawowe dane')}</div>
           <div className="form-row">
             <div className="field">
-              <label>Nazwa obiektu *</label>
-              <input type="text" value={form.name} onChange={e => setField('name', e.target.value)} placeholder="np. Hotel Ibis" required />
+              <label>{t('Nazwa obiektu *')}</label>
+              <input type="text" value={form.name} onChange={e => setField('name', e.target.value)} placeholder={t('np. Hotel Ibis')} required />
             </div>
             <div className="field">
-              <label>Miasto *</label>
-              <input type="text" value={form.city} onChange={e => setField('city', e.target.value)} placeholder="np. Oslo" required />
+              <label>{t('Miasto *')}</label>
+              <input type="text" value={form.city} onChange={e => setField('city', e.target.value)} placeholder={t('np. Oslo')} required />
             </div>
           </div>
 
           <LocationPicker
-            label="Lokalizacja noclegu"
+            label={t('Lokalizacja noclegu')}
             coordinates={form.coordinates}
             address={form.address}
             onChange={(coords, addr) => {
@@ -364,79 +365,79 @@ export default function StepAccommodation({ travelId, onDataChange, tripStart }:
             }}
           />
 
-          <div className="editor-modal-section-label">Pobyt</div>
+          <div className="editor-modal-section-label">{t('Pobyt')}</div>
           <div className="form-row">
             <div className="field">
-              <label>Data i godz. zameldowania (rezerwacja)</label>
+              <label>{t('Data i godz. zameldowania (rezerwacja)')}</label>
               <input type="datetime-local" value={form.checkIn} onChange={e => setField('checkIn', e.target.value)} />
             </div>
             <div className="field">
-              <label>Data i godz. wymeldowania (rezerwacja)</label>
+              <label>{t('Data i godz. wymeldowania (rezerwacja)')}</label>
               <input type="datetime-local" value={form.checkOut} onChange={e => setField('checkOut', e.target.value)} />
             </div>
           </div>
 
           <div className="form-row">
             <div className="field">
-              <label>Rzeczywiste zameldowanie</label>
+              <label>{t('Rzeczywiste zameldowanie')}</label>
               <input type="datetime-local" value={form.actualCheckIn} onChange={e => setField('actualCheckIn', e.target.value)} />
               <small style={{ color: 'var(--text-muted)', display: 'block', marginTop: 4 }}>
-                Uzupełnij tylko, jeśli inne niż rezerwacja — wtedy to ono liczy się w aplikacji (np. w osi czasu).
+                {t('Uzupełnij tylko, jeśli inne niż rezerwacja — wtedy to ono liczy się w aplikacji (np. w osi czasu).')}
               </small>
             </div>
             <div className="field">
-              <label>Rzeczywiste wymeldowanie</label>
+              <label>{t('Rzeczywiste wymeldowanie')}</label>
               <input type="datetime-local" value={form.actualCheckOut} onChange={e => setField('actualCheckOut', e.target.value)} />
               <small style={{ color: 'var(--text-muted)', display: 'block', marginTop: 4 }}>
-                Uzupełnij tylko, jeśli inne niż rezerwacja.
+                {t('Uzupełnij tylko, jeśli inne niż rezerwacja.')}
               </small>
             </div>
           </div>
 
           <div className="form-row three">
             <div className="field">
-              <label>Cena</label>
+              <label>{t('Cena')}</label>
               <input type="number" min="0" step="0.01" value={form.price} onChange={e => setField('price', e.target.value)} placeholder="0.00" />
             </div>
             <div className="field">
-              <label>Waluta</label>
+              <label>{t('Waluta')}</label>
               <select value={form.currency} onChange={e => setField('currency', e.target.value)}>
                 {CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
             <div className="field">
-              <label>Typ meldunku</label>
+              <label>{t('Typ meldunku')}</label>
               <select value={form.checkInType} onChange={e => setField('checkInType', e.target.value)}>
-                {CHECK_IN_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+                {CHECK_IN_TYPES.map(entry => <option key={entry} value={entry}>{entry}</option>)}
               </select>
             </div>
           </div>
 
           <div className="form-row">
             <div className="field">
-              <label>Liczba łóżek</label>
-              <input type="number" min="0" value={form.beds} onChange={e => setField('beds', e.target.value)} placeholder="np. 2" />
+              <label>{t('Liczba łóżek')}</label>
+              <input type="number" min="0" value={form.beds} onChange={e => setField('beds', e.target.value)} placeholder={t('np. 2')} />
             </div>
             <div className="field">
-              <label>Piętro</label>
-              <input type="number" value={form.floor} onChange={e => setField('floor', e.target.value)} placeholder="np. 3" />
+              <label>{t('Piętro')}</label>
+              <input type="number" value={form.floor} onChange={e => setField('floor', e.target.value)} placeholder={t('np. 3')} />
             </div>
           </div>
 
           <BookingFields value={form.booking} onChange={v => setField('booking', v)} />
           <div className="form-row">
             <div className="field">
-              <label>Usługodawca</label>
-              <input type="text" value={form.provider} onChange={e => setField('provider', e.target.value)} placeholder="np. Booking.com, Airbnb" />
+              <label>{t('Usługodawca')}</label>
+              <input type="text" value={form.provider} onChange={e => setField('provider', e.target.value)} placeholder={t('np. Booking.com, Airbnb')} />
             </div>
             <div className="field">
-              <label>Link do oferty</label>
+              <label>{t('Link do oferty')}</label>
               <input type="url" value={form.offerlink} onChange={e => setField('offerlink', e.target.value)} placeholder="https://..." />
             </div>
           </div>
 
           <div className="field">
-            <label>Udogodnienia</label>
+            <label>{t('Udogodnienia')}</label>
             <div className="amenities-grid">
               {AMENITIES.map(a => (
                 <label key={a.key} className="amenity-check">
@@ -451,8 +452,8 @@ export default function StepAccommodation({ travelId, onDataChange, tripStart }:
             </div>
           </div>
 
-          <FileDropArea className="field" accept="image/*" disabled={photoUploading} hint="Upuść zdjęcia noclegu" onFiles={files => void handlePhotoUpload(files)}>
-            <label>Zdjęcia noclegu</label>
+          <FileDropArea className="field" accept="image/*" disabled={photoUploading} hint={t('Upuść zdjęcia noclegu')} onFiles={files => void handlePhotoUpload(files)}>
+            <label>{t('Zdjęcia noclegu')}</label>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>
               {form.photos.map(url => (
                 <div key={url} style={{ position: 'relative', display: 'inline-block' }}>
@@ -466,7 +467,7 @@ export default function StepAccommodation({ travelId, onDataChange, tripStart }:
               ))}
             </div>
             <label className="btn-upload">
-              {photoUploading ? 'Wgrywanie...' : '+ Dodaj zdjęcia'}
+              {photoUploading ? t('Wgrywanie...') : t('+ Dodaj zdjęcia')}
               <input
                 ref={photoInputRef}
                 type="file"
@@ -477,7 +478,7 @@ export default function StepAccommodation({ travelId, onDataChange, tripStart }:
                 disabled={photoUploading}
               />
             </label>
-            <small className="file-drop-hint">Możesz wybrać lub przeciągnąć tu jedno albo wiele zdjęć naraz.</small>
+            <small className="file-drop-hint">{t('Możesz wybrać lub przeciągnąć tu jedno albo wiele zdjęć naraz.')}</small>
           </FileDropArea>
         </EditorModal>
       )}

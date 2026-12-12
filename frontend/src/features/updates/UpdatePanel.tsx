@@ -75,7 +75,7 @@ export default function UpdatePanel() {
         ) : (
           <div className="update-manual">
             <p>{t('W folderze z plikiem docker-compose.yml uruchom:')}</p>
-            <pre>docker compose pull{'\n'}docker compose up -d</pre>
+            <pre>{t('docker compose pull')}{'\n'}{t('docker compose up -d')}</pre>
             <p>{t('Na NAS-ie ze sklepem z aplikacjami użyj jego przycisku aktualizacji. Przycisk w tym miejscu włączysz według docs/updates.md.')}</p>
           </div>
         ))}

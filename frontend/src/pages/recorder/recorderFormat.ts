@@ -1,20 +1,21 @@
 import { TRANSPORT_CONFIG } from '../../config/constants'
 import type { DraftItem, Place, ProposalEntity, Recording, RecordingStatus } from '../../types/recorder'
+import { locale, t } from '../../i18n'
 
 export const STATUS_LABEL: Record<RecordingStatus, string> = {
-  recording: 'Nagrywanie',
-  stopped: 'Zatrzymane',
-  analyzed: 'Do przejrzenia',
-  applied: 'Zastosowane',
+  recording: t('Nagrywanie'),
+  stopped: t('Zatrzymane'),
+  analyzed: t('Do przejrzenia'),
+  applied: t('Zastosowane'),
 }
 
 export const ENTITY_LABEL: Record<ProposalEntity | 'purchase', string> = {
-  accommodation: 'Nocleg',
-  activity: 'Aktywność',
-  purchase: 'Zakup',
-  flight: 'Lot',
-  carTrip: 'Przejazd samochodem',
-  otherTransport: 'Transport',
+  accommodation: t('Nocleg'),
+  activity: t('Aktywność'),
+  purchase: t('Zakup'),
+  flight: t('Lot'),
+  carTrip: t('Przejazd samochodem'),
+  otherTransport: t('Transport'),
 }
 
 /** Entity → EntityFieldsForm section (activities are the "timeline" section there). */
@@ -28,22 +29,22 @@ export const ENTITY_SECTION: Record<ProposalEntity | 'purchase', string> = {
 }
 
 export const MATCH_ACTION: Record<string, string> = {
-  link: 'już jest w podróży',
-  update: 'uzupełni istniejący wpis',
-  attachTrack: 'doda ślad GPS do istniejącego wpisu',
+  link: t('już jest w podróży'),
+  update: t('uzupełni istniejący wpis'),
+  attachTrack: t('doda ślad GPS do istniejącego wpisu'),
 }
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
-export function fmtEpoch(t?: number | null): string {
-  if (!t) return '—'
-  const d = new Date(t * 1000)
+export function fmtEpoch(value?: number | null): string {
+  if (!value) return '—'
+  const d = new Date(value * 1000)
   return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
 export function recordingSpan(r: Recording): string {
   const { firstAt, lastAt } = r.stats
-  if (!firstAt) return 'brak punktów'
+  if (!firstAt) return t('brak punktów')
   const a = fmtEpoch(firstAt)
   const b = fmtEpoch(lastAt)
   return a.slice(0, 10) === b.slice(0, 10) ? `${a} – ${b.slice(11)}` : `${a} – ${b}`
@@ -64,7 +65,7 @@ export function fmtMinutes(min: number): string {
 
 export function dayLabel(date: string): string {
   const d = new Date(`${date}T12:00:00`)
-  return d.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' })
+  return d.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })
 }
 
 export const placeLabel = (p?: Place | null, fallback = '') =>
@@ -81,12 +82,12 @@ export function itemTitle(it: DraftItem): string {
     if (p) {
       const from = typeof p.from === 'object' ? (p.from as Place)?.city : p.from
       const to = typeof p.to === 'object' ? (p.to as Place)?.city : p.to
-      return `${from || 'Start'} → ${to || 'Cel'}`
+      return `${from || t('Start')} → ${to || t('Cel')}`
     }
-    return `${placeLabel(it.fromPlace, 'Start')} → ${placeLabel(it.toPlace, 'Cel')}`
+    return `${placeLabel(it.fromPlace, t('Start'))} → ${placeLabel(it.toPlace, t('Cel'))}`
   }
   if (p?.name) return String(p.name)
-  return placeLabel(it.place, it.kind === 'stay' ? 'Nocleg' : 'Postój')
+  return placeLabel(it.place, it.kind === 'stay' ? t('Nocleg') : t('Postój'))
 }
 
 /** Which proposal entities a movement may be switched between in the review. */

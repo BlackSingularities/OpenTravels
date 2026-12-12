@@ -8,6 +8,7 @@ import { withBase } from '../../../config/env'
 import RouteEditor from '../../../components/map/RouteEditor'
 import type { GpxStats } from '../../../types'
 import { ChevronDown, ChevronUp, Clock, Loader2, MapPin, Pencil, RefreshCw, Route, Ruler, Trash2, TrendingUp, Upload } from 'lucide-react'
+import { t } from '../../../i18n'
 
 // ── GPX map: parse .gpx URL → polyline ───────────────────────────────────────
 
@@ -51,12 +52,12 @@ function GpxMapPreview({ gpxUrl }: { gpxUrl: string }) {
 
   if (loading) return (
     <div style={{ height: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-secondary)', borderRadius: 8, fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-      <Loader2 className="app-spin" /> Ładowanie trasy...
+      <Loader2 className="app-spin" /> {t('Ładowanie trasy...')}
     </div>
   )
   if (coords.length < 2) return (
     <div style={{ height: 80, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-secondary)', borderRadius: 8, fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-      Brak punktów trasy w pliku GPX
+      {t('Brak punktów trasy w pliku GPX')}
     </div>
   )
 
@@ -80,7 +81,7 @@ function GpxStatsBadges({ stats }: { stats: GpxStats }) {
   const items = [
     stats.distanceKm ? { label: `${stats.distanceKm} km`, icon: Ruler } : null,
     stats.durationMin != null ? { label: `${Math.floor(stats.durationMin / 60)}h ${stats.durationMin % 60}min`, icon: Clock } : null,
-    stats.pointCount ? { label: `${stats.pointCount} pkt`, icon: MapPin } : null,
+    stats.pointCount ? { label: t('{pointCount} pkt', { pointCount: stats.pointCount }), icon: MapPin } : null,
     stats.elevationGainM ? { label: `+${stats.elevationGainM} m`, icon: TrendingUp } : null,
     stats.elevationLossM ? { label: `-${stats.elevationLossM} m`, icon: TrendingUp } : null,
   ].filter(Boolean)
@@ -159,7 +160,7 @@ export default function GpxSection({
       )
       setShowMap(true)
     } catch {
-      setError('Błąd wgrywania pliku GPX.')
+      setError(t('Błąd wgrywania pliku GPX.'))
     } finally {
       setUploading(false)
       if (inputRef.current) inputRef.current.value = ''
@@ -174,7 +175,7 @@ export default function GpxSection({
       onChanged(null, null)
       setShowMap(false)
     } catch {
-      setError('Błąd usuwania pliku GPX.')
+      setError(t('Błąd usuwania pliku GPX.'))
     } finally {
       setDeleting(false)
     }
@@ -189,14 +190,14 @@ export default function GpxSection({
       {/* Header row */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
         <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
-          <Route size={14} /> Trasa GPX
+          <Route size={14} /> {t('Trasa GPX')}
         </span>
 
         {filename && (
           <>
             <button type="button" onClick={() => setShowMap(v => !v)}
               style={{ fontSize: '0.78rem', padding: '2px 8px', borderRadius: 5, border: '1px solid var(--border-color)', background: 'transparent', cursor: 'pointer', color: 'var(--text-primary)' }}>
-              {showMap ? <><ChevronUp size={11} /> Ukryj mapę</> : <><ChevronDown size={11} /> Pokaż mapę</>}
+              {showMap ? <><ChevronUp size={11} /> {t('Ukryj mapę')}</> : <><ChevronDown size={11} /> {t('Pokaż mapę')}</>}
             </button>
             <a href={withBase(currentUrl!)} download
               style={{ fontSize: '0.78rem', color: 'var(--accent-primary)', textDecoration: 'none', padding: '2px 8px', border: '1px solid var(--accent-primary)', borderRadius: 5 }}>
@@ -204,18 +205,18 @@ export default function GpxSection({
             </a>
             <button type="button" disabled={deleting} onClick={handleDelete}
               style={{ fontSize: '0.75rem', color: '#ef4444', padding: '2px 8px', border: '1px solid #ef4444', borderRadius: 5, background: 'transparent', cursor: 'pointer' }}>
-              {deleting ? <Loader2 className="app-spin" size={11} /> : <><Trash2 size={11} /> Usuń</>}
+              {deleting ? <Loader2 className="app-spin" size={11} /> : <><Trash2 size={11} /> {t('Usuń')}</>}
             </button>
           </>
         )}
 
         {!itemId ? (
           <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
-            Zapisz najpierw, aby dodać plik GPX
+            {t('Zapisz najpierw, aby dodać plik GPX')}
           </span>
         ) : (
           <label style={{ fontSize: '0.8rem', cursor: 'pointer', padding: '2px 10px', borderRadius: 5, border: '1px dashed var(--border-color)', color: 'var(--text-secondary)' }}>
-            {uploading ? <><Loader2 className="app-spin" size={11} /> Wgrywanie...</> : currentUrl ? <><RefreshCw size={11} /> Zastąp GPX</> : <><Upload size={11} /> Wybierz plik .gpx</>}
+            {uploading ? <><Loader2 className="app-spin" size={11} /> {t('Wgrywanie...')}</> : currentUrl ? <><RefreshCw size={11} /> {t('Zastąp GPX')}</> : <><Upload size={11} /> {t('Wybierz plik .gpx')}</>}
             <input ref={inputRef} type="file" accept=".gpx,application/gpx+xml" hidden disabled={uploading}
               onChange={e => { const f = e.target.files?.[0]; if (f) handleUpload(f) }} />
           </label>
@@ -224,7 +225,7 @@ export default function GpxSection({
         {itemId && (
           <button type="button" onClick={() => setShowEditor(true)}
             style={{ fontSize: '0.8rem', cursor: 'pointer', padding: '2px 10px', borderRadius: 5, border: '1px solid var(--accent-primary)', color: 'var(--accent-primary)', background: 'transparent' }}>
-            <Pencil size={11} /> {currentUrl ? 'Edytuj trasę' : 'Narysuj trasę'}
+            <Pencil size={11} /> {currentUrl ? t('Edytuj trasę') : t('Narysuj trasę')}
           </button>
         )}
       </div>

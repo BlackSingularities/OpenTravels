@@ -7,6 +7,7 @@ import {
   CheckSquare, Square, AlertTriangle, X, Check, Upload, Images,
 } from 'lucide-react'
 import GalleryDangerZone from './GalleryDangerZone'
+import { locale, t } from '../../i18n'
 
 interface MediaItem {
   path: string
@@ -151,7 +152,7 @@ export default function MediaManager() {
     e.target.value = ''
   }
 
-  if (isLoading || !data) return <div className="admin-loading">Ładowanie mediów…</div>
+  if (isLoading || !data) return <div className="admin-loading">{t('Ładowanie mediów…')}</div>
 
   const { summary, orphanThumbnails } = data
 
@@ -159,9 +160,9 @@ export default function MediaManager() {
     <div className="admin-section admin-media">
       {/* ── Summary row ─────────────────────────────────────────── */}
       <div className="admin-row">
-        <MediaStat icon={<Images size={17} />} label="Wszystkie pliki" value={summary.totalFiles} sub={fmtBytes(summary.totalSizeBytes)} color="blue" />
-        <MediaStat icon={<ImageOff size={17} />} label="Nieużywane" value={summary.unusedCount} sub={fmtBytes(summary.unusedSizeBytes)} color="red" />
-        <MediaStat icon={<HardDrive size={17} />} label="Osierocone miniatury" value={summary.orphanThumbnailCount} sub={fmtBytes(summary.orphanThumbnailSizeBytes)} color="amber" />
+        <MediaStat icon={<Images size={17} />} label={t('Wszystkie pliki')} value={summary.totalFiles} sub={fmtBytes(summary.totalSizeBytes)} color="blue" />
+        <MediaStat icon={<ImageOff size={17} />} label={t('Nieużywane')} value={summary.unusedCount} sub={fmtBytes(summary.unusedSizeBytes)} color="red" />
+        <MediaStat icon={<HardDrive size={17} />} label={t('Osierocone miniatury')} value={summary.orphanThumbnailCount} sub={fmtBytes(summary.orphanThumbnailSizeBytes)} color="amber" />
       </div>
 
       <GalleryDangerZone />
@@ -170,13 +171,13 @@ export default function MediaManager() {
         <div className="admin-card admin-media-orphan-card">
           <div className="admin-media-orphan-row">
             <AlertTriangle size={15} className="admin-media-orphan-icon" />
-            <span>{orphanThumbnails.length} miniatur bez oryginalnego pliku (bezpieczne do usunięcia)</span>
+            <span>{orphanThumbnails.length} {t('miniatur bez oryginalnego pliku (bezpieczne do usunięcia)')}</span>
             <button
               className="btn-admin-action btn-admin-action--red"
               disabled={deleteOrphanThumbs.isPending}
-              onClick={() => deleteOrphanThumbs.mutate(orphanThumbnails.map(t => t.path))}
+              onClick={() => deleteOrphanThumbs.mutate(orphanThumbnails.map(entry => entry.path))}
             >
-              <Trash2 size={12} /> Usuń wszystkie
+              <Trash2 size={12} /> {t('Usuń wszystkie')}
             </button>
           </div>
         </div>
@@ -186,13 +187,13 @@ export default function MediaManager() {
         <div className="admin-card admin-media-orphan-card">
           <div className="admin-media-orphan-row">
             <AlertTriangle size={15} className="admin-media-orphan-icon" />
-            <span>{danglingRefs.length} rekordów wskazuje na nieistniejące pliki (nie z galerii — z noclegów, aktywności, zakupów itd.)</span>
+            <span>{danglingRefs.length} {t('rekordów wskazuje na nieistniejące pliki (nie z galerii — z noclegów, aktywności, zakupów itd.)')}</span>
             <button
               className="btn-admin-action btn-admin-action--red"
               disabled={clearDangling.isPending}
               onClick={() => clearDangling.mutate(danglingRefs)}
             >
-              <Trash2 size={12} /> Wyczyść wszystkie
+              <Trash2 size={12} /> {t('Wyczyść wszystkie')}
             </button>
           </div>
           <div className="admin-media-grid" style={{ marginTop: '0.5rem' }}>
@@ -204,7 +205,7 @@ export default function MediaManager() {
                 </div>
                 <div className="admin-media-tile-actions">
                   <button
-                    title="Wyczyść referencję"
+                    title={t('Wyczyść referencję')}
                     disabled={clearDangling.isPending}
                     onClick={() => clearDangling.mutate([ref])}
                     className="admin-icon-btn admin-icon-btn--red"
@@ -222,47 +223,47 @@ export default function MediaManager() {
       <div className="admin-media-toolbar">
         <div className="admin-media-filters">
           {(['unused', 'all', 'used'] as Filter[]).map(f => (
-            <button key={f} onClick={() => setFilter(f)} className={`admin-tab admin-tab--sm${filter === f ? ' admin-tab--active' : ''}`}>
-              {f === 'unused' ? 'Nieużywane' : f === 'all' ? 'Wszystkie' : 'Używane'}
+            <button key={f} onClick={() => setFilter(f)} className={`admin-tab admin-tab--sm${filter === f ? ` ${t('admin-tab--active')}` : ''}`}>
+              {f === 'unused' ? t('Nieużywane') : f === 'all' ? t('Wszystkie') : t('Używane')}
             </button>
           ))}
         </div>
         <div className="admin-media-search-wrap">
           <Search size={14} className="admin-media-search-icon" />
-          <input className="admin-input admin-media-search" placeholder="Szukaj po nazwie lub ID użytkownika…"
+          <input className="admin-input admin-media-search" placeholder={t('Szukaj po nazwie lub ID użytkownika…')}
             value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         <div className="admin-media-actions">
           <button className="btn-admin-action" onClick={selectAllUnusedVisible} disabled={filtered.every(i => i.referenced)}>
-            <CheckSquare size={12} /> Zaznacz nieużywane
+            <CheckSquare size={12} /> {t('Zaznacz nieużywane')}
           </button>
           {selected.size > 0 && (
             confirmDeleteSelected ? (
               <span className="admin-confirm-row">
-                <span className="admin-confirm-text">Usunąć {selected.size} plików?</span>
+                <span className="admin-confirm-text">{t('Usunąć')} {selected.size} {t('plików?')}</span>
                 <button className="admin-confirm-yes" disabled={deleteSelected.isPending} onClick={() => deleteSelected.mutate([...selected])}>
-                  {deleteSelected.isPending ? '…' : 'Usuń'}
+                  {deleteSelected.isPending ? '…' : t('Usuń')}
                 </button>
-                <button className="admin-confirm-no" onClick={() => setConfirmDeleteSelected(false)}>Anuluj</button>
+                <button className="admin-confirm-no" onClick={() => setConfirmDeleteSelected(false)}>{t('Anuluj')}</button>
               </span>
             ) : (
               <button className="btn-admin-action btn-admin-action--red" onClick={() => setConfirmDeleteSelected(true)}>
-                <Trash2 size={12} /> Usuń zaznaczone ({selected.size})
+                <Trash2 size={12} /> {t('Usuń zaznaczone (')}{selected.size})
               </button>
             )
           )}
           {summary.unusedCount > 0 && (
             confirmDeleteAll ? (
               <span className="admin-confirm-row">
-                <span className="admin-confirm-text">Usunąć wszystkie {summary.unusedCount} nieużywane?</span>
+                <span className="admin-confirm-text">{t('Usunąć wszystkie')} {summary.unusedCount} {t('nieużywane?')}</span>
                 <button className="admin-confirm-yes" disabled={deleteAllUnused.isPending} onClick={() => deleteAllUnused.mutate()}>
-                  {deleteAllUnused.isPending ? '…' : 'Usuń'}
+                  {deleteAllUnused.isPending ? '…' : t('Usuń')}
                 </button>
-                <button className="admin-confirm-no" onClick={() => setConfirmDeleteAll(false)}>Anuluj</button>
+                <button className="admin-confirm-no" onClick={() => setConfirmDeleteAll(false)}>{t('Anuluj')}</button>
               </span>
             ) : (
               <button className="btn-admin-action btn-admin-action--red" onClick={() => setConfirmDeleteAll(true)}>
-                <Trash2 size={12} /> Usuń wszystkie nieużywane
+                <Trash2 size={12} /> {t('Usuń wszystkie nieużywane')}
               </button>
             )
           )}
@@ -273,28 +274,28 @@ export default function MediaManager() {
       {filtered.length === 0 ? (
         <div className="admin-empty-card">
           <ImageOff size={36} className="admin-empty-icon" />
-          <p>Brak plików spełniających kryteria</p>
+          <p>{t('Brak plików spełniających kryteria')}</p>
         </div>
       ) : (
         <div className="admin-media-grid">
           {filtered.map(item => (
-            <div key={item.path} className={`admin-media-tile${selected.has(item.path) ? ' admin-media-tile--selected' : ''}`}>
-              <button className="admin-media-tile-select" onClick={() => toggle(item.path)} title="Zaznacz">
+            <div key={item.path} className={`admin-media-tile${selected.has(item.path) ? ` ${t('admin-media-tile--selected')}` : ''}`}>
+              <button className="admin-media-tile-select" onClick={() => toggle(item.path)} title={t('Zaznacz')}>
                 {selected.has(item.path) ? <CheckSquare size={16} /> : <Square size={16} />}
               </button>
-              {!item.referenced && <span className="admin-badge admin-badge--red admin-media-tile-badge">nieużywane</span>}
+              {!item.referenced && <span className="admin-badge admin-badge--red admin-media-tile-badge">{t('nieużywane')}</span>}
               <div className="admin-media-tile-img-wrap" onClick={() => toggle(item.path)}>
                 <img src={withCacheBust(item.thumbnailUrl ?? item.url, item.modifiedAt)} alt={item.filename} loading="lazy" />
               </div>
               <div className="admin-media-tile-info">
                 <p className="admin-media-tile-name" title={item.filename}>{item.filename}</p>
-                <p className="admin-media-tile-meta">{fmtBytes(item.sizeBytes)} · user {item.userId}</p>
+                <p className="admin-media-tile-meta">{fmtBytes(item.sizeBytes)} {t('· user')} {item.userId}</p>
               </div>
               <div className="admin-media-tile-actions">
-                <button title="Przytnij" onClick={() => setCropTarget(item)} className="admin-icon-btn admin-icon-btn--blue"><Crop size={13} /></button>
-                <button title="Podmień plik" onClick={() => { setReplaceTarget(item); replaceInputRef.current?.click() }} className="admin-icon-btn admin-icon-btn--blue"><Upload size={13} /></button>
+                <button title={t('Przytnij')} onClick={() => setCropTarget(item)} className="admin-icon-btn admin-icon-btn--blue"><Crop size={13} /></button>
+                <button title={t('Podmień plik')} onClick={() => { setReplaceTarget(item); replaceInputRef.current?.click() }} className="admin-icon-btn admin-icon-btn--blue"><Upload size={13} /></button>
                 {!item.referenced && (
-                  <button title="Usuń" onClick={() => deleteSelected.mutate([item.path])} className="admin-icon-btn admin-icon-btn--red"><Trash2 size={13} /></button>
+                  <button title={t('Usuń')} onClick={() => deleteSelected.mutate([item.path])} className="admin-icon-btn admin-icon-btn--red"><Trash2 size={13} /></button>
                 )}
               </div>
             </div>
@@ -304,7 +305,7 @@ export default function MediaManager() {
 
       <input ref={replaceInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={onReplaceFileChosen} />
       {replaceMutation.isPending && (
-        <div className="admin-media-replace-toast"><RefreshCw size={14} className="admin-spin" /> Podmieniam plik…</div>
+        <div className="admin-media-replace-toast"><RefreshCw size={14} className="admin-spin" /> {t('Podmieniam plik…')}</div>
       )}
 
       {cropTarget && (
@@ -313,7 +314,7 @@ export default function MediaManager() {
           onClose={() => setCropTarget(null)}
           onSave={(box) => cropMutation.mutate({ path: cropTarget.path, ...box })}
           saving={cropMutation.isPending}
-          error={cropMutation.isError ? 'Nie udało się przyciąć obrazu' : null}
+          error={cropMutation.isError ? t('Nie udało się przyciąć obrazu') : null}
         />
       )}
     </div>
@@ -325,7 +326,7 @@ function MediaStat({ icon, label, value, sub, color }: { icon: React.ReactNode; 
     <div className={`admin-stat-card admin-stat-card--${color}`}>
       <div className={`admin-stat-icon admin-stat-icon--${color}`}>{icon}</div>
       <div>
-        <p className="admin-stat-value">{value.toLocaleString('pl-PL')}</p>
+        <p className="admin-stat-value">{value.toLocaleString(locale)}</p>
         <p className="admin-stat-label">{label} · {sub}</p>
       </div>
     </div>
@@ -338,7 +339,7 @@ interface Rect { x: number; y: number; w: number; h: number }
 type Handle = 'nw' | 'ne' | 'sw' | 'se' | null
 
 const ASPECTS: { label: string; value: number | null }[] = [
-  { label: 'Dowolny', value: null },
+  { label: t('Dowolny'), value: null },
   { label: '1:1', value: 1 },
   { label: '4:3', value: 4 / 3 },
   { label: '16:9', value: 16 / 9 },
@@ -472,7 +473,7 @@ function CropModal({ item, onClose, onSave, saving, error }: {
       <div className="detail-modal admin-crop-modal" onClick={e => e.stopPropagation()}>
         <div className="detail-modal-header admin-crop-modal-header">
           <div className="detail-modal-header-info">
-            <p className="detail-modal-type">Kadrowanie</p>
+            <p className="detail-modal-type">{t('Kadrowanie')}</p>
             <p className="detail-modal-route">{item.filename}</p>
           </div>
           <button className="detail-modal-close" onClick={onClose}><X size={16} /></button>
@@ -480,7 +481,7 @@ function CropModal({ item, onClose, onSave, saving, error }: {
         <div className="detail-modal-body">
           <div className="admin-crop-aspect-row">
             {ASPECTS.map(a => (
-              <button key={a.label} className={`admin-tab admin-tab--sm${aspect === a.value ? ' admin-tab--active' : ''}`} onClick={() => applyAspect(a.value)}>
+              <button key={a.label} className={`admin-tab admin-tab--sm${aspect === a.value ? ` ${t('admin-tab--active')}` : ''}`} onClick={() => applyAspect(a.value)}>
                 {a.label}
               </button>
             ))}
@@ -514,9 +515,9 @@ function CropModal({ item, onClose, onSave, saving, error }: {
           {error && <p className="admin-crop-error">{error}</p>}
         </div>
         <div className="admin-settings-actions admin-crop-actions">
-          <button className="btn" onClick={onClose}>Anuluj</button>
+          <button className="btn" onClick={onClose}>{t('Anuluj')}</button>
           <button className="btn btn-primary" disabled={saving || !rect} onClick={handleSave}>
-            {saving ? 'Zapisywanie…' : <><Check size={14} /> Zastosuj kadrowanie</>}
+            {saving ? t('Zapisywanie…') : <><Check size={14} /> {t('Zastosuj kadrowanie')}</>}
           </button>
         </div>
       </div>

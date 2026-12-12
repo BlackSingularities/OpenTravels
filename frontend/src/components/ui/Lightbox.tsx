@@ -13,6 +13,7 @@ import type { Photo } from '../../types'
 import { useZoomPan } from '../photo-viewer/useZoomPan'
 import PhotoInfoPanel, { type PhotoExif } from '../photo-viewer/PhotoInfoPanel'
 import PhotoMetaModal from '../photos/PhotoMetaModal'
+import { t } from '../../i18n'
 
 /** Long edge of the NAS screen rendition (`previewPath`) — must match the backend. */
 const PREVIEW_EDGE = 2560
@@ -162,8 +163,8 @@ function PhotoViewer({ photoId }: { photoId: string }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (editing) return
-      const t = e.target as HTMLElement | null
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
+      const tItem = e.target as HTMLElement | null
+      if (tItem && (tItem.tagName === 'INPUT' || tItem.tagName === 'TEXTAREA' || tItem.isContentEditable)) return
       if (e.ctrlKey || e.metaKey || e.altKey) return
       const z = zoomRef.current
       const dprNow = window.devicePixelRatio || 1
@@ -213,7 +214,7 @@ function PhotoViewer({ photoId }: { photoId: string }) {
   const editable = !!photo
 
   return (
-    <div className={`pv${panelOpen ? ' pv-with-panel' : ''}`} role="dialog" aria-modal="true" aria-label="Podgląd zdjęcia">
+    <div className={`pv${panelOpen ? ` ${t('pv-with-panel')}` : ''}`} role="dialog" aria-modal="true" aria-label={t('Podgląd zdjęcia')}>
       <div className="pv-main">
         {/* ── top bar ── */}
         <div className="pv-topbar">
@@ -224,28 +225,28 @@ function PhotoViewer({ photoId }: { photoId: string }) {
           </div>
           <div className="pv-topbar-actions">
             {editable && (
-              <button type="button" className="pv-tool" onClick={() => setEditing(true)} title="Edytuj metadane" aria-label="Edytuj metadane">
+              <button type="button" className="pv-tool" onClick={() => setEditing(true)} title={t('Edytuj metadane')} aria-label={t('Edytuj metadane')}>
                 <Pencil size={16} />
               </button>
             )}
             {originalSrc && (
-              <a className="pv-tool" href={originalSrc} download={downloadName} title="Pobierz oryginał" aria-label="Pobierz oryginał">
+              <a className="pv-tool" href={originalSrc} download={downloadName} title={t('Pobierz oryginał')} aria-label={t('Pobierz oryginał')}>
                 <Download size={16} />
               </a>
             )}
             {originalSrc && (
-              <a className="pv-tool" href={originalSrc} target="_blank" rel="noreferrer" title="Otwórz oryginał w nowej karcie" aria-label="Otwórz oryginał w nowej karcie">
+              <a className="pv-tool" href={originalSrc} target="_blank" rel="noreferrer" title={t('Otwórz oryginał w nowej karcie')} aria-label={t('Otwórz oryginał w nowej karcie')}>
                 <ExternalLink size={16} />
               </a>
             )}
-            <button type="button" className="pv-tool" onClick={toggleFullscreen} title={fullscreen ? 'Wyjdź z pełnego ekranu (F)' : 'Pełny ekran (F)'} aria-label="Pełny ekran">
+            <button type="button" className="pv-tool" onClick={toggleFullscreen} title={fullscreen ? t('Wyjdź z pełnego ekranu (F)') : t('Pełny ekran (F)')} aria-label={t('Pełny ekran')}>
               {fullscreen ? <Minimize size={16} /> : <Maximize size={16} />}
             </button>
-            <button type="button" className={`pv-tool${panelOpen ? ' is-active' : ''}`} onClick={togglePanel} title="Informacje (I)" aria-label="Informacje" aria-pressed={panelOpen}>
+            <button type="button" className={`pv-tool${panelOpen ? ' is-active' : ''}`} onClick={togglePanel} title={t('Informacje (I)')} aria-label={t('Informacje')} aria-pressed={panelOpen}>
               <Info size={16} />
             </button>
             <span className="pv-sep" />
-            <button type="button" className="pv-tool pv-close" onClick={close} title="Zamknij (Esc)" aria-label="Zamknij">
+            <button type="button" className="pv-tool pv-close" onClick={close} title={t('Zamknij (Esc)')} aria-label={t('Zamknij')}>
               <X size={18} />
             </button>
           </div>
@@ -254,7 +255,7 @@ function PhotoViewer({ photoId }: { photoId: string }) {
         {/* ── stage ── */}
         <div
           ref={zoom.stageRef}
-          className={`pv-stage${zoom.canPan ? ' can-pan' : ''}${zoom.dragging ? ' is-dragging' : ''}${zoom.animate ? ' is-animating' : ''}`}
+          className={`pv-stage${zoom.canPan ? ` ${t('can-pan')}` : ''}${zoom.dragging ? ' is-dragging' : ''}${zoom.animate ? ' is-animating' : ''}`}
           {...(isVideo ? {} : zoom.handlers)}
           onClick={e => {
             // a plain click on the empty backdrop closes; a drag, or a click on the photo
@@ -264,8 +265,8 @@ function PhotoViewer({ photoId }: { photoId: string }) {
         >
           {isError && (
             <div className="pv-message">
-              <strong>Nie udało się wczytać zdjęcia</strong>
-              <span>Mogło zostać usunięte albo nie masz do niego dostępu.</span>
+              <strong>{t('Nie udało się wczytać zdjęcia')}</strong>
+              <span>{t('Mogło zostać usunięte albo nie masz do niego dostępu.')}</span>
             </div>
           )}
 
@@ -300,13 +301,13 @@ function PhotoViewer({ photoId }: { photoId: string }) {
               {(upgrading || !anyLoaded) && !isError && (
                 <div className="pv-spinner" role="status">
                   <Loader2 size={14} className="app-spin" />
-                  {anyLoaded && mainSrc === originalSrc ? 'Wczytuję oryginał…' : isLibrary ? 'Wczytuję z NAS…' : 'Wczytuję…'}
+                  {anyLoaded && mainSrc === originalSrc ? t('Wczytuję oryginał…') : isLibrary ? t('Wczytuję z NAS…') : t('Wczytuję…')}
                 </div>
               )}
               {failed[mainSrc ?? ''] && !shownSrc && (
                 <div className="pv-message">
-                  <strong>Przeglądarka nie może wyświetlić tego pliku</strong>
-                  <span>{isLibrary ? 'Plik na NAS-ie jest niedostępny albo w nieobsługiwanym formacie.' : 'Plik jest uszkodzony albo w nieobsługiwanym formacie.'}</span>
+                  <strong>{t('Przeglądarka nie może wyświetlić tego pliku')}</strong>
+                  <span>{isLibrary ? t('Plik na NAS-ie jest niedostępny albo w nieobsługiwanym formacie.') : t('Plik jest uszkodzony albo w nieobsługiwanym formacie.')}</span>
                 </div>
               )}
             </>
@@ -314,10 +315,10 @@ function PhotoViewer({ photoId }: { photoId: string }) {
 
           {hasNavigation && (
             <>
-              <button className="pv-nav pv-nav-prev" type="button" onClick={showPreviousPhoto} title="Poprzednie (←)" aria-label="Poprzednie zdjęcie">
+              <button className="pv-nav pv-nav-prev" type="button" onClick={showPreviousPhoto} title={t('Poprzednie (←)')} aria-label={t('Poprzednie zdjęcie')}>
                 <ChevronLeft size={26} />
               </button>
-              <button className="pv-nav pv-nav-next" type="button" onClick={showNextPhoto} title="Następne (→)" aria-label="Następne zdjęcie">
+              <button className="pv-nav pv-nav-next" type="button" onClick={showNextPhoto} title={t('Następne (→)')} aria-label={t('Następne zdjęcie')}>
                 <ChevronRight size={26} />
               </button>
             </>
@@ -330,24 +331,24 @@ function PhotoViewer({ photoId }: { photoId: string }) {
 
         {/* ── zoom toolbar ── */}
         {photo && !isVideo && (
-          <div className="pv-toolbar" role="toolbar" aria-label="Powiększenie">
+          <div className="pv-toolbar" role="toolbar" aria-label={t('Powiększenie')}>
             <div className="pv-toolgroup">
-              <button type="button" className="pv-tool" onClick={() => zoom.zoomBy(0.8)} disabled={zoom.scale <= zoom.minScale + 1e-3} title="Pomniejsz (−)" aria-label="Pomniejsz"><Minus /></button>
-              <button type="button" className="pv-zoom-readout" onClick={zoom.fit} title="Dopasuj (0)">{percent}%</button>
-              <button type="button" className="pv-tool" onClick={() => zoom.zoomBy(1.25)} disabled={zoom.scale >= zoom.maxScale - 1e-3} title="Powiększ (+)" aria-label="Powiększ"><Plus size={16} /></button>
+              <button type="button" className="pv-tool" onClick={() => zoom.zoomBy(0.8)} disabled={zoom.scale <= zoom.minScale + 1e-3} title={t('Pomniejsz (−)')} aria-label={t('Pomniejsz')}><Minus /></button>
+              <button type="button" className="pv-zoom-readout" onClick={zoom.fit} title={t('Dopasuj (0)')}>{percent}%</button>
+              <button type="button" className="pv-tool" onClick={() => zoom.zoomBy(1.25)} disabled={zoom.scale >= zoom.maxScale - 1e-3} title={t('Powiększ (+)')} aria-label={t('Powiększ')}><Plus size={16} /></button>
             </div>
             <div className="pv-toolgroup pv-segmented">
-              <button type="button" className={zoom.mode === 'fit' ? 'is-active' : ''} onClick={zoom.fit} title="Cały kadr na ekranie (0)">Dopasuj</button>
-              <button type="button" className={zoom.mode === 'fill' ? 'is-active' : ''} onClick={zoom.fill} title="Wypełnij ekran, przycinając brzegi (W)">Wypełnij</button>
-              <button type="button" className={at(1) ? 'is-active' : ''} onClick={() => zoom.zoomTo(1)} title="100 % — piksel obrazu = piksel CSS (1)">100%</button>
+              <button type="button" className={zoom.mode === 'fit' ? 'is-active' : ''} onClick={zoom.fit} title={t('Cały kadr na ekranie (0)')}>{t('Dopasuj')}</button>
+              <button type="button" className={zoom.mode === 'fill' ? 'is-active' : ''} onClick={zoom.fill} title={t('Wypełnij ekran, przycinając brzegi (W)')}>{t('Wypełnij')}</button>
+              <button type="button" className={at(1) ? 'is-active' : ''} onClick={() => zoom.zoomTo(1)} title={t('100 % — piksel obrazu = piksel CSS (1)')}>100%</button>
               {Math.abs(dpr - 1) > 0.01 && (
-                <button type="button" className={at(1 / dpr) ? 'is-active' : ''} onClick={() => zoom.zoomTo(1 / dpr)} title={`1:1 — piksel obrazu = piksel ekranu (skalowanie systemu ${Math.round(dpr * 100)} %) (P)`}>1:1</button>
+                <button type="button" className={at(1 / dpr) ? 'is-active' : ''} onClick={() => zoom.zoomTo(1 / dpr)} title={t('1:1 — piksel obrazu = piksel ekranu (skalowanie systemu {dpr} %) (P)', { dpr: Math.round(dpr * 100) })}>1:1</button>
               )}
               <button type="button" className={at(2) ? 'is-active' : ''} onClick={() => zoom.zoomTo(2)} title="200 % (2)">200%</button>
             </div>
             <div className="pv-toolgroup">
-              <button type="button" className="pv-tool" onClick={() => zoom.rotate(-90)} title="Obróć w lewo (Shift+R)" aria-label="Obróć w lewo"><RotateCcw size={15} /></button>
-              <button type="button" className="pv-tool pv-flip" onClick={() => zoom.rotate(90)} title="Obróć w prawo (R)" aria-label="Obróć w prawo"><RotateCcw size={15} /></button>
+              <button type="button" className="pv-tool" onClick={() => zoom.rotate(-90)} title={t('Obróć w lewo (Shift+R)')} aria-label={t('Obróć w lewo')}><RotateCcw size={15} /></button>
+              <button type="button" className="pv-tool pv-flip" onClick={() => zoom.rotate(90)} title={t('Obróć w prawo (R)')} aria-label={t('Obróć w prawo')}><RotateCcw size={15} /></button>
             </div>
             {previewSrc && (
               <div className="pv-toolgroup">
@@ -356,9 +357,9 @@ function PhotoViewer({ photoId }: { photoId: string }) {
                   className={`pv-quality${shownSrc === originalSrc ? ' is-active' : ''}`}
                   onClick={() => setWantOriginal(true)}
                   disabled={wantOriginal}
-                  title={shownSrc === originalSrc ? 'Wyświetlany jest oryginalny plik' : 'Wyświetlany jest podgląd ekranowy — kliknij, aby wczytać oryginał z NAS'}
+                  title={shownSrc === originalSrc ? t('Wyświetlany jest oryginalny plik') : t('Wyświetlany jest podgląd ekranowy — kliknij, aby wczytać oryginał z NAS')}
                 >
-                  {shownSrc === originalSrc ? 'Oryginał' : wantOriginal ? 'Wczytuję…' : 'Podgląd · wczytaj oryginał'}
+                  {shownSrc === originalSrc ? t('Oryginał') : wantOriginal ? t('Wczytuję…') : t('Podgląd · wczytaj oryginał')}
                 </button>
               </div>
             )}
@@ -425,7 +426,7 @@ function Navigator({ zoom, src }: { zoom: ReturnType<typeof useZoomPan>; src?: s
       onPointerUp={() => { dragging.current = false }}
       onPointerCancel={() => { dragging.current = false }}
       onDoubleClick={e => e.stopPropagation()}
-      title="Przeciągnij, aby przesunąć widok"
+      title={t('Przeciągnij, aby przesunąć widok')}
     >
       {src && (
         <img

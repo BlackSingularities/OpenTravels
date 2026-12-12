@@ -1,10 +1,11 @@
 import { format, parseISO } from 'date-fns'
-import { pl } from 'date-fns/locale'
+import { enGB, pl } from 'date-fns/locale'
+import { lang, locale, tn } from '../i18n'
 
 export function formatDate(dateStr?: string, fmt = 'dd-MM-yyyy'): string {
   if (!dateStr) return '—'
   try {
-    return format(parseISO(dateStr), fmt, { locale: pl })
+    return format(parseISO(dateStr), fmt, { locale: lang === 'en' ? enGB : pl })
   } catch {
     return dateStr
   }
@@ -33,13 +34,13 @@ export function formatDuration(value?: number | string): string {
 
 export function formatDistance(km?: number): string {
   if (!km) return '—'
-  return new Intl.NumberFormat('pl-PL').format(Math.round(km)) + ' km'
+  return new Intl.NumberFormat(locale).format(Math.round(km)) + ' km'
 }
 
 export function formatCurrency(amount?: number, currency = 'PLN'): string {
   if (amount == null) return '—'
   const decimals = Math.abs(amount - Math.round(amount)) < 0.005 ? 0 : 2
-  return new Intl.NumberFormat('pl-PL', {
+  return new Intl.NumberFormat(locale, {
     style: 'currency',
     currency,
     minimumFractionDigits: decimals,
@@ -86,7 +87,5 @@ export function transportDisplayPrice(
 }
 
 export function pluralize(n: number, one: string, few: string, many: string): string {
-  if (n === 1) return `${n} ${one}`
-  if (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) return `${n} ${few}`
-  return `${n} ${many}`
+  return `${n} ${tn(n, one, few, many)}`
 }

@@ -11,7 +11,7 @@ const used = new Map()
 for (const file of files) {
   const code = readFileSync(new URL(file.replaceAll('\\', '/'), root), 'utf8')
   for (const call of code.matchAll(/(?<![\w.$])t\(\s*'((?:[^'\\\n]|\\.)*)'/g)) used.set(unquote(call[1]), file)
-  for (const call of code.matchAll(/(?<![\w.$])tn\([^,]+,((?:\s*'(?:[^'\\\n]|\\.)*',?){3})/g)) {
+  for (const call of code.matchAll(/(?<![\w.$])(?:tn|pluralize|plural)\([^,]+,((?:\s*'(?:[^'\\\n]|\\.)*',?){3})/g)) {
     const [one, , many] = [...call[1].matchAll(literal)].map(m => unquote(m[1]))
     used.set(one, file)
     used.set(many, file)

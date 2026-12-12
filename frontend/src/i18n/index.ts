@@ -16,7 +16,7 @@ export const lang: Lang = stored === 'en' ? 'en' : 'pl'
 export const locale = lang === 'en' ? 'en-GB' : 'pl-PL'
 document.documentElement.lang = lang
 
-export function t(text: string, vars?: Record<string, string | number>): string {
+export function t(text: string, vars?: Record<string, string | number | null | undefined>): string {
   const base = lang === 'en' ? en[text] ?? text : text
   return vars ? base.replace(/\{(\w+)\}/g, (all, name) => String(vars[name] ?? all)) : base
 }

@@ -23,6 +23,7 @@ import {
 } from './model'
 import PlanViewMap from './PlanViewMap'
 import ExecuteDialog from './ExecuteDialog'
+import { locale, t } from '../../i18n'
 
 const MODE_ICON: Record<PvMode, typeof Train> = {
   walk: Footprints, train: Train, metro: Metro, tram: TramFront, bus: Bus, taxi: CarTaxiFront, car: Car,
@@ -54,12 +55,12 @@ export default function PlanView({ travelId, editable = false, onOpenScratchpad 
   const run = async (scope: string, label: string) => {
     setBusy(label); setError('')
     try { setView(await planViewApi.generate(travelId, scope)); qc.invalidateQueries({ queryKey: queryKeys.travels.planView(travelId) }) }
-    catch (e: any) { setError(e?.response?.data?.detail || 'Generowanie się nie udało. Sprawdź ustawienia AI i spróbuj ponownie.') }
+    catch (e: any) { setError(e?.response?.data?.detail || t('Generowanie się nie udało. Sprawdź ustawienia AI i spróbuj ponownie.')) }
     finally { setBusy(null) }
   }
   const save = async (view: PlanViewDoc) => {
     setView(view)
-    try { setView(await planViewApi.save(travelId, view)) } catch { setError('Nie udało się zapisać zmiany. Odśwież stronę.') }
+    try { setView(await planViewApi.save(travelId, view)) } catch { setError(t('Nie udało się zapisać zmiany. Odśwież stronę.')) }
   }
 
   const { data: weather = [] } = useQuery<WeatherDay[]>({
@@ -83,22 +84,22 @@ export default function PlanView({ travelId, editable = false, onOpenScratchpad 
     return () => io.disconnect()
   }, [days.length])
 
-  if (isLoading) return <div className="tpv-loading" aria-busy="true"><LoaderCircle size={18} className="tpv-spin" />Wczytywanie planu…</div>
-  if (isError || !facts) return <p role="alert" className="tpv-error">Nie udało się wczytać planu. Odśwież stronę.</p>
+  if (isLoading) return <div className="tpv-loading" aria-busy="true"><LoaderCircle size={18} className="tpv-spin" />{t('Wczytywanie planu…')}</div>
+  if (isError || !facts) return <p role="alert" className="tpv-error">{t('Nie udało się wczytać planu. Odśwież stronę.')}</p>
 
-  const toolbar = editable && <div className="tpv-toolbar" role="toolbar" aria-label="Plan — generowanie">
+  const toolbar = editable && <div className="tpv-toolbar" role="toolbar" aria-label={t('Plan — generowanie')}>
     {hasAi && <button type="button" className="btn-primary" disabled={!!busy} onClick={async () => {
-      if (view && !await confirm('Wszystkie dni, przegląd i rezerwacje powstaną od nowa z brudnopisu i danych podróży. Odhaczone punkty zostaną. Poprzednią wersję przywrócisz przyciskiem „Cofnij”.', { title: 'Wygenerować cały plan od nowa?', confirmLabel: 'Generuj' })) return
-      run('all', 'Generuję cały plan — każdy dzień osobno, to potrwa 1–3 minuty…')
-    }}>{busy?.startsWith('Generuję cały') ? <LoaderCircle size={15} className="tpv-spin" /> : <Sparkles size={15} />}{view ? 'Wygeneruj od nowa' : 'Wygeneruj plan z brudnopisu'}</button>}
-    {hasAi && view && <button type="button" className="btn-secondary" disabled={!!busy} onClick={() => run('frame', 'Odświeżam przegląd, rezerwacje i wskazówki…')}><RefreshCw size={15} />Przegląd i rezerwacje</button>}
-    {hasAi && view && <button type="button" className="btn-secondary" disabled={!!busy} onClick={async () => { setBusy('Przywracam…'); try { setView(await planViewApi.undo(travelId)) } catch { setError('Nie ma wcześniejszej wersji do przywrócenia.') } finally { setBusy(null) } }}><Undo2 size={15} />Cofnij generowanie</button>}
-    <button type="button" className="btn-secondary" onClick={() => setPartyOpen(o => !o)} aria-expanded={partyOpen}><Users size={15} />Skład: {people} {people === 1 ? 'osoba' : people < 5 ? 'osoby' : 'osób'}</button>
-    {onOpenScratchpad && <button type="button" className="btn-secondary tpv-toolbar-end" onClick={onOpenScratchpad}><Pencil size={15} />Brudnopis</button>}
+      if (view && !await confirm(t('Wszystkie dni, przegląd i rezerwacje powstaną od nowa z brudnopisu i danych podróży. Odhaczone punkty zostaną. Poprzednią wersję przywrócisz przyciskiem „Cofnij”.'), { title: t('Wygenerować cały plan od nowa?'), confirmLabel: t('Generuj') })) return
+      run('all', t('Generuję cały plan — każdy dzień osobno, to potrwa 1–3 minuty…'))
+    }}>{busy?.startsWith(t('Generuję cały')) ? <LoaderCircle size={15} className="tpv-spin" /> : <Sparkles size={15} />}{view ? t('Wygeneruj od nowa') : t('Wygeneruj plan z brudnopisu')}</button>}
+    {hasAi && view && <button type="button" className="btn-secondary" disabled={!!busy} onClick={() => run('frame', t('Odświeżam przegląd, rezerwacje i wskazówki…'))}><RefreshCw size={15} />{t('Przegląd i rezerwacje')}</button>}
+    {hasAi && view && <button type="button" className="btn-secondary" disabled={!!busy} onClick={async () => { setBusy(t('Przywracam…')); try { setView(await planViewApi.undo(travelId)) } catch { setError(t('Nie ma wcześniejszej wersji do przywrócenia.')) } finally { setBusy(null) } }}><Undo2 size={15} />{t('Cofnij generowanie')}</button>}
+    <button type="button" className="btn-secondary" onClick={() => setPartyOpen(o => !o)} aria-expanded={partyOpen}><Users size={15} />{t('Skład:')} {people} {people === 1 ? 'osoba' : people < 5 ? 'osoby' : t('osób')}</button>
+    {onOpenScratchpad && <button type="button" className="btn-secondary tpv-toolbar-end" onClick={onOpenScratchpad}><Pencil size={15} />{t('Brudnopis')}</button>}
   </div>
 
   const status = (busy || error) && <div className={`tpv-status${error ? ' is-error' : ''}`} role={error ? 'alert' : 'status'}>
-    {busy ? <><LoaderCircle size={16} className="tpv-spin" />{busy}</> : <><AlertTriangle size={16} />{error}<button type="button" className="icon-btn" aria-label="Zamknij" onClick={() => setError('')}><X size={14} /></button></>}
+    {busy ? <><LoaderCircle size={16} className="tpv-spin" />{busy}</> : <><AlertTriangle size={16} />{error}<button type="button" className="icon-btn" aria-label={t('Zamknij')} onClick={() => setError('')}><X size={14} /></button></>}
   </div>
 
   const party = partyOpen && <PartyEditor facts={facts} view={view} onSave={async p => {
@@ -112,9 +113,9 @@ export default function PlanView({ travelId, editable = false, onOpenScratchpad 
       {toolbar}{status}{party}
       <div className="tpv-empty">
         <CalendarDays size={28} />
-        <h2>Plan jeszcze nie powstał</h2>
-        <p>{hasAi ? 'Brudnopis to miejsce na wszystko: wklejone rozkłady, zrzuty map, notatki „może”. Z niego i z lotów, noclegów oraz składu ekipy AI ułoży plan dzień po dniu — z mapą, czasami przejazdów, cenami i listą rezerwacji.' : 'Trasę, rozpiskę dni i listę rzeczy do załatwienia zapiszesz w brudnopisie.'}</p>
-        {!editable && <a className="btn-primary" href={`${window.location.pathname.replace(/\/travel\/([^/]+).*/, '/travel/$1/edit')}?tab=plan`}><Pencil size={14} />Otwórz plan w edytorze</a>}
+        <h2>{t('Plan jeszcze nie powstał')}</h2>
+        <p>{hasAi ? t('Brudnopis to miejsce na wszystko: wklejone rozkłady, zrzuty map, notatki „może”. Z niego i z lotów, noclegów oraz składu ekipy AI ułoży plan dzień po dniu — z mapą, czasami przejazdów, cenami i listą rezerwacji.') : t('Trasę, rozpiskę dni i listę rzeczy do załatwienia zapiszesz w brudnopisie.')}</p>
+        {!editable && <a className="btn-primary" href={`${window.location.pathname.replace(/\/travel\/([^/]+).*/, '/travel/$1/edit')}?tab=plan`}><Pencil size={14} />{t('Otwórz plan w edytorze')}</a>}
       </div>
     </section>
   }
@@ -126,8 +127,8 @@ export default function PlanView({ travelId, editable = false, onOpenScratchpad 
   return <section className="tpv">
     {toolbar}{status}{party}
     <p className="tpv-progress">
-      <span><b>{prog.done}</b> z {prog.all} punktów planu wykonane</span>
-      <span>{facts.people} {facts.people === 1 ? 'osoba' : facts.people < 5 ? 'osoby' : 'osób'}: {facts.party.map(p => p.age != null && p.age < 18 ? `${p.name} (${p.age})` : p.name).join(', ')}</span>
+      <span><b>{prog.done}</b> z {prog.all} {t('punktów planu wykonane')}</span>
+      <span>{facts.people} {facts.people === 1 ? 'osoba' : facts.people < 5 ? 'osoby' : t('osób')}: {facts.party.map(p => p.age != null && p.age < 18 ? `${p.name} (${p.age})` : p.name).join(', ')}</span>
     </p>
 
     <div className="tpv-grid">
@@ -137,9 +138,9 @@ export default function PlanView({ travelId, editable = false, onOpenScratchpad 
           weather={weatherByDate.get(d.date)} people={people} tickets={data!.tickets}
           editable={editable && hasAi} busy={!!busy}
           onRegenerate={() => run(`day:${d.date}`, `Układam od nowa ${shortDate(d.date)}…`)}
-          onDone={async it => { setBusy('Zapisuję w podróży…'); try { setView((await planViewApi.execute(travelId, it.id)).view) } catch { setError('Nie udało się przenieść punktu do danych podróży.') } finally { setBusy(null) } }}
+          onDone={async it => { setBusy(t('Zapisuję w podróży…')); try { setView((await planViewApi.execute(travelId, it.id)).view) } catch { setError(t('Nie udało się przenieść punktu do danych podróży.')) } finally { setBusy(null) } }}
           onEdit={it => setExecuting(it)}
-          onStatus={async (it, s) => { try { setView(await planViewApi.setStatus(travelId, it.id, s)) } catch { setError('Nie udało się zmienić statusu.') } }}
+          onStatus={async (it, s) => { try { setView(await planViewApi.setStatus(travelId, it.id, s)) } catch { setError(t('Nie udało się zmienić statusu.')) } }}
           travelId={travelId} />)}
       </div>
       <aside className={`tpv-side${mapOpen ? '' : ' is-map-hidden'}`}>
@@ -147,8 +148,8 @@ export default function PlanView({ travelId, editable = false, onOpenScratchpad 
         <div className="tpv-side-map">
           <div className="jr-side-head">
             {mapOpen && activeDate && <span>{weekday(activeDate)}, {longDate(activeDate)}</span>}
-            <button type="button" className="jr-side-toggle" onClick={toggleMap} aria-expanded={mapOpen} title={mapOpen ? 'Ukryj mapę' : 'Pokaż mapę'}>
-              {mapOpen ? <EyeOff size={14} /> : <MapIcon size={14} />}{mapOpen ? 'Ukryj mapę' : 'Mapa'}
+            <button type="button" className="jr-side-toggle" onClick={toggleMap} aria-expanded={mapOpen} title={mapOpen ? t('Ukryj mapę') : t('Pokaż mapę')}>
+              {mapOpen ? <EyeOff size={14} /> : <MapIcon size={14} />}{mapOpen ? t('Ukryj mapę') : t('Mapa')}
             </button>
           </div>
           {mapOpen && <PlanViewMap days={days} activeDate={activeDate} onPick={id => { const el = document.getElementById(`tpv-item-${id}`); el?.scrollIntoView({ behavior: 'smooth', block: 'center' }); el?.classList.add('is-flash'); window.setTimeout(() => el?.classList.remove('is-flash'), 1400) }} />}
@@ -160,7 +161,7 @@ export default function PlanView({ travelId, editable = false, onOpenScratchpad 
         </div>
       </aside>
     </div>
-    {view.generatedAt && <p className="tpv-foot">Plan ułożony {new Date(view.generatedAt).toLocaleString('pl-PL', { dateStyle: 'medium', timeStyle: 'short' })}{view.model ? ` · ${view.model}` : ''}. Ceny i rozkłady to stan z planowania — sprawdź je przed wyjazdem.</p>}
+    {view.generatedAt && <p className="tpv-foot">{t('Plan ułożony')} {new Date(view.generatedAt).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })}{view.model ? ` · ${view.model}` : ''}. Ceny i rozkłady to stan z planowania — sprawdź je przed wyjazdem.</p>}
     {executing && <ExecuteDialog travelId={travelId} item={executing} onClose={() => setExecuting(null)} onDone={v => { setView(v); setExecuting(null) }} />}
   </section>
 }
@@ -170,7 +171,7 @@ interface WeatherDay { date: string; tempMax: number | null; tempMin: number | n
 const dayIndex = (start: string, date: string) =>
   Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${start.slice(0, 10)}T00:00:00Z`)) / 86400000) + 1
 
-const KIND_LABEL: Record<string, string> = { stay: 'Nocleg', sight: 'Zwiedzanie', activity: 'Aktywność', free: 'Czas wolny', note: 'Uwaga', flight: 'Lot', transport: 'Przejazd' }
+const KIND_LABEL: Record<string, string> = { stay: t('Nocleg'), sight: t('Zwiedzanie'), activity: t('Aktywność'), free: t('Czas wolny'), note: t('Uwaga'), flight: t('Lot'), transport: t('Przejazd') }
 const KIND_CAT: Record<string, string> = { stay: 'stay', sight: 'activity', activity: 'activity', free: 'other', note: 'other', flight: 'transport', transport: 'transport' }
 
 /* ── one day ───────────────────────────────────────────────────────────── */
@@ -182,7 +183,7 @@ function DayModule({ day, index, country, weather, people, tickets, editable, bu
 }) {
   const strip = useMemo(() => routeStrip(day), [day])
   const dayCost = new Map<string, number>()
-  for (const it of day.items) { const t = it.source || it.status === 'skipped' ? undefined : itemTotal(it, people); if (t != null) dayCost.set(it.currency || 'EUR', (dayCost.get(it.currency || 'EUR') ?? 0) + t) }
+  for (const it of day.items) { const timer = it.source || it.status === 'skipped' ? undefined : itemTotal(it, people); if (timer != null) dayCost.set(it.currency || 'EUR', (dayCost.get(it.currency || 'EUR') ?? 0) + timer) }
   const live = day.items.filter(it => it.status !== 'skipped')
   const moveMin = live.reduce((s, it) => s + (itemMode(it) ? it.duration ?? 0 : 0), 0)
   const moveKm = live.reduce((s, it) => s + (itemMode(it) && itemMode(it) !== 'flight' ? it.distanceKm ?? 0 : 0), 0)
@@ -192,7 +193,7 @@ function DayModule({ day, index, country, weather, people, tickets, editable, bu
   return <section className="jr-day tpv-jday" id={`tpv-day-${day.date}`} data-date={day.date} aria-label={longDate(day.date)}>
     <aside className="jr-rail">
       <div className="jr-rail-head">
-        <span className="jr-rail-label">Dzień</span>
+        <span className="jr-rail-label">{t('Dzień')}</span>
         <span className="jr-rail-num num">{String(index).padStart(2, '0')}</span>
       </div>
       <time className="jr-rail-date" dateTime={day.date}><span>{weekday(day.date)}</span>{longDate(day.date)}</time>
@@ -204,34 +205,34 @@ function DayModule({ day, index, country, weather, people, tickets, editable, bu
         {weather.description && <em>{weather.description}</em>}
       </p>}
       {dayCost.size > 0 && <div className="jr-rail-cost">
-        <span>Do wydania na miejscu</span>
+        <span>{t('Do wydania na miejscu')}</span>
         {[...dayCost].map(([c, v]) => <strong key={c} className="num">{money(v, c)}</strong>)}
       </div>}
       {(moveKm > 0 || moveMin > 0) && <p className="jr-rail-transit">
         <Route size={14} />
         {moveKm > 0 && <strong className="num">{km(moveKm)}</strong>}
-        {moveMin > 0 && <span className="num">{minutes(moveMin)} w drodze</span>}
+        {moveMin > 0 && <span className="num">{minutes(moveMin)} {t('w drodze')}</span>}
       </p>}
       <ul className="jr-rail-counts">
-        {moves > 0 && <li><Route size={13} /> {moves} {moves === 1 ? 'przejazd' : moves < 5 ? 'przejazdy' : 'przejazdów'}</li>}
+        {moves > 0 && <li><Route size={13} /> {moves} {moves === 1 ? 'przejazd' : moves < 5 ? 'przejazdy' : t('przejazdów')}</li>}
         {sights > 0 && <li><Landmark size={13} /> {sights} {sights === 1 ? 'punkt zwiedzania' : 'punkty zwiedzania'}</li>}
-        {done > 0 && <li><Check size={13} /> {done} wykonane</li>}
+        {done > 0 && <li><Check size={13} /> {done} {t('wykonane')}</li>}
       </ul>
     </aside>
 
     <div className="jr-day-body">
       <header className="tpv-jday-head">
         <h2>{day.title}</h2>
-        {editable && <button type="button" className="btn-secondary tpv-day-regen" disabled={busy} onClick={onRegenerate} title="Ułóż ten dzień od nowa z brudnopisu (odhaczone punkty zostają)"><RefreshCw size={14} />Ułóż dzień</button>}
+        {editable && <button type="button" className="btn-secondary tpv-day-regen" disabled={busy} onClick={onRegenerate} title={t('Ułóż ten dzień od nowa z brudnopisu (odhaczone punkty zostają)')}><RefreshCw size={14} />{t('Ułóż dzień')}</button>}
       </header>
       {day.summary && <p className="tpv-day-summary">{day.summary}</p>}
 
-      {strip.stops.length > 1 && <ol className="tpv-strip" aria-label="Trasa dnia">
+      {strip.stops.length > 1 && <ol className="tpv-strip" aria-label={t('Trasa dnia')}>
         {strip.stops.map((s, i) => {
           const hop = i > 0 ? strip.hops[i - 1] : undefined
           const Icon = hop && !hop.walkOnSite ? MODE_ICON[hop.mode] : null
           return <li key={`${s.itemId}-${i}`} className="tpv-strip-stop">
-            {hop && <span className={`tpv-strip-hop mode-${hop.walkOnSite ? 'site' : hop.mode}`} title={hop.walkOnSite ? 'na miejscu' : `${MODE_LABEL[hop.mode]}${hop.duration ? `, ${minutes(hop.duration)}` : ''}`}>
+            {hop && <span className={`tpv-strip-hop mode-${hop.walkOnSite ? 'site' : hop.mode}`} title={hop.walkOnSite ? t('na miejscu') : `${MODE_LABEL[hop.mode]}${hop.duration ? `, ${minutes(hop.duration)}` : ''}`}>
               {Icon && <span className="tpv-strip-badge"><Icon size={12} />{hop.duration ? minutes(hop.duration) : ''}</span>}
             </span>}
             <a href={`#tpv-item-${s.itemId}`} className={`tpv-strip-node is-${s.kind}`}><i aria-hidden="true" /><span>{s.name}</span></a>
@@ -270,16 +271,16 @@ function ItemRow({ it, people, tickets, travelId, onDone, onEdit, onStatus }: {
   return <li id={`tpv-item-${it.id}`} className={`jr-item tpv-jitem is-${it.kind} status-${it.status}${it.optional ? ' is-optional' : ''}${it.source ? ' is-booked' : ''}${slim ? ' is-slim' : ''}${it.time ? '' : ' is-untimed'}`}>
     <span className={`jr-item-marker${mode === 'flight' ? ' is-flight' : ''}`} style={{ '--c': `var(--cat-${cat})` } as React.CSSProperties} title={mode ? MODE_LABEL[mode] : KIND_LABEL[it.kind]} aria-hidden="true"><Icon size={14} /></span>
     {it.time && <span className="jr-item-time num">{it.time}{it.endTime && <small>{it.endTime}</small>}</span>}
-    <div className={`tpv-icard${total != null && !it.source ? ' has-stub' : ''}`}>
+    <div className={`tpv-icard${total != null && !it.source ? ` ${t('has-stub')}` : ''}`}>
     <div className="tpv-item-body">
       <div className="tpv-item-head">
         <h3>{it.title}</h3>
         <div className="tpv-tags">
-          {it.source && <span className="tpv-tag is-ok"><CheckCircle2 size={12} />Zarezerwowane</span>}
-          {it.booking?.required && !it.source && <span className="tpv-tag is-warn"><Ticket size={12} />Kup wcześniej</span>}
-          {it.optional && <span className="tpv-tag">Opcjonalnie</span>}
-          {it.status === 'done' && <span className="tpv-tag is-done"><Check size={12} />Zrobione</span>}
-          {it.status === 'skipped' && <span className="tpv-tag">Pominięte</span>}
+          {it.source && <span className="tpv-tag is-ok"><CheckCircle2 size={12} />{t('Zarezerwowane')}</span>}
+          {it.booking?.required && !it.source && <span className="tpv-tag is-warn"><Ticket size={12} />{t('Kup wcześniej')}</span>}
+          {it.optional && <span className="tpv-tag">{t('Opcjonalnie')}</span>}
+          {it.status === 'done' && <span className="tpv-tag is-done"><Check size={12} />{t('Zrobione')}</span>}
+          {it.status === 'skipped' && <span className="tpv-tag">{t('Pominięte')}</span>}
         </div>
       </div>
       {(it.from?.name || it.to?.name) && <p className="tpv-item-route">{it.from?.name}{it.from?.name && it.to?.name && <ArrowRight size={13} className="tpv-route-arrow" />}{it.to?.name}</p>}
@@ -287,33 +288,33 @@ function ItemRow({ it, people, tickets, travelId, onDone, onEdit, onStatus }: {
       {!!meta.length && <p className="tpv-item-meta">{meta}</p>}
       {it.schedule && <p className="tpv-item-sched">{it.schedule}</p>}
       {(it.note || it.priceNote || it.alternatives?.length || it.booking?.ref) && <>
-        <button type="button" className="tpv-more" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? 'Zwiń szczegóły' : 'Szczegóły'}</button>
+        <button type="button" className="tpv-more" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? t('Zwiń szczegóły') : t('Szczegóły')}</button>
         {open && <div className="tpv-item-more">
           {it.note && <MarkdownText text={it.note} className="tpv-md" />}
           {it.priceNote && <p className="tpv-muted">{it.priceNote}</p>}
-          {it.booking?.ref && <p>Rezerwacja: <b>{it.booking.ref}</b></p>}
-          {!!it.alternatives?.length && <div className="tpv-alts"><p>Inne możliwości</p><ul>{it.alternatives.map((a, i) => <li key={i}>{a}</li>)}</ul></div>}
+          {it.booking?.ref && <p>{t('Rezerwacja:')} <b>{it.booking.ref}</b></p>}
+          {!!it.alternatives?.length && <div className="tpv-alts"><p>{t('Inne możliwości')}</p><ul>{it.alternatives.map((a, i) => <li key={i}>{a}</li>)}</ul></div>}
         </div>}
       </>}
       <div className="tpv-item-actions">
-        {ticketUrls.map((u, i) => <a key={u} className="tpv-link" href={mediaUrl(u)} target="_blank" rel="noreferrer"><Ticket size={13} />{ticketUrls.length > 1 ? `Bilet ${i + 1}` : 'Bilet'}</a>)}
-        {it.booking?.link && <a className="tpv-link" href={it.booking.link} target="_blank" rel="noreferrer"><ExternalLink size={13} />Strona</a>}
-        {ref && <button type="button" className="tpv-link" onClick={() => openRecord(ref)}><ExternalLink size={13} />{it.source ? 'Rekord' : 'Zapis w podróży'}</button>}
-        {it.kind !== 'note' && it.kind !== 'free' && <span className="tpv-exec" role="group" aria-label="Wykonanie">
+        {ticketUrls.map((u, i) => <a key={u} className="tpv-link" href={mediaUrl(u)} target="_blank" rel="noreferrer"><Ticket size={13} />{ticketUrls.length > 1 ? t('Bilet {i}', { i: i + 1 }) : t('Bilet')}</a>)}
+        {it.booking?.link && <a className="tpv-link" href={it.booking.link} target="_blank" rel="noreferrer"><ExternalLink size={13} />{t('Strona')}</a>}
+        {ref && <button type="button" className="tpv-link" onClick={() => openRecord(ref)}><ExternalLink size={13} />{it.source ? t('Rekord') : t('Zapis w podróży')}</button>}
+        {it.kind !== 'note' && it.kind !== 'free' && <span className="tpv-exec" role="group" aria-label={t('Wykonanie')}>
           <button type="button" className={`tpv-exec-btn is-icon is-primary${it.status === 'done' ? ' is-on' : ''}`} aria-pressed={it.status === 'done'}
             onClick={it.status === 'done' ? () => onStatus('planned') : onDone}
-            title={it.status === 'done' ? 'Wykonane zgodnie z planem (kliknij, aby cofnąć)' : it.source ? 'Zgodnie z planem: rekord już jest w danych' : 'Zgodnie z planem: zapisz w danych podróży tak, jak w planie'}
-            aria-label="Zgodnie z planem"><Check size={14} /></button>
-          {!it.source && !it.recordRef && <button type="button" className="tpv-exec-btn is-icon" onClick={onEdit} title="Zmień i zapisz w danych podróży" aria-label="Zmień i zapisz"><Pencil size={14} /></button>}
+            title={it.status === 'done' ? t('Wykonane zgodnie z planem (kliknij, aby cofnąć)') : it.source ? t('Zgodnie z planem: rekord już jest w danych') : t('Zgodnie z planem: zapisz w danych podróży tak, jak w planie')}
+            aria-label={t('Zgodnie z planem')}><Check size={14} /></button>
+          {!it.source && !it.recordRef && <button type="button" className="tpv-exec-btn is-icon" onClick={onEdit} title={t('Zmień i zapisz w danych podróży')} aria-label={t('Zmień i zapisz')}><Pencil size={14} /></button>}
           {it.status !== 'done' && <button type="button" className={`tpv-exec-btn is-icon is-quiet${it.status === 'skipped' ? ' is-on' : ''}`} aria-pressed={it.status === 'skipped'}
             onClick={() => onStatus(it.status === 'skipped' ? 'planned' : 'skipped')}
-            title={it.status === 'skipped' ? 'Pominięte (kliknij, aby przywrócić)' : 'Pomiń'} aria-label="Pomiń"><Ban size={14} /></button>}
+            title={it.status === 'skipped' ? t('Pominięte (kliknij, aby przywrócić)') : t('Pomiń')} aria-label={t('Pomiń')}><Ban size={14} /></button>}
         </span>}
       </div>
     </div>
     {total != null && !it.source && <div className="tpv-stub">
       <strong className="num">{money(total, it.currency)}</strong>
-      <span>{people > 1 && it.priceBasis !== 'group' && it.price != null ? `${money(it.price, it.currency)} / os.` : it.priceBasis === 'group' ? 'za całość' : 'na osobę'}</span>
+      <span>{people > 1 && it.priceBasis !== 'group' && it.price != null ? t('{price} / os.', { price: money(it.price, it.currency) }) : it.priceBasis === 'group' ? t('za całość') : t('na osobę')}</span>
     </div>}
     </div>
   </li>
@@ -351,7 +352,7 @@ function Bookings({ view, onToggle }: { view: PlanViewDoc; onToggle: (b: PvBooki
   const done = items.filter(b => b.status === 'done').length
   const sorted = [...items].sort((a, b) => (a.status === 'done' ? 1 : 0) - (b.status === 'done' ? 1 : 0) || (a.due || a.forDate || '9').localeCompare(b.due || b.forDate || '9'))
   return <section className="tpv-card" aria-labelledby="tpv-bk">
-    <header><h2 id="tpv-bk"><Ticket size={16} />Rezerwacje i bilety</h2><span className="tpv-count">{done}/{items.length}</span></header>
+    <header><h2 id="tpv-bk"><Ticket size={16} />{t('Rezerwacje i bilety')}</h2><span className="tpv-count">{done}/{items.length}</span></header>
     <div className="tpv-bar" aria-hidden="true"><i style={{ width: `${(done / items.length) * 100}%` }} /></div>
     <ul className="tpv-bookings">{sorted.map(b => <li key={b.id} className={b.status === 'done' ? 'is-done' : ''}>
       <label>
@@ -359,10 +360,10 @@ function Bookings({ view, onToggle }: { view: PlanViewDoc; onToggle: (b: PvBooki
         <span className="tpv-bk-text">
           <b>{b.title}</b>
           {b.detail && <small>{b.detail}</small>}
-          <small className="tpv-bk-meta">{[b.forDate && `na ${shortDate(b.forDate)}`, b.due && b.status !== 'done' && `do ${shortDate(b.due)}`, b.price != null && money(b.price, b.currency), b.ref && `nr ${b.ref}`].filter(Boolean).join(' · ')}</small>
+          <small className="tpv-bk-meta">{[b.forDate && t('na {forDate}', { forDate: shortDate(b.forDate) }), b.due && b.status !== 'done' && t('do {due}', { due: shortDate(b.due) }), b.price != null && money(b.price, b.currency), b.ref && `nr ${b.ref}`].filter(Boolean).join(' · ')}</small>
         </span>
       </label>
-      {b.link && <a href={b.link} target="_blank" rel="noreferrer" className="icon-btn" aria-label={`Otwórz stronę: ${b.title}`}><ExternalLink size={14} /></a>}
+      {b.link && <a href={b.link} target="_blank" rel="noreferrer" className="icon-btn" aria-label={t('Otwórz stronę: {title}', { title: b.title })}><ExternalLink size={14} /></a>}
     </li>)}</ul>
   </section>
 }
@@ -372,15 +373,15 @@ function BudgetCard({ view, facts, people }: { view: PlanViewDoc; facts: PvFacts
   const booked = bookedCosts(facts)
   if (!b.rows.length && !booked.length) return null
   return <section className="tpv-card" aria-labelledby="tpv-budget">
-    <header><h2 id="tpv-budget"><Wallet size={16} />Budżet</h2><span className="tpv-muted">{people} {people === 1 ? 'osoba' : people < 5 ? 'osoby' : 'osób'}</span></header>
+    <header><h2 id="tpv-budget"><Wallet size={16} />{t('Budżet')}</h2><span className="tpv-muted">{people} {people === 1 ? 'osoba' : people < 5 ? 'osoby' : t('osób')}</span></header>
     <table className="tpv-budget">
       <tbody>
-        {booked.map(r => <tr key={`b-${r.currency}`}><th>Już zarezerwowane</th><td>{money(r.total, r.currency)}</td></tr>)}
-        {b.rows.map(r => <tr key={r.currency}><th>Z planu na miejscu</th><td>{money(r.planned, r.currency)}<small>{r.done ? `${money(r.done, r.currency)} wydane` : 'nic jeszcze nie wydane'}</small></td></tr>)}
-        {b.rows.map(r => <tr key={`p-${r.currency}`} className="is-pp"><th>Na osobę</th><td>{money(r.planned / Math.max(1, people), r.currency)}</td></tr>)}
+        {booked.map(r => <tr key={`b-${r.currency}`}><th>{t('Już zarezerwowane')}</th><td>{money(r.total, r.currency)}</td></tr>)}
+        {b.rows.map(r => <tr key={r.currency}><th>{t('Z planu na miejscu')}</th><td>{money(r.planned, r.currency)}<small>{r.done ? t('{done} wydane', { done: money(r.done, r.currency) }) : t('nic jeszcze nie wydane')}</small></td></tr>)}
+        {b.rows.map(r => <tr key={`p-${r.currency}`} className="is-pp"><th>{t('Na osobę')}</th><td>{money(r.planned / Math.max(1, people), r.currency)}</td></tr>)}
       </tbody>
     </table>
-    {b.unknown > 0 && <p className="tpv-muted">{b.unknown} {b.unknown === 1 ? 'przejazd' : 'przejazdy'} bez ceny w planie.</p>}
+    {b.unknown > 0 && <p className="tpv-muted">{b.unknown} {b.unknown === 1 ? 'przejazd' : 'przejazdy'} {t('bez ceny w planie.')}</p>}
   </section>
 }
 
@@ -389,8 +390,8 @@ function Tips({ view }: { view: PlanViewDoc }) {
   if (!items.length) return null
   const ICON = { warn: AlertTriangle, tip: Lightbulb, info: Info }
   return <section className="tpv-card" aria-labelledby="tpv-tips">
-    <header><h2 id="tpv-tips"><Lightbulb size={16} />Warto wiedzieć</h2></header>
-    <ul className="tpv-tips">{items.map((t, i) => { const I = ICON[t.tone]; return <li key={i} className={`is-${t.tone}`}><I size={14} /><MarkdownText text={t.text} className="tpv-md" /></li> })}</ul>
+    <header><h2 id="tpv-tips"><Lightbulb size={16} />{t('Warto wiedzieć')}</h2></header>
+    <ul className="tpv-tips">{items.map((entry, i) => { const I = ICON[entry.tone]; return <li key={i} className={`is-${entry.tone}`}><I size={14} /><MarkdownText text={entry.text} className="tpv-md" /></li> })}</ul>
   </section>
 }
 
@@ -404,17 +405,17 @@ function PartyEditor({ facts, view, onSave, onClose }: { facts: PvFacts; view: P
     await onSave(rows.filter(r => r.name.trim()).map(r => ({ name: r.name.trim(), ...(r.age.trim() ? { age: Math.max(0, Math.min(120, parseInt(r.age, 10) || 0)) } : {}) })))
     setSaving(false)
   }}>
-    <p className="tpv-muted">Plan liczy ceny dla tej ekipy. Wiek podaj przy dzieciach — muzea i parki często mają dla nich bilety darmowe albo ulgowe.</p>
+    <p className="tpv-muted">{t('Plan liczy ceny dla tej ekipy. Wiek podaj przy dzieciach — muzea i parki często mają dla nich bilety darmowe albo ulgowe.')}</p>
     <ul>{rows.map((r, i) => <li key={i}>
-      <input className="field" aria-label="Imię" value={r.name} onChange={e => setRows(rows.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} />
-      <input className="field tpv-age" aria-label={`Wiek: ${r.name}`} inputMode="numeric" placeholder="dorosły" value={r.age} onChange={e => setRows(rows.map((x, j) => j === i ? { ...x, age: e.target.value.replace(/\D/g, '').slice(0, 3) } : x))} />
-      <button type="button" className="icon-btn" aria-label={`Usuń: ${r.name}`} onClick={() => setRows(rows.filter((_, j) => j !== i))}><X size={14} /></button>
+      <input className="field" aria-label={t('Imię')} value={r.name} onChange={e => setRows(rows.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} />
+      <input className="field tpv-age" aria-label={t('Wiek: {name}', { name: r.name })} inputMode="numeric" placeholder={t('dorosły')} value={r.age} onChange={e => setRows(rows.map((x, j) => j === i ? { ...x, age: e.target.value.replace(/\D/g, '').slice(0, 3) } : x))} />
+      <button type="button" className="icon-btn" aria-label={t('Usuń: {name}', { name: r.name })} onClick={() => setRows(rows.filter((_, j) => j !== i))}><X size={14} /></button>
     </li>)}</ul>
     <div className="tpv-party-actions">
-      <button type="button" className="btn-secondary" onClick={() => setRows([...rows, { name: '', age: '' }])}><Plus size={14} />Dodaj osobę</button>
+      <button type="button" className="btn-secondary" onClick={() => setRows([...rows, { name: '', age: '' }])}><Plus size={14} />{t('Dodaj osobę')}</button>
       <span />
-      <button type="button" className="btn-secondary" onClick={onClose}>Anuluj</button>
-      <button type="submit" className="btn-primary" disabled={saving}>{saving ? <LoaderCircle size={14} className="tpv-spin" /> : <Check size={14} />}Zapisz skład</button>
+      <button type="button" className="btn-secondary" onClick={onClose}>{t('Anuluj')}</button>
+      <button type="submit" className="btn-primary" disabled={saving}>{saving ? <LoaderCircle size={14} className="tpv-spin" /> : <Check size={14} />}{t('Zapisz skład')}</button>
     </div>
   </form>
 }

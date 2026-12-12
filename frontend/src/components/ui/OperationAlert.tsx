@@ -1,4 +1,5 @@
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react'
+import { t } from '../../i18n'
 
 export type OperationAlertTone = 'success' | 'danger' | 'info'
 
@@ -22,7 +23,7 @@ export default function OperationAlert({
         <span>{message}</span>
       </div>
       {onClose && (
-        <button type="button" onClick={onClose} aria-label="Zamknij komunikat">
+        <button type="button" onClick={onClose} aria-label={t('Zamknij komunikat')}>
           <X size={15} />
         </button>
       )}

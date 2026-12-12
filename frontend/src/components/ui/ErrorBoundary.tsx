@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { TriangleAlert } from 'lucide-react'
+import { t } from '../../i18n'
 
 interface Props {
   children: ReactNode
@@ -32,9 +33,9 @@ export default class ErrorBoundary extends Component<Props, State> {
           background: 'var(--bg-primary, #0f172a)', color: 'var(--text-primary, #f1f5f9)',
         }}>
           <TriangleAlert size={48} aria-hidden="true" />
-          <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700 }}>Coś poszło nie tak</h2>
+          <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700 }}>{t('Coś poszło nie tak')}</h2>
           <p style={{ margin: 0, color: 'var(--text-secondary, #94a3b8)', maxWidth: 400, fontSize: '0.9rem' }}>
-            Wystąpił nieoczekiwany błąd. Spróbuj odświeżyć stronę.
+            {t('Wystąpił nieoczekiwany błąd. Spróbuj odświeżyć stronę.')}
           </p>
           <button
             onClick={() => window.location.reload()}
@@ -43,7 +44,7 @@ export default class ErrorBoundary extends Component<Props, State> {
               background: '#6366f1', color: '#fff', fontWeight: 600, fontSize: '0.9rem',
             }}
           >
-            Odśwież stronę
+            {t('Odśwież stronę')}
           </button>
         </div>
       )

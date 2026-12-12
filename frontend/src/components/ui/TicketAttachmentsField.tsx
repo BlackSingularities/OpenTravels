@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { Upload } from 'lucide-react'
 import AttachmentPreview from './AttachmentPreview'
 import FileDropArea from './FileDropArea'
+import { t } from '../../i18n'
 
 interface TicketAttachmentsFieldProps {
   existingUrls: string[]
@@ -16,7 +17,7 @@ export default function TicketAttachmentsField({
   files,
   onExistingChange,
   onFilesChange,
-  label = 'Bilet (PDF lub obraz)',
+  label = t('Bilet (PDF lub obraz)'),
 }: TicketAttachmentsFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -43,7 +44,7 @@ export default function TicketAttachmentsField({
       )}
       <label className="btn-upload">
         <Upload size={14} />
-        + Dodaj bilet
+        {t('+ Dodaj bilet')}
         <input
           ref={inputRef}
           type="file"
@@ -57,7 +58,7 @@ export default function TicketAttachmentsField({
           }}
         />
       </label>
-      <small className="file-drop-hint">Możesz też przeciągnąć tu jeden lub wiele plików.</small>
+      <small className="file-drop-hint">{t('Możesz też przeciągnąć tu jeden lub wiele plików.')}</small>
     </FileDropArea>
   )
 }

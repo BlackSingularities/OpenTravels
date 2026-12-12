@@ -4,6 +4,7 @@ import {
 } from 'react'
 import AppIcon, { type AppIconName } from '../icons/AppIcon'
 import Popover from './Popover'
+import { t } from '../../i18n'
 
 /**
  * The application's one filter toolbar.
@@ -41,7 +42,7 @@ interface PillProps {
 }
 
 export function FilterPill({
-  label, value, options, onChange, allLabel = 'Wszystkie', icon, searchable, neutral, className,
+  label, value, options, onChange, allLabel = t('Wszystkie'), icon, searchable, neutral, className,
 }: PillProps) {
   const btn = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
@@ -87,7 +88,7 @@ export function FilterPill({
               type="search"
               value={q}
               onChange={e => setQ(e.target.value)}
-              placeholder={`Szukaj — ${label.toLowerCase()}`}
+              placeholder={t('Szukaj — {label}', { label: label.toLowerCase() })}
             />
           </div>
         )}
@@ -113,7 +114,7 @@ export function FilterPill({
               </button>
             </li>
           ))}
-          {shown.length === 0 && <li className="fb-menu__empty">Brak wyników</li>}
+          {shown.length === 0 && <li className="fb-menu__empty">{t('Brak wyników')}</li>}
         </ul>
       </Popover>
     </>
@@ -153,7 +154,7 @@ export function FilterSearch({ value, onChange, placeholder, wide }: {
       <AppIcon name="search" size={14} />
       <input type="search" value={value} placeholder={placeholder} onChange={e => onChange(e.target.value)} />
       {value && (
-        <button type="button" aria-label="Wyczyść wyszukiwanie" onClick={() => onChange('')}>
+        <button type="button" aria-label={t('Wyczyść wyszukiwanie')} onClick={() => onChange('')}>
           <AppIcon name="close" size={11} />
         </button>
       )}
@@ -244,11 +245,11 @@ export default function FilterBar({ lead, children, trail, activeCount = 0, onRe
             <button ref={moreRef} type="button" className={`fb-pill fb-pill--more${moreOpen ? ' is-open' : ''}`}
               onClick={() => setMoreOpen(o => !o)} aria-expanded={moreOpen}>
               <AppIcon name="filter" size={13} />
-              <span className="fb-pill__value">Więcej</span>
+              <span className="fb-pill__value">{t('Więcej')}</span>
               <span className="fb-pill__count">{hidden}</span>
             </button>
             <Popover anchor={moreRef} open={moreOpen} onClose={() => setMoreOpen(false)} align="end"
-              label="Pozostałe filtry" className="fb-more" width={280}>
+              label={t('Pozostałe filtry')} className="fb-more" width={280}>
               <div className="fb-more__list">
                 {items.slice(visible).map((child, i) => <div key={i} className="fb-more__item">{child}</div>)}
               </div>
@@ -257,9 +258,9 @@ export default function FilterBar({ lead, children, trail, activeCount = 0, onRe
         )}
         {trail && <div className="fbar__trail">{trail}</div>}
         {activeCount > 0 && onReset && (
-          <button type="button" className="fb-reset" onClick={onReset} title="Wyczyść filtry">
+          <button type="button" className="fb-reset" onClick={onReset} title={t('Wyczyść filtry')}>
             <AppIcon name="close" size={12} />
-            <span>Wyczyść</span>
+            <span>{t('Wyczyść')}</span>
             <span className="fb-pill__count">{activeCount}</span>
           </button>
         )}

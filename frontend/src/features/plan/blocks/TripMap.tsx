@@ -4,6 +4,7 @@ import L from 'leaflet'
 import { useMapTiles } from '../../../hooks/useMapTiles'
 import type { PlanMapLeg, PlanMapPlace, PlanTransportMode } from '../../../types'
 import { pickedOption, MODE_LABEL } from '../planModel'
+import { t } from '../../../i18n'
 
 /** Line style per mode — rail ticks, dashed bus, dotted walk, long-dash ferry, thin arc for flights. */
 export const MODE_STROKE: Record<PlanTransportMode, { dash?: string; weight: number; color: string }> = {
@@ -25,7 +26,7 @@ const arc = (a: [number, number], b: [number, number]): [number, number][] => {
   const [mx, my] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
   const d = Math.hypot(b[0] - a[0], b[1] - a[1])
   const c: [number, number] = [mx + (b[1] - a[1]) * 0.18, my - (b[0] - a[0]) * 0.18]
-  for (let t = 0; t <= 1.0001; t += 0.05) pts.push([(1 - t) ** 2 * a[0] + 2 * (1 - t) * t * c[0] + t * t * b[0], (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * c[1] + t * t * b[1]])
+  for (let timer = 0; timer <= 1.0001; timer += 0.05) pts.push([(1 - timer) ** 2 * a[0] + 2 * (1 - timer) * timer * c[0] + timer * timer * b[0], (1 - timer) ** 2 * a[1] + 2 * (1 - timer) * timer * c[1] + timer * timer * b[1]])
   return d > 0 ? pts : [a, b]
 }
 
@@ -53,8 +54,8 @@ function KeepSized() {
     const el = map.getContainer()
     const ro = new ResizeObserver(() => map.invalidateSize({ animate: false }))
     ro.observe(el)
-    const t = window.setTimeout(() => map.invalidateSize(), 250)
-    return () => { ro.disconnect(); window.clearTimeout(t) }
+    const timer = window.setTimeout(() => map.invalidateSize(), 250)
+    return () => { ro.disconnect(); window.clearTimeout(timer) }
   }, [map])
   return null
 }
@@ -101,7 +102,7 @@ export default function TripMap({ places, legs, activeId, onSelect, onMove, onAd
         <Tooltip direction="top" offset={[0, -14]}>{p.name}</Tooltip>
       </Marker>)}
     </MapContainer>
-    {!located.length && <div className="plan-map-empty">{adding ? 'Kliknij na mapie, aby postawić pierwsze miejsce' : 'Dodaj miejsca — pojawią się tutaj z trasą między nimi'}</div>}
+    {!located.length && <div className="plan-map-empty">{adding ? t('Kliknij na mapie, aby postawić pierwsze miejsce') : t('Dodaj miejsca — pojawią się tutaj z trasą między nimi')}</div>}
   </div>
 }
 

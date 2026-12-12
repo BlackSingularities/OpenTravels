@@ -1,6 +1,7 @@
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { axisStyle, chartTooltipStyle, useChartPalette } from '../../../config/chartTheme'
 import type { LatLng } from './model'
+import { t } from '../../../i18n'
 
 interface Props {
   series: { km: number; ele: number; at: LatLng }[]
@@ -11,7 +12,7 @@ interface Props {
 export default function ElevationProfile({ series, onHover }: Props) {
   const palette = useChartPalette()
   if (series.length < 2) {
-    return <div className="gs-empty">Profil wysokości pojawi się dla odcinków wyznaczonych po drogach, ścieżkach lub torach.</div>
+    return <div className="gs-empty">{t('Profil wysokości pojawi się dla odcinków wyznaczonych po drogach, ścieżkach lub torach.')}</div>
   }
   const color = palette.seriesAt(1)
   return (
@@ -36,7 +37,7 @@ export default function ElevationProfile({ series, onHover }: Props) {
           <YAxis dataKey="ele" tick={axisStyle} width={44} tickFormatter={v => `${v}`} domain={['auto', 'auto']} />
           <Tooltip
             contentStyle={chartTooltipStyle}
-            formatter={(v) => [`${v} m n.p.m.`, 'Wysokość']}
+            formatter={(v) => [`${v} m n.p.m.`, t('Wysokość')]}
             labelFormatter={(v) => `${v} km`}
           />
           <Area type="monotone" dataKey="ele" stroke={color} strokeWidth={2} fill="url(#gs-ele)" isAnimationActive={false} />

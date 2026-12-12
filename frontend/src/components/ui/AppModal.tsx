@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { X } from 'lucide-react'
+import { t } from '../../i18n'
 
 interface AppModalProps {
   children: ReactNode
@@ -44,13 +45,13 @@ export default function AppModal({
       className="expense-modal active app-modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label={title || 'Okno dialogowe'}
+      aria-label={title || t('Okno dialogowe')}
       onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}
     >
       <div className={`expense-modal-content app-modal-content ${contentClassName}`} style={{ maxWidth }}>
         {(title || subtitle || icon) && (
           <div className="expense-modal-header app-modal-header">
-            <button className="expense-modal-close" onClick={onClose} title="Zamknij" type="button" aria-label="Zamknij">
+            <button className="expense-modal-close" onClick={onClose} title={t('Zamknij')} type="button" aria-label={t('Zamknij')}>
               <X size={16} />
             </button>
             {icon && <div className="expense-modal-icon app-modal-icon">{icon}</div>}

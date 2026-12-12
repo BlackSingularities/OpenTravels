@@ -11,6 +11,7 @@ import MarkerSpiderfy from './MarkerSpiderfy'
 import ClusterLayer, { type PointMarker } from './ClusterLayer'
 import MapDock, { type DockGroup } from './MapDock'
 import { parseCoords as pc, greatCircle, pinIcon, chipIcon, photoIcon, endpointIcon } from './mapVisuals'
+import { locale, t } from '../../i18n'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -83,8 +84,8 @@ const TFA: Record<string, AppIconName> = {
   motorcycle: 'motorcycle', helicopter: 'helicopter', other: 'compass',
 }
 const TYPE_LABEL: Record<string, string> = {
-  flight: 'Lot', car: 'Auto', train: 'Pociąg', bus: 'Autobus', ferry: 'Prom',
-  taxi: 'Taxi', metro: 'Metro', tram: 'Tramwaj', walk: 'Spacer', other: 'Inne',
+  flight: t('Lot'), car: t('Auto'), train: t('Pociąg'), bus: t('Autobus'), ferry: t('Prom'),
+  taxi: t('Taxi'), metro: t('Metro'), tram: t('Tramwaj'), walk: t('Spacer'), other: t('Inne'),
 }
 
 const PLACE_TONES = {
@@ -122,7 +123,7 @@ function fmin(m?: number) {
 }
 function fkm(km: number) {
   if (km >= 1000) return `${(km / 1000).toFixed(1)} tys. km`
-  return `${Math.round(km).toLocaleString('pl-PL')} km`
+  return `${Math.round(km).toLocaleString(locale)} km`
 }
 // A route "has a real track" when it carries an actual GPS/CSV path, not just
 // a from→to straight line. Shared by rendering, stats, and legend counts so
@@ -134,22 +135,22 @@ function hasTrack(hasGPS: boolean | undefined, coords: [number, number][] | unde
 // ─── Layer config ─────────────────────────────────────────────────────────────
 
 const LAYERS = [
-  { key: 'flights',        label: 'Loty',        icon: 'plane',      group: 'transport', tone: TC.flight },
-  { key: 'carTrips',       label: 'Auta',        icon: 'car',        group: 'transport', tone: TC.car },
-  { key: 'trains',         label: 'Pociągi',     icon: 'train',      group: 'transport', tone: TC.train },
-  { key: 'buses',          label: 'Autobusy',    icon: 'bus',        group: 'transport', tone: TC.bus },
-  { key: 'ferries',        label: 'Promy',       icon: 'ferry',      group: 'transport', tone: TC.ferry },
-  { key: 'metros',         label: 'Metro',       icon: 'metro',      group: 'transport', tone: TC.metro },
-  { key: 'trams',          label: 'Tramwaje',    icon: 'tram',       group: 'transport', tone: TC.tram },
-  { key: 'taxis',          label: 'Taxi',        icon: 'taxi',       group: 'transport', tone: TC.taxi },
-  { key: 'walks',          label: 'Spacery',     icon: 'walk',       group: 'transport', tone: TC.walk },
-  { key: 'others',         label: 'Inne',        icon: 'compass',    group: 'transport', tone: TC.other },
-  { key: 'accommodations', label: 'Hotele',      icon: 'hotel',      group: 'places',    tone: PLACE_TONES.hotel },
-  { key: 'activities',     label: 'Aktywności',  icon: 'attraction', group: 'places',    tone: PLACE_TONES.activity },
-  { key: 'restaurants',    label: 'Restauracje', icon: 'food',       group: 'places',    tone: PLACE_TONES.restaurant },
-  { key: 'attractions',    label: 'Atrakcje',    icon: 'ticket',     group: 'places',    tone: PLACE_TONES.attraction },
-  { key: 'photos',         label: 'Zdjęcia',     icon: 'camera',     group: 'media',     tone: PLACE_TONES.photo },
-  { key: 'souvenirs',      label: 'Zakupy',      icon: 'gift',       group: 'media',     tone: PLACE_TONES.souvenir },
+  { key: 'flights',        label: t('Loty'),        icon: 'plane',      group: 'transport', tone: TC.flight },
+  { key: 'carTrips',       label: t('Auta'),        icon: 'car',        group: 'transport', tone: TC.car },
+  { key: 'trains',         label: t('Pociągi'),     icon: 'train',      group: 'transport', tone: TC.train },
+  { key: 'buses',          label: t('Autobusy'),    icon: 'bus',        group: 'transport', tone: TC.bus },
+  { key: 'ferries',        label: t('Promy'),       icon: 'ferry',      group: 'transport', tone: TC.ferry },
+  { key: 'metros',         label: t('Metro'),       icon: 'metro',      group: 'transport', tone: TC.metro },
+  { key: 'trams',          label: t('Tramwaje'),    icon: 'tram',       group: 'transport', tone: TC.tram },
+  { key: 'taxis',          label: t('Taxi'),        icon: 'taxi',       group: 'transport', tone: TC.taxi },
+  { key: 'walks',          label: t('Spacery'),     icon: 'walk',       group: 'transport', tone: TC.walk },
+  { key: 'others',         label: t('Inne'),        icon: 'compass',    group: 'transport', tone: TC.other },
+  { key: 'accommodations', label: t('Hotele'),      icon: 'hotel',      group: 'places',    tone: PLACE_TONES.hotel },
+  { key: 'activities',     label: t('Aktywności'),  icon: 'attraction', group: 'places',    tone: PLACE_TONES.activity },
+  { key: 'restaurants',    label: t('Restauracje'), icon: 'food',       group: 'places',    tone: PLACE_TONES.restaurant },
+  { key: 'attractions',    label: t('Atrakcje'),    icon: 'ticket',     group: 'places',    tone: PLACE_TONES.attraction },
+  { key: 'photos',         label: t('Zdjęcia'),     icon: 'camera',     group: 'media',     tone: PLACE_TONES.photo },
+  { key: 'souvenirs',      label: t('Zakupy'),      icon: 'gift',       group: 'media',     tone: PLACE_TONES.souvenir },
 ] as const
 type LayerKey = typeof LAYERS[number]['key']
 type Visible = Record<LayerKey, boolean>
@@ -161,9 +162,9 @@ const TRANSPORT_LAYERS: [LayerKey, string][] = [
   ['metros', 'metro'], ['trams', 'tram'], ['walks', 'walk'], ['others', 'other'],
 ]
 
-function cnt(key: LayerKey, d: MapData, byType: (t: string) => Transport[], gpsOnly: boolean): number {
+function cnt(key: LayerKey, d: MapData, byType: (entry: string) => Transport[], gpsOnly: boolean): number {
   const only = <T,>(items: T[], test: (i: T) => boolean) => gpsOnly ? items.filter(test) : items
-  const tr = (t: string) => only(byType(t), x => hasTrack(x.hasGPS, x.gpsCoordinates)).length
+  const tr = (entry: string) => only(byType(entry), x => hasTrack(x.hasGPS, x.gpsCoordinates)).length
   switch (key) {
     case 'flights':        return only(d.flights ?? d.flightArcs ?? [], f => hasTrack(f.hasGPS, f.gpsCoordinates)).length
     case 'carTrips':       return only(d.carTrips ?? [], c => hasTrack(c.hasGPS, c.gpsCoordinates)).length
@@ -186,9 +187,9 @@ function cnt(key: LayerKey, d: MapData, byType: (t: string) => Transport[], gpsO
 }
 
 const GROUPS: { label: string; keys: LayerKey[] }[] = [
-  { label: 'Transport', keys: ['flights', 'carTrips', 'trains', 'buses', 'ferries', 'metros', 'trams', 'taxis', 'walks', 'others'] },
-  { label: 'Miejsca',   keys: ['accommodations', 'activities', 'restaurants', 'attractions'] },
-  { label: 'Zapisy',    keys: ['photos', 'souvenirs'] },
+  { label: t('Transport'), keys: ['flights', 'carTrips', 'trains', 'buses', 'ferries', 'metros', 'trams', 'taxis', 'walks', 'others'] },
+  { label: t('Miejsca'),   keys: ['accommodations', 'activities', 'restaurants', 'attractions'] },
+  { label: t('Zapisy'),    keys: ['photos', 'souvenirs'] },
 ]
 
 // ─── Map instance bridge (for recenter) ─────────────────────────────────────────
@@ -199,7 +200,7 @@ function computeBounds(data: MapData): L.LatLngBounds | null {
   data.flights?.forEach(f => { add(f.from.coordinates); add(f.to.coordinates) })
   data.flightArcs?.forEach(f => { add(f.from.coordinates); add(f.to.coordinates) })
   data.carTrips?.forEach(c => { add(c.fromCoordinates); add(c.toCoordinates) })
-  data.otherTransports?.forEach(t => { add(t.fromCoordinates); add(t.toCoordinates) })
+  data.otherTransports?.forEach(transport => { add(transport.fromCoordinates); add(transport.toCoordinates) })
   data.accommodationPins?.forEach(a => add(a.coordinates))
   data.activities?.forEach(a => add(a.coordinates))
   data.attractions?.forEach(a => add(a.coordinates))
@@ -212,8 +213,8 @@ function MapBridge({ data, focusBounds, onMap }: { data: MapData; focusBounds?: 
   useEffect(() => {
     const b = focusBounds ? L.latLngBounds(focusBounds) : computeBounds(data)
     if (b) {
-      const t = setTimeout(() => { try { map.fitBounds(b, { padding: [60, 60], maxZoom: 15 }) } catch {} }, 400)
-      return () => clearTimeout(t)
+      const timer = setTimeout(() => { try { map.fitBounds(b, { padding: [60, 60], maxZoom: 15 }) } catch {} }, 400)
+      return () => clearTimeout(timer)
     }
   }, [map, data, focusBounds])
   return null
@@ -284,7 +285,7 @@ function FlightRoute({ f, showMarkers, gpsOnly }: { f: Flight; showMarkers: bool
         <div className="map-pop">
           <p className="map-pop__title">
             <AppIcon name="plane" /> {f.airline} {f.flightNumber}
-            <span className="map-pop__tag" style={{ background: TC.flight }}>Lot</span>
+            <span className="map-pop__tag" style={{ background: TC.flight }}>{t('Lot')}</span>
           </p>
           <p className="map-pop__route">{f.from.city} <AppIcon name="arrow-right" size={14} className="arr" /> {f.to.city}</p>
           {f.departureTime && <p className="map-pop__sub"><AppIcon name="calendar" /> {fd(f.departureTime)}</p>}
@@ -293,7 +294,7 @@ function FlightRoute({ f, showMarkers, gpsOnly }: { f: Flight; showMarkers: bool
             {f.duration ? <span><AppIcon name="clock" /> {fmin(f.duration)}</span> : null}
             {f.aircraft ? <span><AppIcon name="plane" /> {f.aircraft}</span> : null}
           </div>
-          {!track && <p className="map-pop__note">* trasa przybliżona (ortodroma, brak śladu GPS)</p>}
+          {!track && <p className="map-pop__note">{t('* trasa przybliżona (ortodroma, brak śladu GPS)')}</p>}
         </div>
       </RouteLine>
       {showMarkers && (
@@ -321,8 +322,8 @@ function CarRoute({ c, showMarkers, gpsOnly }: { c: CarTrip; showMarkers: boolea
       <RouteLine positions={pts} color={TC.car} approx={!track}>
         <div className="map-pop">
           <p className="map-pop__title">
-            <AppIcon name="car" /> Przejazd
-            <span className="map-pop__tag" style={{ background: TC.car }}>Auto</span>
+            <AppIcon name="car" /> {t('Przejazd')}
+            <span className="map-pop__tag" style={{ background: TC.car }}>{t('Auto')}</span>
           </p>
           <p className="map-pop__route">{c.from} <AppIcon name="arrow-right" size={14} className="arr" /> {c.to}</p>
           {c.vehicle && <p className="map-pop__sub"><AppIcon name="car" /> {c.vehicle}</p>}
@@ -331,7 +332,7 @@ function CarRoute({ c, showMarkers, gpsOnly }: { c: CarTrip; showMarkers: boolea
             {c.distance ? <span><AppIcon name="distance" /> {c.distance} km</span> : null}
             {c.duration ? <span><AppIcon name="clock" /> {fmin(c.duration)}</span> : null}
           </div>
-          {!track && <p className="map-pop__note">* trasa przybliżona (brak GPS)</p>}
+          {!track && <p className="map-pop__note">{t('* trasa przybliżona (brak GPS)')}</p>}
         </div>
       </RouteLine>
       {showMarkers && (
@@ -344,37 +345,37 @@ function CarRoute({ c, showMarkers, gpsOnly }: { c: CarTrip; showMarkers: boolea
   )
 }
 
-function TransportRoute({ t, showMarkers, gpsOnly }: { t: Transport; showMarkers: boolean; gpsOnly: boolean }) {
-  const from = pc(t.fromCoordinates); const to = pc(t.toCoordinates)
+function TransportRoute({ t: transport, showMarkers, gpsOnly }: { t: Transport; showMarkers: boolean; gpsOnly: boolean }) {
+  const from = pc(transport.fromCoordinates); const to = pc(transport.toCoordinates)
   if (!from || !to) return null
-  const track = hasTrack(t.hasGPS, t.gpsCoordinates)
+  const track = hasTrack(transport.hasGPS, transport.gpsCoordinates)
   if (gpsOnly && !track) return null
-  const pts: [number, number][] = track ? t.gpsCoordinates : [from, to]
-  const color = TC[t.type] ?? '#64748b'
-  const iconName = TFA[t.type] ?? 'compass'
-  const endpoint = ENDPOINT_ICONS[t.type] ?? ENDPOINT_ICONS.other
+  const pts: [number, number][] = track ? transport.gpsCoordinates : [from, to]
+  const color = TC[transport.type] ?? '#64748b'
+  const iconName = TFA[transport.type] ?? 'compass'
+  const endpoint = ENDPOINT_ICONS[transport.type] ?? ENDPOINT_ICONS.other
   return (
     <>
       <RouteLine positions={pts} color={color} approx={!track}>
         <div className="map-pop">
           <p className="map-pop__title">
-            <AppIcon name={iconName} /> {TYPE_LABEL[t.type] ?? 'Transport'}
-            <span className="map-pop__tag" style={{ background: color }}>{TYPE_LABEL[t.type] ?? t.type}</span>
+            <AppIcon name={iconName} /> {TYPE_LABEL[transport.type] ?? t('Transport')}
+            <span className="map-pop__tag" style={{ background: color }}>{TYPE_LABEL[transport.type] ?? transport.type}</span>
           </p>
-          <p className="map-pop__route">{t.from} <AppIcon name="arrow-right" size={14} className="arr" /> {t.to}</p>
+          <p className="map-pop__route">{transport.from} <AppIcon name="arrow-right" size={14} className="arr" /> {transport.to}</p>
           <div className="map-pop__meta">
-            {t.departureTime ? <span><AppIcon name="calendar" /> {fd(t.departureTime)}</span> : null}
-            {t.distance ? <span><AppIcon name="distance" /> {t.distance} km</span> : null}
-            {t.price ? <span className="map-pop__price"><AppIcon name="wallet" /> {t.price} {t.currency ?? 'PLN'}</span> : null}
+            {transport.departureTime ? <span><AppIcon name="calendar" /> {fd(transport.departureTime)}</span> : null}
+            {transport.distance ? <span><AppIcon name="distance" /> {transport.distance} km</span> : null}
+            {transport.price ? <span className="map-pop__price"><AppIcon name="wallet" /> {transport.price} {transport.currency ?? 'PLN'}</span> : null}
           </div>
-          {t.notes && <p className="map-pop__note">{t.notes.length > 90 ? t.notes.slice(0, 90) + '…' : t.notes}</p>}
-          {!track && <p className="map-pop__note">* trasa przybliżona (brak GPS)</p>}
+          {transport.notes && <p className="map-pop__note">{transport.notes.length > 90 ? transport.notes.slice(0, 90) + '…' : transport.notes}</p>}
+          {!track && <p className="map-pop__note">{t('* trasa przybliżona (brak GPS)')}</p>}
         </div>
       </RouteLine>
       {showMarkers && (
         <>
-          <Marker position={from} icon={endpoint}><Popup><div className="map-pop"><p className="map-pop__title"><AppIcon name="pin" /> {t.from}</p></div></Popup></Marker>
-          <Marker position={to} icon={endpoint}><Popup><div className="map-pop"><p className="map-pop__title"><AppIcon name="pin" /> {t.to}</p></div></Popup></Marker>
+          <Marker position={from} icon={endpoint}><Popup><div className="map-pop"><p className="map-pop__title"><AppIcon name="pin" /> {transport.from}</p></div></Popup></Marker>
+          <Marker position={to} icon={endpoint}><Popup><div className="map-pop"><p className="map-pop__title"><AppIcon name="pin" /> {transport.to}</p></div></Popup></Marker>
         </>
       )}
     </>
@@ -392,8 +393,8 @@ function AccPopup({ a }: { a: AccPin }) {
       {a.checkIn && <p className="map-pop__sub"><AppIcon name="calendar" /> {fd(a.checkIn)} – {fd(a.checkOut)}</p>}
       <div className="map-pop__meta">
         {a.beds ? <span><AppIcon name="bed" /> {a.beds}</span> : null}
-        {a.wifi ? <span><AppIcon name="wifi" /> Wi-Fi</span> : null}
-        {a.airConditioning ? <span><AppIcon name="settings" /> Klima</span> : null}
+        {a.wifi ? <span><AppIcon name="wifi" /> {t('Wi-Fi')}</span> : null}
+        {a.airConditioning ? <span><AppIcon name="settings" /> {t('Klima')}</span> : null}
         {a.price ? <span className="map-pop__price"><AppIcon name="wallet" /> {a.price} {a.currency ?? 'PLN'}</span> : null}
       </div>
     </div>
@@ -435,7 +436,7 @@ function MapCompass({ map }: { map: L.Map | null }) {
     <button
       type="button"
       className="map-icon-btn map-compass"
-      title="Przeciągnij, aby obrócić mapę · kliknij, aby ustawić północ"
+      title={t('Przeciągnij, aby obrócić mapę · kliknij, aby ustawić północ')}
       onPointerDown={e => {
         const r = e.currentTarget.getBoundingClientRect()
         const cx = r.left + r.width / 2, cy = r.top + r.height / 2
@@ -509,8 +510,8 @@ export default function WorldMap2D({
   const mapOther = useMemo(() => data.otherTransports ?? [], [data.otherTransports])
   const byType = useMemo(() => {
     const m = new Map<string, Transport[]>()
-    mapOther.forEach(t => { const arr = m.get(t.type) ?? []; arr.push(t); m.set(t.type, arr) })
-    return (t: string) => m.get(t) ?? []
+    mapOther.forEach(transport => { const arr = m.get(transport.type) ?? []; arr.push(transport); m.set(transport.type, arr) })
+    return (entry: string) => m.get(entry) ?? []
   }, [mapOther])
 
   // Sample photos max 2000
@@ -585,7 +586,7 @@ export default function WorldMap2D({
       (p: PhotoPin) => (
         <div className="map-pop">
           {p.thumbnailPath && <img className="map-pop__img" src={imgUrl(p.thumbnailPath)} alt="" />}
-          <p className="map-pop__title"><AppIcon name="camera" /> {p.title || p.location || 'Zdjęcie'}</p>
+          <p className="map-pop__title"><AppIcon name="camera" /> {p.title || p.location || t('Zdjęcie')}</p>
           {p.date && <p className="map-pop__sub"><AppIcon name="calendar" /> {fd(p.date)}</p>}
         </div>
       ), 10)
@@ -616,7 +617,7 @@ export default function WorldMap2D({
     if (visible.flights) eligible(mapFlights, f => hasTrack(f.hasGPS, f.gpsCoordinates)).forEach(f => addRoute(f.distance))
     if (visible.carTrips) eligible(data.carTrips ?? [], c => hasTrack(c.hasGPS, c.gpsCoordinates)).forEach(c => addRoute(c.distance))
     TRANSPORT_LAYERS.forEach(([key, type]) => {
-      if (visible[key]) eligible(byType(type), t => hasTrack(t.hasGPS, t.gpsCoordinates)).forEach(t => addRoute(t.distance))
+      if (visible[key]) eligible(byType(type), transport => hasTrack(transport.hasGPS, transport.gpsCoordinates)).forEach(transport => addRoute(transport.distance))
     })
     if (visible.accommodations) places += data.accommodationPins?.length ?? 0
     if (visible.activities) places += data.activities?.length ?? 0
@@ -646,16 +647,16 @@ export default function WorldMap2D({
 
       {/* ── Toolbar (top-right) ────────────────────────────── */}
       <div className="map-toolbar">
-        <button className="map-icon-btn" title="Wyśrodkuj na zapisanych miejscach" onClick={recenter}>
+        <button className="map-icon-btn" title={t('Wyśrodkuj na zapisanych miejscach')} onClick={recenter}>
           <AppIcon name="locate" />
         </button>
-        <button className="map-icon-btn" title={isFullscreen ? 'Zamknij pełny ekran' : 'Pełny ekran'} onClick={toggleFullscreen}>
+        <button className="map-icon-btn" title={isFullscreen ? t('Zamknij pełny ekran') : t('Pełny ekran')} onClick={toggleFullscreen}>
           <AppIcon name={isFullscreen ? 'minimize' : 'maximize'} />
         </button>
         <MapCompass map={map} />
         <div className="map-zoom">
-          <button type="button" className="map-icon-btn" title="Przybliż" onClick={() => zoomBy(1)}><AppIcon name="plus" /></button>
-          <button type="button" className="map-icon-btn" title="Oddal" onClick={() => zoomBy(-1)}><AppIcon name="minus" /></button>
+          <button type="button" className="map-icon-btn" title={t('Przybliż')} onClick={() => zoomBy(1)}><AppIcon name="plus" /></button>
+          <button type="button" className="map-icon-btn" title={t('Oddal')} onClick={() => zoomBy(-1)}><AppIcon name="minus" /></button>
         </div>
       </div>
 
@@ -667,7 +668,7 @@ export default function WorldMap2D({
         {visible.flights && mapFlights.map(f => <FlightRoute key={f.id} f={f} showMarkers={showMarkers} gpsOnly={gpsOnly} />)}
         {visible.carTrips && data.carTrips?.map(c => <CarRoute key={c.id} c={c} showMarkers={showMarkers} gpsOnly={gpsOnly} />)}
         {TRANSPORT_LAYERS.map(([key, type]) =>
-          visible[key] && byType(type).map(t => <TransportRoute key={t.id} t={t} showMarkers={showMarkers} gpsOnly={gpsOnly} />)
+          visible[key] && byType(type).map(transport => <TransportRoute key={transport.id} t={transport} showMarkers={showMarkers} gpsOnly={gpsOnly} />)
         )}
 
         <ClusterLayer points={points} />
@@ -677,21 +678,21 @@ export default function WorldMap2D({
       {/* ── Stats pill (top-center) ────────────────────────── */}
       {(stats.routes > 0 || stats.places > 0) && (
         <div className="map-stats">
-          {stats.routes > 0 && <span className="map-stats__item"><AppIcon name="route" /> <span className="map-stats__num">{stats.routes}</span> tras</span>}
+          {stats.routes > 0 && <span className="map-stats__item"><AppIcon name="route" /> <span className="map-stats__num">{stats.routes}</span> {t('tras')}</span>}
           {stats.km > 0 && <span className="map-stats__item"><AppIcon name="distance" /> <span className="map-stats__num">{fkm(stats.km)}</span></span>}
-          {stats.places > 0 && <span className="map-stats__item"><AppIcon name="pin" /> <span className="map-stats__num">{stats.places}</span> miejsc</span>}
+          {stats.places > 0 && <span className="map-stats__item"><AppIcon name="pin" /> <span className="map-stats__num">{stats.places}</span> {t('miejsc')}</span>}
           {stats.countries > 0 && <span className="map-stats__item"><AppIcon name="countries" /> <span className="map-stats__num">{stats.countries}</span></span>}
-          {gpsOnly && <span className="map-stats__item map-stats__badge" title="Ukryto przybliżone trasy bez GPS/CSV">tylko ślady</span>}
+          {gpsOnly && <span className="map-stats__item map-stats__badge" title={t('Ukryto przybliżone trasy bez GPS/CSV')}>{t('tylko ślady')}</span>}
         </div>
       )}
 
       {/* ── Dock: scope, view switches and layers ──────────── */}
       <MapDock
         years={availableYears.map(y => ({ value: String(y), label: String(y) }))}
-        travels={availableTravels.map(t => ({
-          value: t.id,
-          label: t.name,
-          hint: t.startDate ? t.startDate.slice(0, 10).split('-').reverse().join('.') : undefined,
+        travels={availableTravels.map(entry => ({
+          value: entry.id,
+          label: entry.name,
+          hint: entry.startDate ? entry.startDate.slice(0, 10).split('-').reverse().join('.') : undefined,
         }))}
         year={yearFilter ? String(yearFilter) : undefined}
         travelId={travelIdFilter}

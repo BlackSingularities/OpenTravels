@@ -1,4 +1,5 @@
 import type { ElementType } from 'react'
+import { t } from '../../i18n'
 
 interface EmptyStateProps {
   icon?: ElementType
@@ -8,8 +9,8 @@ interface EmptyStateProps {
 
 export default function EmptyState({
   icon: Icon,
-  title = 'Brak wyników',
-  description = 'Nie znaleziono pasujących elementów.',
+  title = t('Brak wyników'),
+  description = t('Nie znaleziono pasujących elementów.'),
 }: EmptyStateProps) {
   return (
     <div className="empty-state-wrap">

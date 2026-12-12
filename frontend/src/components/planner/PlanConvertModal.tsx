@@ -7,6 +7,7 @@ import { formatCurrency, formatDate, pluralize } from '../../utils/formatters'
 import OperationAlert from '../ui/OperationAlert'
 import type { PlanConvertSelection, TravelPlan } from '../../types/planner'
 import type { TravelSummary } from '../../types'
+import { t } from '../../i18n'
 
 interface Props {
   plan: TravelPlan
@@ -108,7 +109,7 @@ export default function PlanConvertModal({ plan, onClose, onConverted }: Props) 
       const result = await plannerApi.convert(plan.id, selection)
       onConverted(result)
     } catch (err: any) {
-      setError(err?.response?.data?.detail || err?.message || 'Nie udało się utworzyć podróży.')
+      setError(err?.response?.data?.detail || err?.message || t('Nie udało się utworzyć podróży.'))
       setSubmitting(false)
     }
   }
@@ -119,29 +120,29 @@ export default function PlanConvertModal({ plan, onClose, onConverted }: Props) 
     <div className="plan-convert-backdrop" role="dialog" aria-modal="true" onClick={onClose}>
       <div className="plan-convert" onClick={e => e.stopPropagation()}>
         <header>
-          <h3>Utwórz podróż z planu</h3>
-          <button type="button" onClick={onClose} aria-label="Zamknij"><X size={16} /></button>
+          <h3>{t('Utwórz podróż z planu')}</h3>
+          <button type="button" onClick={onClose} aria-label={t('Zamknij')}><X size={16} /></button>
         </header>
 
         <div className="plan-convert-body">
           <div className="field">
-            <label htmlFor="convert-target">Gdzie zapisać</label>
+            <label htmlFor="convert-target">{t('Gdzie zapisać')}</label>
             <select id="convert-target" value={target} onChange={e => setTarget(e.target.value)}>
-              <option value="">Utwórz nową podróż „{plan.meta?.title || 'Plan'}”</option>
+              <option value="">{t('Utwórz nową podróż „')}{plan.meta?.title || t('Plan')}”</option>
               {travels.map(travel => (
-                <option key={travel.id} value={travel.id}>Dopisz do: {travel.name}</option>
+                <option key={travel.id} value={travel.id}>{t('Dopisz do:')} {travel.name}</option>
               ))}
             </select>
           </div>
 
           <div className="plan-convert-actions-row">
-            <button type="button" onClick={() => selectAll(true)}>Zaznacz wszystko</button>
-            <button type="button" onClick={() => selectAll(false)}>Wyczyść</button>
+            <button type="button" onClick={() => selectAll(true)}>{t('Zaznacz wszystko')}</button>
+            <button type="button" onClick={() => selectAll(false)}>{t('Wyczyść')}</button>
           </div>
 
           {accommodationOptions.length > 0 && (
             <section className="plan-convert-group">
-              <h4>Noclegi ({accommodations.size}/{accommodationOptions.length})</h4>
+              <h4>{t('Noclegi (')}{accommodations.size}/{accommodationOptions.length})</h4>
               {accommodationOptions.map((option, i) => (
                 <label key={i}>
                   <input
@@ -166,12 +167,12 @@ export default function PlanConvertModal({ plan, onClose, onConverted }: Props) 
             return (
               <section key={dayIndex} className="plan-convert-group">
                 <h4>
-                  Dzień {day.day}
+                  {t('Dzień')} {day.day}
                   {day.city && <> · {day.city}</>}
                   {day.date && <> · {formatDate(day.date)}</>}
                   <span className="plan-convert-count">{picked}/{dayTotal}</span>
                   <button type="button" onClick={() => toggleWholeDay(dayIndex, picked < dayTotal)}>
-                    {picked < dayTotal ? 'zaznacz dzień' : 'odznacz'}
+                    {picked < dayTotal ? t('zaznacz dzień') : 'odznacz'}
                   </button>
                 </h4>
                 {(day.blocks ?? []).map((block, blockIndex) => (
@@ -207,15 +208,15 @@ export default function PlanConvertModal({ plan, onClose, onConverted }: Props) 
 
         <footer>
           <span className="plan-convert-summary">
-            Do utworzenia: {pluralize(counts.accommodations, 'nocleg', 'noclegi', 'noclegów')},{' '}
+            {t('Do utworzenia:')} {pluralize(counts.accommodations, 'nocleg', 'noclegi', 'noclegów')},{' '}
             {pluralize(counts.blocks, 'aktywność', 'aktywności', 'aktywności')},{' '}
             {pluralize(counts.legs, 'przejazd', 'przejazdy', 'przejazdów')}.
           </span>
           <div>
-            <button type="button" className="btn-secondary" onClick={onClose} disabled={submitting}>Anuluj</button>
+            <button type="button" className="btn-secondary" onClick={onClose} disabled={submitting}>{t('Anuluj')}</button>
             <button type="button" className="btn-primary" onClick={submit} disabled={submitting || (total === 0 && !!target)}>
               {submitting && <Loader2 size={15} className="spin-icon" />}
-              {submitting ? 'Tworzenie…' : 'Utwórz'}
+              {submitting ? t('Tworzenie…') : t('Utwórz')}
             </button>
           </div>
         </footer>

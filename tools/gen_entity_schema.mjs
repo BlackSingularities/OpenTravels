@@ -22,11 +22,13 @@ const sources = ['constants.ts', 'entityFields.ts']
 const out = mkdtempSync(join(tmpdir(), 'entity-schema-'))
 const hash = createHash('sha256')
 try {
+  // The backend always gets the Polish texts.
+  writeFileSync(join(out, 'i18n.mjs'), 'export const t = text => text\n')
   for (const name of sources) {
     const src = readFileSync(join(cfg, name), 'utf8')
     hash.update(src.replace(/\r\n/g, '\n'))
     const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText
-    writeFileSync(join(out, name.replace(/\.ts$/, '.mjs')), js.replace(/from '\.\/constants'/g, "from './constants.mjs'"))
+    writeFileSync(join(out, name.replace(/\.ts$/, '.mjs')), js.replace(/from '\.\/constants'/g, "from './constants.mjs'").replace(/from '\.\.\/i18n'/g, "from './i18n.mjs'"))
   }
   const ef = await import(pathToFileURL(join(out, 'entityFields.mjs')).href)
   const constants = await import(pathToFileURL(join(out, 'constants.mjs')).href)

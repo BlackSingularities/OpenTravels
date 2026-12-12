@@ -8,6 +8,7 @@ import { imgUrl } from '../../utils/imageUrl'
 import EditorModal from '../../components/ui/EditorModal'
 import TagInput from '../../components/ui/TagInput'
 import FileDropArea from '../../components/ui/FileDropArea'
+import { t } from '../../i18n'
 
 interface StepBasicInfoProps {
   travelId: string | null
@@ -64,7 +65,7 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
   const handleCoverChange = async (file: File | undefined) => {
     if (!file) return
     if (!travelId) {
-      setError('Najpierw zapisz podstawowe dane podróży, aby móc dodać okładkę.')
+      setError(t('Najpierw zapisz podstawowe dane podróży, aby móc dodać okładkę.'))
       return
     }
     setCoverUploading(true)
@@ -73,7 +74,7 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
       const result = await editorApi.uploadImage(travelId, file, 'cover')
       setCoverUrl(result.url)
     } catch {
-      setError('Błąd podczas uploadu okładki.')
+      setError(t('Błąd podczas uploadu okładki.'))
     } finally {
       setCoverUploading(false)
     }
@@ -82,7 +83,7 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!name.trim() || !startDate || !endDate) {
-      setError('Wypełnij wymagane pola: nazwa, data rozpoczęcia, data zakończenia.')
+      setError(t('Wypełnij wymagane pola: nazwa, data rozpoczęcia, data zakończenia.'))
       return
     }
     setSaving(true)
@@ -112,7 +113,7 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
       setTimeout(() => setSaved(false), 2000)
       onSaved(savedId, { ...data, id: savedId })
     } catch {
-      setError('Błąd podczas zapisu. Sprawdź połączenie z serwerem.')
+      setError(t('Błąd podczas zapisu. Sprawdź połączenie z serwerem.'))
     } finally {
       setSaving(false)
     }
@@ -156,33 +157,33 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
   }
 
   return (
-    <EdStep title={travelId ? 'Podstawowe informacje' : 'Nowa podróż'}
-      lead={travelId ? 'Nazwa, daty, kraje i uczestnicy. Daty wyznaczają dni na osi czasu i w każdym kroku edytora.' : 'Zacznij od nazwy i dat. Po zapisaniu odblokują się noclegi, transport, wydatki, zdjęcia i plan.'}>
+    <EdStep title={travelId ? t('Podstawowe informacje') : t('Nowa podróż')}
+      lead={travelId ? t('Nazwa, daty, kraje i uczestnicy. Daty wyznaczają dni na osi czasu i w każdym kroku edytora.') : t('Zacznij od nazwy i dat. Po zapisaniu odblokują się noclegi, transport, wydatki, zdjęcia i plan.')}>
       <form className="editor-form" onSubmit={handleSubmit}>
         <div className="field">
-          <label>Nazwa podróży *</label>
+          <label>{t('Nazwa podróży *')}</label>
           <input
             type="text"
             value={name}
             onChange={e => setName(e.target.value)}
-            placeholder="np. Wakacje w Norwegii 2024"
+            placeholder={t('np. Wakacje w Norwegii 2024')}
             required
           />
         </div>
 
         <div className="field">
-          <label>Opis</label>
+          <label>{t('Opis')}</label>
           <textarea
             value={description}
             onChange={e => setDescription(e.target.value)}
-            placeholder="Krótki opis podróży..."
+            placeholder={t('Krótki opis podróży...')}
             rows={3}
           />
         </div>
 
         <div className="form-row">
           <div className="field">
-            <label>Data rozpoczęcia *</label>
+            <label>{t('Data rozpoczęcia *')}</label>
             <input
               type="date"
               value={startDate}
@@ -191,7 +192,7 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
             />
           </div>
           <div className="field">
-            <label>Data zakończenia *</label>
+            <label>{t('Data zakończenia *')}</label>
             <input
               type="date"
               value={endDate}
@@ -202,25 +203,25 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
         </div>
 
         <TagInput
-          label="Kraje"
+          label={t('Kraje')}
           values={countries}
           onChange={setCountries}
-          placeholder="np. Norwegia, Szwecja..."
+          placeholder={t('np. Norwegia, Szwecja...')}
         />
 
         <TagInput
-          label="Uczestnicy"
+          label={t('Uczestnicy')}
           values={participants}
           onChange={setParticipants}
-          placeholder="np. Adam, Kasia..."
+          placeholder={t('np. Adam, Kasia...')}
         />
 
         {/* Odwiedzone miasta */}
         <div className="items-section" style={{ marginTop: '1.5rem' }}>
           <div className="items-header">
-            <h3>Odwiedzone miasta ({odwiedzoneMiasta.length})</h3>
+            <h3>{t('Odwiedzone miasta (')}{odwiedzoneMiasta.length})</h3>
             <button type="button" className="btn-primary" onClick={openAddCity}>
-              + Dodaj miasto
+              {t('+ Dodaj miasto')}
             </button>
           </div>
 
@@ -243,10 +244,10 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
                     )}
                   </div>
                   <div className="item-row-actions">
-                    <button type="button" className="item-row-action" title="Edytuj" onClick={e => { e.stopPropagation(); openEditCity(idx) }}>
+                    <button type="button" className="item-row-action" title={t('Edytuj')} onClick={e => { e.stopPropagation(); openEditCity(idx) }}>
                       <Pencil size={14} />
                     </button>
-                    <button type="button" className="item-row-action danger" title="Usuń" onClick={e => { e.stopPropagation(); removeCity(idx) }}>
+                    <button type="button" className="item-row-action danger" title={t('Usuń')} onClick={e => { e.stopPropagation(); removeCity(idx) }}>
                       <Trash2 size={14} />
                     </button>
                   </div>
@@ -256,16 +257,16 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
           )}
         </div>
 
-        <FileDropArea className="field" style={{ marginTop: '1.5rem' }} accept="image/*" multiple={false} disabled={coverUploading} hint="Upuść okładkę" onFiles={files => void handleCoverChange(files[0])}>
-          <label>Okładka</label>
+        <FileDropArea className="field" style={{ marginTop: '1.5rem' }} accept="image/*" multiple={false} disabled={coverUploading} hint={t('Upuść okładkę')} onFiles={files => void handleCoverChange(files[0])}>
+          <label>{t('Okładka')}</label>
           <div className="cover-upload">
             {coverUrl ? (
-              <img src={imgUrl(coverUrl)} alt="okładka" className="cover-preview" />
+              <img src={imgUrl(coverUrl)} alt={t('okładka')} className="cover-preview" />
             ) : (
               <div className="cover-placeholder"><ImageIcon size={24} /></div>
             )}
             <label className="btn-upload">
-              {coverUploading ? 'Wgrywanie...' : 'Wybierz zdjęcie'}
+              {coverUploading ? t('Wgrywanie...') : t('Wybierz zdjęcie')}
               <input
                 type="file"
                 accept="image/*"
@@ -280,7 +281,7 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
                 className="btn-danger"
                 onClick={() => { editorApi.deleteImage(coverUrl).catch(() => {}); setCoverUrl('') }}
               >
-                Usuń
+                {t('Usuń')}
               </button>
             )}
           </div>
@@ -294,16 +295,16 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
 
         {saved && (
           <div style={{ color: 'var(--color-success, #22c55e)', fontSize: '0.875rem', padding: '0.5rem 0' }}>
-            Zapisano pomyślnie!
+            {t('Zapisano pomyślnie!')}
           </div>
         )}
 
         <div className="editor-actions">
           <button type="submit" className="btn-primary" disabled={saving}>
-            {saving ? 'Zapisywanie...' : (travelId ? 'Zapisz zmiany' : 'Utwórz podróż i dalej')}
+            {saving ? t('Zapisywanie...') : (travelId ? t('Zapisz zmiany') : t('Utwórz podróż i dalej'))}
             {citiesDirty && !saving && (
               <span style={{ marginLeft: 8, fontSize: '0.7rem', background: '#f59e0b', color: '#fff', borderRadius: 99, padding: '1px 7px', fontWeight: 700 }}>
-                niezapisane
+                {t('niezapisane')}
               </span>
             )}
           </button>
@@ -312,38 +313,38 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
 
       {showCityForm && (
         <EditorModal
-          title={editCityIdx !== null ? `Edytuj: ${odwiedzoneMiasta[editCityIdx].miasto}` : 'Nowe miasto'}
+          title={editCityIdx !== null ? t('Edytuj: {miasto}', { miasto: odwiedzoneMiasta[editCityIdx].miasto }) : t('Nowe miasto')}
           icon={<MapPin size={22} />}
           onClose={handleCityCancel}
           onSubmit={e => { e.preventDefault(); handleCitySave() }}
-          saveLabel="Zapisz"
+          saveLabel={t('Zapisz')}
         >
           <div className="form-row">
             <div className="field">
-              <label>Kraj *</label>
+              <label>{t('Kraj *')}</label>
               <input
                 type="text"
                 value={cityForm.kraj}
                 onChange={e => setCityForm(p => ({ ...p, kraj: e.target.value }))}
-                placeholder="np. Norwegia"
+                placeholder={t('np. Norwegia')}
               />
             </div>
             <div className="field">
-              <label>Miasto *</label>
+              <label>{t('Miasto *')}</label>
               <input
                 type="text"
                 value={cityForm.miasto}
                 onChange={e => setCityForm(p => ({ ...p, miasto: e.target.value }))}
-                placeholder="np. Oslo"
+                placeholder={t('np. Oslo')}
               />
             </div>
           </div>
 
           <TagInput
-            label="Daty (YYYY-MM-DD)"
+            label={t('Daty (YYYY-MM-DD)')}
             values={cityForm.daty}
             onChange={daty => setCityForm(p => ({ ...p, daty }))}
-            placeholder="np. 2024-07-15"
+            placeholder={t('np. 2024-07-15')}
           />
         </EditorModal>
       )}

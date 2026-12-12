@@ -120,7 +120,7 @@ function Essentials({ step, setStep }: { step: number; setStep: (step: number) =
         <div className="adm-form-grid">
           <label className="field"><span className="field-label">{t('Język')}</span>
             <select value={lang} onChange={e => setLang(e.target.value as 'pl' | 'en')}>
-              <option value="pl">Polski</option><option value="en">English</option>
+              <option value="pl">{t('Polski')}</option><option value="en">{t('English')}</option>
             </select>
           </label>
           <label className="field"><span className="field-label">{t('Strefa czasowa domu')}</span>

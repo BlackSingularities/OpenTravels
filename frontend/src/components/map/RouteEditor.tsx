@@ -20,6 +20,7 @@ import {
   parseCoordStr, parseGpx, remove, reverse, setLegMode, simplifyM, stateFromTrack, toGpx, trackStats, wp,
   type LatLng, type LegMode, type StudioState,
 } from './gpx-studio/model'
+import { t } from '../../i18n'
 
 /**
  * GPX Studio — draw or edit the track of a transport record.
@@ -168,10 +169,10 @@ export default function RouteEditor({
         // keep named waypoints of the file as names on the nearest points
         commit(s)
         setFit({ points: g.track, n: Date.now() })
-        setInfo('Wczytano zapisany ślad — odcinki są proste, żeby zachować jego kształt. Zmień tryb odcinka, aby przeliczyć go po drogach.')
+        setInfo(t('Wczytano zapisany ślad — odcinki są proste, żeby zachować jego kształt. Zmień tryb odcinka, aby przeliczyć go po drogach.'))
       })
     } else if (startCoord && endCoord) {
-      commit({ waypoints: [wp(startCoord, 'Start'), wp(endCoord, 'Cel')], legModes: [baseMode] })
+      commit({ waypoints: [wp(startCoord, t('Start')), wp(endCoord, t('Cel'))], legModes: [baseMode] })
       setFit({ points: [startCoord, endCoord], n: Date.now() })
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -193,17 +194,17 @@ export default function RouteEditor({
     }
     for (const f of ctx.flights ?? []) add(f.id, `${f.from?.airport ?? ''} → ${f.to?.airport ?? ''}`, f.gpsCoordinates, f.from?.coordinates, f.to?.coordinates)
     for (const c of ctx.carTrips ?? []) add(c.id, `${c.from ?? ''} → ${c.to ?? ''}`, c.gpsCoordinates, c.fromCoordinates, c.toCoordinates)
-    for (const t of ctx.otherTransports ?? []) add(t.id, `${t.from ?? ''} → ${t.to ?? ''}`, t.gpsCoordinates, t.fromCoordinates, t.toCoordinates)
+    for (const entry of ctx.otherTransports ?? []) add(entry.id, `${entry.from ?? ''} → ${entry.to ?? ''}`, entry.gpsCoordinates, entry.fromCoordinates, entry.toCoordinates)
     return out
   }, [ctx, itemId])
   const contextPins = useMemo<ContextPin[]>(() => {
     if (!ctx) return []
     const out: ContextPin[] = []
-    ;(ctx.accommodationPins ?? []).forEach((a: { name?: string; coordinates?: LatLng }, i: number) => a.coordinates && out.push({ id: `s${i}`, kind: 'stay', label: a.name ?? 'Nocleg', at: a.coordinates }))
+    ;(ctx.accommodationPins ?? []).forEach((a: { name?: string; coordinates?: LatLng }, i: number) => a.coordinates && out.push({ id: `s${i}`, kind: 'stay', label: a.name ?? t('Nocleg'), at: a.coordinates }))
     ;[...(ctx.activities ?? []), ...(ctx.restaurants ?? []), ...(ctx.attractions ?? [])].forEach((a: { name?: string; coordinates?: LatLng; date?: string }, i: number) =>
-      a.coordinates && out.push({ id: `a${i}`, kind: 'activity', label: a.name ?? 'Aktywność', at: a.coordinates, date: a.date }))
+      a.coordinates && out.push({ id: `a${i}`, kind: 'activity', label: a.name ?? t('Aktywność'), at: a.coordinates, date: a.date }))
     ;(ctx.photoPins ?? []).forEach((p: { id: string; coordinates?: LatLng; date?: string; location?: string }) =>
-      p.coordinates && out.push({ id: p.id, kind: 'photo', label: p.location || 'Zdjęcie', at: p.coordinates, date: p.date }))
+      p.coordinates && out.push({ id: p.id, kind: 'photo', label: p.location || t('Zdjęcie'), at: p.coordinates, date: p.date }))
     return out
   }, [ctx])
   const dayPhotos = useMemo(
@@ -230,7 +231,7 @@ export default function RouteEditor({
 
   const connectStartEnd = () => {
     if (!startCoord || !endCoord) return
-    commit({ waypoints: [wp(startCoord, 'Start'), wp(endCoord, 'Cel')], legModes: [drawMode] })
+    commit({ waypoints: [wp(startCoord, t('Start')), wp(endCoord, t('Cel'))], legModes: [drawMode] })
     setFit({ points: [startCoord, endCoord], n: Date.now() })
   }
   const pathFromPhotos = () => {
@@ -238,14 +239,14 @@ export default function RouteEditor({
     const pts = simplifyM(dayPhotos.map(p => p.at), 20)
     commit({ waypoints: pts.map(p => wp(p)), legModes: pts.slice(1).map(() => drawMode) })
     setFit({ points: pts, n: Date.now() })
-    setInfo(`Ścieżka z ${dayPhotos.length} zdjęć z GPS z dnia ${date} (w kolejności wykonania). Dopasuj tryb odcinków.`)
+    setInfo(t('Ścieżka z {dayPhotos} zdjęć z GPS z dnia {date} (w kolejności wykonania). Dopasuj tryb odcinków.', { dayPhotos: dayPhotos.length, date }))
   }
   const doSimplify = () => {
     const { points } = joinLegs(legs)
     if (points.length < 3) return
     const pts = simplifyM(points, tolerance)
     commit({ waypoints: pts.map(p => wp(p)), legModes: pts.slice(1).map(() => 'straight' as LegMode) })
-    setInfo(`Uproszczono do ${pts.length} punktów (tolerancja ${tolerance} m). Odcinki są teraz proste.`)
+    setInfo(t('Uproszczono do {pts} punktów (tolerancja {tolerance} m). Odcinki są teraz proste.', { pts: pts.length, tolerance }))
   }
   const fitAll = () => {
     const { points } = joinLegs(legs)
@@ -254,11 +255,11 @@ export default function RouteEditor({
 
   const importFile = async (file: File) => {
     const g = parseGpx(await file.text())
-    if (g.track.length < 2) { setInfo('W pliku nie ma śladu (trk/rte) z co najmniej dwoma punktami.'); return }
+    if (g.track.length < 2) { setInfo(t('W pliku nie ma śladu (trk/rte) z co najmniej dwoma punktami.')); return }
     const s = stateFromTrack(g.track)
     commit(s)
     setFit({ points: g.track, n: Date.now() })
-    setInfo(`Zaimportowano „${file.name}”: ${g.track.length} punktów → ${s.waypoints.length} punktów do edycji.`)
+    setInfo(t('Zaimportowano „{name}”: {track} punktów → {waypoints} punktów do edycji.', { name: file.name, track: g.track.length, waypoints: s.waypoints.length }))
   }
 
   // ── search ──
@@ -285,12 +286,12 @@ export default function RouteEditor({
   // ── save / export ──
   const buildGpx = () => {
     const { points, elevation } = joinLegs(legs)
-    return points.length >= 2 ? toGpx(points, elevation, state.waypoints, title || 'Trasa') : null
+    return points.length >= 2 ? toGpx(points, elevation, state.waypoints, title || t('Trasa')) : null
   }
   const handleSave = async () => {
-    if (pending > 0) { setInfo('Poczekaj, aż wszystkie odcinki zostaną wyznaczone.'); return }
+    if (pending > 0) { setInfo(t('Poczekaj, aż wszystkie odcinki zostaną wyznaczone.')); return }
     const gpx = buildGpx()
-    if (!gpx) { setInfo('Dodaj co najmniej 2 punkty.'); return }
+    if (!gpx) { setInfo(t('Dodaj co najmniej 2 punkty.')); return }
     setSaving(true)
     try {
       const res = await editorApi.uploadGpx(transportType, itemId, new File([gpx], 'trasa.gpx', { type: 'application/gpx+xml' }))
@@ -299,7 +300,7 @@ export default function RouteEditor({
       onSaved(res.url, st, sc ? `${sc[0]},${sc[1]}` : undefined, ec ? `${ec[0]},${ec[1]}` : undefined)
       onClose()
     } catch {
-      setInfo('Błąd zapisu trasy.')
+      setInfo(t('Błąd zapisu trasy.'))
     } finally {
       setSaving(false)
     }
@@ -334,10 +335,10 @@ export default function RouteEditor({
   const center: LatLng = state.waypoints[0]?.at ?? startCoord ?? [52.0, 19.0]
 
   return (
-    <div className="gs-root" role="dialog" aria-label="Edytor trasy GPX">
+    <div className="gs-root" role="dialog" aria-label={t('Edytor trasy GPX')}>
       <header className="gs-bar">
-        <strong className="gs-title"><Route size={15} /> {title || 'Edytor trasy'}</strong>
-        <div className="gs-modes" role="radiogroup" aria-label="Tryb nowych odcinków">
+        <strong className="gs-title"><Route size={15} /> {title || t('Edytor trasy')}</strong>
+        <div className="gs-modes" role="radiogroup" aria-label={t('Tryb nowych odcinków')}>
           {LEG_MODES.map(m => (
             <button key={m.id} type="button" role="radio" aria-checked={drawMode === m.id}
               className={`gs-mode${drawMode === m.id ? ' is-on' : ''}`} onClick={() => setDrawMode(m.id)} title={m.label}>
@@ -346,43 +347,43 @@ export default function RouteEditor({
           ))}
         </div>
         <div className="gs-tools">
-          <button type="button" className="gs-btn" onClick={undo} disabled={!canUndo} title="Cofnij (Ctrl+Z)"><Undo2 size={14} /></button>
-          <button type="button" className="gs-btn" onClick={redo} disabled={!canRedo} title="Ponów (Ctrl+Y)"><Redo2 size={14} /></button>
-          <button type="button" className="gs-btn" onClick={() => commit(reverse)} disabled={n < 2} title="Odwróć kierunek"><ArrowLeftRight size={14} /></button>
-          <button type="button" className="gs-btn" onClick={() => commit(s => closeLoop(s, drawMode))} disabled={n < 2} title="Domknij pętlę do startu"><RefreshCw size={14} /></button>
-          {startCoord && endCoord && <button type="button" className="gs-btn" onClick={connectStartEnd} title="Połącz start i cel z formularza"><Link2 size={14} /> Start→Cel</button>}
-          {dayPhotos.length >= 2 && <button type="button" className="gs-btn" onClick={pathFromPhotos} title="Ścieżka ze zdjęć z GPS z tego dnia"><Camera size={14} /> Ze zdjęć ({dayPhotos.length})</button>}
-          <button type="button" className="gs-btn" onClick={() => fileRef.current?.click()} title="Wczytaj plik GPX"><FileUp size={14} /> Import</button>
+          <button type="button" className="gs-btn" onClick={undo} disabled={!canUndo} title={t('Cofnij (Ctrl+Z)')}><Undo2 size={14} /></button>
+          <button type="button" className="gs-btn" onClick={redo} disabled={!canRedo} title={t('Ponów (Ctrl+Y)')}><Redo2 size={14} /></button>
+          <button type="button" className="gs-btn" onClick={() => commit(reverse)} disabled={n < 2} title={t('Odwróć kierunek')}><ArrowLeftRight size={14} /></button>
+          <button type="button" className="gs-btn" onClick={() => commit(s => closeLoop(s, drawMode))} disabled={n < 2} title={t('Domknij pętlę do startu')}><RefreshCw size={14} /></button>
+          {startCoord && endCoord && <button type="button" className="gs-btn" onClick={connectStartEnd} title={t('Połącz start i cel z formularza')}><Link2 size={14} /> {t('Start→Cel')}</button>}
+          {dayPhotos.length >= 2 && <button type="button" className="gs-btn" onClick={pathFromPhotos} title={t('Ścieżka ze zdjęć z GPS z tego dnia')}><Camera size={14} /> {t('Ze zdjęć (')}{dayPhotos.length})</button>}
+          <button type="button" className="gs-btn" onClick={() => fileRef.current?.click()} title={t('Wczytaj plik GPX')}><FileUp size={14} /> {t('Import')}</button>
           <input ref={fileRef} type="file" accept=".gpx,application/gpx+xml" hidden onChange={e => { const f = e.target.files?.[0]; if (f) void importFile(f); e.target.value = '' }} />
-          <button type="button" className="gs-btn" onClick={fitAll} disabled={n === 0} title="Pokaż całą trasę (F)"><Maximize2 size={14} /></button>
-          <button type="button" className="gs-btn" onClick={() => setPanel(p => !p)} aria-pressed={panel} title="Panel trasy"><PanelLeftOpen size={14} /></button>
+          <button type="button" className="gs-btn" onClick={fitAll} disabled={n === 0} title={t('Pokaż całą trasę (F)')}><Maximize2 size={14} /></button>
+          <button type="button" className="gs-btn" onClick={() => setPanel(p => !p)} aria-pressed={panel} title={t('Panel trasy')}><PanelLeftOpen size={14} /></button>
         </div>
         <span className="gs-sum">
-          {pending > 0 ? <><Loader2 className="app-spin" size={13} /> Wyznaczanie {pending}…</> : <>{fmtKm(stats.distanceKm)} km · {n} pkt</>}
+          {pending > 0 ? <><Loader2 className="app-spin" size={13} /> {t('Wyznaczanie')} {pending}…</> : <>{fmtKm(stats.distanceKm)} {t('km ·')} {n} {t('pkt')}</>}
         </span>
-        <button type="button" className="gs-btn" onClick={handleExport} disabled={n < 2} title="Pobierz GPX"><Download size={14} /></button>
+        <button type="button" className="gs-btn" onClick={handleExport} disabled={n < 2} title={t('Pobierz GPX')}><Download size={14} /></button>
         <button type="button" className="btn-primary gs-save" onClick={handleSave} disabled={saving || n < 2}>
-          {saving ? <Loader2 className="app-spin" size={14} /> : <Save size={14} />} Zapisz trasę
+          {saving ? <Loader2 className="app-spin" size={14} /> : <Save size={14} />} {t('Zapisz trasę')}
         </button>
-        <button type="button" className="gs-btn" onClick={onClose} title="Zamknij (Esc)"><X size={15} /></button>
+        <button type="button" className="gs-btn" onClick={onClose} title={t('Zamknij (Esc)')}><X size={15} /></button>
       </header>
 
-      <div className={`gs-body${panel ? ' has-panel' : ''}`}>
+      <div className={`gs-body${panel ? ` ${t('has-panel')}` : ''}`}>
         <div className="gs-map">
           <div className="gs-search">
             <Search size={14} />
-            <input value={search} onChange={e => onSearch(e.target.value)} placeholder="Szukaj miejsca — dodaje punkt" autoComplete="off" />
+            <input value={search} onChange={e => onSearch(e.target.value)} placeholder={t('Szukaj miejsca — dodaje punkt')} autoComplete="off" />
             {(searching || results.length > 0) && (
               <div className="gs-results">
-                {searching && !results.length && <div className="gs-result is-muted">Szukam…</div>}
+                {searching && !results.length && <div className="gs-result is-muted">{t('Szukam…')}</div>}
                 {results.map((r, i) => (
                   <button key={`${r.lat},${r.lon},${i}`} type="button" className="gs-result" onClick={() => pickResult(r)}>{r.display_name}</button>
                 ))}
               </div>
             )}
           </div>
-          {info && <div className="gs-info" role="status">{info}<button type="button" onClick={() => setInfo(null)} aria-label="Zamknij"><X size={12} /></button></div>}
-          <div className="gs-hint">Klik na mapie: nowy punkt ({modeInfo(drawMode).short.toLowerCase()}) · klik na linii: wstaw punkt · przeciągnij punkt · Del: usuń zaznaczony</div>
+          {info && <div className="gs-info" role="status">{info}<button type="button" onClick={() => setInfo(null)} aria-label={t('Zamknij')}><X size={12} /></button></div>}
+          <div className="gs-hint">{t('Klik na mapie: nowy punkt (')}{modeInfo(drawMode).short.toLowerCase()}{t(') · klik na linii: wstaw punkt · przeciągnij punkt · Del: usuń zaznaczony')}</div>
 
           <MapContainer center={center} zoom={state.waypoints.length ? 11 : 5} style={{ height: '100%', width: '100%' }} scrollWheelZoom doubleClickZoom={false}>
             <TileLayer url={provider.url} attribution={provider.attribution} />
@@ -398,7 +399,7 @@ export default function RouteEditor({
               <CircleMarker key={`p-${p.kind}-${p.id}`} center={p.at} radius={p.kind === 'stay' ? 7 : 5}
                 pathOptions={{ bubblingMouseEvents: false, color: '#fff', weight: 1.5, fillOpacity: 0.9, fillColor: p.kind === 'stay' ? '#2c64a8' : p.kind === 'photo' ? '#138a83' : '#b7791f' }}
                 eventHandlers={{ click: e => { L.DomEvent.stopPropagation(e); addPoint(p.at, p.label) } }}>
-                <LTooltip>{p.label} — kliknij, aby poprowadzić trasę przez to miejsce</LTooltip>
+                <LTooltip>{p.label} {t('— kliknij, aby poprowadzić trasę przez to miejsce')}</LTooltip>
               </CircleMarker>
             ))}
 
@@ -413,7 +414,7 @@ export default function RouteEditor({
                   pathOptions={{ bubblingMouseEvents: false, color: mi.color, weight: 5, opacity: failed ? 0.55 : 0.9, dashArray: failed || mode === 'straight' || mode === 'ferry' ? '8 8' : undefined }}
                   eventHandlers={{ click: e => { L.DomEvent.stopPropagation(e); insertOnLeg(nearestLeg([e.latlng.lat, e.latlng.lng], legLines), [e.latlng.lat, e.latlng.lng]) } }}
                 >
-                  <LTooltip sticky>{mi.short} · {fmtKm(l.distanceKm)} km{failed && l.error ? ` · ${l.error}` : ''} — kliknij, aby wstawić punkt</LTooltip>
+                  <LTooltip sticky>{mi.short} · {fmtKm(l.distanceKm)} km{failed && l.error ? ` · ${l.error}` : ''} {t('— kliknij, aby wstawić punkt')}</LTooltip>
                 </Polyline>
               )
             })}
@@ -444,26 +445,26 @@ export default function RouteEditor({
           <aside className="gs-panel">
             <section className="gs-card">
               <div className="gs-figures">
-                <div><span>Dystans</span><strong>{fmtKm(stats.distanceKm)} km</strong></div>
-                <div><span>Czas (silnik)</span><strong>{fmtMin(stats.durationMin)}</strong></div>
-                <div><span>Podejścia</span><strong>{stats.ascentM != null ? `↑ ${stats.ascentM} m` : '—'}</strong></div>
-                <div><span>Zejścia</span><strong>{stats.descentM != null ? `↓ ${stats.descentM} m` : '—'}</strong></div>
+                <div><span>{t('Dystans')}</span><strong>{fmtKm(stats.distanceKm)} km</strong></div>
+                <div><span>{t('Czas (silnik)')}</span><strong>{fmtMin(stats.durationMin)}</strong></div>
+                <div><span>{t('Podejścia')}</span><strong>{stats.ascentM != null ? `↑ ${stats.ascentM} m` : '—'}</strong></div>
+                <div><span>{t('Zejścia')}</span><strong>{stats.descentM != null ? `↓ ${stats.descentM} m` : '—'}</strong></div>
               </div>
-              {stats.minEle != null && <div className="gs-sub">Wysokość {stats.minEle}–{stats.maxEle} m n.p.m.</div>}
+              {stats.minEle != null && <div className="gs-sub">{t('Wysokość')} {stats.minEle}–{stats.maxEle} m n.p.m.</div>}
               <ElevationProfile series={series} onHover={setHover} />
             </section>
 
             <section className="gs-card">
               <div className="gs-card-head">
-                <strong>Punkty i odcinki</strong>
+                <strong>{t('Punkty i odcinki')}</strong>
                 {n > 1 && (
-                  <select className="gs-select" value="" onChange={e => { if (e.target.value) commit(s => setLegMode(s, 'all', e.target.value as LegMode)) }} aria-label="Ustaw tryb wszystkim odcinkom">
-                    <option value="">Wszystkie odcinki…</option>
+                  <select className="gs-select" value="" onChange={e => { if (e.target.value) commit(s => setLegMode(s, 'all', e.target.value as LegMode)) }} aria-label={t('Ustaw tryb wszystkim odcinkom')}>
+                    <option value="">{t('Wszystkie odcinki…')}</option>
                     {LEG_MODES.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
                   </select>
                 )}
               </div>
-              {n === 0 && <div className="gs-empty">Kliknij mapę, wyszukaj miejsce albo zaimportuj plik GPX.</div>}
+              {n === 0 && <div className="gs-empty">{t('Kliknij mapę, wyszukaj miejsce albo zaimportuj plik GPX.')}</div>}
               <ol className="gs-list">
                 {state.waypoints.map((w, i) => (
                   <li key={w.id}>
@@ -475,18 +476,18 @@ export default function RouteEditor({
                         placeholder={`${w.at[0].toFixed(4)}, ${w.at[1].toFixed(4)}`}
                         onClick={e => e.stopPropagation()}
                         onChange={e => commit(s => ({ ...s, waypoints: s.waypoints.map((x, j) => (j === i ? { ...x, name: e.target.value || undefined } : x)) }))}
-                        aria-label="Nazwa punktu"
+                        aria-label={t('Nazwa punktu')}
                       />
-                      <button type="button" className="gs-icon" onClick={e => { e.stopPropagation(); removePoint(i) }} title="Usuń punkt"><Trash2 size={13} /></button>
+                      <button type="button" className="gs-icon" onClick={e => { e.stopPropagation(); removePoint(i) }} title={t('Usuń punkt')}><Trash2 size={13} /></button>
                     </div>
                     {i < n - 1 && legs[i] && (
                       <div className="gs-leg">
                         <span className="gs-dot" style={{ background: modeInfo(state.legModes[i] ?? 'straight').color }} />
-                        <select className="gs-select" value={state.legModes[i] ?? 'straight'} onChange={e => commit(s => setLegMode(s, i, e.target.value as LegMode))} aria-label={`Tryb odcinka ${i + 1}`}>
+                        <select className="gs-select" value={state.legModes[i] ?? 'straight'} onChange={e => commit(s => setLegMode(s, i, e.target.value as LegMode))} aria-label={t('Tryb odcinka {i}', { i: i + 1 })}>
                           {LEG_MODES.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
                         </select>
                         <span className="gs-leg-km">{fmtKm(legs[i].distanceKm)} km{legs[i].durationMin != null ? ` · ${fmtMin(legs[i].durationMin)}` : ''}</span>
-                        <button type="button" className="gs-icon" title="Wstaw punkt w połowie odcinka" onClick={() => {
+                        <button type="button" className="gs-icon" title={t('Wstaw punkt w połowie odcinka')} onClick={() => {
                           const g = legs[i].geometry
                           insertOnLeg(i, g[Math.floor(g.length / 2)] ?? w.at)
                         }}><Plus size={12} /></button>
@@ -500,11 +501,11 @@ export default function RouteEditor({
               </ol>
               {n > 0 && (
                 <div className="gs-row">
-                  <button type="button" className="gs-btn" onClick={doSimplify} disabled={n < 3}><WandSparkles size={13} /> Uprość</button>
-                  <select className="gs-select" value={tolerance} onChange={e => setTolerance(Number(e.target.value))} aria-label="Tolerancja upraszczania">
-                    {[5, 10, 25, 50, 100, 250].map(t => <option key={t} value={t}>{t} m</option>)}
+                  <button type="button" className="gs-btn" onClick={doSimplify} disabled={n < 3}><WandSparkles size={13} /> {t('Uprość')}</button>
+                  <select className="gs-select" value={tolerance} onChange={e => setTolerance(Number(e.target.value))} aria-label={t('Tolerancja upraszczania')}>
+                    {[5, 10, 25, 50, 100, 250].map(timer => <option key={timer} value={timer}>{timer} m</option>)}
                   </select>
-                  <button type="button" className="gs-btn is-danger" onClick={() => { commit({ waypoints: [], legModes: [] }); setSelected(null) }}><Trash2 size={13} /> Wyczyść</button>
+                  <button type="button" className="gs-btn is-danger" onClick={() => { commit({ waypoints: [], legModes: [] }); setSelected(null) }}><Trash2 size={13} /> {t('Wyczyść')}</button>
                 </div>
               )}
             </section>
@@ -513,10 +514,10 @@ export default function RouteEditor({
               <section className="gs-card">
                 <label className="gs-check">
                   <input type="checkbox" checked={showContext} onChange={e => setShowContext(e.target.checked)} />
-                  <span>Kontekst podróży na mapie</span>
+                  <span>{t('Kontekst podróży na mapie')}</span>
                 </label>
                 <div className="gs-sub">
-                  {contextLines.length} innych tras · {shownPins.filter(p => p.kind === 'stay').length} noclegów · {shownPins.filter(p => p.kind === 'activity').length} aktywności · {shownPins.filter(p => p.kind === 'photo').length} zdjęć{date ? ` z ${date}` : ''}.
+                  {contextLines.length} {t('innych tras ·')} {shownPins.filter(p => p.kind === 'stay').length} {t('noclegów ·')} {shownPins.filter(p => p.kind === 'activity').length} {t('aktywności ·')} {shownPins.filter(p => p.kind === 'photo').length} {t('zdjęć')}{date ? ` z ${date}` : ''}.
                   Kliknij punkt kontekstu, aby poprowadzić przez niego trasę.
                 </div>
               </section>

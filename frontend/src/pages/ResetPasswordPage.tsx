@@ -5,6 +5,7 @@ import { authApi } from '../api/auth'
 import { useAuthStore } from '../stores/authStore'
 import { CheckCircle, XCircle, Loader, KeyRound, Mail, Eye, EyeOff } from 'lucide-react'
 import BrandLogo from '../components/brand/BrandLogo'
+import { t } from '../i18n'
 
 type State = 'request' | 'requested' | 'checking' | 'form' | 'success' | 'error'
 
@@ -29,19 +30,19 @@ export default function ResetPasswordPage() {
     if (!token) return
     authApi.checkResetToken(token)
       .then(data => { setUsername(data.username); setState('form') })
-      .catch(err => { setMessage(err.response?.data?.detail || 'Link jest nieprawidłowy albo wygasł.'); setState('error') })
+      .catch(err => { setMessage(err.response?.data?.detail || t('Link jest nieprawidłowy albo wygasł.')); setState('error') })
   }, [token])
 
   const requestLink = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!email.trim()) { setFormError('Podaj adres email lub nazwę użytkownika'); return }
+    if (!email.trim()) { setFormError(t('Podaj adres email lub nazwę użytkownika')); return }
     setBusy(true); setFormError('')
     try {
       const data = await authApi.forgotPassword(email.trim())
       setMessage(data.message)
       setState('requested')
     } catch (err: any) {
-      setFormError(err.response?.data?.detail || 'Nie udało się wysłać prośby — spróbuj za chwilę.')
+      setFormError(err.response?.data?.detail || t('Nie udało się wysłać prośby — spróbuj za chwilę.'))
     } finally {
       setBusy(false)
     }
@@ -49,8 +50,8 @@ export default function ResetPasswordPage() {
 
   const submitPassword = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (password.length < 6) { setFormError('Hasło musi mieć co najmniej 6 znaków'); return }
-    if (password !== repeat) { setFormError('Hasła nie są takie same'); return }
+    if (password.length < 6) { setFormError(t('Hasło musi mieć co najmniej 6 znaków')); return }
+    if (password !== repeat) { setFormError(t('Hasła nie są takie same')); return }
     setBusy(true); setFormError('')
     try {
       const data = await authApi.resetPassword(token!, password)
@@ -61,7 +62,7 @@ export default function ResetPasswordPage() {
       setState('success')
       setTimeout(() => navigate('/', { replace: true }), 1800)
     } catch (err: any) {
-      setFormError(err.response?.data?.detail || 'Nie udało się zmienić hasła.')
+      setFormError(err.response?.data?.detail || t('Nie udało się zmienić hasła.'))
     } finally {
       setBusy(false)
     }
@@ -70,58 +71,58 @@ export default function ResetPasswordPage() {
   return (
     <div className="status-page">
       <div className="status-page-inner">
-        <BrandLogo to="/" subtitle="Atlas podróży" />
+        <BrandLogo to="/" subtitle={t('Atlas podróży')} />
         <div className="status-card" data-state={state === 'success' || state === 'requested' ? 'success' : state === 'error' ? 'error' : 'loading'}>
           {state === 'checking' && (
             <>
               <span className="status-card-icon"><Loader size={28} className="app-spin" /></span>
-              <h2>Sprawdzamy link…</h2>
+              <h2>{t('Sprawdzamy link…')}</h2>
             </>
           )}
 
           {state === 'request' && (
             <form className="reset-form" onSubmit={requestLink}>
               <span className="status-card-icon"><Mail size={26} /></span>
-              <h2>Nie pamiętasz hasła?</h2>
-              <p>Podaj email albo nazwę użytkownika — wyślemy link do ustawienia nowego hasła.</p>
+              <h2>{t('Nie pamiętasz hasła?')}</h2>
+              <p>{t('Podaj email albo nazwę użytkownika — wyślemy link do ustawienia nowego hasła.')}</p>
               <input className="input" type="text" value={email} onChange={e => setEmail(e.target.value)}
                 placeholder="adres@email.pl" autoComplete="email" autoFocus />
               {formError && <p className="reset-form-error">{formError}</p>}
               <button className="btn btn-primary status-card-action" disabled={busy}>
-                {busy ? 'Wysyłanie…' : 'Wyślij link'}
+                {busy ? t('Wysyłanie…') : t('Wyślij link')}
               </button>
-              <Link to="/login" className="reset-form-back">Wróć do logowania</Link>
+              <Link to="/login" className="reset-form-back">{t('Wróć do logowania')}</Link>
             </form>
           )}
 
           {state === 'requested' && (
             <>
               <span className="status-card-icon"><CheckCircle size={28} /></span>
-              <h2>Sprawdź skrzynkę</h2>
+              <h2>{t('Sprawdź skrzynkę')}</h2>
               <p>{message}</p>
-              <Link to="/login" className="btn-primary status-card-action">Przejdź do logowania</Link>
+              <Link to="/login" className="btn-primary status-card-action">{t('Przejdź do logowania')}</Link>
             </>
           )}
 
           {state === 'form' && (
             <form className="reset-form" onSubmit={submitPassword}>
               <span className="status-card-icon"><KeyRound size={26} /></span>
-              <h2>Nowe hasło</h2>
-              <p>Konto <strong>{username}</strong>. Po zmianie wszystkie inne sesje zostaną wylogowane.</p>
+              <h2>{t('Nowe hasło')}</h2>
+              <p>{t('Konto')} <strong>{username}</strong>. Po zmianie wszystkie inne sesje zostaną wylogowane.</p>
               <div className="reset-form-pass">
                 <input className="input" type={show ? 'text' : 'password'} value={password}
-                  onChange={e => setPassword(e.target.value)} placeholder="Nowe hasło (min. 6 znaków)"
+                  onChange={e => setPassword(e.target.value)} placeholder={t('Nowe hasło (min. 6 znaków)')}
                   autoComplete="new-password" autoFocus />
                 <button type="button" className="reset-form-eye" onClick={() => setShow(v => !v)}
-                  aria-label={show ? 'Ukryj hasło' : 'Pokaż hasło'}>
+                  aria-label={show ? t('Ukryj hasło') : t('Pokaż hasło')}>
                   {show ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
               <input className="input" type={show ? 'text' : 'password'} value={repeat}
-                onChange={e => setRepeat(e.target.value)} placeholder="Powtórz hasło" autoComplete="new-password" />
+                onChange={e => setRepeat(e.target.value)} placeholder={t('Powtórz hasło')} autoComplete="new-password" />
               {formError && <p className="reset-form-error">{formError}</p>}
               <button className="btn btn-primary status-card-action" disabled={busy}>
-                {busy ? 'Zapisywanie…' : 'Ustaw hasło i zaloguj'}
+                {busy ? t('Zapisywanie…') : t('Ustaw hasło i zaloguj')}
               </button>
             </form>
           )}
@@ -129,17 +130,17 @@ export default function ResetPasswordPage() {
           {state === 'success' && (
             <>
               <span className="status-card-icon"><CheckCircle size={28} /></span>
-              <h2>Hasło zmienione</h2>
-              <p>Jesteś zalogowany — za chwilę przeniesiemy Cię na stronę główną.</p>
+              <h2>{t('Hasło zmienione')}</h2>
+              <p>{t('Jesteś zalogowany — za chwilę przeniesiemy Cię na stronę główną.')}</p>
             </>
           )}
 
           {state === 'error' && (
             <>
               <span className="status-card-icon"><XCircle size={28} /></span>
-              <h2>Link nie działa</h2>
+              <h2>{t('Link nie działa')}</h2>
               <p>{message}</p>
-              <Link to="/forgot-password" className="btn-primary status-card-action">Poproś o nowy link</Link>
+              <Link to="/forgot-password" className="btn-primary status-card-action">{t('Poproś o nowy link')}</Link>
             </>
           )}
         </div>

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { CalendarDays, Pencil } from 'lucide-react'
 import PlanDocument from '../../features/plan/PlanDocument'
 import PlanView from '../../features/plan-view/PlanView'
+import { t } from '../../i18n'
 
 type Page = 'plan' | 'scratch'
 
@@ -20,17 +21,17 @@ export default function TravelPlanTab({ travelId, editable = false }: { travelId
 
   if (!editable) return <>
     <PlanView key={travelId} travelId={travelId} />
-    <p className="tpv-edit-link"><Link to={`/travel/${travelId}/edit?tab=plan`}><Pencil size={14} />Brudnopis i generowanie planu</Link></p>
+    <p className="tpv-edit-link"><Link to={`/travel/${travelId}/edit?tab=plan`}><Pencil size={14} />{t('Brudnopis i generowanie planu')}</Link></p>
   </>
 
   return <div className="tpv-workspace">
-    <div className="segmented tpv-pages" role="tablist" aria-label="Plan podróży">
-      <button type="button" role="tab" aria-selected={page === 'plan'} className={page === 'plan' ? 'is-active' : ''} onClick={() => go('plan')}><CalendarDays size={15} />Plan</button>
-      <button type="button" role="tab" aria-selected={page === 'scratch'} className={page === 'scratch' ? 'is-active' : ''} onClick={() => go('scratch')}><Pencil size={15} />Brudnopis</button>
+    <div className="segmented tpv-pages" role="tablist" aria-label={t('Plan podróży')}>
+      <button type="button" role="tab" aria-selected={page === 'plan'} className={page === 'plan' ? 'is-active' : ''} onClick={() => go('plan')}><CalendarDays size={15} />{t('Plan')}</button>
+      <button type="button" role="tab" aria-selected={page === 'scratch'} className={page === 'scratch' ? 'is-active' : ''} onClick={() => go('scratch')}><Pencil size={15} />{t('Brudnopis')}</button>
     </div>
     {page === 'scratch'
       ? <>
-        <p className="tpv-scratch-hint">Wrzucaj tu wszystko: notatki, wklejone rozkłady i tabele, zrzuty map, bilety, linki. Na stronie „Plan” AI ułoży z tego — oraz z lotów, noclegów i składu ekipy — plan dzień po dniu.</p>
+        <p className="tpv-scratch-hint">{t('Wrzucaj tu wszystko: notatki, wklejone rozkłady i tabele, zrzuty map, bilety, linki. Na stronie „Plan” AI ułoży z tego — oraz z lotów, noclegów i składu ekipy — plan dzień po dniu.')}</p>
         <PlanDocument key={travelId} travelId={travelId} editable />
       </>
       : <PlanView key={travelId} travelId={travelId} editable />}

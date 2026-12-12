@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import AppIcon, { type AppIconName } from '../icons/AppIcon'
 import { FilterPill, FilterToggle, type FilterOption } from '../ui/FilterBar'
+import { t } from '../../i18n'
 
 export interface DockLayer {
   key: string
@@ -59,31 +60,31 @@ export default function MapDock(p: Props) {
     <div className={`map-dock${open ? '' : ' is-collapsed'}`}>
       <div className="map-dock__bar">
         {p.years.length > 0 && (
-          <FilterPill label="Rok" icon="calendar" value={p.year} options={p.years}
-            allLabel="Wszystkie lata" onChange={p.onYear} />
+          <FilterPill label={t('Rok')} icon="calendar" value={p.year} options={p.years}
+            allLabel={t('Wszystkie lata')} onChange={p.onYear} />
         )}
         {p.travels.length > 0 && (
-          <FilterPill label="Podróż" icon="trips" value={p.travelId} options={p.travels}
-            allLabel="Wszystkie podróże" onChange={p.onTravel} searchable />
+          <FilterPill label={t('Podróż')} icon="trips" value={p.travelId} options={p.travels}
+            allLabel={t('Wszystkie podróże')} onChange={p.onTravel} searchable />
         )}
 
         {hasScope && <span className="map-dock__sep" />}
 
-        <FilterToggle label="Tylko trasy" icon="route" active={p.routesOnly} onToggle={p.onRoutesOnly}
-          title="Ukryj wszystkie znaczniki — zostają same ślady" />
-        <FilterToggle label="Tylko ślady GPS" icon="locate" active={p.gpsOnly} onToggle={p.onGpsOnly}
-          title="Ukryj trasy przybliżone (rysowane prosto z punktu do punktu)" />
-        <FilterPill label="Podkład" icon="layers" value={p.basemap} options={p.basemaps} neutral
-          allLabel="Domyślny" onChange={v => p.onBasemap(v || 'light')} />
+        <FilterToggle label={t('Tylko trasy')} icon="route" active={p.routesOnly} onToggle={p.onRoutesOnly}
+          title={t('Ukryj wszystkie znaczniki — zostają same ślady')} />
+        <FilterToggle label={t('Tylko ślady GPS')} icon="locate" active={p.gpsOnly} onToggle={p.onGpsOnly}
+          title={t('Ukryj trasy przybliżone (rysowane prosto z punktu do punktu)')} />
+        <FilterPill label={t('Podkład')} icon="layers" value={p.basemap} options={p.basemaps} neutral
+          allLabel={t('Domyślny')} onChange={v => p.onBasemap(v || 'light')} />
 
         {scopeActive > 0 && (
           <button type="button" className="fb-reset" onClick={() => { p.onYear(''); p.onTravel('') }}>
-            <AppIcon name="close" size={12} /><span>Wyczyść</span>
+            <AppIcon name="close" size={12} /><span>{t('Wyczyść')}</span>
           </button>
         )}
 
         <button type="button" className="map-dock__fold" onClick={() => setOpen(o => !o)}
-          aria-expanded={open} title={open ? 'Zwiń panel warstw' : 'Rozwiń panel warstw'}>
+          aria-expanded={open} title={open ? t('Zwiń panel warstw') : t('Rozwiń panel warstw')}>
           <AppIcon name={open ? 'chevron-down' : 'chevron-up'} size={14} />
         </button>
       </div>
@@ -95,7 +96,7 @@ export default function MapDock(p: Props) {
               <div key={group.label} className="map-dock__group">
                 <button type="button" className="map-dock__group-label"
                   onClick={() => p.onSetGroup(group.layers.map(l => l.key), group.layers.some(l => !l.on))}
-                  title="Włącz lub wyłącz całą grupę">
+                  title={t('Włącz lub wyłącz całą grupę')}>
                   {group.label}
                 </button>
                 {group.layers.map(l => (
@@ -107,7 +108,7 @@ export default function MapDock(p: Props) {
                     onClick={() => p.onToggleLayer(l.key)}
                     onDoubleClick={e => { e.preventDefault(); p.onOnly(l.key) }}
                     aria-pressed={l.on}
-                    title={`${l.label} — kliknij, aby przełączyć; dwuklik pokazuje tylko tę warstwę`}
+                    title={t('{label} — kliknij, aby przełączyć; dwuklik pokazuje tylko tę warstwę', { label: l.label })}
                   >
                     <AppIcon name={l.icon} size={13} />
                     <span className="map-layer__label">{l.label}</span>
@@ -119,7 +120,7 @@ export default function MapDock(p: Props) {
           </div>
           <button type="button" className="map-dock__all"
             onClick={() => p.onSetGroup(allLayers.map(l => l.key), anyOff)}>
-            {anyOff ? 'Pokaż wszystko' : 'Ukryj wszystko'}
+            {anyOff ? t('Pokaż wszystko') : t('Ukryj wszystko')}
           </button>
         </div>
       )}

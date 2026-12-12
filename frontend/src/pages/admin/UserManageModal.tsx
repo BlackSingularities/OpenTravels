@@ -7,6 +7,7 @@ import {
 import AppModal from '../../components/ui/AppModal'
 import { adminApi } from '../../api/auth'
 import { useAuthStore } from '../../stores/authStore'
+import { locale, t } from '../../i18n'
 
 export type UserStatus = 'pending' | 'awaiting_activation' | 'active' | 'blocked'
 
@@ -43,7 +44,7 @@ export interface LinkResult {
 
 export const STATUS_LABEL: Record<UserStatus, { label: string; tone: string }> = {
   pending:             { label: 'oczekuje',          tone: 'amber' },
-  awaiting_activation: { label: 'czeka na aktywację', tone: 'blue' },
+  awaiting_activation: { label: t('czeka na aktywację'), tone: 'blue' },
   active:              { label: 'aktywne',           tone: 'green' },
   blocked:             { label: 'zablokowane',       tone: 'red' },
 }
@@ -59,11 +60,11 @@ export function fmtDateTime(s?: string | null) {
   if (!s) return '—'
   const d = new Date(s)
   if (Number.isNaN(d.getTime())) return s
-  return d.toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  return d.toLocaleString(locale, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
 function errorText(err: any) {
-  return err?.response?.data?.detail || err?.message || 'Wystąpił błąd'
+  return err?.response?.data?.detail || err?.message || t('Wystąpił błąd')
 }
 
 function randomPassword() {
@@ -93,24 +94,24 @@ export function LinkBox({ label, link, expiresAt, expired, mail }: {
     setTimeout(() => setCopied(false), 2000)
   }
   return (
-    <div className={`admin-linkbox${expired ? ' admin-linkbox--expired' : ''}`}>
+    <div className={`admin-linkbox${expired ? ` ${t('admin-linkbox--expired')}` : ''}`}>
       <div className="admin-linkbox-head">
         <span className="admin-linkbox-label"><Link2 size={12} /> {label}</span>
         {expiresAt && (
-          <span className="admin-linkbox-exp">{expired ? 'wygasł' : 'ważny do'} {fmtDateTime(expiresAt)}</span>
+          <span className="admin-linkbox-exp">{expired ? t('wygasł') : t('ważny do')} {fmtDateTime(expiresAt)}</span>
         )}
       </div>
       <div className="admin-linkbox-row">
         <input className="admin-linkbox-url" readOnly value={link} onFocus={e => e.currentTarget.select()} />
-        <button type="button" className="admin-linkbox-copy" onClick={copy} title="Kopiuj link">
-          {copied ? <><CheckCircle size={13} /> Skopiowano</> : <><Copy size={13} /> Kopiuj</>}
+        <button type="button" className="admin-linkbox-copy" onClick={copy} title={t('Kopiuj link')}>
+          {copied ? <><CheckCircle size={13} /> {t('Skopiowano')}</> : <><Copy size={13} /> {t('Kopiuj')}</>}
         </button>
       </div>
       {mail && (
         <p className={`admin-linkbox-mail admin-linkbox-mail--${mail.sent ? 'ok' : 'err'}`}>
           {mail.sent
-            ? <><CheckCircle size={12} /> Mail wysłany — link możesz też przekazać ręcznie.</>
-            : <><XCircle size={12} /> Mail nie został wysłany{mail.error ? ` (${mail.error})` : ''} — skopiuj link i przekaż go ręcznie.</>}
+            ? <><CheckCircle size={12} /> {t('Mail wysłany — link możesz też przekazać ręcznie.')}</>
+            : <><XCircle size={12} /> {t('Mail nie został wysłany')}{mail.error ? ` (${mail.error})` : ''} {t('— skopiuj link i przekaż go ręcznie.')}</>}
         </p>
       )}
     </div>
@@ -140,14 +141,14 @@ export default function UserManageModal({ user, onClose }: { user: AdminUser; on
     onSuccess: (data: LinkResult, vars) => {
       setActivationMail(vars.send ? data : null)
       setNotice(null)
-      if (!vars.send) ok(vars.regenerate ? 'Wygenerowano nowy link — poprzedni przestał działać.' : 'Link gotowy do skopiowania.')
+      if (!vars.send) ok(vars.regenerate ? t('Wygenerowano nowy link — poprzedni przestał działać.') : t('Link gotowy do skopiowania.'))
       refresh()
     },
     onError: fail,
   })
   const activateNow = useMutation({
     mutationFn: () => adminApi.activateUser(user.id),
-    onSuccess: () => { ok('Konto aktywowane ręcznie — użytkownik może się zalogować swoim hasłem.'); refresh() },
+    onSuccess: () => { ok(t('Konto aktywowane ręcznie — użytkownik może się zalogować swoim hasłem.')); refresh() },
     onError: fail,
   })
   const reset = useMutation({
@@ -155,14 +156,14 @@ export default function UserManageModal({ user, onClose }: { user: AdminUser; on
     onSuccess: (data: LinkResult, send) => {
       setResetMail(send ? data : null)
       setNotice(null)
-      if (!send) ok('Link do zmiany hasła gotowy — działa jednorazowo przez 24 h.')
+      if (!send) ok(t('Link do zmiany hasła gotowy — działa jednorazowo przez 24 h.'))
       refresh()
     },
     onError: fail,
   })
   const cancelReset = useMutation({
     mutationFn: () => adminApi.cancelPasswordReset(user.id),
-    onSuccess: () => { setResetMail(null); ok('Link do zmiany hasła unieważniony.'); refresh() },
+    onSuccess: () => { setResetMail(null); ok(t('Link do zmiany hasła unieważniony.')); refresh() },
     onError: fail,
   })
   const setPassword = useMutation({
@@ -170,24 +171,24 @@ export default function UserManageModal({ user, onClose }: { user: AdminUser; on
     onSuccess: (_, password) => {
       setSetPasswordDone(password)
       setNewPassword('')
-      ok(isSelf ? 'Hasło zmienione. Zaloguj się ponownie nowym hasłem.' : 'Hasło ustawione, wszystkie sesje użytkownika wylogowane.')
+      ok(isSelf ? t('Hasło zmienione. Zaloguj się ponownie nowym hasłem.') : t('Hasło ustawione, wszystkie sesje użytkownika wylogowane.'))
       refresh()
     },
     onError: fail,
   })
   const revoke = useMutation({
     mutationFn: () => adminApi.revokeSessions(user.id),
-    onSuccess: () => ok(isSelf ? 'Wylogowano wszystkie sesje — także tę.' : 'Użytkownik został wylogowany ze wszystkich urządzeń.'),
+    onSuccess: () => ok(isSelf ? t('Wylogowano wszystkie sesje — także tę.') : t('Użytkownik został wylogowany ze wszystkich urządzeń.')),
     onError: fail,
   })
   const saveProfile = useMutation({
     mutationFn: () => adminApi.updateUser(user.id, profile),
-    onSuccess: () => { ok('Dane konta zapisane.'); refresh() },
+    onSuccess: () => { ok(t('Dane konta zapisane.')); refresh() },
     onError: fail,
   })
   const block = useMutation({
     mutationFn: () => (status === 'blocked' ? adminApi.unblock(user.id) : adminApi.block(user.id)),
-    onSuccess: () => { ok(status === 'blocked' ? 'Konto odblokowane.' : 'Konto zablokowane.'); refresh() },
+    onSuccess: () => { ok(status === 'blocked' ? t('Konto odblokowane.') : t('Konto zablokowane.')); refresh() },
     onError: fail,
   })
   const remove = useMutation({
@@ -210,13 +211,13 @@ export default function UserManageModal({ user, onClose }: { user: AdminUser; on
       <div className="admin-um">
         <div className="admin-um-facts">
           <span className={`admin-badge admin-badge--${statusInfo.tone}`}>{statusInfo.label}</span>
-          {user.is_admin && <span className="admin-badge admin-badge--blue">admin</span>}
+          {user.is_admin && <span className="admin-badge admin-badge--blue">{t('admin')}</span>}
           <dl>
-            <div><dt>Rejestracja</dt><dd>{fmtDateTime(user.created_at)}</dd></div>
-            <div><dt>Zatwierdzone</dt><dd>{fmtDateTime(user.approved_at)}</dd></div>
-            <div><dt>Aktywowane</dt><dd>{fmtDateTime(user.activated_at)}</dd></div>
-            <div><dt>Ostatnie logowanie</dt><dd>{fmtDateTime(user.last_login_at)}</dd></div>
-            <div><dt>Zmiana hasła</dt><dd>{fmtDateTime(user.password_changed_at)}</dd></div>
+            <div><dt>{t('Rejestracja')}</dt><dd>{fmtDateTime(user.created_at)}</dd></div>
+            <div><dt>{t('Zatwierdzone')}</dt><dd>{fmtDateTime(user.approved_at)}</dd></div>
+            <div><dt>{t('Aktywowane')}</dt><dd>{fmtDateTime(user.activated_at)}</dd></div>
+            <div><dt>{t('Ostatnie logowanie')}</dt><dd>{fmtDateTime(user.last_login_at)}</dd></div>
+            <div><dt>{t('Zmiana hasła')}</dt><dd>{fmtDateTime(user.password_changed_at)}</dd></div>
           </dl>
         </div>
 
@@ -229,29 +230,28 @@ export default function UserManageModal({ user, onClose }: { user: AdminUser; on
         {/* ── Activation ── */}
         {status === 'awaiting_activation' && (
           <section className="admin-um-section">
-            <h4><Mail size={14} /> Aktywacja konta</h4>
+            <h4><Mail size={14} /> {t('Aktywacja konta')}</h4>
             <p className="admin-um-hint">
-              Konto jest zatwierdzone, ale użytkownik jeszcze nie kliknął linku. Jeśli mail nie dotarł —
-              skopiuj link i wyślij go innym kanałem albo aktywuj konto ręcznie.
+              {t('Konto jest zatwierdzone, ale użytkownik jeszcze nie kliknął linku. Jeśli mail nie dotarł — skopiuj link i wyślij go innym kanałem albo aktywuj konto ręcznie.')}
             </p>
             {user.activation_link ? (
-              <LinkBox label="Link aktywacyjny" link={user.activation_link}
+              <LinkBox label={t('Link aktywacyjny')} link={user.activation_link}
                 expiresAt={user.activation_expires_at} expired={user.activation_expired}
                 mail={activationMail ? { sent: activationMail.email_sent, error: activationMail.email_error } : null} />
             ) : (
-              <p className="admin-um-hint">Brak aktywnego linku — wygeneruj nowy.</p>
+              <p className="admin-um-hint">{t('Brak aktywnego linku — wygeneruj nowy.')}</p>
             )}
             <div className="admin-um-actions">
               <button className="btn" disabled={activation.isPending}
                 onClick={() => activation.mutate({ send: true, regenerate: !!user.activation_expired })}>
-                <Send size={13} /> Wyślij mail ponownie
+                <Send size={13} /> {t('Wyślij mail ponownie')}
               </button>
               <button className="btn" disabled={activation.isPending}
                 onClick={() => activation.mutate({ send: false, regenerate: true })}>
-                <RefreshCw size={13} /> Nowy link
+                <RefreshCw size={13} /> {t('Nowy link')}
               </button>
               <button className="btn" disabled={activateNow.isPending} onClick={() => activateNow.mutate()}>
-                <ShieldCheck size={13} /> Aktywuj ręcznie
+                <ShieldCheck size={13} /> {t('Aktywuj ręcznie')}
               </button>
             </div>
           </section>
@@ -260,50 +260,49 @@ export default function UserManageModal({ user, onClose }: { user: AdminUser; on
         {/* ── Password ── */}
         {status !== 'pending' && (
           <section className="admin-um-section">
-            <h4><KeyRound size={14} /> Hasło</h4>
+            <h4><KeyRound size={14} /> {t('Hasło')}</h4>
             <p className="admin-um-hint">
-              Link pozwala użytkownikowi samemu ustawić nowe hasło (jednorazowy, ważny 24 h). Możesz go wysłać mailem
-              albo skopiować. Zmiana hasła wylogowuje wszystkie sesje{status === 'awaiting_activation' ? ', a użycie linku aktywuje konto' : ''}.
+              {t('Link pozwala użytkownikowi samemu ustawić nowe hasło (jednorazowy, ważny 24 h). Możesz go wysłać mailem albo skopiować. Zmiana hasła wylogowuje wszystkie sesje')}{status === 'awaiting_activation' ? t(', a użycie linku aktywuje konto') : ''}.
             </p>
             {user.reset_link && (
-              <LinkBox label="Link do zmiany hasła" link={user.reset_link} expiresAt={user.reset_expires_at}
+              <LinkBox label={t('Link do zmiany hasła')} link={user.reset_link} expiresAt={user.reset_expires_at}
                 mail={resetMail ? { sent: resetMail.email_sent, error: resetMail.email_error } : null} />
             )}
             <div className="admin-um-actions">
               <button className="btn" disabled={reset.isPending} onClick={() => reset.mutate(true)}>
-                <Send size={13} /> Wyślij link resetu
+                <Send size={13} /> {t('Wyślij link resetu')}
               </button>
               <button className="btn" disabled={reset.isPending} onClick={() => reset.mutate(false)}>
-                <Link2 size={13} /> {user.reset_link ? 'Nowy link' : 'Wygeneruj link'}
+                <Link2 size={13} /> {user.reset_link ? t('Nowy link') : t('Wygeneruj link')}
               </button>
               {user.reset_link && (
                 <button className="btn" disabled={cancelReset.isPending} onClick={() => cancelReset.mutate()}>
-                  <XCircle size={13} /> Unieważnij link
+                  <XCircle size={13} /> {t('Unieważnij link')}
                 </button>
               )}
             </div>
 
             <form className="admin-um-password" onSubmit={e => { e.preventDefault(); if (newPassword.length >= 6) setPassword.mutate(newPassword) }}>
-              <label className="admin-field-label">Ustaw hasło ręcznie</label>
+              <label className="admin-field-label">{t('Ustaw hasło ręcznie')}</label>
               <div className="admin-um-password-row">
                 <div className="admin-um-password-input">
                   <input className="admin-input" type={showPassword ? 'text' : 'password'} value={newPassword}
                     onChange={e => { setNewPassword(e.target.value); setSetPasswordDone(null) }}
-                    placeholder="min. 6 znaków" autoComplete="new-password" />
-                  <button type="button" onClick={() => setShowPassword(v => !v)} aria-label="Pokaż hasło">
+                    placeholder={t('min. 6 znaków')} autoComplete="new-password" />
+                  <button type="button" onClick={() => setShowPassword(v => !v)} aria-label={t('Pokaż hasło')}>
                     {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
                   </button>
                 </div>
-                <button type="button" className="btn" title="Wylosuj hasło"
+                <button type="button" className="btn" title={t('Wylosuj hasło')}
                   onClick={() => { setNewPassword(randomPassword()); setShowPassword(true); setSetPasswordDone(null) }}>
-                  <Wand2 size={13} /> Losuj
+                  <Wand2 size={13} /> {t('Losuj')}
                 </button>
                 <button type="submit" className="btn btn-primary" disabled={newPassword.length < 6 || setPassword.isPending}>
-                  {setPassword.isPending ? 'Zapisywanie…' : 'Ustaw'}
+                  {setPassword.isPending ? t('Zapisywanie…') : t('Ustaw')}
                 </button>
               </div>
               {setPasswordDone && (
-                <LinkBox label="Nowe hasło — przekaż je użytkownikowi" link={setPasswordDone} />
+                <LinkBox label={t('Nowe hasło — przekaż je użytkownikowi')} link={setPasswordDone} />
               )}
             </form>
           </section>
@@ -311,53 +310,53 @@ export default function UserManageModal({ user, onClose }: { user: AdminUser; on
 
         {/* ── Profile ── */}
         <section className="admin-um-section">
-          <h4><UserCog size={14} /> Dane konta</h4>
+          <h4><UserCog size={14} /> {t('Dane konta')}</h4>
           <div className="admin-um-grid">
             <div className="admin-field">
-              <label className="admin-field-label">Nazwa użytkownika</label>
+              <label className="admin-field-label">{t('Nazwa użytkownika')}</label>
               <input className="admin-input" value={profile.username} onChange={e => setProfile(p => ({ ...p, username: e.target.value }))} />
             </div>
             <div className="admin-field">
-              <label className="admin-field-label">Email</label>
+              <label className="admin-field-label">{t('Email')}</label>
               <input className="admin-input" type="email" value={profile.email} onChange={e => setProfile(p => ({ ...p, email: e.target.value }))} />
             </div>
           </div>
           <label className="admin-um-check">
             <input type="checkbox" checked={profile.is_admin} disabled={isSelf}
               onChange={e => setProfile(p => ({ ...p, is_admin: e.target.checked }))} />
-            Administrator {isSelf && <span className="admin-um-hint">(nie możesz odebrać sobie uprawnień)</span>}
+            {t('Administrator')} {isSelf && <span className="admin-um-hint">{t('(nie możesz odebrać sobie uprawnień)')}</span>}
           </label>
           <div className="admin-um-actions">
             <button className="btn btn-primary" disabled={!profileDirty || saveProfile.isPending} onClick={() => saveProfile.mutate()}>
-              {saveProfile.isPending ? 'Zapisywanie…' : 'Zapisz dane'}
+              {saveProfile.isPending ? t('Zapisywanie…') : t('Zapisz dane')}
             </button>
           </div>
         </section>
 
         {/* ── Access ── */}
         <section className="admin-um-section">
-          <h4><ShieldCheck size={14} /> Dostęp</h4>
+          <h4><ShieldCheck size={14} /> {t('Dostęp')}</h4>
           <div className="admin-um-actions">
             {status !== 'pending' && (
               <button className="btn" disabled={revoke.isPending} onClick={() => revoke.mutate()}>
-                <LogOut size={13} /> Wyloguj ze wszystkich urządzeń
+                <LogOut size={13} /> {t('Wyloguj ze wszystkich urządzeń')}
               </button>
             )}
             {!isSelf && (status === 'active' || status === 'blocked') && (
               <button className={`btn-admin-action btn-admin-action--${status === 'blocked' ? 'green' : 'red'}`}
                 disabled={block.isPending} onClick={() => block.mutate()}>
-                {status === 'blocked' ? <><Unlock size={12} /> Odblokuj</> : <><Ban size={12} /> Zablokuj</>}
+                {status === 'blocked' ? <><Unlock size={12} /> {t('Odblokuj')}</> : <><Ban size={12} /> {t('Zablokuj')}</>}
               </button>
             )}
             {!isSelf && !user.is_admin && (confirmDelete ? (
               <div className="admin-confirm-row">
-                <span className="admin-confirm-text">Usunąć konto i wszystkie dane?</span>
-                <button onClick={() => remove.mutate()} disabled={remove.isPending} className="admin-confirm-yes">{remove.isPending ? '…' : 'Usuń'}</button>
-                <button onClick={() => setConfirmDelete(false)} className="admin-confirm-no">Anuluj</button>
+                <span className="admin-confirm-text">{t('Usunąć konto i wszystkie dane?')}</span>
+                <button onClick={() => remove.mutate()} disabled={remove.isPending} className="admin-confirm-yes">{remove.isPending ? '…' : t('Usuń')}</button>
+                <button onClick={() => setConfirmDelete(false)} className="admin-confirm-no">{t('Anuluj')}</button>
               </div>
             ) : (
               <button className="btn-admin-action btn-admin-action--red" onClick={() => setConfirmDelete(true)}>
-                <Trash2 size={12} /> Usuń konto
+                <Trash2 size={12} /> {t('Usuń konto')}
               </button>
             ))}
           </div>

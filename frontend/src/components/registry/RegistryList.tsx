@@ -5,6 +5,7 @@ import AppIcon, { type AppIconName } from '../icons/AppIcon'
 import BarStats, { type BarStat } from '../ui/BarStats'
 import EmptyState from '../ui/EmptyState'
 import FilterBar, { FilterPill, FilterSearch, FilterToggle } from '../ui/FilterBar'
+import { t } from '../../i18n'
 
 /**
  * The registry list shared by Transport, Noclegi, Aktywności i zakupy and
@@ -117,7 +118,7 @@ export default function RegistryList<T>(p: RegistryListProps<T>) {
       className="reg-filters"
       lead={<FilterSearch value={search} onChange={setSearch} placeholder={p.searchPlaceholder} />}
       trail={
-        <FilterPill label="Sortowanie" icon="statistics" value={sort} allLabel="Domyślne"
+        <FilterPill label={t('Sortowanie')} icon="statistics" value={sort} allLabel={t('Domyślne')}
           options={p.sorts.map(s => ({ value: s.value, label: s.label }))}
           onChange={v => setSort(v || p.sorts[0].value)} />
       }
@@ -135,13 +136,13 @@ export default function RegistryList<T>(p: RegistryListProps<T>) {
         />
       ))}
       {sortDef.byDate && p.layout === 'grid' && (
-        <FilterToggle label="Miesiące" icon="calendar" active={grouped} onToggle={toggleGrouped}
-          title="Grupuj kafelki po miesiącach" />
+        <FilterToggle label={t('Miesiące')} icon="calendar" active={grouped} onToggle={toggleGrouped}
+          title={t('Grupuj kafelki po miesiącach')} />
       )}
       {(p.ranges?.length ?? 0) > 0 && (
-        <FilterToggle label="Zakres" icon="filter" active={moreOpen || rangeCount > 0}
+        <FilterToggle label={t('Zakres')} icon="filter" active={moreOpen || rangeCount > 0}
           count={rangeCount || undefined} onToggle={() => setMoreOpen(o => !o)}
-          title="Zakres dat i kwot" />
+          title={t('Zakres dat i kwot')} />
       )}
     </FilterBar>
   )
@@ -154,10 +155,10 @@ export default function RegistryList<T>(p: RegistryListProps<T>) {
         : statsLine}
 
       <div className="reg-toolbar">
-        <div className="reg-chips" role="tablist" aria-label="Kategorie">
+        <div className="reg-chips" role="tablist" aria-label={t('Kategorie')}>
           {chips.length > 0 && (
             <button type="button" role="tab" aria-selected={chip === 'all'} className="reg-chip" onClick={() => setChip('all')}>
-              Wszystkie <span className="num">{p.items.length}</span>
+              {t('Wszystkie')} <span className="num">{p.items.length}</span>
             </button>
           )}
           {chips.map(c => (
@@ -181,7 +182,7 @@ export default function RegistryList<T>(p: RegistryListProps<T>) {
           </div>
         )}
         {filtersActive && (
-          <p className="reg-result">Pasuje <strong>{filtered.length}</strong> z {p.items.length}</p>
+          <p className="reg-result">{t('Pasuje')} <strong>{filtered.length}</strong> z {p.items.length}</p>
         )}
       </div>
 
@@ -193,7 +194,7 @@ export default function RegistryList<T>(p: RegistryListProps<T>) {
         </div>
       ) : filtered.length === 0 ? (
         <EmptyState icon={() => <AppIcon name={p.empty.icon} size={28} />} title={p.empty.title}
-          description={p.items.length ? 'Zmień kryteria filtrowania' : 'Nic tu jeszcze nie zapisano'} />
+          description={p.items.length ? t('Zmień kryteria filtrowania') : t('Nic tu jeszcze nie zapisano')} />
       ) : p.layout === 'table' ? (
         <div className="reg-table-wrap">
           <table className="reg-table">
@@ -212,7 +213,7 @@ export default function RegistryList<T>(p: RegistryListProps<T>) {
           <section key={g.key} className="reg-group">
             {g.key !== 'all' && (
               <header className="reg-group-head">
-                <h3>{g.key === 'none' ? 'Bez daty' : formatDate(`${g.key}-01`, 'LLLL yyyy')}</h3>
+                <h3>{g.key === 'none' ? t('Bez daty') : formatDate(`${g.key}-01`, 'LLLL yyyy')}</h3>
                 <span className="num">{p.groupSummary ? p.groupSummary(g.items) : g.items.length}</span>
               </header>
             )}

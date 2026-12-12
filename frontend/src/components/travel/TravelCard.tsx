@@ -5,6 +5,7 @@ import { formatDateRange } from '../../utils/formatters'
 import { getFlagEmoji } from '../../utils/countryFlags'
 import { TRANSPORT_CONFIG } from '../../config/constants'
 import AppIcon, { type AppIconName } from '../icons/AppIcon'
+import { locale, t } from '../../i18n'
 
 const TravelMiniMap = lazy(() => import('./TravelMiniMap'))
 
@@ -22,12 +23,12 @@ interface TravelCardProps {
 
 function formatMoney(value?: number) {
   if (value == null || value <= 0) return '0 PLN'
-  return `${Math.round(value).toLocaleString('pl-PL')} PLN`
+  return `${Math.round(value).toLocaleString(locale)} PLN`
 }
 
 function formatDistance(km?: number) {
   if (!km || km <= 0) return '—'
-  return `${Math.round(km).toLocaleString('pl-PL')} km`
+  return `${Math.round(km).toLocaleString(locale)} km`
 }
 
 function formatTravelTime(minutes?: number) {
@@ -71,8 +72,8 @@ export default function TravelCard({ travel, expensePln }: TravelCardProps) {
 
         <button
           className="travel-card-edit-btn"
-          title="Edytuj podróż"
-          aria-label={`Edytuj podróż ${travel.name}`}
+          title={t('Edytuj podróż')}
+          aria-label={t('Edytuj podróż {name}', { name: travel.name })}
           onClick={event => {
             event.preventDefault()
             event.stopPropagation()
@@ -87,16 +88,16 @@ export default function TravelCard({ travel, expensePln }: TravelCardProps) {
         <div className="travel-card-heading">
           <div>
             <h3 className="travel-card-title">
-              <span className="travel-card-transport-icon" title={travel.mainTransportMode ?? 'Trasa'}>
+              <span className="travel-card-transport-icon" title={travel.mainTransportMode ?? t('Trasa')}>
                 <AppIcon name={transportIcon} size={17} />
               </span>
               {travel.name}
             </h3>
             <div className="travel-card-dates">
               <AppIcon name="calendar" size={14} />
-              <span>{dateRange || 'Termin do ustalenia'}</span>
+              <span>{dateRange || t('Termin do ustalenia')}</span>
               <span className="travel-card-meta-dot" />
-              <strong>{days} {days === 1 ? 'dzień' : 'dni'}</strong>
+              <strong>{days} {days === 1 ? t('dzień') : 'dni'}</strong>
             </div>
           </div>
         </div>
@@ -110,33 +111,33 @@ export default function TravelCard({ travel, expensePln }: TravelCardProps) {
         <div className="travel-card-metrics">
           <div className="travel-card-metric">
             <AppIcon name="wallet" size={19} />
-            <span><small>Łączne wydatki</small><strong>{formatMoney(expensePln)}</strong></span>
+            <span><small>{t('Łączne wydatki')}</small><strong>{formatMoney(expensePln)}</strong></span>
           </div>
           <div className="travel-card-metric">
             <AppIcon name="route" size={19} />
-            <span><small>Pokonany dystans</small><strong>{formatDistance(travel.totalDistanceKm)}</strong></span>
+            <span><small>{t('Pokonany dystans')}</small><strong>{formatDistance(travel.totalDistanceKm)}</strong></span>
           </div>
           <div className="travel-card-metric">
             <AppIcon name="bed" size={19} />
-            <span><small>Noclegi</small><strong>{travel.accommodationCount ?? 0}</strong></span>
+            <span><small>{t('Noclegi')}</small><strong>{travel.accommodationCount ?? 0}</strong></span>
           </div>
           <div className="travel-card-metric">
             <AppIcon name={transportIcon} size={19} />
-            <span><small>Przejazdy</small><strong>{travel.transportCount ?? 0}</strong></span>
+            <span><small>{t('Przejazdy')}</small><strong>{travel.transportCount ?? 0}</strong></span>
           </div>
           <div className="travel-card-metric">
             <AppIcon name="clock" size={19} />
-            <span><small>Czas w drodze</small><strong>{formatTravelTime(travel.travelTimeMinutes)}</strong></span>
+            <span><small>{t('Czas w drodze')}</small><strong>{formatTravelTime(travel.travelTimeMinutes)}</strong></span>
           </div>
           <div className="travel-card-metric">
             <AppIcon name="map" size={19} />
-            <span><small>Miasta na trasie</small><strong>{travel.citiesCount ?? 0}</strong></span>
+            <span><small>{t('Miasta na trasie')}</small><strong>{travel.citiesCount ?? 0}</strong></span>
           </div>
         </div>
 
         <div className="travel-card-footer">
           {travel.countries.length > 0 && (
-            <div className="travel-card-flags" aria-label={`Kraje: ${travel.countries.join(', ')}`}>
+            <div className="travel-card-flags" aria-label={t('Kraje: {x}', { x: travel.countries.join(', ') })}>
               {travel.countries.slice(0, 5).map(country => {
                 const flagClass = getFlagEmoji(country)
                 return (

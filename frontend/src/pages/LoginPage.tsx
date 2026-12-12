@@ -14,21 +14,21 @@ import BrandLogo from '../components/brand/BrandLogo'
 // ─── Decorative map data ──────────────────────────────────────────────────────
 
 const MAP_CITIES: { pos: [number, number]; label: string }[] = [
-  { pos: [52.23, 21.01], label: 'Warszawa' },
-  { pos: [51.5, -0.1],   label: 'Londyn' },
-  { pos: [48.85, 2.35],  label: 'Paryż' },
-  { pos: [35.68, 139.69],label: 'Tokio' },
-  { pos: [40.71, -74.01],label: 'Nowy Jork' },
-  { pos: [-33.87, 151.21],label: 'Sydney' },
-  { pos: [13.75, 100.52],label: 'Bangkok' },
-  { pos: [-33.92, 18.42],label: 'Kapsztad' },
-  { pos: [25.2, 55.27],  label: 'Dubaj' },
-  { pos: [-23.55, -46.64],label: 'São Paulo' },
-  { pos: [41.01, 28.97], label: 'Stambuł' },
-  { pos: [28.63, 77.22], label: 'Delhi' },
-  { pos: [1.35, 103.82], label: 'Singapur' },
-  { pos: [-34.6, -58.38],label: 'Buenos Aires' },
-  { pos: [59.33, 18.07], label: 'Sztokholm' },
+  { pos: [52.23, 21.01], label: t('Warszawa') },
+  { pos: [51.5, -0.1],   label: t('Londyn') },
+  { pos: [48.85, 2.35],  label: t('Paryż') },
+  { pos: [35.68, 139.69],label: t('Tokio') },
+  { pos: [40.71, -74.01],label: t('Nowy Jork') },
+  { pos: [-33.87, 151.21],label: t('Sydney') },
+  { pos: [13.75, 100.52],label: t('Bangkok') },
+  { pos: [-33.92, 18.42],label: t('Kapsztad') },
+  { pos: [25.2, 55.27],  label: t('Dubaj') },
+  { pos: [-23.55, -46.64],label: t('São Paulo') },
+  { pos: [41.01, 28.97], label: t('Stambuł') },
+  { pos: [28.63, 77.22], label: t('Delhi') },
+  { pos: [1.35, 103.82], label: t('Singapur') },
+  { pos: [-34.6, -58.38],label: t('Buenos Aires') },
+  { pos: [59.33, 18.07], label: t('Sztokholm') },
 ]
 
 const MAP_ROUTES: [number, number][][] = [
@@ -170,7 +170,7 @@ export default function LoginPage() {
 
             {/* Logo */}
             <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-              <BrandLogo className="auth-brand" inverted subtitle="Atlas podróży" />
+              <BrandLogo className="auth-brand" inverted subtitle={t('Atlas podróży')} />
               <p style={{ fontSize: '0.875rem', color: 'var(--rail-ink-2)', margin: '0.75rem 0 0' }}>
                 {t('Zaloguj się, aby kontynuować')}
               </p>

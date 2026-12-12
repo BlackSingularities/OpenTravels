@@ -16,14 +16,15 @@ import { useCountUp } from '../hooks/useCountUp'
 import { useTopBarSlot } from '../hooks/useTopBarSlot'
 import BarStats from '../components/ui/BarStats'
 import type { AppIconName } from '../components/icons/AppIcon'
+import { locale, t } from '../i18n'
 
 function CountUp({ value }: { value: number }) {
   const v = useCountUp(value)
-  return <>{Math.round(v).toLocaleString('pl-PL')}</>
+  return <>{Math.round(v).toLocaleString(locale)}</>
 }
 
 function pluralizeDni(n: number) {
-  if (n === 1) return 'dzień'
+  if (n === 1) return t('dzień')
   if (n >= 2 && n <= 4) return 'dni'
   return 'dni'
 }
@@ -33,9 +34,9 @@ function pluralizeWizyt(n: number) {
   return 'wizyt'
 }
 function pluralizePodrozy(n: number) {
-  if (n === 1) return 'podróż'
-  if (n >= 2 && n <= 4) return 'podróże'
-  return 'podróży'
+  if (n === 1) return t('podróż')
+  if (n >= 2 && n <= 4) return t('podróże')
+  return t('podróży')
 }
 
 export default function DashboardPage() {
@@ -64,13 +65,13 @@ export default function DashboardPage() {
 
   const filtered = useMemo(() => {
     let result = travels as TravelSummary[]
-    if (filterCountry) result = result.filter(t => t.countries.includes(filterCountry))
-    if (filterYear) result = result.filter(t => t.startDate?.startsWith(filterYear))
+    if (filterCountry) result = result.filter(trip => trip.countries.includes(filterCountry))
+    if (filterYear) result = result.filter(trip => trip.startDate?.startsWith(filterYear))
     if (search) {
       const q = search.toLowerCase()
-      result = result.filter(t =>
-        t.name.toLowerCase().includes(q) ||
-        t.countries.some(c => c.toLowerCase().includes(q))
+      result = result.filter(trip =>
+        trip.name.toLowerCase().includes(q) ||
+        trip.countries.some(c => c.toLowerCase().includes(q))
       )
     }
     return result
@@ -78,12 +79,12 @@ export default function DashboardPage() {
 
   const tiles: Array<{ icon: AppIconName; value: number; label: string }> | null = stats
     ? [
-        { icon: 'trips', value: stats.general.totalTravels, label: 'Podróży' },
-        { icon: 'countries', value: stats.general.totalCountries, label: 'Krajów' },
-        { icon: 'distance', value: Math.round(stats.general.totalDistanceKm), label: 'Kilometrów' },
-        { icon: 'camera', value: stats.photos.total, label: 'Zdjęć' },
-        { icon: 'gift', value: stats.general.totalSouvenirs ?? 0, label: 'Zakupów' },
-        { icon: 'wallet', value: Math.round(stats.financial.totalPln), label: 'PLN wydano' },
+        { icon: 'trips', value: stats.general.totalTravels, label: t('Podróży') },
+        { icon: 'countries', value: stats.general.totalCountries, label: t('Krajów') },
+        { icon: 'distance', value: Math.round(stats.general.totalDistanceKm), label: t('Kilometrów') },
+        { icon: 'camera', value: stats.photos.total, label: t('Zdjęć') },
+        { icon: 'gift', value: stats.general.totalSouvenirs ?? 0, label: t('Zakupów') },
+        { icon: 'wallet', value: Math.round(stats.financial.totalPln), label: t('PLN wydano') },
       ]
     : null
 
@@ -96,7 +97,7 @@ export default function DashboardPage() {
 
       {/* ── Global stats: in the app top bar on wide screens (instead of the page title), tiles otherwise ── */}
       {tiles && inBar && createPortal(
-        <BarStats label="Podsumowanie podróży" stats={tiles.map(t => ({ icon: t.icon, label: t.label, value: <CountUp value={t.value} /> }))} />,
+        <BarStats label={t('Podsumowanie podróży')} stats={tiles.map(timer => ({ icon: timer.icon, label: timer.label, value: <CountUp value={timer.value} /> }))} />,
         slot!,
       )}
       {tiles && !inBar && !dashboardStatsCollapsed && (
@@ -120,7 +121,7 @@ export default function DashboardPage() {
           {/* Top Countries */}
           <div className="dashboard-panel top-countries-panel">
             <div className="panel-header">
-              <h3><AppIcon name="crown" size={17} /> Najpopularniejsze kraje</h3>
+              <h3><AppIcon name="crown" size={17} /> {t('Najpopularniejsze kraje')}</h3>
             </div>
             <div className="top-countries-list">
               {topCountries.map((country: { name: string; visits: number; totalDays: number; lastVisit?: string }, i: number) => (
@@ -146,7 +147,7 @@ export default function DashboardPage() {
           {/* Continent Stats */}
           <div className="dashboard-panel continent-stats-panel">
             <div className="panel-header">
-              <h3><AppIcon name="countries" size={17} /> Kontynenty</h3>
+              <h3><AppIcon name="countries" size={17} /> {t('Kontynenty')}</h3>
             </div>
             <div className="continent-stats-list">
               {continentStats.map((cont: { name: string; countriesCount: number; travels: number; totalDays: number; totalExpenses: number; totalPhotos: number }) => (
@@ -156,9 +157,9 @@ export default function DashboardPage() {
                     <h4>{cont.name}</h4>
                     <div className="continent-stats">
                       <span className="stat-highlight"><strong>{cont.totalDays}</strong> {pluralizeDni(cont.totalDays)}</span>
-                      <span>{cont.countriesCount} {cont.countriesCount === 1 ? 'kraj' : cont.countriesCount < 5 ? 'kraje' : 'krajów'}</span>
+                      <span>{cont.countriesCount} {cont.countriesCount === 1 ? 'kraj' : cont.countriesCount < 5 ? 'kraje' : t('krajów')}</span>
                       <span>{cont.travels} {pluralizePodrozy(cont.travels)}</span>
-                      <span>{Math.round(cont.totalExpenses).toLocaleString('pl-PL')} PLN</span>
+                      <span>{Math.round(cont.totalExpenses).toLocaleString(locale)} PLN</span>
                     </div>
                   </div>
                 </div>
@@ -169,12 +170,12 @@ export default function DashboardPage() {
           {/* Longest Travels */}
           <div className="dashboard-panel longest-travels-panel">
             <div className="panel-header">
-              <h3>Najdłuższe podróże</h3>
+              <h3>{t('Najdłuższe podróże')}</h3>
             </div>
             <div className="longest-travels-list">
-              {longestTravels.map((t: { id: string; name: string; startDate: string; endDate: string; countries: string[]; daysTotal: number }, i: number) => (
-                <div key={t.id} className={`longest-travel-item ${i === 0 ? 'medal-gold' : i === 1 ? 'medal-silver' : i === 2 ? 'medal-bronze' : ''}`}
-                  onClick={() => window.location.href = withBase(`/travel/${t.id}`)}
+              {longestTravels.map((timer: { id: string; name: string; startDate: string; endDate: string; countries: string[]; daysTotal: number }, i: number) => (
+                <div key={timer.id} className={`longest-travel-item ${i === 0 ? 'medal-gold' : i === 1 ? 'medal-silver' : i === 2 ? 'medal-bronze' : ''}`}
+                  onClick={() => window.location.href = withBase(`/travel/${timer.id}`)}
                   style={{ cursor: 'pointer' }}
                 >
                   <div className="longest-travel-rank">
@@ -182,15 +183,15 @@ export default function DashboardPage() {
                   </div>
                   <div className="longest-travel-content">
                     <div className="longest-travel-header">
-                      <h4>{t.name}</h4>
+                      <h4>{timer.name}</h4>
                     </div>
                     <div className="longest-travel-info">
                       <span className="longest-travel-days">
-                        <strong>{t.daysTotal}</strong> {pluralizeDni(t.daysTotal)}
+                        <strong>{timer.daysTotal}</strong> {pluralizeDni(timer.daysTotal)}
                       </span>
-                      {t.startDate && t.endDate && (
+                      {timer.startDate && timer.endDate && (
                         <span className="longest-travel-dates">
-                          <AppIcon name="calendar" size={12} /> {t.startDate.slice(0, 7)} – {t.endDate.slice(0, 7)}
+                          <AppIcon name="calendar" size={12} /> {timer.startDate.slice(0, 7)} – {timer.endDate.slice(0, 7)}
                         </span>
                       )}
                     </div>
@@ -214,14 +215,14 @@ export default function DashboardPage() {
           <div className="view-actions">
             <FilterBar
               className="dashboard-filters"
-              lead={<FilterSearch value={search} onChange={setSearch} placeholder="Szukaj podróży…" />}
+              lead={<FilterSearch value={search} onChange={setSearch} placeholder={t('Szukaj podróży…')} />}
               activeCount={[filterCountry, filterYear, search].filter(Boolean).length}
               onReset={() => { setFilterCountry(''); setFilterYear(''); setSearch('') }}
             >
-              <FilterPill label="Kraj" icon="countries" value={filterCountry} allLabel="Wszystkie kraje"
+              <FilterPill label={t('Kraj')} icon="countries" value={filterCountry} allLabel={t('Wszystkie kraje')}
                 options={(meta?.countries ?? []).map((c: string) => ({ value: c, label: c }))}
                 onChange={setFilterCountry} />
-              <FilterPill label="Rok" icon="calendar" value={filterYear} allLabel="Wszystkie lata"
+              <FilterPill label={t('Rok')} icon="calendar" value={filterYear} allLabel={t('Wszystkie lata')}
                 options={(meta?.years ?? []).map((y: string) => ({ value: y, label: y }))}
                 onChange={setFilterYear} />
             </FilterBar>
@@ -235,7 +236,7 @@ export default function DashboardPage() {
             ))}
           </div>
         ) : filtered.length === 0 ? (
-          <EmptyState icon={Globe} title="Brak podróży" description="Zmień kryteria filtrowania" />
+          <EmptyState icon={Globe} title={t('Brak podróży')} description={t('Zmień kryteria filtrowania')} />
         ) : (
           <div className="travel-cards-grid">
             {filtered.map(travel => (

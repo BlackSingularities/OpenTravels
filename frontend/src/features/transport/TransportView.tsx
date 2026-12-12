@@ -6,13 +6,14 @@ import { useUIStore } from '../../stores/uiStore'
 import AppIcon from '../../components/icons/AppIcon'
 import RegistryList, { byDateAsc, byDateDesc, byNumberDesc, type RegistryColumn, type RegistrySort } from '../../components/registry/RegistryList'
 import { legStats, type TransportLeg } from './transportItems'
+import { locale, t } from '../../i18n'
 
 /**
  * The transport list — the same view in the Transport registry and in a
  * travel's Transport tab. Each leg opens the shared transport detail modal.
  */
 
-const kmFmt = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 0 })
+const kmFmt = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 })
 const km = (v: number | null) => (v ? `${kmFmt.format(v)} km` : null)
 export function duration(min: number | null): string | null {
   if (!min) return null
@@ -66,7 +67,7 @@ function LegTile({ leg, travelName, onOpen }: { leg: TransportLeg; travelName?: 
         {km(leg.km) && <span className="reg-fact"><AppIcon name="distance" size={12} />{km(leg.km)}</span>}
         {travelName && <span className="reg-fact reg-trip"><AppIcon name="trips" size={12} />{travelName}</span>}
         <span className={`reg-price num${leg.sharedPrice ? ' is-muted' : ''}`}
-          title={leg.sharedPrice ? `Cena aktywności „${leg.record.linkedAttractionName ?? ''}” — informacyjnie, nie liczona do kosztów transportu` : undefined}>
+          title={leg.sharedPrice ? t('Cena aktywności „{linkedAttractionName}” — informacyjnie, nie liczona do kosztów transportu', { linkedAttractionName: leg.record.linkedAttractionName ?? '' }) : undefined}>
           {price ?? ''}
         </span>
       </span>
@@ -88,7 +89,7 @@ export default function TransportView({ legs, isLoading, travels, statsSlot, chr
 }) {
   const layout = useUIStore(s => s.transportLayout)
   const openEntity = useEntityModal(s => s.openEntity)
-  const travelNames = useMemo(() => new Map((travels ?? []).map(t => [String(t.id), t.name])), [travels])
+  const travelNames = useMemo(() => new Map((travels ?? []).map(timer => [String(timer.id), timer.name])), [travels])
   const travelName = (l: TransportLeg) => (travels && l.travelId ? travelNames.get(l.travelId) : undefined)
 
   const chips = useMemo(() => {
@@ -100,23 +101,23 @@ export default function TransportView({ legs, isLoading, travels, statsSlot, chr
     }).sort((a, b) => legs.filter(b.match).length - legs.filter(a.match).length)
   }, [legs])
 
-  const newest: RegistrySort<TransportLeg> = { value: 'new', label: 'Najnowsze', compare: byDateDesc(when), byDate: true }
-  const oldest: RegistrySort<TransportLeg> = { value: 'old', label: 'Najstarsze', compare: byDateAsc(when), byDate: true }
+  const newest: RegistrySort<TransportLeg> = { value: 'new', label: t('Najnowsze'), compare: byDateDesc(when), byDate: true }
+  const oldest: RegistrySort<TransportLeg> = { value: 'old', label: t('Najstarsze'), compare: byDateAsc(when), byDate: true }
   const sorts: RegistrySort<TransportLeg>[] = [
     ...(chronological ? [oldest, newest] : [newest, oldest]),
-    { value: 'price', label: 'Najdroższe', compare: byNumberDesc(l => l.pricePln) },
-    { value: 'km', label: 'Najdłuższe', compare: byNumberDesc(l => l.km) },
+    { value: 'price', label: t('Najdroższe'), compare: byNumberDesc(l => l.pricePln) },
+    { value: 'km', label: t('Najdłuższe'), compare: byNumberDesc(l => l.km) },
   ]
 
   const columns: RegistryColumn<TransportLeg>[] = [
-    { label: 'Środek', cell: l => { const Icon = getTransportIcon(l.mode); return <span className="tp-mode" style={{ '--tone': l.color } as React.CSSProperties}><Icon size={13} />{l.label}</span> } },
-    { label: 'Trasa', cell: l => <><strong>{l.from} → {l.to}</strong>{travelName(l) && <span className="reg-table-sub">{travelName(l)}</span>}</> },
-    { label: 'Data', cell: l => (l.date ? formatDate(l.date, 'd MMM yyyy') : '—') },
-    { label: 'Godziny', cell: l => (l.depTime || l.arrTime ? `${l.depTime ?? '—'} – ${l.arrTime ?? '—'}${l.overnight ? ` +${l.overnight}` : ''}` : '—') },
-    { label: 'Czas', cell: l => duration(l.minutes) ?? '—' },
-    { label: 'Dystans', cell: l => km(l.km) ?? '—' },
-    { label: 'Przewoźnik', cell: l => [l.carrier, l.number].filter(Boolean).join(' ') || '—' },
-    { label: 'Cena', num: true, cell: l => priceText(l) ?? '—' },
+    { label: t('Środek'), cell: l => { const Icon = getTransportIcon(l.mode); return <span className="tp-mode" style={{ '--tone': l.color } as React.CSSProperties}><Icon size={13} />{l.label}</span> } },
+    { label: t('Trasa'), cell: l => <><strong>{l.from} → {l.to}</strong>{travelName(l) && <span className="reg-table-sub">{travelName(l)}</span>}</> },
+    { label: t('Data'), cell: l => (l.date ? formatDate(l.date, 'd MMM yyyy') : '—') },
+    { label: t('Godziny'), cell: l => (l.depTime || l.arrTime ? `${l.depTime ?? '—'} – ${l.arrTime ?? '—'}${l.overnight ? ` +${l.overnight}` : ''}` : '—') },
+    { label: t('Czas'), cell: l => duration(l.minutes) ?? '—' },
+    { label: t('Dystans'), cell: l => km(l.km) ?? '—' },
+    { label: t('Przewoźnik'), cell: l => [l.carrier, l.number].filter(Boolean).join(' ') || '—' },
+    { label: t('Cena'), num: true, cell: l => priceText(l) ?? '—' },
   ]
 
   return (
@@ -127,26 +128,26 @@ export default function TransportView({ legs, isLoading, travels, statsSlot, chr
       domId={l => ((l.record as { id?: string } | undefined)?.id ? `rec-${(l.record as { id?: string }).id}` : undefined)}
       dateOf={l => l.date}
       searchText={l => [l.from, l.to, l.fromSub, l.toSub, l.carrier, l.number, travelName(l) ?? ''].join(' ')}
-      searchPlaceholder="Miasto, przewoźnik, numer…"
-      statsLabel="Podsumowanie transportu"
+      searchPlaceholder={t('Miasto, przewoźnik, numer…')}
+      statsLabel={t('Podsumowanie transportu')}
       statsSlot={statsSlot}
       stats={items => {
         const s = legStats(items)
         return [
-          { icon: 'route', label: 'Przejazdów', value: s.count },
-          { icon: 'distance', label: 'Kilometrów', value: kmFmt.format(s.km) },
-          { icon: 'clock', label: 'W drodze', value: duration(s.minutes) ?? '—' },
-          { icon: 'wallet', label: 'Koszt', value: formatCurrency(s.pln) },
-          { icon: 'expense', label: 'Średnio za przejazd', value: s.avg ? formatCurrency(s.avg) : '—' },
-          { icon: 'tree', label: 'CO₂ (szac.)', value: `${kmFmt.format(s.co2)} kg` },
+          { icon: 'route', label: t('Przejazdów'), value: s.count },
+          { icon: 'distance', label: t('Kilometrów'), value: kmFmt.format(s.km) },
+          { icon: 'clock', label: t('W drodze'), value: duration(s.minutes) ?? '—' },
+          { icon: 'wallet', label: t('Koszt'), value: formatCurrency(s.pln) },
+          { icon: 'expense', label: t('Średnio za przejazd'), value: s.avg ? formatCurrency(s.avg) : '—' },
+          { icon: 'tree', label: t('CO₂ (szac.)'), value: `${kmFmt.format(s.co2)} kg` },
         ]
       }}
       groupSummary={items => { const s = legStats(items); return `${s.count} · ${kmFmt.format(s.km)} km${s.pln ? ` · ${formatCurrency(s.pln)}` : ''}` }}
       chips={chips}
-      selects={travels ? [{ key: 'travel', label: 'Podróż', all: 'Wszystkie podróże', options: travels.map(t => ({ value: String(t.id), label: t.name })), value: l => l.travelId }] : []}
+      selects={travels ? [{ key: 'travel', label: t('Podróż'), all: t('Wszystkie podróże'), options: travels.map(timer => ({ value: String(timer.id), label: timer.name })), value: l => l.travelId }] : []}
       sorts={sorts}
       ranges={[
-        { key: 'date', label: 'Data', kind: 'date', value: l => l.date },
+        { key: 'date', label: t('Data'), kind: 'date', value: l => l.date },
         { key: 'km', label: 'km', kind: 'number', value: l => l.km },
         { key: 'pln', label: 'zł', kind: 'number', value: l => l.pricePln },
       ]}
@@ -155,7 +156,7 @@ export default function TransportView({ legs, isLoading, travels, statsSlot, chr
       columns={columns}
       onOpen={l => openEntity({ kind: 'transport', record: l.record, travelId: l.travelId, travelName: travelName(l) })}
       tileMin={330}
-      empty={{ icon: 'route', title: 'Brak przejazdów' }}
+      empty={{ icon: 'route', title: t('Brak przejazdów') }}
     />
   )
 }

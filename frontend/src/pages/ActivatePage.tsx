@@ -4,6 +4,7 @@ import { authApi } from '../api/auth'
 import { useAuthStore } from '../stores/authStore'
 import { CheckCircle, XCircle, Loader } from 'lucide-react'
 import BrandLogo from '../components/brand/BrandLogo'
+import { t } from '../i18n'
 
 export default function ActivatePage() {
   const [searchParams] = useSearchParams()
@@ -16,7 +17,7 @@ export default function ActivatePage() {
     const token = searchParams.get('token')
     if (!token) {
       setState('error')
-      setErrorMsg('Brak tokenu aktywacyjnego w linku.')
+      setErrorMsg(t('Brak tokenu aktywacyjnego w linku.'))
       return
     }
     authApi.activate(token)
@@ -29,34 +30,34 @@ export default function ActivatePage() {
       })
       .catch((err) => {
         setState('error')
-        setErrorMsg(err.response?.data?.detail || 'Nieprawidłowy lub wygasły link aktywacyjny.')
+        setErrorMsg(err.response?.data?.detail || t('Nieprawidłowy lub wygasły link aktywacyjny.'))
       })
   }, [])
 
   return (
     <div className="status-page">
       <div className="status-page-inner">
-        <BrandLogo to="/" subtitle="Atlas podróży" />
+        <BrandLogo to="/" subtitle={t('Atlas podróży')} />
         <div className="status-card" data-state={state}>
           {state === 'loading' && (
             <>
               <span className="status-card-icon"><Loader size={28} className="app-spin" /></span>
-              <h2>Aktywujemy konto…</h2>
+              <h2>{t('Aktywujemy konto…')}</h2>
             </>
           )}
           {state === 'success' && (
             <>
               <span className="status-card-icon"><CheckCircle size={28} /></span>
-              <h2>Konto aktywne</h2>
-              <p>Za chwilę przeniesiemy Cię na stronę główną.</p>
+              <h2>{t('Konto aktywne')}</h2>
+              <p>{t('Za chwilę przeniesiemy Cię na stronę główną.')}</p>
             </>
           )}
           {state === 'error' && (
             <>
               <span className="status-card-icon"><XCircle size={28} /></span>
-              <h2>Nie udało się aktywować konta</h2>
+              <h2>{t('Nie udało się aktywować konta')}</h2>
               <p>{errorMsg}</p>
-              <Link to="/login" className="btn-primary status-card-action">Przejdź do logowania</Link>
+              <Link to="/login" className="btn-primary status-card-action">{t('Przejdź do logowania')}</Link>
             </>
           )}
         </div>

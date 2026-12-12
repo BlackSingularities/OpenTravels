@@ -15,6 +15,7 @@ import StepPhotos from './editor/StepPhotos'
 import StepTravelSummary from './editor/StepTravelSummary'
 import { Backpack, Bed, BookOpen, Bot, Camera, Check, Clipboard, CreditCard, Eye, ImagePlus, Loader2, Plus, Table2, Trash2, type LucideIcon } from 'lucide-react'
 import { Plane } from '../components/icons/vehicleIcons'
+import { t } from '../i18n'
 
 function formatDateShort(d: string) {
   if (!d) return ''
@@ -23,12 +24,12 @@ function formatDateShort(d: string) {
 }
 
 const STEPS: Array<{ icon: LucideIcon; label: string }> = [
-  { icon: Clipboard, label: 'Podstawowe' },
-  { icon: Bed, label: 'Noclegi' },
-  { icon: Plane, label: 'Transport' },
-  { icon: CreditCard, label: 'Wydatki' },
-  { icon: Camera, label: 'Zdjęcia' },
-  { icon: BookOpen, label: 'Podsumowanie' },
+  { icon: Clipboard, label: t('Podstawowe') },
+  { icon: Bed, label: t('Noclegi') },
+  { icon: Plane, label: t('Transport') },
+  { icon: CreditCard, label: t('Wydatki') },
+  { icon: Camera, label: t('Zdjęcia') },
+  { icon: BookOpen, label: t('Podsumowanie') },
 ]
 
 export default function EditorIndexPage() {
@@ -64,12 +65,12 @@ export default function EditorIndexPage() {
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase()
-    return (travels as TravelSummary[]).filter(t =>
-      !q || t.name.toLowerCase().includes(q) || t.countries.some(c => c.toLowerCase().includes(q))
+    return (travels as TravelSummary[]).filter(trip =>
+      !q || trip.name.toLowerCase().includes(q) || trip.countries.some(c => c.toLowerCase().includes(q))
     )
   }, [travels, search])
 
-  const selected = (travels as TravelSummary[]).find(t => t.id === selectedId) ?? null
+  const selected = (travels as TravelSummary[]).find(trip => trip.id === selectedId) ?? null
 
   const handleSelect = (id: string) => {
     if (id === selectedId) return
@@ -111,7 +112,7 @@ export default function EditorIndexPage() {
       setCurrentStep(0)
       setCompletedSteps(new Set())
     } catch {
-      alert('Błąd podczas usuwania podróży.')
+      alert(t('Błąd podczas usuwania podróży.'))
     } finally {
       setDeletingId(null)
       setConfirmDelete(false)
@@ -142,7 +143,7 @@ export default function EditorIndexPage() {
   }
 
   return (
-    <div className={`editor-index-shell${selected ? ' has-selection' : ''}`}>
+    <div className={`editor-index-shell${selected ? ` ${t('has-selection')}` : ''}`}>
 
       {/* Col 1: travel list */}
       <div className="editor-index-list">
@@ -156,14 +157,14 @@ export default function EditorIndexPage() {
               fontWeight: 600, fontSize: '0.82rem', textDecoration: 'none',
             }}
           >
-            <Plus size={13} /> Nowa podróż
+            <Plus size={13} /> {t('Nowa podróż')}
           </Link>
         </div>
         <div style={{ padding: '0 0.75rem 0.5rem' }}>
           <input
             type="text" value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="Szukaj..."
+            placeholder={t('Szukaj...')}
             style={{
               width: '100%', boxSizing: 'border-box',
               padding: '0.4rem 0.65rem', borderRadius: '8px',
@@ -174,9 +175,9 @@ export default function EditorIndexPage() {
         </div>
         <div style={{ flex: 1, overflowY: 'auto', padding: '0 0.6rem 0.75rem', display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
           {isLoading ? (
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.78rem', textAlign: 'center', padding: '2rem 0' }}><Loader2 className="app-spin" size={18} /> Ładowanie...</div>
+            <div style={{ color: 'var(--text-muted)', fontSize: '0.78rem', textAlign: 'center', padding: '2rem 0' }}><Loader2 className="app-spin" size={18} /> {t('Ładowanie...')}</div>
           ) : filtered.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '2rem 0', color: 'var(--text-muted)', fontSize: '0.78rem' }}>Brak wyników</div>
+            <div style={{ textAlign: 'center', padding: '2rem 0', color: 'var(--text-muted)', fontSize: '0.78rem' }}>{t('Brak wyników')}</div>
           ) : filtered.map(travel => (
             <button
               key={travel.id}
@@ -223,10 +224,10 @@ export default function EditorIndexPage() {
         <div className="editor-index-steps">
           <div style={{ padding: '0.75rem 0.6rem 0.5rem', borderBottom: '1px solid var(--border-color)' }}>
             <button type="button" className="editor-index-back-btn" onClick={handleBack}>
-              ← Wszystkie podróże
+              {t('← Wszystkie podróże')}
             </button>
             <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              Sekcje
+              {t('Sekcje')}
             </div>
           </div>
           <div className="editor-index-steps-list">
@@ -271,41 +272,41 @@ export default function EditorIndexPage() {
               to={`/travel/${selected.id}`}
               style={{ display: 'block', textAlign: 'center', fontSize: '0.75rem', padding: '0.4rem', borderRadius: 6, background: 'var(--bg-secondary)', color: 'var(--text-secondary)', textDecoration: 'none', border: '1px solid var(--border-color)' }}
             >
-              <Eye size={12} /> Podgląd
+              <Eye size={12} /> {t('Podgląd')}
             </Link>
             {hasAi && <button
               onClick={() => navigate(`/editor/ai?travel=${selected.id}`)}
               style={{ display: 'block', width: '100%', textAlign: 'center', fontSize: '0.75rem', padding: '0.4rem', borderRadius: 6, background: 'var(--bg-secondary)', color: 'var(--text-secondary)', border: '1px solid var(--border-color)', cursor: 'pointer' }}
             >
-              <Bot size={12} /> Edytor AI
+              <Bot size={12} /> {t('Edytor AI')}
             </button>}
             <Link
               to="/editor/bulk"
               style={{ display: 'block', textAlign: 'center', fontSize: '0.75rem', padding: '0.4rem', borderRadius: 6, background: 'var(--bg-secondary)', color: 'var(--text-secondary)', textDecoration: 'none', border: '1px solid var(--border-color)' }}
             >
-              <Table2 size={12} /> Edytor zbiorczy
+              <Table2 size={12} /> {t('Edytor zbiorczy')}
             </Link>
             <Link
               to="/editor/photos"
               style={{ display: 'block', textAlign: 'center', fontSize: '0.75rem', padding: '0.4rem', borderRadius: 6, background: 'var(--bg-secondary)', color: 'var(--text-secondary)', textDecoration: 'none', border: '1px solid var(--border-color)' }}
             >
-              <ImagePlus size={12} /> Edytor zdjęć
+              <ImagePlus size={12} /> {t('Edytor zdjęć')}
             </Link>
             {confirmDelete ? (
               <div style={{ display: 'flex', gap: '0.3rem' }}>
                 <button onClick={handleDelete} disabled={!!deletingId}
                   style={{ flex: 1, fontSize: '0.72rem', padding: '0.35rem', borderRadius: 6, background: '#ef4444', border: 'none', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
-                  {deletingId ? '...' : 'Usuń!'}
+                  {deletingId ? '...' : t('Usuń!')}
                 </button>
                 <button onClick={() => setConfirmDelete(false)}
                   style={{ flex: 1, fontSize: '0.72rem', padding: '0.35rem', borderRadius: 6, background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', color: 'var(--text-secondary)', cursor: 'pointer' }}>
-                  Nie
+                  {t('Nie')}
                 </button>
               </div>
             ) : (
               <button onClick={() => setConfirmDelete(true)}
                 style={{ display: 'block', width: '100%', textAlign: 'center', fontSize: '0.75rem', padding: '0.4rem', borderRadius: 6, background: 'transparent', color: '#ef4444', border: '1px solid #ef444440', cursor: 'pointer' }}>
-                <Trash2 size={12} /> Usuń
+                <Trash2 size={12} /> {t('Usuń')}
               </button>
             )}
           </div>
@@ -317,8 +318,8 @@ export default function EditorIndexPage() {
         {!selected ? (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, flexDirection: 'column', color: 'var(--text-muted)', padding: '2rem' }}>
             <div style={{ fontSize: '3rem', marginBottom: '0.75rem' }}><Backpack size={42} /></div>
-            <div style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.4rem' }}>Wybierz podróż</div>
-            <div style={{ fontSize: '0.85rem' }}>lub utwórz nową klikając przycisk w panelu obok</div>
+            <div style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.4rem' }}>{t('Wybierz podróż')}</div>
+            <div style={{ fontSize: '0.85rem' }}>{t('lub utwórz nową klikając przycisk w panelu obok')}</div>
           </div>
         ) : (
           <div style={{ padding: '1.25rem 1.5rem', flex: 1, display: 'flex', flexDirection: 'column' }}>

@@ -55,7 +55,7 @@ function ServerSettings({ initial }: { initial: InstanceSettings }) {
           <label className="field">
             <span className="field-label">{t('Język')}</span>
             <select value={form.language} onChange={e => set({ language: e.target.value as Lang })}>
-              <option value="pl">Polski</option><option value="en">English</option>
+              <option value="pl">{t('Polski')}</option><option value="en">{t('English')}</option>
             </select>
           </label>
           <label className="field">

@@ -13,6 +13,7 @@ import FlightsTab from './transport/FlightsTab'
 import CarTripsTab from './transport/CarTripsTab'
 import OtherTransportTab, { OTHER_TYPES } from './transport/OtherTransportTab'
 import type { KindHandle } from './transport/kindTab'
+import { locale, t } from '../../i18n'
 
 type Kind = 'flight' | 'car' | 'other'
 interface Row { kind: Kind; leg: TransportLeg; raw: Flight | CarTrip | OtherTransport }
@@ -36,12 +37,12 @@ export default function StepTransport({ travelId, tripStart }: { travelId: strin
 
   const chips = useMemo<Chip<string>[]>(() => {
     const count = (mode: string) => rows.filter(r => r.leg.mode === mode).length
-    const used = OTHER_TYPES.filter(t => count(t) > 0)
+    const used = OTHER_TYPES.filter(entry => count(entry) > 0)
     return [
-      { key: 'all', label: 'Wszystko', count: rows.length },
-      { key: 'flight', label: 'Loty', count: count('flight'), icon: <Plane size={14} /> },
-      { key: 'car', label: 'Samochód', count: count('car'), icon: <Car size={14} /> },
-      ...used.map(t => { const I = getTransportIcon(t); return { key: t, label: transportTypeLabel(t), count: count(t), icon: <I size={14} /> } }),
+      { key: 'all', label: t('Wszystko'), count: rows.length },
+      { key: 'flight', label: t('Loty'), count: count('flight'), icon: <Plane size={14} /> },
+      { key: 'car', label: t('Samochód'), count: count('car'), icon: <Car size={14} /> },
+      ...used.map(entry => { const I = getTransportIcon(entry); return { key: entry, label: transportTypeLabel(entry), count: count(entry), icon: <I size={14} /> } }),
     ]
   }, [rows])
 
@@ -57,34 +58,34 @@ export default function StepTransport({ travelId, tripStart }: { travelId: strin
   }
   const handle = (r: Row) => (r.kind === 'flight' ? flights : r.kind === 'car' ? cars : others).current as KindHandle<unknown> | null
   const addOptions = [
-    { key: 'flight', label: 'Lot', icon: <Plane size={16} /> },
-    { key: 'car', label: 'Przejazd samochodem', icon: <Car size={16} /> },
-    ...OTHER_TYPES.map(t => { const I = getTransportIcon(t); return { key: t, label: transportTypeLabel(t), icon: <I size={16} /> } }),
+    { key: 'flight', label: t('Lot'), icon: <Plane size={16} /> },
+    { key: 'car', label: t('Przejazd samochodem'), icon: <Car size={16} /> },
+    ...OTHER_TYPES.map(entry => { const I = getTransportIcon(entry); return { key: entry, label: transportTypeLabel(entry), icon: <I size={16} /> } }),
   ]
   const filterLabel = chips.find(c => c.key === filter)?.label
 
-  return <EdStep title="Transport"
-    lead="Wszystkie przejazdy tej podróży w jednym miejscu, ułożone po dniach. Cena w złotówkach, czas i dystans liczą się same z kursu waluty, stref czasowych i śladu GPX."
+  return <EdStep title={t('Transport')}
+    lead={t('Wszystkie przejazdy tej podróży w jednym miejscu, ułożone po dniach. Cena w złotówkach, czas i dystans liczą się same z kursu waluty, stref czasowych i śladu GPX.')}
     figures={rows.length ? [
-      { label: 'Przejazdy', value: stats.count },
-      { label: 'Dystans', value: stats.km ? <>{stats.km.toLocaleString('pl-PL')}<small>km</small></> : '—' },
-      { label: 'W drodze', value: stats.minutes ? fmtMinutes(stats.minutes) : '—' },
-      { label: 'Koszt', value: stats.pln ? fmtMoney(stats.pln) : '—', hint: 'Suma cen w PLN; ceny z powiązanych aktywności nie są doliczane' },
+      { label: t('Przejazdy'), value: stats.count },
+      { label: t('Dystans'), value: stats.km ? <>{stats.km.toLocaleString(locale)}<small>km</small></> : '—' },
+      { label: t('W drodze'), value: stats.minutes ? fmtMinutes(stats.minutes) : '—' },
+      { label: t('Koszt'), value: stats.pln ? fmtMoney(stats.pln) : '—', hint: t('Suma cen w PLN; ceny z powiązanych aktywności nie są doliczane') },
     ] : undefined}
-    actions={<EdAdd label="Dodaj przejazd" options={filter !== 'all' ? addOptions.filter(o => o.key === filter) : addOptions} onAdd={add} />}
+    actions={<EdAdd label={t('Dodaj przejazd')} options={filter !== 'all' ? addOptions.filter(o => o.key === filter) : addOptions} onAdd={add} />}
     toolbar={rows.length > 0 ? <>
-      <EdChips chips={chips} value={filter} onChange={setFilter} label="Rodzaj transportu" />
-      <label className="ed-search"><Search size={14} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Szukaj miasta, przewoźnika…" aria-label="Szukaj" />
-        {q && <button type="button" className="icon-btn" onClick={() => setQ('')} aria-label="Wyczyść"><X size={12} /></button>}</label>
+      <EdChips chips={chips} value={filter} onChange={setFilter} label={t('Rodzaj transportu')} />
+      <label className="ed-search"><Search size={14} /><input value={q} onChange={e => setQ(e.target.value)} placeholder={t('Szukaj miasta, przewoźnika…')} aria-label={t('Szukaj')} />
+        {q && <button type="button" className="icon-btn" onClick={() => setQ('')} aria-label={t('Wyczyść')}><X size={12} /></button>}</label>
     </> : undefined}>
     {toast.node}
     {isLoading ? <EdLoading /> : rows.length === 0 ? (
-      <EdEmpty icon={<Route size={22} />} title="Nie ma jeszcze żadnego przejazdu"
-        text="Dodaj lot, przejazd autem albo pociąg, autobus czy prom. Bilety i ślad GPX dołączysz w tym samym formularzu."
-        action={<EdAdd label="Dodaj pierwszy przejazd" options={addOptions} onAdd={add} />} />
+      <EdEmpty icon={<Route size={22} />} title={t('Nie ma jeszcze żadnego przejazdu')}
+        text={t('Dodaj lot, przejazd autem albo pociąg, autobus czy prom. Bilety i ślad GPX dołączysz w tym samym formularzu.')}
+        action={<EdAdd label={t('Dodaj pierwszy przejazd')} options={addOptions} onAdd={add} />} />
     ) : visible.length === 0 ? (
-      <EdEmpty title={needle ? 'Nic nie pasuje do wyszukiwania' : `Brak pozycji: ${filterLabel}`}
-        action={<button type="button" className="btn-secondary" onClick={() => { setQ(''); setFilter('all') }}>Pokaż wszystko</button>} />
+      <EdEmpty title={needle ? t('Nic nie pasuje do wyszukiwania') : t('Brak pozycji: {filterLabel}', { filterLabel })}
+        action={<button type="button" className="btn-secondary" onClick={() => { setQ(''); setFilter('all') }}>{t('Pokaż wszystko')}</button>} />
     ) : (
       <EdDays items={visible} dateOf={r => r.leg.date} tripStart={tripStart} render={r => {
         const l = r.leg
@@ -99,16 +100,16 @@ export default function StepTransport({ travelId, tripStart }: { travelId: strin
             [l.carrier, l.number].filter(Boolean).join(' '),
             l.depTime && l.arrTime ? `${l.depTime}–${l.arrTime}${l.overnight ? ` (+${l.overnight})` : ''}` : null,
             l.minutes ? fmtMinutes(l.minutes) : null,
-            l.km ? `${Math.round(l.km).toLocaleString('pl-PL')} km` : null,
+            l.km ? `${Math.round(l.km).toLocaleString(locale)} km` : null,
           ]}
           badges={<>
-            {raw.gpxUrl && <EdBadge tone="ok" title="Ślad GPX"><Route size={11} />GPX</EdBadge>}
-            {raw.csvFile && <EdBadge tone="info" title="Trasa z FlightRadar24"><Satellite size={11} />FR24</EdBadge>}
-            {((raw.ticketUrls?.length ?? 0) + (raw.ticketFile?.length ?? 0)) > 0 && <EdBadge title="Dołączony bilet"><Ticket size={11} /></EdBadge>}
-            {l.sharedPrice && <EdBadge tone="warn" title="Cena z powiązanej aktywności — tylko informacyjnie"><Link2 size={11} />wspólny koszt</EdBadge>}
+            {raw.gpxUrl && <EdBadge tone="ok" title={t('Ślad GPX')}><Route size={11} />GPX</EdBadge>}
+            {raw.csvFile && <EdBadge tone="info" title={t('Trasa z FlightRadar24')}><Satellite size={11} />{t('FR24')}</EdBadge>}
+            {((raw.ticketUrls?.length ?? 0) + (raw.ticketFile?.length ?? 0)) > 0 && <EdBadge title={t('Dołączony bilet')}><Ticket size={11} /></EdBadge>}
+            {l.sharedPrice && <EdBadge tone="warn" title={t('Cena z powiązanej aktywności — tylko informacyjnie')}><Link2 size={11} />{t('wspólny koszt')}</EdBadge>}
           </>}
           price={priced ? fmtMoney(l.price, l.currency) : l.sharedPrice && raw.linkedAttractionPrice ? fmtMoney(Number(raw.linkedAttractionPrice), raw.linkedAttractionCurrency || 'PLN') : undefined}
-          priceNote={priced && l.currency !== 'PLN' && l.pricePln ? `≈ ${fmtMoney(Math.round(l.pricePln))}` : l.sharedPrice ? 'z aktywności' : undefined}
+          priceNote={priced && l.currency !== 'PLN' && l.pricePln ? `≈ ${fmtMoney(Math.round(l.pricePln))}` : l.sharedPrice ? t('z aktywności') : undefined}
           onOpen={() => handle(r)?.edit(r.raw)}
           onDuplicate={() => void handle(r)?.duplicate(r.raw)}
           onDelete={() => void handle(r)?.remove(r.raw.id)} />

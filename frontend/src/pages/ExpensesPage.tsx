@@ -12,6 +12,7 @@ import { useEntityModal, entityFromExpense } from '../stores/entityModalStore'
 import { useTopBarSlot } from '../hooks/useTopBarSlot'
 import AppIcon, { type AppIconName } from '../components/icons/AppIcon'
 import RegistryList, { byDateAsc, byDateDesc, byNumberDesc, type RegistryColumn } from '../components/registry/RegistryList'
+import { t } from '../i18n'
 
 /**
  * Wydatki: every priced record (stays, transport, activities, purchases) as one
@@ -22,19 +23,19 @@ interface Cat { label: string; tone: string; icon: AppIconName }
 
 // same hues as the journey (--cat-* tokens)
 const CATS: Record<string, Cat> = {
-  transport: { label: 'Transport', tone: 'var(--cat-transport)', icon: 'route' },
-  zakwaterowanie: { label: 'Noclegi', tone: 'var(--cat-stay)', icon: 'hotel' },
-  jedzenie: { label: 'Jedzenie', tone: 'var(--cat-food)', icon: 'food' },
-  atrakcje: { label: 'Atrakcje', tone: 'var(--cat-activity)', icon: 'attraction' },
-  zakupy: { label: 'Zakupy', tone: 'var(--cat-shopping)', icon: 'gift' },
-  inne: { label: 'Inne', tone: 'var(--ink-4)', icon: 'expense' },
+  transport: { label: t('Transport'), tone: 'var(--cat-transport)', icon: 'route' },
+  zakwaterowanie: { label: t('Noclegi'), tone: 'var(--cat-stay)', icon: 'hotel' },
+  jedzenie: { label: t('Jedzenie'), tone: 'var(--cat-food)', icon: 'food' },
+  atrakcje: { label: t('Atrakcje'), tone: 'var(--cat-activity)', icon: 'attraction' },
+  zakupy: { label: t('Zakupy'), tone: 'var(--cat-shopping)', icon: 'gift' },
+  inne: { label: t('Inne'), tone: 'var(--ink-4)', icon: 'expense' },
 }
 const catKey = (e: any) => (e.category === 'pamiątki' ? 'zakupy' : CATS[e.category] ? e.category : 'inne')
-const cat = (e: any): Cat => CATS[catKey(e)] ?? { label: EXPENSE_CATEGORIES[e.category]?.label ?? 'Inne', tone: 'var(--ink-4)', icon: 'expense' }
+const cat = (e: any): Cat => CATS[catKey(e)] ?? { label: EXPENSE_CATEGORIES[e.category]?.label ?? t('Inne'), tone: 'var(--ink-4)', icon: 'expense' }
 
 // transport rows are named "Lot …", "Pociąg: …" by the aggregator — the source record says it better
 const TRANSPORT_PREFIX = /^(Lot |[A-ZĄĆĘŁŃÓŚŹŻa-ząćęłńóśźż ]+: )/
-const SOURCE_LABEL: Record<string, string> = { accommodation: 'Nocleg', flight: 'Lot', car: 'Samochód', activity: 'Aktywność', purchase: 'Zakup' }
+const SOURCE_LABEL: Record<string, string> = { accommodation: t('Nocleg'), flight: t('Lot'), car: t('Samochód'), activity: t('Aktywność'), purchase: t('Zakup') }
 
 function source(e: any): { label: string; mode?: string } {
   if (e._source === 'transport') {
@@ -95,7 +96,7 @@ function CategorySplit({ items }: { items: any[] }) {
   const total = parts.reduce((s, p) => s + p.v, 0)
   if (!total) return null
   return (
-    <section className="exp-split" aria-label="Podział wydatków">
+    <section className="exp-split" aria-label={t('Podział wydatków')}>
       <div className="exp-split-track">
         {parts.map(p => <span key={p.k} style={{ '--w': p.v, '--c': p.c.tone } as React.CSSProperties} title={`${p.c.label}: ${formatCurrency(Math.round(p.v))}`} />)}
       </div>
@@ -120,7 +121,7 @@ export default function ExpensesPage() {
     queryFn: () => fetchAllPages<any>(expensesApi.list),
   })
   const { data: travels = [] } = useQuery({ queryKey: queryKeys.travels.all(), queryFn: () => travelsApi.list() })
-  const travelNames = useMemo(() => new Map((travels as any[]).map(t => [String(t.id), t.name as string])), [travels])
+  const travelNames = useMemo(() => new Map((travels as any[]).map(entry => [String(entry.id), entry.name as string])), [travels])
   const travelName = (e: any) => travelNames.get(String(e.travelId))
 
   const open = (e: any) => {
@@ -134,12 +135,12 @@ export default function ExpensesPage() {
   const methods = [...new Set((expenses as any[]).map(e => e.paymentMethod).filter(Boolean) as string[])].sort()
 
   const columns: RegistryColumn<any>[] = [
-    { label: 'Kategoria', cell: e => <span className="reg-kind" style={{ '--tone': cat(e).tone } as React.CSSProperties}><KindIcon e={e} size={13} />{cat(e).label}</span> },
-    { label: 'Nazwa', cell: e => <><strong>{title(e)}</strong>{source(e).label && <span className="reg-table-sub">{source(e).label}</span>}</> },
-    { label: 'Data', cell: e => (e.date ? formatDate(e.date, 'd MMM yyyy') : '—') },
-    { label: 'Miejsce', cell: e => e.location || '—' },
-    { label: 'Podróż', cell: e => travelName(e) || '—' },
-    { label: 'Kwota', num: true, cell: e => formatCurrency(pln(e) || e.amount, pln(e) ? 'PLN' : e.currency) },
+    { label: t('Kategoria'), cell: e => <span className="reg-kind" style={{ '--tone': cat(e).tone } as React.CSSProperties}><KindIcon e={e} size={13} />{cat(e).label}</span> },
+    { label: t('Nazwa'), cell: e => <><strong>{title(e)}</strong>{source(e).label && <span className="reg-table-sub">{source(e).label}</span>}</> },
+    { label: t('Data'), cell: e => (e.date ? formatDate(e.date, 'd MMM yyyy') : '—') },
+    { label: t('Miejsce'), cell: e => e.location || '—' },
+    { label: t('Podróż'), cell: e => travelName(e) || '—' },
+    { label: t('Kwota'), num: true, cell: e => formatCurrency(pln(e) || e.amount, pln(e) ? 'PLN' : e.currency) },
   ]
 
   return (
@@ -150,36 +151,36 @@ export default function ExpensesPage() {
         itemKey={e => String(e.id)}
         dateOf={e => String(e.date ?? '').slice(0, 10)}
         searchText={e => [title(e), e.location, e.description, travelName(e), cat(e).label, source(e).label].filter(Boolean).join(' ')}
-        searchPlaceholder="Nazwa, miejsce…"
-        statsLabel="Podsumowanie wydatków"
+        searchPlaceholder={t('Nazwa, miejsce…')}
+        statsLabel={t('Podsumowanie wydatków')}
         statsSlot={slot}
         stats={list => {
           const sum = list.reduce((s, e) => s + pln(e), 0)
           const days = new Set(list.map(e => String(e.date ?? '').slice(0, 10)).filter(Boolean)).size
           const top = list.reduce<any>((m, e) => (pln(e) > (m ? pln(m) : 0) ? e : m), null)
           return [
-            { icon: 'wallet', label: 'Łącznie', value: formatCurrency(Math.round(sum)) },
-            { icon: 'receipt', label: 'Pozycji', value: list.length },
-            { icon: 'expense', label: 'Średnio', value: list.length ? formatCurrency(Math.round(sum / list.length)) : '—' },
-            { icon: 'calendar', label: 'Na dzień z wydatkami', value: days ? formatCurrency(Math.round(sum / days)) : '—' },
-            { icon: 'crown', label: 'Największy', value: top ? formatCurrency(Math.round(pln(top))) : '—' },
-            { icon: 'trips', label: 'Podróży', value: new Set(list.map(e => e.travelId).filter(Boolean)).size },
+            { icon: 'wallet', label: t('Łącznie'), value: formatCurrency(Math.round(sum)) },
+            { icon: 'receipt', label: t('Pozycji'), value: list.length },
+            { icon: 'expense', label: t('Średnio'), value: list.length ? formatCurrency(Math.round(sum / list.length)) : '—' },
+            { icon: 'calendar', label: t('Na dzień z wydatkami'), value: days ? formatCurrency(Math.round(sum / days)) : '—' },
+            { icon: 'crown', label: t('Największy'), value: top ? formatCurrency(Math.round(pln(top))) : '—' },
+            { icon: 'trips', label: t('Podróży'), value: new Set(list.map(e => e.travelId).filter(Boolean)).size },
           ]
         }}
         groupSummary={list => `${list.length} · ${formatCurrency(Math.round(list.reduce((s, e) => s + pln(e), 0)))}`}
         overview={list => <CategorySplit items={list} />}
         chips={chips}
         selects={[
-          { key: 'travel', label: 'Podróż', all: 'Wszystkie podróże', options: (travels as any[]).map(t => ({ value: String(t.id), label: t.name })), value: e => (e.travelId != null ? String(e.travelId) : undefined) },
-          { key: 'pay', label: 'Płatność', all: 'Każda płatność', options: methods.map(m => ({ value: m, label: m })), value: e => e.paymentMethod },
+          { key: 'travel', label: t('Podróż'), all: t('Wszystkie podróże'), options: (travels as any[]).map(entry => ({ value: String(entry.id), label: entry.name })), value: e => (e.travelId != null ? String(e.travelId) : undefined) },
+          { key: 'pay', label: t('Płatność'), all: t('Każda płatność'), options: methods.map(m => ({ value: m, label: m })), value: e => e.paymentMethod },
         ]}
         sorts={[
-          { value: 'new', label: 'Najnowsze', compare: byDateDesc(e => String(e.date ?? '')), byDate: true },
-          { value: 'old', label: 'Najstarsze', compare: byDateAsc(e => String(e.date ?? '')), byDate: true },
-          { value: 'amount', label: 'Największe', compare: byNumberDesc(pln) },
+          { value: 'new', label: t('Najnowsze'), compare: byDateDesc(e => String(e.date ?? '')), byDate: true },
+          { value: 'old', label: t('Najstarsze'), compare: byDateAsc(e => String(e.date ?? '')), byDate: true },
+          { value: 'amount', label: t('Największe'), compare: byNumberDesc(pln) },
         ]}
         ranges={[
-          { key: 'date', label: 'Data', kind: 'date', value: e => e.date },
+          { key: 'date', label: t('Data'), kind: 'date', value: e => e.date },
           { key: 'pln', label: 'zł', kind: 'number', value: pln },
         ]}
         layout={layout}
@@ -187,7 +188,7 @@ export default function ExpensesPage() {
         columns={columns}
         onOpen={open}
         tileMin={280}
-        empty={{ icon: 'wallet', title: 'Brak wydatków' }}
+        empty={{ icon: 'wallet', title: t('Brak wydatków') }}
       />
     </div>
   )

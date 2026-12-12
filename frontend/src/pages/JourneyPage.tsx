@@ -10,6 +10,7 @@ import AppIcon from '../components/icons/AppIcon'
 import CountryFlag from '../components/ui/CountryFlag'
 import { formatDate, pluralize } from '../utils/formatters'
 import type { TravelSummary } from '../types'
+import { t } from '../i18n'
 
 const DAY = 86400000
 const ms = (d?: string) => (d ? new Date(d.slice(0, 10)).getTime() : NaN)
@@ -45,15 +46,15 @@ const LazyTravel = memo(function LazyTravel({ travel, eager }: { travel: TravelS
  * duration (with a floor so a weekend stays clickable). Years are ticks.
  */
 function TimeRuler({ trips, active, onJump }: { trips: TravelSummary[]; active: string | null; onJump: (id: string) => void }) {
-  const dated = trips.filter(t => !Number.isNaN(ms(t.startDate)))
+  const dated = trips.filter(trip => !Number.isNaN(ms(trip.startDate)))
   if (dated.length < 2) return null
-  const min = Math.min(...dated.map(t => ms(t.startDate)))
-  const max = Math.max(...dated.map(t => ms(t.endDate || t.startDate)))
+  const min = Math.min(...dated.map(trip => ms(trip.startDate)))
+  const max = Math.max(...dated.map(trip => ms(trip.endDate || trip.startDate)))
   const pad = (max - min) * 0.015
   const lo = min - pad
   const span = max + pad - lo
   // newest on the left, matching the feed (newest trip on top)
-  const pct = (t: number) => 100 - ((t - lo) / span) * 100
+  const pct = (value: number) => 100 - ((value - lo) / span) * 100
   const hi = lo + span
   const years: Array<{ y: number; tick: number | null; mid: number }> = []
   for (let y = new Date(min).getFullYear(); y <= new Date(max).getFullYear(); y++) {
@@ -63,7 +64,7 @@ function TimeRuler({ trips, active, onJump }: { trips: TravelSummary[]; active: 
   }
 
   return (
-    <div className="jrs-ruler" role="list" aria-label="Wszystkie podróże na osi czasu, od najnowszej">
+    <div className="jrs-ruler" role="list" aria-label={t('Wszystkie podróże na osi czasu, od najnowszej')}>
       <div className="jrs-ruler-track">
         {years.map(({ y, tick, mid }) => (
           <span key={y}>
@@ -71,19 +72,19 @@ function TimeRuler({ trips, active, onJump }: { trips: TravelSummary[]; active: 
             <i className="jrs-ruler-label num" style={{ left: `${mid}%` }}>{y}</i>
           </span>
         ))}
-        {dated.map(t => {
-          const left = pct(ms(t.endDate || t.startDate) + DAY)
-          const width = Math.max(pct(ms(t.startDate)) - left, 0.55)
+        {dated.map(trip => {
+          const left = pct(ms(trip.endDate || trip.startDate) + DAY)
+          const width = Math.max(pct(ms(trip.startDate)) - left, 0.55)
           return (
             <button
-              key={t.id}
+              key={trip.id}
               type="button"
               role="listitem"
-              className={`jrs-ruler-trip${active === t.id ? ' is-active' : ''}`}
+              className={`jrs-ruler-trip${active === trip.id ? ' is-active' : ''}`}
               style={{ left: `${left}%`, width: `${width}%` }}
-              onClick={() => onJump(t.id)}
-              aria-label={`${t.name}, ${formatDate(t.startDate, 'd MMM yyyy')}`}
-              data-label={`${t.name} · ${formatDate(t.startDate, 'MMM yyyy')}`}
+              onClick={() => onJump(trip.id)}
+              aria-label={`${trip.name}, ${formatDate(trip.startDate, 'd MMM yyyy')}`}
+              data-label={`${trip.name} · ${formatDate(trip.startDate, 'MMM yyyy')}`}
             />
           )
         })}
@@ -125,17 +126,17 @@ export default function JourneyPage() {
   // /journey/:travelId opens the timeline at that travel
   useEffect(() => {
     if (!travelId || !sorted.length) return
-    const t = window.setTimeout(() => {
+    const value = window.setTimeout(() => {
       document.getElementById(`trip-${travelId}`)?.scrollIntoView({ block: 'start' })
     }, 50)
-    return () => window.clearTimeout(t)
+    return () => window.clearTimeout(value)
   }, [travelId, sorted.length])
 
   const jump = useCallback((id: string) => {
     document.getElementById(`trip-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [])
 
-  const current = sorted.find(t => t.id === active) ?? sorted[0]
+  const current = sorted.find(trip => trip.id === active) ?? sorted[0]
   const idx = current ? sorted.indexOf(current) : -1
   const newer = idx > 0 ? sorted[idx - 1] : null
   const older = idx >= 0 && idx < sorted.length - 1 ? sorted[idx + 1] : null
@@ -168,12 +169,12 @@ export default function JourneyPage() {
   if (sorted.length === 0) {
     return (
       <div className="jr-page">
-        <EmptyState icon={() => <AppIcon name="route" size={28} />} title="Brak podróży" description="Dodaj pierwszą podróż w edytorze — tu pojawi się na osi czasu dzień po dniu." />
+        <EmptyState icon={() => <AppIcon name="route" size={28} />} title={t('Brak podróży')} description={t('Dodaj pierwszą podróż w edytorze — tu pojawi się na osi czasu dzień po dniu.')} />
       </div>
     )
   }
 
-  const targetIndex = travelId ? sorted.findIndex(t => t.id === travelId) : 0
+  const targetIndex = travelId ? sorted.findIndex(trip => trip.id === travelId) : 0
 
   const header = (
         <header className="jrs-head">
@@ -194,13 +195,13 @@ export default function JourneyPage() {
           <TimeRuler trips={sorted} active={current?.id ?? null} onJump={jump} />
 
           <div className="jrs-nav">
-            <button type="button" className="icon-btn" disabled={!newer} onClick={() => newer && jump(newer.id)} title={newer ? `Nowsza: ${newer.name} ( [ )` : undefined} aria-label="Nowsza podróż">
+            <button type="button" className="icon-btn" disabled={!newer} onClick={() => newer && jump(newer.id)} title={newer ? `Nowsza: ${newer.name} ( [ )` : undefined} aria-label={t('Nowsza podróż')}>
               <AppIcon name="chevron-up" size={16} />
             </button>
-            <button type="button" className="icon-btn" disabled={!older} onClick={() => older && jump(older.id)} title={older ? `Starsza: ${older.name} ( ] )` : undefined} aria-label="Starsza podróż">
+            <button type="button" className="icon-btn" disabled={!older} onClick={() => older && jump(older.id)} title={older ? `Starsza: ${older.name} ( ] )` : undefined} aria-label={t('Starsza podróż')}>
               <AppIcon name="chevron-down" size={16} />
             </button>
-            <span className="jrs-keys" title="Skróty klawiszowe"><kbd>J</kbd><kbd>K</kbd> dni <kbd>[</kbd><kbd>]</kbd> podróże</span>
+            <span className="jrs-keys" title={t('Skróty klawiszowe')}><kbd>J</kbd><kbd>K</kbd> {t('dni')} <kbd>[</kbd><kbd>]</kbd> {t('podróże')}</span>
           </div>
         </header>
   )
@@ -209,18 +210,18 @@ export default function JourneyPage() {
     <div className="jr-page jrs">
       {slot ? createPortal(header, slot) : header}
 
-      {sorted.map((t, i) => {
+      {sorted.map((trip, i) => {
         const prevOlder = sorted[i + 1]
-        const gap = prevOlder?.endDate && t.startDate ? daysBetween(prevOlder.endDate, t.startDate) : null
+        const gap = prevOlder?.endDate && trip.startDate ? daysBetween(prevOlder.endDate, trip.startDate) : null
         return (
-          <section key={t.id} id={`trip-${t.id}`} data-id={t.id} className="jrs-travel" aria-label={t.name}>
-            <LazyTravel travel={t} eager={i === 0 || i === targetIndex} />
+          <section key={trip.id} id={`trip-${trip.id}`} data-id={trip.id} className="jrs-travel" aria-label={trip.name}>
+            <LazyTravel travel={trip} eager={i === 0 || i === targetIndex} />
             {prevOlder && (
               <div className="jrs-gap">
                 <span className="jrs-gap-line" />
                 <span className="jrs-gap-label">
                   <AppIcon name="home" size={14} />
-                  {gap != null && gap > 0 ? <>{pluralize(gap, 'dzień', 'dni', 'dni')} przerwy</> : 'Wcześniejsza podróż'}
+                  {gap != null && gap > 0 ? <>{pluralize(gap, 'dzień', 'dni', 'dni')} {t('przerwy')}</> : t('Wcześniejsza podróż')}
                   <em><AppIcon name="arrow-right" size={13} />{prevOlder.name}</em>
                 </span>
                 <span className="jrs-gap-line" />

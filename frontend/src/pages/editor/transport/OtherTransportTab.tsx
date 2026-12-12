@@ -16,6 +16,7 @@ import {
 } from '../../../config/constants'
 import { getTransportIcon } from '../../../utils/transportIcons'
 import BookingFields, { bookingForm, bookingPayload, type BookingForm } from '../../../components/forms/BookingFields'
+import { t } from '../../../i18n'
 
 const CURRENCIES = ['PLN', 'EUR', 'USD', 'GBP', 'NOK', 'SEK', 'DKK', 'CZK', 'CHF', 'HUF', 'RON']
 // Canonical English slugs stored in the DB; Polish labels/icons come from constants.
@@ -73,7 +74,7 @@ export default function OtherTransportTab({ travelId, ref, onToast }: KindTabPro
   // The list lives in StepTransport (React Query); refreshing it is all a save needs.
   const load = useCallback(() => queryClient.invalidateQueries({ queryKey: queryKeys.travels.transport(travelId) }), [queryClient, travelId])
 
-  const flashSaved = () => onToast?.('Zapisano')
+  const flashSaved = () => onToast?.(t('Zapisano'))
 
   const setF = <K extends keyof OtherForm>(k: K, v: OtherForm[K]) =>
     setForm(p => ({ ...p, [k]: v }))
@@ -125,7 +126,7 @@ export default function OtherTransportTab({ travelId, ref, onToast }: KindTabPro
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!form.from.trim() || !form.to.trim()) {
-      setError('Skąd i dokąd są wymagane.')
+      setError(t('Skąd i dokąd są wymagane.'))
       return
     }
     setSaving(true)
@@ -178,7 +179,7 @@ export default function OtherTransportTab({ travelId, ref, onToast }: KindTabPro
       setEditId(null)
       setEditLabel('')
       flashSaved()
-    } catch { setError('Błąd podczas zapisu.') }
+    } catch { setError(t('Błąd podczas zapisu.')) }
     finally { setSaving(false) }
   }
 
@@ -191,19 +192,19 @@ export default function OtherTransportTab({ travelId, ref, onToast }: KindTabPro
       void queryClient.invalidateQueries({ queryKey: ['transport'] })
       flashSaved()
     } catch {
-      onToast?.('Błąd podczas duplikowania transportu.', 'bad')
+      onToast?.(t('Błąd podczas duplikowania transportu.'), 'bad')
     }
   }
 
   const handleDelete = async (id: string) => {
-    if (!(await confirm('Usunąć ten transport?'))) return
+    if (!(await confirm(t('Usunąć ten transport?')))) return
     try {
       await editorApi.deleteOtherTransport(id)
       await load()
       void queryClient.invalidateQueries({ queryKey: queryKeys.travels.transport(travelId) })
       void queryClient.invalidateQueries({ queryKey: queryKeys.travels.timeline(travelId) })
       void queryClient.invalidateQueries({ queryKey: ['transport'] })
-    } catch { onToast?.('Błąd podczas usuwania.', 'bad') }
+    } catch { onToast?.(t('Błąd podczas usuwania.'), 'bad') }
   }
 
 
@@ -214,7 +215,7 @@ export default function OtherTransportTab({ travelId, ref, onToast }: KindTabPro
     <>
       {showModal && (
         <EditorModal
-          title={editId ? `Edytuj: ${editLabel}` : `Nowy transport: ${transportTypeLabel(form.type)}`}
+          title={editId ? t('Edytuj: {editLabel}', { editLabel }) : t('Nowy transport: {type}', { type: transportTypeLabel(form.type) })}
           icon={<span style={{ fontSize: 22 }}>{typeIcon(form.type)}</span>}
           maxWidth={720}
           onClose={handleCancel}
@@ -222,54 +223,54 @@ export default function OtherTransportTab({ travelId, ref, onToast }: KindTabPro
           saving={saving}
           error={error}
         >
-          <div className="editor-modal-section-label">Trasa</div>
+          <div className="editor-modal-section-label">{t('Trasa')}</div>
           <div className="form-row">
             <div className="field">
-              <label>Typ</label>
+              <label>{t('Typ')}</label>
               <select value={form.type} onChange={e => setF('type', e.target.value)}>
-                {OTHER_TYPES.map(t => <option key={t} value={t}>{transportTypeLabel(t)}</option>)}
+                {OTHER_TYPES.map(entry => <option key={entry} value={entry}>{transportTypeLabel(entry)}</option>)}
               </select>
             </div>
-            <div className="field"><label>Operator</label><input type="text" value={form.operator} onChange={e => setF('operator', e.target.value)} placeholder="np. PKP, Flixbus" /></div>
+            <div className="field"><label>{t('Operator')}</label><input type="text" value={form.operator} onChange={e => setF('operator', e.target.value)} placeholder={t('np. PKP, Flixbus')} /></div>
           </div>
           <div className="form-row">
-            <div className="field"><label>Skąd *</label><input type="text" value={form.from} onChange={e => setF('from', e.target.value)} placeholder="np. Kraków" required /></div>
-            <div className="field"><label>Dokąd *</label><input type="text" value={form.to} onChange={e => setF('to', e.target.value)} placeholder="np. Warszawa" required /></div>
+            <div className="field"><label>{t('Skąd *')}</label><input type="text" value={form.from} onChange={e => setF('from', e.target.value)} placeholder={t('np. Kraków')} required /></div>
+            <div className="field"><label>{t('Dokąd *')}</label><input type="text" value={form.to} onChange={e => setF('to', e.target.value)} placeholder={t('np. Warszawa')} required /></div>
           </div>
           {(form.type === 'mixed' || form.type === 'other') && <div className="field">
-            <label>Odcinki trasy niestandardowej</label>
-            <textarea rows={4} value={form.segmentsText} onChange={e => setF('segmentsText', e.target.value)} placeholder={'bus | Pętla autobusowa Krowodrza | Dworzec Główny\ntrain | Kraków Główny | Katowice\nwalk | Katowice | Hotel'} />
-            <small style={{ color: 'var(--text-muted)' }}>Jeden odcinek w wierszu: środek transportu | skąd | dokąd. Możesz łączyć autobus, kolej, spacer, prom i własne etapy.</small>
+            <label>{t('Odcinki trasy niestandardowej')}</label>
+            <textarea rows={4} value={form.segmentsText} onChange={e => setF('segmentsText', e.target.value)} placeholder={t('bus | Pętla autobusowa Krowodrza | Dworzec Główny\ntrain | Kraków Główny | Katowice\nwalk | Katowice | Hotel')} />
+            <small style={{ color: 'var(--text-muted)' }}>{t('Jeden odcinek w wierszu: środek transportu | skąd | dokąd. Możesz łączyć autobus, kolej, spacer, prom i własne etapy.')}</small>
           </div>}
           <LocationPicker
-            label="Lokalizacja startowa (lat,lng)"
+            label={t('Lokalizacja startowa (lat,lng)')}
             coordinates={form.fromCoordinates}
             onChange={(coords) => setF('fromCoordinates', coords)}
             placeholder="50.0647,19.9450"
           />
           <LocationPicker
-            label="Lokalizacja docelowa (lat,lng)"
+            label={t('Lokalizacja docelowa (lat,lng)')}
             coordinates={form.toCoordinates}
             onChange={(coords) => setF('toCoordinates', coords)}
             placeholder="52.2297,21.0122"
           />
-          <div className="editor-modal-section-label">Terminy</div>
+          <div className="editor-modal-section-label">{t('Terminy')}</div>
           <div className="form-row">
-            <div className="field"><label>Data odjazdu</label><input type="date" value={form.departureDate} onChange={e => setF('departureDate', e.target.value)} /></div>
-            <div className="field"><label>Godz. odjazdu</label><input type="time" value={form.departureTime} onChange={e => setF('departureTime', e.target.value)} /></div>
+            <div className="field"><label>{t('Data odjazdu')}</label><input type="date" value={form.departureDate} onChange={e => setF('departureDate', e.target.value)} /></div>
+            <div className="field"><label>{t('Godz. odjazdu')}</label><input type="time" value={form.departureTime} onChange={e => setF('departureTime', e.target.value)} /></div>
           </div>
           <div className="form-row">
-            <div className="field"><label>Data przyjazdu</label><input type="date" value={form.arrivalDate} onChange={e => setF('arrivalDate', e.target.value)} /></div>
-            <div className="field"><label>Godz. przyjazdu</label><input type="time" value={form.arrivalTime} onChange={e => setF('arrivalTime', e.target.value)} /></div>
+            <div className="field"><label>{t('Data przyjazdu')}</label><input type="date" value={form.arrivalDate} onChange={e => setF('arrivalDate', e.target.value)} /></div>
+            <div className="field"><label>{t('Godz. przyjazdu')}</label><input type="time" value={form.arrivalTime} onChange={e => setF('arrivalTime', e.target.value)} /></div>
           </div>
-          <div className="editor-modal-section-label">Cena i dokumenty</div>
+          <div className="editor-modal-section-label">{t('Cena i dokumenty')}</div>
           <div className="form-row">
-            <div className="field"><label>Dystans (km)</label><input type="number" min="0" step="any" value={form.distance} onChange={e => setF('distance', e.target.value)} placeholder="auto z GPX (bez GPX — wpisz ręcznie)" /></div>
-            <div className="field"><label>Cena</label><input type="number" min="0" step="0.01" value={form.price} onChange={e => setF('price', e.target.value)} placeholder="0.00" /></div>
+            <div className="field"><label>{t('Dystans (km)')}</label><input type="number" min="0" step="any" value={form.distance} onChange={e => setF('distance', e.target.value)} placeholder={t('auto z GPX (bez GPX — wpisz ręcznie)')} /></div>
+            <div className="field"><label>{t('Cena')}</label><input type="number" min="0" step="0.01" value={form.price} onChange={e => setF('price', e.target.value)} placeholder="0.00" /></div>
           </div>
           <div className="form-row">
-            <div className="field"><label>Waluta</label><select value={form.currency} onChange={e => setF('currency', e.target.value)}>{CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
-            <div className="field"><label>Notatki</label><input type="text" value={form.notes} onChange={e => setF('notes', e.target.value)} /></div>
+            <div className="field"><label>{t('Waluta')}</label><select value={form.currency} onChange={e => setF('currency', e.target.value)}>{CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
+            <div className="field"><label>{t('Notatki')}</label><input type="text" value={form.notes} onChange={e => setF('notes', e.target.value)} /></div>
           </div>
           <BookingFields value={form.booking} onChange={v => setF('booking', v)} />
           <TicketAttachmentsField
@@ -288,7 +289,7 @@ export default function OtherTransportTab({ travelId, ref, onToast }: KindTabPro
             travelId={travelId}
             transportSubtype={form.type}
             date={form.departureDate || undefined}
-            title={[form.from, form.to].filter(Boolean).join(' → ') || 'Przejazd'}
+            title={[form.from, form.to].filter(Boolean).join(' → ') || t('Przejazd')}
             onChanged={(url, stats, startCoord, endCoord) => {
               setF('gpxUrl', url ?? undefined)
               setF('gpxStats', stats ?? undefined)

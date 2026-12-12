@@ -1,5 +1,6 @@
 import { useEffect, type FormEvent, type ReactNode } from 'react'
 import { X } from 'lucide-react'
+import { t } from '../../i18n'
 
 interface EditorModalProps {
   title: string
@@ -36,7 +37,7 @@ export default function EditorModal({
   onClose,
   onSubmit,
   saving = false,
-  saveLabel = 'Zapisz',
+  saveLabel = t('Zapisz'),
   error,
   children,
   maxWidth = 640,
@@ -68,7 +69,7 @@ export default function EditorModal({
         onSubmit={onSubmit}
       >
         <div className="expense-modal-header editor-modal-header">
-          <button type="button" className="expense-modal-close" onClick={onClose} title="Zamknij" aria-label="Zamknij">
+          <button type="button" className="expense-modal-close" onClick={onClose} title={t('Zamknij')} aria-label={t('Zamknij')}>
             <X size={16} />
           </button>
           {icon && (
@@ -92,9 +93,9 @@ export default function EditorModal({
         <div className="editor-modal-footer">
           {error && <div className="editor-modal-error">{error}</div>}
           <div className="editor-modal-footer-actions">
-            <button type="button" className="btn-secondary" onClick={onClose}>Anuluj</button>
+            <button type="button" className="btn-secondary" onClick={onClose}>{t('Anuluj')}</button>
             <button type="submit" className="btn-primary" disabled={saving}>
-              {saving ? 'Zapisywanie...' : saveLabel}
+              {saving ? t('Zapisywanie...') : saveLabel}
             </button>
           </div>
         </div>

@@ -26,6 +26,7 @@ import {
 } from './buildJourney'
 import { ActivityCard, ArrivalRow, CarStrip, CheckoutRow, FlightPass, PurchaseReceipt, RideTicket, StayCard, formatMinutes, km } from './tickets'
 import QueuedImage from '../../components/ui/QueuedImage'
+import { locale, t } from '../../i18n'
 
 /** Recorded GPS tracks keyed like journey item ids: flight-<id>, ride-<id>, car-<id>. */
 type GpsIndex = Map<string, LatLng[]>
@@ -49,7 +50,7 @@ function Figure({ value, label, format }: { value: number; label: string; format
   const v = useCountUp(value, 1500)
   return (
     <div className="jr-figure">
-      <strong className="num">{format ? format(v) : Math.round(v).toLocaleString('pl-PL')}</strong>
+      <strong className="num">{format ? format(v) : Math.round(v).toLocaleString(locale)}</strong>
       <span>{label}</span>
     </div>
   )
@@ -85,7 +86,7 @@ function RouteRibbon({ journey }: { journey: Journey }) {
   }
   return (
     <div className="jr-route-wrap">
-      <ol className="jr-route" aria-label="Trasa podróży">
+      <ol className="jr-route" aria-label={t('Trasa podróży')}>
         {journey.route.map((stop, i) => {
           const Icon = stop.via ? getTransportIcon(stop.via) : null
           const isStay = stop.kind === 'stay'
@@ -107,8 +108,8 @@ function RouteRibbon({ journey }: { journey: Journey }) {
                 {stop.city}
               </span>
               <span className="jr-route-meta num">
-                {stop.kind === 'origin' ? `start ${formatDate(stop.date, 'd MMM')}`
-                  : stop.kind === 'end' ? `powrót ${formatDate(stop.date, 'd MMM')}`
+                {stop.kind === 'origin' ? t('start {date}', { date: formatDate(stop.date, 'd MMM') })
+                  : stop.kind === 'end' ? t('powrót {date}', { date: formatDate(stop.date, 'd MMM') })
                   : `${range(stop.date, stop.until)}${stop.nights ? `, ${pluralize(stop.nights, 'noc', 'noce', 'nocy')}` : ''}`}
               </span>
             </li>
@@ -140,9 +141,9 @@ function useCityColors(journey: Journey) {
 }
 
 const nextDay = (d: string) => {
-  const t = new Date(`${d}T00:00:00Z`)
-  t.setUTCDate(t.getUTCDate() + 1)
-  return t.toISOString().slice(0, 10)
+  const entry = new Date(`${d}T00:00:00Z`)
+  entry.setUTCDate(entry.getUTCDate() + 1)
+  return entry.toISOString().slice(0, 10)
 }
 
 /** The route as one ribbon: every stay is a band in its city colour, as long
@@ -199,10 +200,10 @@ function RouteSpan({ journey, colors }: { journey: Journey; colors: ReturnType<t
       <span key={`s${i}-b`} className="jr-span-bar" style={style} />,
     ] })
   })
-  if (end) { if (end.via) hop(end.via, end.viaKm, 'hop-end'); home(end, 'powrót', 'end') }
+  if (end) { if (end.via) hop(end.via, end.viaKm, 'hop-end'); home(end, t('powrót'), 'end') }
 
   return (
-    <div className="jr-span" aria-label="Trasa podróży">
+    <div className="jr-span" aria-label={t('Trasa podróży')}>
       <div className="jr-span-grid" style={{ gridTemplateColumns: cells.map(c => c.col).join(' ') }}>
         <span className="jr-span-line" aria-hidden="true" />
         {cells.flatMap(c => c.node)}
@@ -236,7 +237,7 @@ function CostBar({ journey }: { journey: Journey }) {
   )
 }
 
-const WEEKDAYS = ['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd']
+const WEEKDAYS = ['pn', 'wt', t('śr'), 'cz', 'pt', 'sb', 'nd']
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 /** Month sheets with the trip's days marked as one continuous band; a day
@@ -304,7 +305,7 @@ function TripCalendar({ start, end, days, colors }: { start?: string; end?: stri
 
 const Hero = memo(function Hero({ travel, journey }: { travel: Travel; journey: Journey }) {
   const days = journey.days.filter(d => d.inRange).length || journey.days.length
-  const t = journey.totals
+  const timer = journey.totals
   const stays = new Set(journey.route.filter(r => r.kind === 'stay').map(r => r.city)).size
   const colors = useCityColors(journey)
   return (
@@ -318,46 +319,46 @@ const Hero = memo(function Hero({ travel, journey }: { travel: Travel; journey: 
       </div>
 
       <div className="jr-facts">
-        <FactGroup icon="calendar" title="Czas">
+        <FactGroup icon="calendar" title={t('Czas')}>
           <div className="jr-fact-big">
-            <Figure value={days} label={days === 1 ? 'dzień' : 'dni'} />
-            <Figure value={t.nights} label={t.nights === 1 ? 'noc' : 'nocy'} />
+            <Figure value={days} label={days === 1 ? t('dzień') : 'dni'} />
+            <Figure value={timer.nights} label={timer.nights === 1 ? 'noc' : 'nocy'} />
           </div>
           <FactRows rows={[
-            [stays > 0, 'Miasta z noclegiem', String(stays)],
-            [t.transitMinutes > 0, 'Łącznie w drodze', formatMinutes(t.transitMinutes)],
+            [stays > 0, t('Miasta z noclegiem'), String(stays)],
+            [timer.transitMinutes > 0, t('Łącznie w drodze'), formatMinutes(timer.transitMinutes)],
           ]} />
         </FactGroup>
-        {t.distanceKm > 0 && (
-          <FactGroup icon="route" title="Droga">
-            <div className="jr-fact-big"><Figure value={t.distanceKm} label="km w drodze" /></div>
+        {timer.distanceKm > 0 && (
+          <FactGroup icon="route" title={t('Droga')}>
+            <div className="jr-fact-big"><Figure value={timer.distanceKm} label={t('km w drodze')} /></div>
             <FactRows rows={[
-              [!!t.longestLeg, 'Najdłuższy odcinek', t.longestLeg ? <>{t.longestLeg.label} <em>{km(t.longestLeg.km)}</em></> : null],
-              [t.flights > 0, 'Loty', String(t.flights)],
-              [t.rides > 0, 'Inne przejazdy', String(t.rides)],
+              [!!timer.longestLeg, t('Najdłuższy odcinek'), timer.longestLeg ? <>{timer.longestLeg.label} <em>{km(timer.longestLeg.km)}</em></> : null],
+              [timer.flights > 0, t('Loty'), String(timer.flights)],
+              [timer.rides > 0, t('Inne przejazdy'), String(timer.rides)],
             ]} />
           </FactGroup>
         )}
-        {t.costPln > 0 && (
-          <FactGroup icon="wallet" title="Koszty">
-            <div className="jr-fact-big"><Figure value={t.costPln} label="łącznie" format={plnShort} /></div>
+        {timer.costPln > 0 && (
+          <FactGroup icon="wallet" title={t('Koszty')}>
+            <div className="jr-fact-big"><Figure value={timer.costPln} label={t('łącznie')} format={plnShort} /></div>
             <FactRows rows={[
-              [days > 0, 'Średnio na dzień', plnShort(t.costPln / days)],
-              [!!t.busiestDay && t.maxDayCost > 0, 'Najdroższy dzień', t.busiestDay ? <>{formatDate(t.busiestDay, 'd MMM')} <em>{plnShort(t.maxDayCost)}</em></> : null],
-              [t.nights > 0 && t.byCategory.stay > 0, 'Średnio za noc', plnShort(t.byCategory.stay / Math.max(t.nights, 1))],
+              [days > 0, t('Średnio na dzień'), plnShort(timer.costPln / days)],
+              [!!timer.busiestDay && timer.maxDayCost > 0, t('Najdroższy dzień'), timer.busiestDay ? <>{formatDate(timer.busiestDay, 'd MMM')} <em>{plnShort(timer.maxDayCost)}</em></> : null],
+              [timer.nights > 0 && timer.byCategory.stay > 0, t('Średnio za noc'), plnShort(timer.byCategory.stay / Math.max(timer.nights, 1))],
             ]} />
           </FactGroup>
         )}
-        {(t.photos + t.activities + t.purchases) > 0 && (
-          <FactGroup icon="camera" title="Na miejscu">
+        {(timer.photos + timer.activities + timer.purchases) > 0 && (
+          <FactGroup icon="camera" title={t('Na miejscu')}>
             <div className="jr-fact-big">
-              {t.photos > 0
-                ? <Figure value={t.photos} label="zdjęć" />
-                : <Figure value={t.activities || t.purchases} label={t.activities ? 'aktywności' : 'zakupów'} />}
+              {timer.photos > 0
+                ? <Figure value={timer.photos} label={t('zdjęć')} />
+                : <Figure value={timer.activities || timer.purchases} label={timer.activities ? t('aktywności') : t('zakupów')} />}
             </div>
             <FactRows rows={[
-              [t.photos > 0 && t.activities > 0, 'Aktywności', String(t.activities)],
-              [t.purchases > 0 && (t.photos > 0 || t.activities > 0), 'Zakupy', String(t.purchases)],
+              [timer.photos > 0 && timer.activities > 0, t('Aktywności'), String(timer.activities)],
+              [timer.purchases > 0 && (timer.photos > 0 || timer.activities > 0), t('Zakupy'), String(timer.purchases)],
             ]} />
           </FactGroup>
         )}
@@ -404,7 +405,7 @@ function DayNav({ days, active, max, onJump }: { days: JourneyDay[]; active: str
   }, [active])
 
   return (
-    <nav className="jr-daynav" aria-label="Dni podróży">
+    <nav className="jr-daynav" aria-label={t('Dni podróży')}>
       <div ref={listRef} className="jr-dn" style={{ '--n': days.length } as React.CSSProperties}>
         {bands.map((b, bi) => (
           <span key={b.from} className={`jr-dn-city${b.city ? '' : ' is-blank'}${bi % 2 ? ' is-alt' : ''}`} style={{ gridColumn: `${b.from} / span ${b.span}` }}>
@@ -412,7 +413,7 @@ function DayNav({ days, active, max, onJump }: { days: JourneyDay[]; active: str
               <>
                 {b.country && <CountryFlag country={b.country} />}
                 <span className="jr-dn-city-name">{b.city}</span>
-                {b.span > 1 && <span className="jr-dn-city-len num">{b.span} dni</span>}
+                {b.span > 1 && <span className="jr-dn-city-len num">{b.span} {t('dni')}</span>}
               </>
             )}
           </span>
@@ -435,12 +436,12 @@ function DayNav({ days, active, max, onJump }: { days: JourneyDay[]; active: str
               style={{ gridColumn: i + 1, '--h': max > 0 ? d.cost.total / max : 0 } as React.CSSProperties}
               onClick={() => onJump(d.date)}
               title={[
-                `${d.inRange ? `Dzień ${d.index} · ` : ''}${formatDate(d.date, 'EEEE, d MMMM')}`,
-                d.cost.total ? `Koszt: ${plnShort(d.cost.total)}` : null,
-                moves.length ? `Przejazdy: ${moves.length}` : null,
-                acts ? `Aktywności i zakupy: ${acts}` : null,
-                d.photos.length ? `Zdjęcia: ${d.photos.length}` : null,
-                w?.tempMax != null ? `Pogoda: ${Math.round(w.tempMax)}°${w.description ? `, ${w.description}` : ''}` : null,
+                `${d.inRange ? `${t('Dzień {index} ·', { index: d.index })} ` : ''}${formatDate(d.date, 'EEEE, d MMMM')}`,
+                d.cost.total ? t('Koszt: {total}', { total: plnShort(d.cost.total) }) : null,
+                moves.length ? t('Przejazdy: {moves}', { moves: moves.length }) : null,
+                acts ? t('Aktywności i zakupy: {acts}', { acts }) : null,
+                d.photos.length ? t('Zdjęcia: {photos}', { photos: d.photos.length }) : null,
+                w?.tempMax != null ? t('Pogoda: {tempMax}°{x}', { tempMax: Math.round(w.tempMax), x: w.description ? `, ${w.description}` : '' }) : null,
               ].filter(Boolean).join('\n')}
             >
               <span className="jr-dn-wd">{first ? formatDate(d.date, 'LLL') : formatDate(d.date, 'EEEEEE')}</span>
@@ -495,7 +496,7 @@ const DayPhotos = memo(function DayPhotos({ photos, onOpen }: { photos: Photo[];
           {column.map(p => (
             <button key={p.id} type="button" className="jr-photo" onClick={() => onOpen(p.id, ids)}
               style={knownAspect(p) ? { aspectRatio: String(knownAspect(p)) } : undefined}
-              aria-label={p.description || p.location || 'Zdjęcie'}>
+              aria-label={p.description || p.location || t('Zdjęcie')}>
               <QueuedImage src={imgUrl(p.thumbnailPath || p.imagePath)} alt="" decoding="async" />
               {p.mediaType === 'video' && <span className="jr-photo-video"><AppIcon name="play" size={18} /></span>}
             </button>
@@ -533,14 +534,14 @@ const DayRail = memo(function DayRail({ day, until }: { day: JourneyDay; until?:
     <aside className="jr-rail">
       {day.inRange ? (
         <div className="jr-rail-head">
-          <span className="jr-rail-label">Dzień</span>
+          <span className="jr-rail-label">{t('Dzień')}</span>
           <span className="jr-rail-num num">{String(day.index).padStart(2, '0')}{until && <>–{String(until.index).padStart(2, '0')}</>}</span>
         </div>
       ) : (
         <div className="jr-rail-head is-outside">
-          <span className="jr-rail-outside">{day.index < 1 ? 'Przed podróżą' : 'Po podróży'}</span>
+          <span className="jr-rail-outside">{day.index < 1 ? t('Przed podróżą') : t('Po podróży')}</span>
           {day.index < 1 && (
-            <span className="jr-rail-label num">{1 - day.index} {1 - day.index === 1 ? 'dzień' : 'dni'} przed wyjazdem</span>
+            <span className="jr-rail-label num">{1 - day.index} {1 - day.index === 1 ? t('dzień') : 'dni'} {t('przed wyjazdem')}</span>
           )}
         </div>
       )}
@@ -568,7 +569,7 @@ const DayRail = memo(function DayRail({ day, until }: { day: JourneyDay; until?:
       )}
       {day.cost.total > 0 && (
         <div className="jr-rail-cost">
-          <span>Koszt dnia{day.cost.stayShare > 0 ? ' z noclegiem' : ''}</span>
+          <span>{t('Koszt dnia')}{day.cost.stayShare > 0 ? ` ${t('z noclegiem')}` : ''}</span>
           <strong className="num">{plnShort(day.cost.total)}{day.hasUnconverted ? '*' : ''}</strong>
           <span className="jr-rail-costbar">
             {parts.map(p => <i key={p.id} style={{ '--w': p.value / day.cost.total, '--c': p.color } as React.CSSProperties} title={`${p.label}: ${plnShort(p.value)}`} />)}
@@ -579,7 +580,7 @@ const DayRail = memo(function DayRail({ day, until }: { day: JourneyDay; until?:
         <p className="jr-rail-transit">
           <AppIcon name="route" size={14} />
           {day.transit.km > 0 && <strong className="num">{km(day.transit.km)}</strong>}
-          {day.transit.minutes > 0 && <span className="num">{formatMinutes(day.transit.minutes)} w drodze</span>}
+          {day.transit.minutes > 0 && <span className="num">{formatMinutes(day.transit.minutes)} {t('w drodze')}</span>}
         </p>
       )}
       <ul className="jr-rail-counts">
@@ -617,21 +618,21 @@ const SLIM = new Set(['checkout', 'arrival'])
 /** What sits on the spine next to an item: its kind, in its cost colour. */
 function itemMarker(item: JourneyItem): { icon: React.ReactNode; cat: string; label: string } {
   switch (item.kind) {
-    case 'flight': return { icon: <AppIcon name="plane" size={14} />, cat: 'transport', label: 'Lot' }
+    case 'flight': return { icon: <AppIcon name="plane" size={14} />, cat: 'transport', label: t('Lot') }
     case 'transport': {
       const Icon = getTransportIcon(item.mode)
-      return { icon: <Icon size={14} />, cat: 'transport', label: 'Przejazd' }
+      return { icon: <Icon size={14} />, cat: 'transport', label: t('Przejazd') }
     }
-    case 'car': return { icon: <AppIcon name="car" size={14} />, cat: 'transport', label: 'Samochód' }
-    case 'checkin': return { icon: <AppIcon name="bed" size={14} />, cat: 'stay', label: 'Zameldowanie' }
-    case 'checkout': return { icon: <AppIcon name="logout" size={13} />, cat: 'stay', label: 'Wymeldowanie' }
-    case 'arrival': return { icon: <AppIcon name="pin" size={13} />, cat: 'other', label: 'Przyjazd' }
+    case 'car': return { icon: <AppIcon name="car" size={14} />, cat: 'transport', label: t('Samochód') }
+    case 'checkin': return { icon: <AppIcon name="bed" size={14} />, cat: 'stay', label: t('Zameldowanie') }
+    case 'checkout': return { icon: <AppIcon name="logout" size={13} />, cat: 'stay', label: t('Wymeldowanie') }
+    case 'arrival': return { icon: <AppIcon name="pin" size={13} />, cat: 'other', label: t('Przyjazd') }
     case 'activity': return item.category === 'food'
-      ? { icon: <AppIcon name="food" size={14} />, cat: 'food', label: 'Jedzenie' }
-      : { icon: <AppIcon name="attraction" size={14} />, cat: 'activity', label: 'Aktywność' }
+      ? { icon: <AppIcon name="food" size={14} />, cat: 'food', label: t('Jedzenie') }
+      : { icon: <AppIcon name="attraction" size={14} />, cat: 'activity', label: t('Aktywność') }
     case 'purchase': return item.category === 'food'
-      ? { icon: <AppIcon name="food" size={14} />, cat: 'food', label: 'Jedzenie' }
-      : { icon: <AppIcon name="gift" size={14} />, cat: 'shopping', label: 'Zakup' }
+      ? { icon: <AppIcon name="food" size={14} />, cat: 'food', label: t('Jedzenie') }
+      : { icon: <AppIcon name="gift" size={14} />, cat: 'shopping', label: t('Zakup') }
   }
 }
 
@@ -706,12 +707,12 @@ const Day = memo(function Day({ day, until, merged, photosById, gps, onOpen, onO
   const showMap = map.any && !noMap
   const hasAside = showMap || day.photos.length > 0
   return (
-    <section className={`jr-day${day.inRange ? '' : ' is-outside'}${empty && !day.night ? ' is-empty' : ''}${hasAside ? ' has-aside' : ''}`} id={`day-${day.date}`} data-date={day.date} aria-label={formatDate(day.date, 'EEEE, d MMMM yyyy')}>
+    <section className={`jr-day${day.inRange ? '' : ' is-outside'}${empty && !day.night ? ' is-empty' : ''}${hasAside ? ` ${t('has-aside')}` : ''}`} id={`day-${day.date}`} data-date={day.date} aria-label={formatDate(day.date, 'EEEE, d MMMM yyyy')}>
       <span className="jr-node" aria-hidden="true" />
       {merged?.map(d => <span key={d} id={`day-${d}`} aria-hidden="true" />)}
       <DayRail day={day} until={until} />
       <div className="jr-day-body">
-        {empty && <p className="jr-day-empty">{until ? 'Te dni nie mają zapisanych wydarzeń.' : 'Ten dzień nie ma zapisanych wydarzeń.'}</p>}
+        {empty && <p className="jr-day-empty">{until ? t('Te dni nie mają zapisanych wydarzeń.') : t('Ten dzień nie ma zapisanych wydarzeń.')}</p>}
         <ol className="jr-items">
           {day.items.map(item => (
             <li
@@ -725,7 +726,7 @@ const Day = memo(function Day({ day, until, merged, photosById, gps, onOpen, onO
               <ItemMarker item={item} />
               {item.time && <span className="jr-item-time num">{item.time}</span>}
               {/* one malformed record must not take the whole journey down */}
-              <ErrorBoundary fallback={<p className="jr-item-error">Nie udało się wyświetlić tego wpisu.</p>}>
+              <ErrorBoundary fallback={<p className="jr-item-error">{t('Nie udało się wyświetlić tego wpisu.')}</p>}>
                 <ItemView item={item} photosById={photosById} gps={gps} onOpen={onOpen} onOpenPhoto={onOpenPhoto} onOpenImage={onOpenImage} />
               </ErrorBoundary>
             </li>
@@ -735,7 +736,7 @@ const Day = memo(function Day({ day, until, merged, photosById, gps, onOpen, onO
           <div className="jr-night">
             <AppIcon name="moon-stars" size={18} />
             <div>
-              <span>Noc {day.night.nightNo} z {day.night.stay.nights}</span>
+              <span>{t('Noc')} {day.night.nightNo} z {day.night.stay.nights}</span>
               <strong>{day.night.stay.acc.name}</strong>
               {day.night.stay.acc.city && <em>{day.night.stay.acc.city}</em>}
             </div>
@@ -746,15 +747,15 @@ const Day = memo(function Day({ day, until, merged, photosById, gps, onOpen, onO
         )}
       </div>
       {hasAside && (
-        <aside className="jr-day-aside" aria-label="Mapa i zdjęcia dnia">
+        <aside className="jr-day-aside" aria-label={t('Mapa i zdjęcia dnia')}>
         {showMap && (
           <figure className="jr-daymap">
             <figcaption className="jr-daymap-legend">
-                {map.layers.length > 0 && <i style={{ '--c': 'var(--cat-transport)' } as React.CSSProperties}>trasy</i>}
-                {map.pins.some(p => p.color === PIN.stay) && <i style={{ '--c': PIN.stay } as React.CSSProperties}>nocleg</i>}
-                {map.pins.some(p => p.color === PIN.activity || p.color === PIN.food) && <i style={{ '--c': PIN.activity } as React.CSSProperties}>aktywności</i>}
-                {map.pins.some(p => p.color === PIN.shopping) && <i style={{ '--c': PIN.shopping } as React.CSSProperties}>zakupy</i>}
-                {map.pins.some(p => p.image) && <i style={{ '--c': 'var(--ink-4)' } as React.CSSProperties}>zdjęcia</i>}
+                {map.layers.length > 0 && <i style={{ '--c': 'var(--cat-transport)' } as React.CSSProperties}>{t('trasy')}</i>}
+                {map.pins.some(p => p.color === PIN.stay) && <i style={{ '--c': PIN.stay } as React.CSSProperties}>{t('nocleg')}</i>}
+                {map.pins.some(p => p.color === PIN.activity || p.color === PIN.food) && <i style={{ '--c': PIN.activity } as React.CSSProperties}>{t('aktywności')}</i>}
+                {map.pins.some(p => p.color === PIN.shopping) && <i style={{ '--c': PIN.shopping } as React.CSSProperties}>{t('zakupy')}</i>}
+                {map.pins.some(p => p.image) && <i style={{ '--c': 'var(--ink-4)' } as React.CSSProperties}>{t('zdjęcia')}</i>}
             </figcaption>
             <RouteMap layers={map.layers} pins={map.pins} activeId={hoverId} className="jr-daymap-map" />
           </figure>
@@ -774,26 +775,26 @@ function SideMap({ journey, active, gps, open, onToggle, onOpenPhoto }: {
   const day = journey.days.find(d => d.date === active) ?? journey.days.find(d => d.items.length > 0) ?? journey.days[0]
   const map = useMemo(() => (day ? dayMapData(day, gps, onOpenPhoto) : null), [day, gps, onOpenPhoto])
   return (
-    <aside className="jr-side" aria-label="Mapa dnia">
+    <aside className="jr-side" aria-label={t('Mapa dnia')}>
       <div className="jr-side-sticky">
         <div className="jr-side-head">
           {open && day && <span>{formatDate(day.date, 'EEEE, d MMMM')}</span>}
-          <button type="button" className="jr-side-toggle" onClick={onToggle} aria-expanded={open} title={open ? 'Ukryj mapę' : 'Pokaż mapę'}>
-            <AppIcon name={open ? 'eye-off' : 'map'} size={14} />{open ? 'Ukryj mapę' : 'Mapa'}
+          <button type="button" className="jr-side-toggle" onClick={onToggle} aria-expanded={open} title={open ? t('Ukryj mapę') : t('Pokaż mapę')}>
+            <AppIcon name={open ? 'eye-off' : 'map'} size={14} />{open ? t('Ukryj mapę') : t('Mapa')}
           </button>
         </div>
         {open && (map?.any ? (
           <figure className="jr-daymap">
             <figcaption className="jr-daymap-legend">
-              {map.layers.length > 0 && <i style={{ '--c': 'var(--cat-transport)' } as React.CSSProperties}>trasy</i>}
-              {map.pins.some(p => p.color === PIN.stay) && <i style={{ '--c': PIN.stay } as React.CSSProperties}>nocleg</i>}
-              {map.pins.some(p => p.color === PIN.activity || p.color === PIN.food) && <i style={{ '--c': PIN.activity } as React.CSSProperties}>aktywności</i>}
-              {map.pins.some(p => p.color === PIN.shopping) && <i style={{ '--c': PIN.shopping } as React.CSSProperties}>zakupy</i>}
-              {map.pins.some(p => p.image) && <i style={{ '--c': 'var(--ink-4)' } as React.CSSProperties}>zdjęcia</i>}
+              {map.layers.length > 0 && <i style={{ '--c': 'var(--cat-transport)' } as React.CSSProperties}>{t('trasy')}</i>}
+              {map.pins.some(p => p.color === PIN.stay) && <i style={{ '--c': PIN.stay } as React.CSSProperties}>{t('nocleg')}</i>}
+              {map.pins.some(p => p.color === PIN.activity || p.color === PIN.food) && <i style={{ '--c': PIN.activity } as React.CSSProperties}>{t('aktywności')}</i>}
+              {map.pins.some(p => p.color === PIN.shopping) && <i style={{ '--c': PIN.shopping } as React.CSSProperties}>{t('zakupy')}</i>}
+              {map.pins.some(p => p.image) && <i style={{ '--c': 'var(--ink-4)' } as React.CSSProperties}>{t('zdjęcia')}</i>}
             </figcaption>
             <RouteMap layers={map.layers} pins={map.pins} className="jr-daymap-map" />
           </figure>
-        ) : <p className="jr-side-empty">Ten dzień nie ma nic do pokazania na mapie.</p>)}
+        ) : <p className="jr-side-empty">{t('Ten dzień nie ma nic do pokazania na mapie.')}</p>)}
       </div>
     </aside>
   )
@@ -802,23 +803,23 @@ function SideMap({ journey, active, gps, open, onToggle, onOpenPhoto }: {
 // ── closing receipt ─────────────────────────────────────────────────────────
 
 function TripReceipt({ travel, journey }: { travel: Travel; journey: Journey }) {
-  const t = journey.totals
-  if (t.costPln <= 0) return null
+  const timer = journey.totals
+  if (timer.costPln <= 0) return null
   const days = journey.days.filter(d => d.cost.total > 0)
   const inRange = journey.days.filter(d => d.inRange).length || journey.days.length
   return (
-    <section className="jr-receipt-final" aria-label="Rachunek podróży">
+    <section className="jr-receipt-final" aria-label={t('Rachunek podróży')}>
       <div className="jr-paper">
         <header>
           <AppIcon name="receipt" size={22} />
-          <h2>Rachunek podróży</h2>
+          <h2>{t('Rachunek podróży')}</h2>
           <p>{travel.name}</p>
         </header>
         <table>
           <tbody>
             {days.map(d => (
               <tr key={d.date}>
-                <td className="num">{d.inRange ? `Dz. ${d.index}` : '—'}</td>
+                <td className="num">{d.inRange ? t('Dz. {index}', { index: d.index }) : '—'}</td>
                 <td>{formatDate(d.date, 'd MMM')}{d.cities[0] ? `, ${d.cities[0].city}` : ''}</td>
                 <td className="num">{plnShort(d.cost.total)}{d.hasUnconverted ? '*' : ''}</td>
               </tr>
@@ -828,25 +829,25 @@ function TripReceipt({ travel, journey }: { travel: Travel; journey: Journey }) 
         <hr />
         <table className="jr-paper-cats">
           <tbody>
-            {COST_CATEGORIES.filter(c => t.byCategory[c.id] > 0).map(c => (
+            {COST_CATEGORIES.filter(c => timer.byCategory[c.id] > 0).map(c => (
               <tr key={c.id}>
                 <td>{c.label}</td>
-                <td className="num">{plnShort(t.byCategory[c.id])}</td>
+                <td className="num">{plnShort(timer.byCategory[c.id])}</td>
               </tr>
             ))}
           </tbody>
         </table>
         <div className="jr-paper-total">
-          <span>Razem</span>
-          <strong className="num">{formatCurrency(Math.round(t.costPln))}</strong>
+          <span>{t('Razem')}</span>
+          <strong className="num">{formatCurrency(Math.round(timer.costPln))}</strong>
         </div>
         <dl className="jr-paper-avgs">
-          <div><dt>Na dzień</dt><dd className="num">{plnShort(t.costPln / inRange)}</dd></div>
-          {t.nights > 0 && <div><dt>Nocleg / noc</dt><dd className="num">{plnShort(t.byCategory.stay / t.nights)}</dd></div>}
-          {t.distanceKm > 0 && <div><dt>Transport / km</dt><dd className="num">{(t.byCategory.transport / t.distanceKm).toLocaleString('pl-PL', { maximumFractionDigits: 2 })} zł</dd></div>}
+          <div><dt>{t('Na dzień')}</dt><dd className="num">{plnShort(timer.costPln / inRange)}</dd></div>
+          {timer.nights > 0 && <div><dt>{t('Nocleg / noc')}</dt><dd className="num">{plnShort(timer.byCategory.stay / timer.nights)}</dd></div>}
+          {timer.distanceKm > 0 && <div><dt>{t('Transport / km')}</dt><dd className="num">{(timer.byCategory.transport / timer.distanceKm).toLocaleString(locale, { maximumFractionDigits: 2 })} zł</dd></div>}
         </dl>
         {journey.days.some(d => d.hasUnconverted) && (
-          <p className="jr-paper-note">* część pozycji w obcej walucie nie ma przeliczenia na PLN i nie weszła do sumy.</p>
+          <p className="jr-paper-note">{t('* część pozycji w obcej walucie nie ma przeliczenia na PLN i nie weszła do sumy.')}</p>
         )}
       </div>
     </section>
@@ -999,7 +1000,7 @@ export default function JourneyView({ travelId, variant = 'full', hero = true, d
   }
 
   if (!travelQ.data || !journey) {
-    return <EmptyState icon={() => <AppIcon name="route" size={28} />} title="Nie udało się wczytać podróży" description="Odśwież stronę albo wybierz inną podróż." />
+    return <EmptyState icon={() => <AppIcon name="route" size={28} />} title={t('Nie udało się wczytać podróży')} description={t('Odśwież stronę albo wybierz inną podróż.')} />
   }
 
   const travel = travelQ.data
@@ -1014,8 +1015,8 @@ export default function JourneyView({ travelId, variant = 'full', hero = true, d
       {!hasContent ? (
         <EmptyState
           icon={() => <AppIcon name="route" size={28} />}
-          title="Ta podróż nie ma jeszcze zapisanych wydarzeń"
-          description="Dodaj loty, noclegi, aktywności lub zdjęcia w edytorze — pojawią się tu dzień po dniu."
+          title={t('Ta podróż nie ma jeszcze zapisanych wydarzeń')}
+          description={t('Dodaj loty, noclegi, aktywności lub zdjęcia w edytorze — pojawią się tu dzień po dniu.')}
         />
       ) : (
         <div className={sideMap ? `jr-cols${mapOpen ? '' : ' is-map-hidden'}` : 'jr-cols-off'}>
@@ -1043,9 +1044,9 @@ export default function JourneyView({ travelId, variant = 'full', hero = true, d
       {variant === 'full' && <TripReceipt travel={travel} journey={journey} />}
 
       {image && (
-        <div className="jr-viewer" role="dialog" aria-label="Podgląd zdjęcia" onClick={() => setImage(null)}>
+        <div className="jr-viewer" role="dialog" aria-label={t('Podgląd zdjęcia')} onClick={() => setImage(null)}>
           <img src={image} alt="" />
-          <button type="button" className="jr-viewer-close" aria-label="Zamknij"><AppIcon name="close" size={18} /></button>
+          <button type="button" className="jr-viewer-close" aria-label={t('Zamknij')}><AppIcon name="close" size={18} /></button>
         </div>
       )}
     </div>

@@ -1,8 +1,9 @@
 import type { PlanViewDoc, PvDay, PvFacts, PvItem, PvMode, PvPoint } from './types'
+import { locale, t } from '../../i18n'
 
 export const MODE_LABEL: Record<PvMode, string> = {
-  walk: 'Pieszo', train: 'Pociąg', bus: 'Autobus', ferry: 'Prom', metro: 'Metro', tram: 'Tramwaj',
-  taxi: 'Taksówka', car: 'Samochód', bike: 'Rower', flight: 'Samolot', other: 'Przejazd',
+  walk: t('Pieszo'), train: t('Pociąg'), bus: t('Autobus'), ferry: t('Prom'), metro: t('Metro'), tram: t('Tramwaj'),
+  taxi: t('Taksówka'), car: t('Samochód'), bike: t('Rower'), flight: t('Samolot'), other: t('Przejazd'),
 }
 
 /** One stroke language for the route strip and the map. */
@@ -34,7 +35,7 @@ export function itemTotal(it: PvItem, people: number): number | undefined {
 const CUR_SIGN: Record<string, string> = { EUR: '€', USD: '$', GBP: '£', PLN: 'zł', CAD: 'C$' }
 
 export function money(n: number, currency = 'EUR') {
-  const v = n.toLocaleString('pl-PL', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })
+  const v = n.toLocaleString(locale, { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })
   const sign = CUR_SIGN[currency] ?? currency
   return sign === 'zł' || sign === currency ? `${v} ${sign}` : `${v} ${sign}`
 }
@@ -46,15 +47,15 @@ export function minutes(m?: number) {
   return r ? `${h} h ${r} min` : `${h} h`
 }
 
-export const km = (v?: number) => v == null ? '' : v < 10 ? `${v.toLocaleString('pl-PL', { maximumFractionDigits: 1 })} km` : `${Math.round(v)} km`
+export const km = (v?: number) => v == null ? '' : v < 10 ? `${v.toLocaleString(locale, { maximumFractionDigits: 1 })} km` : `${Math.round(v)} km`
 
 const D = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`)
 export const dayNum = (iso: string) => D(iso).getUTCDate()
-export const weekday = (iso: string) => D(iso).toLocaleDateString('pl-PL', { weekday: 'long', timeZone: 'UTC' })
-export const weekdayShort = (iso: string) => D(iso).toLocaleDateString('pl-PL', { weekday: 'short', timeZone: 'UTC' }).replace('.', '')
-export const monthName = (iso: string) => D(iso).toLocaleDateString('pl-PL', { month: 'long', timeZone: 'UTC' })
-export const longDate = (iso: string) => D(iso).toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
-export const shortDate = (iso: string) => D(iso).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+export const weekday = (iso: string) => D(iso).toLocaleDateString(locale, { weekday: 'long', timeZone: 'UTC' })
+export const weekdayShort = (iso: string) => D(iso).toLocaleDateString(locale, { weekday: 'short', timeZone: 'UTC' }).replace('.', '')
+export const monthName = (iso: string) => D(iso).toLocaleDateString(locale, { month: 'long', timeZone: 'UTC' })
+export const longDate = (iso: string) => D(iso).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+export const shortDate = (iso: string) => D(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
 export function located(p?: PvPoint): p is PvPoint & { lat: number; lon: number } {
   return !!p && p.lat != null && p.lon != null
@@ -102,12 +103,12 @@ export function budget(view: PlanViewDoc, people: number): { rows: Budget[]; unk
   let unknown = 0
   for (const day of view.modules.days ?? []) for (const it of day.items) {
     if (it.status === 'skipped' || it.source) continue
-    const t = itemTotal(it, people)
-    if (t == null) { if (isMove(it) && it.mode !== 'walk') unknown++; continue }
+    const value = itemTotal(it, people)
+    if (value == null) { if (isMove(it) && it.mode !== 'walk') unknown++; continue }
     const cur = it.currency || 'EUR'
     const row = map.get(cur) ?? { currency: cur, planned: 0, open: 0, done: 0 }
-    row.planned += t
-    if (it.status === 'done') row.done += t; else row.open += t
+    row.planned += value
+    if (it.status === 'done') row.done += value; else row.open += value
     map.set(cur, row)
   }
   return { rows: [...map.values()].sort((a, b) => b.planned - a.planned), unknown }
@@ -119,7 +120,7 @@ export function bookedCosts(facts: PvFacts) {
   const add = (p?: number, c?: string) => { if (p) map.set(c || 'PLN', (map.get(c || 'PLN') ?? 0) + p) }
   facts.flights.forEach(f => add(f.price, f.currency))
   facts.stays.forEach(s => add(s.price, s.currency))
-  facts.transports.forEach(t => add(t.price, t.currency))
+  facts.transports.forEach(value => add(value.price, value.currency))
   facts.activities.forEach(a => add(a.price, a.currency))
   return [...map.entries()].map(([currency, total]) => ({ currency, total }))
 }

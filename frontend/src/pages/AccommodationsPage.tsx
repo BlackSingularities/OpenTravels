@@ -13,6 +13,7 @@ import CountryFlag from '../components/ui/CountryFlag'
 import ImageWithFallback from '../components/ui/ImageWithFallback'
 import RegistryList, { byDateAsc, byDateDesc, byNumberDesc, type RegistryColumn } from '../components/registry/RegistryList'
 import { accommodationAddress, pricePerNightPln } from '../components/accommodation/AccommodationModal'
+import { locale, t } from '../i18n'
 
 /** A stay with the figures every tile, sort and sum needs, computed once. */
 interface StayRow {
@@ -26,8 +27,8 @@ interface StayRow {
 }
 
 const AMENITIES: Array<[string, AppIconName, string]> = [
-  ['wifi', 'wifi', 'Wi-Fi'], ['airConditioning', 'air-vent', 'Klimatyzacja'], ['kitchen', 'food', 'Kuchnia'],
-  ['washingMachine', 'washing-machine', 'Pralka'], ['balcony', 'door-open', 'Balkon'], ['elevator', 'move-vertical', 'Winda'],
+  ['wifi', 'wifi', 'Wi-Fi'], ['airConditioning', 'air-vent', t('Klimatyzacja')], ['kitchen', 'food', t('Kuchnia')],
+  ['washingMachine', 'washing-machine', t('Pralka')], ['balcony', 'door-open', t('Balkon')], ['elevator', 'move-vertical', t('Winda')],
 ]
 
 const time = (v: string) => (v.includes('T') ? v.slice(11, 16) : null)
@@ -51,7 +52,7 @@ function StayTile({ row, onOpen }: { row: StayRow; onOpen: () => void }) {
   const { acc } = row
   const photo = acc.photos?.[0]
   const amenities = AMENITIES.filter(([k]) => acc[k])
-  const floor = acc.floor != null && acc.floor !== '' ? (Number(acc.floor) === 0 ? 'parter' : `piętro ${acc.floor}`) : null
+  const floor = acc.floor != null && acc.floor !== '' ? (Number(acc.floor) === 0 ? 'parter' : t('piętro {floor}', { floor: acc.floor })) : null
   return (
     <button type="button" className="reg-tile acc-tile" style={{ '--tone': 'var(--cat-stay)' } as React.CSSProperties} onClick={onOpen}>
       <span className={`acc-photo${photo ? '' : ' is-empty'}`}>
@@ -63,7 +64,7 @@ function StayTile({ row, onOpen }: { row: StayRow; onOpen: () => void }) {
       </span>
 
       <span className="reg-tile-head">
-        <span className="reg-kind"><AppIcon name="bed" size={14} />{acc.city || 'Nocleg'}</span>
+        <span className="reg-kind"><AppIcon name="bed" size={14} />{acc.city || t('Nocleg')}</span>
         <span className="reg-date">{row.checkIn ? `${day(row.checkIn)} – ${day(row.checkOut)}` : ''}</span>
       </span>
       <span className="reg-title">{acc.name}</span>
@@ -108,7 +109,7 @@ export default function AccommodationsPage() {
 
   const rows = useMemo(() => (accommodations as any[]).map(toRow), [accommodations])
   const distinct = (pick: (r: StayRow) => string | undefined) =>
-    [...new Set(rows.map(pick).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, 'pl'))
+    [...new Set(rows.map(pick).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, locale))
 
   const providers = distinct(r => r.acc.provider)
   const chips = providers.map(p => {
@@ -116,15 +117,15 @@ export default function AccommodationsPage() {
   })
 
   const columns: RegistryColumn<StayRow>[] = [
-    { label: 'Nazwa', cell: r => <><strong>{r.acc.name}</strong><span className="reg-table-sub">{accommodationAddress(r.acc)}</span></> },
-    { label: 'Miasto', cell: r => r.acc.city || '—' },
-    { label: 'Zameldowanie', cell: r => (r.checkIn ? `${day(r.checkIn)}${time(r.checkIn) ? `, ${time(r.checkIn)}` : ''}` : '—') },
-    { label: 'Wymeldowanie', cell: r => (r.checkOut ? `${day(r.checkOut)}${time(r.checkOut) ? `, ${time(r.checkOut)}` : ''}` : '—') },
-    { label: 'Noce', num: true, cell: r => r.nights || '—' },
-    { label: 'Usługodawca', cell: r => r.acc.provider || '—' },
-    { label: 'Podróż', cell: r => r.acc.travelName || '—' },
-    { label: 'Za noc', num: true, cell: r => (r.perNight ? formatCurrency(r.perNight) : '—') },
-    { label: 'Koszt', num: true, cell: r => (r.acc.price ? formatPriceWithPln(r.acc.price, r.acc.currency || 'PLN', r.acc.pricePln) : '—') },
+    { label: t('Nazwa'), cell: r => <><strong>{r.acc.name}</strong><span className="reg-table-sub">{accommodationAddress(r.acc)}</span></> },
+    { label: t('Miasto'), cell: r => r.acc.city || '—' },
+    { label: t('Zameldowanie'), cell: r => (r.checkIn ? `${day(r.checkIn)}${time(r.checkIn) ? `, ${time(r.checkIn)}` : ''}` : '—') },
+    { label: t('Wymeldowanie'), cell: r => (r.checkOut ? `${day(r.checkOut)}${time(r.checkOut) ? `, ${time(r.checkOut)}` : ''}` : '—') },
+    { label: t('Noce'), num: true, cell: r => r.nights || '—' },
+    { label: t('Usługodawca'), cell: r => r.acc.provider || '—' },
+    { label: t('Podróż'), cell: r => r.acc.travelName || '—' },
+    { label: t('Za noc'), num: true, cell: r => (r.perNight ? formatCurrency(r.perNight) : '—') },
+    { label: t('Koszt'), num: true, cell: r => (r.acc.price ? formatPriceWithPln(r.acc.price, r.acc.currency || 'PLN', r.acc.pricePln) : '—') },
   ]
 
   return (
@@ -135,20 +136,20 @@ export default function AccommodationsPage() {
         itemKey={r => r.key}
         dateOf={r => r.checkIn.slice(0, 10)}
         searchText={r => [r.acc.name, r.acc.city, r.acc.address, r.acc.country, r.acc.provider, r.acc.travelName].filter(Boolean).join(' ')}
-        searchPlaceholder="Nazwa, miasto, adres…"
-        statsLabel="Podsumowanie noclegów"
+        searchPlaceholder={t('Nazwa, miasto, adres…')}
+        statsLabel={t('Podsumowanie noclegów')}
         statsSlot={slot}
         stats={items => {
           const nights = items.reduce((s, r) => s + r.nights, 0)
           const pln = items.reduce((s, r) => s + (r.pln ?? 0), 0)
           const pricedNights = items.reduce((s, r) => s + (r.pln ? r.nights : 0), 0)
           return [
-            { icon: 'hotel', label: 'Noclegów', value: items.length },
-            { icon: 'moon', label: 'Nocy', value: nights },
-            { icon: 'wallet', label: 'Koszt', value: formatCurrency(Math.round(pln)) },
-            { icon: 'expense', label: 'Średnio za noc', value: pricedNights ? formatCurrency(Math.round(pln / pricedNights)) : '—' },
-            { icon: 'calendar', label: 'Średni pobyt', value: items.length ? `${(nights / items.length).toFixed(1).replace('.', ',')} nocy` : '—' },
-            { icon: 'countries', label: 'Krajów', value: new Set(items.map(r => r.acc.country).filter(Boolean)).size },
+            { icon: 'hotel', label: t('Noclegów'), value: items.length },
+            { icon: 'moon', label: t('Nocy'), value: nights },
+            { icon: 'wallet', label: t('Koszt'), value: formatCurrency(Math.round(pln)) },
+            { icon: 'expense', label: t('Średnio za noc'), value: pricedNights ? formatCurrency(Math.round(pln / pricedNights)) : '—' },
+            { icon: 'calendar', label: t('Średni pobyt'), value: items.length ? `${(nights / items.length).toFixed(1).replace('.', ',')} nocy` : '—' },
+            { icon: 'countries', label: t('Krajów'), value: new Set(items.map(r => r.acc.country).filter(Boolean)).size },
           ]
         }}
         groupSummary={items => {
@@ -158,19 +159,19 @@ export default function AccommodationsPage() {
         }}
         chips={chips}
         selects={[
-          { key: 'travel', label: 'Podróż', all: 'Wszystkie podróże', options: (travels as any[]).map(t => ({ value: String(t.id), label: t.name })), value: r => (r.acc.travelId != null ? String(r.acc.travelId) : undefined) },
-          { key: 'country', label: 'Kraj', all: 'Wszystkie kraje', options: distinct(r => r.acc.country).map(c => ({ value: c, label: c })), value: r => r.acc.country },
+          { key: 'travel', label: t('Podróż'), all: t('Wszystkie podróże'), options: (travels as any[]).map(entry => ({ value: String(entry.id), label: entry.name })), value: r => (r.acc.travelId != null ? String(r.acc.travelId) : undefined) },
+          { key: 'country', label: t('Kraj'), all: t('Wszystkie kraje'), options: distinct(r => r.acc.country).map(c => ({ value: c, label: c })), value: r => r.acc.country },
         ]}
         sorts={[
-          { value: 'new', label: 'Najnowsze', compare: byDateDesc(r => r.checkIn), byDate: true },
-          { value: 'old', label: 'Najstarsze', compare: byDateAsc(r => r.checkIn), byDate: true },
-          { value: 'price', label: 'Najdroższe', compare: byNumberDesc(r => r.pln) },
-          { value: 'night', label: 'Najdroższa noc', compare: byNumberDesc(r => r.perNight) },
-          { value: 'nights', label: 'Najdłuższe', compare: byNumberDesc(r => r.nights) },
+          { value: 'new', label: t('Najnowsze'), compare: byDateDesc(r => r.checkIn), byDate: true },
+          { value: 'old', label: t('Najstarsze'), compare: byDateAsc(r => r.checkIn), byDate: true },
+          { value: 'price', label: t('Najdroższe'), compare: byNumberDesc(r => r.pln) },
+          { value: 'night', label: t('Najdroższa noc'), compare: byNumberDesc(r => r.perNight) },
+          { value: 'nights', label: t('Najdłuższe'), compare: byNumberDesc(r => r.nights) },
         ]}
         ranges={[
-          { key: 'date', label: 'Zameldowanie', kind: 'date', value: r => r.checkIn },
-          { key: 'nights', label: 'Noce', kind: 'number', value: r => r.nights },
+          { key: 'date', label: t('Zameldowanie'), kind: 'date', value: r => r.checkIn },
+          { key: 'nights', label: t('Noce'), kind: 'number', value: r => r.nights },
           { key: 'pln', label: 'zł', kind: 'number', value: r => r.pln },
         ]}
         layout={layout}
@@ -178,7 +179,7 @@ export default function AccommodationsPage() {
         columns={columns}
         onOpen={r => openEntity({ kind: 'accommodation', record: r.acc })}
         tileMin={300}
-        empty={{ icon: 'hotel', title: 'Brak noclegów' }}
+        empty={{ icon: 'hotel', title: t('Brak noclegów') }}
       />
     </div>
   )

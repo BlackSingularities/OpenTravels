@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle, ExternalLink, RefreshCw, Search } from 'lucide-react'
 import { adminApi } from '../../api/auth'
 import AdminPanel, { AdminLoading } from './AdminPanel'
+import { t } from '../../i18n'
 
 interface ProviderRow {
   id: string
@@ -114,9 +115,7 @@ export default function AiProvidersSettings() {
       {isLoading || !slots ? <AdminLoading /> : (
         <form className="adm-form" onSubmit={e => { e.preventDefault(); save.mutate() }}>
           <p className="adm-hint">
-            Dodaj klucze dostawców, z których chcesz korzystać, a potem przypisz model do każdej funkcji.
-            Klucze są szyfrowane na serwerze i nigdy nie wracają do przeglądarki. Koszt w statystykach pochodzi od dostawcy;
-            nie każdy go podaje.
+            {t('Dodaj klucze dostawców, z których chcesz korzystać, a potem przypisz model do każdej funkcji. Klucze są szyfrowane na serwerze i nigdy nie wracają do przeglądarki. Koszt w statystykach pochodzi od dostawcy; nie każdy go podaje.')}
           </p>
 
           <div className="adm-ai-providers" role="list">
@@ -125,41 +124,41 @@ export default function AiProvidersSettings() {
                 <div className="adm-ai-provider-head">
                   <b>{p.label}</b>
                   <span className={`adm-status adm-status--${p.ready ? 'green' : 'red'}`}>
-                    {p.ready ? (p.keyConfigured ? 'klucz zapisany' : 'gotowy') : p.customBase && !p.baseUrl ? 'podaj adres' : 'brak klucza'}
+                    {p.ready ? (p.keyConfigured ? t('klucz zapisany') : 'gotowy') : p.customBase && !p.baseUrl ? t('podaj adres') : t('brak klucza')}
                   </span>
-                  {p.docs && <a href={p.docs} target="_blank" rel="noreferrer" className="adm-ai-docs">Klucz <ExternalLink size={12} /></a>}
+                  {p.docs && <a href={p.docs} target="_blank" rel="noreferrer" className="adm-ai-docs">{t('Klucz')} <ExternalLink size={12} /></a>}
                 </div>
                 <div className="adm-form-grid">
                   <label className="field">
-                    <span className="field-label">Klucz API{p.keyOptional ? ' (opcjonalnie)' : ''}</span>
+                    <span className="field-label">{t('Klucz API')}{p.keyOptional ? ` ${t('(opcjonalnie)')}` : ''}</span>
                     <input type="password" autoComplete="new-password" value={keys[p.id] ?? ''}
-                      placeholder={p.keyConfigured ? 'zapisany, wpisz, by zmienić' : p.keyOptional ? 'niepotrzebny lokalnie' : 'wklej klucz'}
+                      placeholder={p.keyConfigured ? t('zapisany, wpisz, by zmienić') : p.keyOptional ? t('niepotrzebny lokalnie') : t('wklej klucz')}
                       onChange={e => setKeys(k => ({ ...k, [p.id]: e.target.value }))} />
                   </label>
                   {p.customBase ? (
                     <label className="field">
-                      <span className="field-label">Adres endpointu</span>
+                      <span className="field-label">{t('Adres endpointu')}</span>
                       <input type="url" value={bases[p.id] ?? p.baseUrl} placeholder={p.defaultBase || 'https://…/v1'}
                         onChange={e => setBases(b => ({ ...b, [p.id]: e.target.value }))} />
                     </label>
                   ) : (
                     <div className="adm-ai-meta">
                       <span>{p.kind === 'anthropic' ? 'API Messages (natywne)' : 'API zgodne z OpenAI'}</span>
-                      <span>{p.files ? 'obrazy i PDF' : 'obrazy; PDF pomijane'}</span>
+                      <span>{p.files ? t('obrazy i PDF') : t('obrazy; PDF pomijane')}</span>
                     </div>
                   )}
                 </div>
                 {p.hint && <p className="adm-hint">{p.hint}</p>}
                 {p.keyConfigured && (
                   <label className="adm-ai-clear">
-                    <input type="checkbox" checked={!!clear[p.id]} onChange={e => setClear(c => ({ ...c, [p.id]: e.target.checked }))} /> Usuń zapisany klucz
+                    <input type="checkbox" checked={!!clear[p.id]} onChange={e => setClear(c => ({ ...c, [p.id]: e.target.checked }))} /> {t('Usuń zapisany klucz')}
                   </label>
                 )}
               </div>
             ))}
           </div>
           <button type="button" className="btn-secondary adm-ai-more" onClick={() => setShowAll(v => !v)}>
-            {showAll ? 'Pokaż tylko skonfigurowanych' : `Dodaj dostawcę (${providers.length} dostępnych)`}
+            {showAll ? t('Pokaż tylko skonfigurowanych') : t('Dodaj dostawcę ({providers} dostępnych)', { providers: providers.length })}
           </button>
 
           {(['main', 'recorder'] as Slot[]).map(slot => {
@@ -169,27 +168,27 @@ export default function AiProvidersSettings() {
                 <legend>{slot === 'main' ? 'Model główny' : 'Model rejestratora GPS'}</legend>
                 <p className="adm-hint">
                   {slot === 'main'
-                    ? 'Edytor AI, podsumowania podróży i generator planów. Edytor czyta zdjęcia i bilety — wybierz model z wejściem obrazów.'
-                    : 'Poprawia rodzaje transportu, nazywa miejsca i zamienia notatki głosowe na wpisy. Wystarczy szybki, tani model z dobrym JSON-em. Pusty model = model główny.'}
+                    ? t('Edytor AI, podsumowania podróży i generator planów. Edytor czyta zdjęcia i bilety — wybierz model z wejściem obrazów.')
+                    : t('Poprawia rodzaje transportu, nazywa miejsca i zamienia notatki głosowe na wpisy. Wystarczy szybki, tani model z dobrym JSON-em. Pusty model = model główny.')}
                 </p>
                 <div className="adm-form-grid">
                   <label className="field">
-                    <span className="field-label">Dostawca</span>
+                    <span className="field-label">{t('Dostawca')}</span>
                     <select value={s.provider} onChange={e => setSlot(slot, { provider: e.target.value })}>
-                      {slot === 'recorder' && <option value="">jak model główny</option>}
-                      {providers.map(p => <option key={p.id} value={p.id}>{p.label}{p.ready ? '' : ' — nieskonfigurowany'}</option>)}
+                      {slot === 'recorder' && <option value="">{t('jak model główny')}</option>}
+                      {providers.map(p => <option key={p.id} value={p.id}>{p.label}{p.ready ? '' : ` ${t('— nieskonfigurowany')}`}</option>)}
                     </select>
                   </label>
                   <label className="field">
-                    <span className="field-label">Temperatura (0–2)</span>
+                    <span className="field-label">{t('Temperatura (0–2)')}</span>
                     <input type="number" min="0" max="2" step="0.1" value={s.temperature} onChange={e => setSlot(slot, { temperature: e.target.value })} />
                   </label>
                 </div>
                 <label className="field">
-                  <span className="field-label">Model</span>
+                  <span className="field-label">{t('Model')}</span>
                   <div className="adm-form-row adm-form-row--tight">
                     <input type="text" value={s.model}
-                      placeholder={slot === 'recorder' ? (slots.main.model || 'jak model główny') : 'np. google/gemini-2.5-flash, claude-sonnet-4-5, gpt-4.1-mini'}
+                      placeholder={slot === 'recorder' ? (slots.main.model || t('jak model główny')) : t('np. google/gemini-2.5-flash, claude-sonnet-4-5, gpt-4.1-mini')}
                       onFocus={() => setPickFor(slot)} onChange={e => setSlot(slot, { model: e.target.value })} />
                     <button type="button" className="btn-secondary" disabled={models.isFetching}
                       onClick={() => {
@@ -197,7 +196,7 @@ export default function AiProvidersSettings() {
                         const pid = slotProvider(slot)
                         if (pid === modelsFor) models.refetch(); else setModelsFor(pid)
                       }}>
-                      <RefreshCw size={14} className={models.isFetching && pickFor === slot ? 'admin-spin' : undefined} /> Lista modeli
+                      <RefreshCw size={14} className={models.isFetching && pickFor === slot ? 'admin-spin' : undefined} /> {t('Lista modeli')}
                     </button>
                   </div>
                 </label>
@@ -211,25 +210,25 @@ export default function AiProvidersSettings() {
               <label className="reg-search">
                 <Search size={14} aria-hidden="true" />
                 <input value={modelQuery} onChange={e => setModelQuery(e.target.value)}
-                  placeholder={`Filtruj ${list.length} modeli ${byId[pickProvider]?.label ?? ''} — wybór trafi do: ${pickFor === 'main' ? 'model główny' : 'rejestrator'}`}
-                  aria-label="Filtruj modele" />
+                  placeholder={t('Filtruj {list} modeli {label} — wybór trafi do: {x}', { list: list.length, label: byId[pickProvider]?.label ?? '', x: pickFor === 'main' ? t('model główny') : 'rejestrator' })}
+                  aria-label={t('Filtruj modele')} />
               </label>
               <div className="adm-model-list" role="listbox" aria-label="Modele">
                 {filtered.slice(0, 200).map(m => (
                   <button key={m.id} type="button" role="option" aria-selected={slots[pickFor].model === m.id}
                     className="adm-model" onClick={() => setSlot(pickFor, { model: m.id, ...(pickFor === 'recorder' && !slots.recorder.provider ? { provider: pickProvider } : {}) })}>
                     <span className="adm-model-id">{m.id}</span>
-                    <span className="adm-model-meta">{m.name || byId[pickProvider]?.label}{m.inputModalities?.length ? `, wejście: ${m.inputModalities.join(', ')}` : ''}</span>
+                    <span className="adm-model-meta">{m.name || byId[pickProvider]?.label}{m.inputModalities?.length ? t(', wejście: {x}', { x: m.inputModalities.join(', ') }) : ''}</span>
                   </button>
                 ))}
               </div>
             </div>
           )}
 
-          {save.isError && <p className="adm-notice" role="alert">{(save.error as { response?: { data?: { detail?: string } } })?.response?.data?.detail ?? 'Nie udało się zapisać'}</p>}
-          {save.isSuccess && !save.isPending && <p className="adm-notice adm-notice--ok" role="status"><CheckCircle size={14} /> Ustawienia AI zapisane.</p>}
+          {save.isError && <p className="adm-notice" role="alert">{(save.error as { response?: { data?: { detail?: string } } })?.response?.data?.detail ?? t('Nie udało się zapisać')}</p>}
+          {save.isSuccess && !save.isPending && <p className="adm-notice adm-notice--ok" role="status"><CheckCircle size={14} /> {t('Ustawienia AI zapisane.')}</p>}
           <div className="adm-form-actions">
-            <button type="submit" className="btn-primary" disabled={save.isPending}>{save.isPending ? 'Zapisywanie…' : 'Zapisz ustawienia'}</button>
+            <button type="submit" className="btn-primary" disabled={save.isPending}>{save.isPending ? t('Zapisywanie…') : t('Zapisz ustawienia')}</button>
           </div>
         </form>
       )}

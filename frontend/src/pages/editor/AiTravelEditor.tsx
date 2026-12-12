@@ -26,52 +26,52 @@ interface AiTravelEditorProps {
 }
 
 const MODES: Array<{ id: AiMode; label: string; hint: string }> = [
-  { id: 'create', label: 'Nowa podróż', hint: 'z planu i plików' },
-  { id: 'edit', label: 'Edycja', hint: 'wybierz podróż' },
-  { id: 'auto', label: 'Auto', hint: 'dobierz podróż' },
+  { id: 'create', label: t('Nowa podróż'), hint: t('z planu i plików') },
+  { id: 'edit', label: t('Edycja'), hint: t('wybierz podróż') },
+  { id: 'auto', label: t('Auto'), hint: t('dobierz podróż') },
 ]
 
 const sectionLabels: Record<string, string> = {
-  travel: 'Podróż',
-  accommodation: 'Noclegi',
-  flight: 'Loty',
-  carTrip: 'Auto',
-  otherTransport: 'Transport',
-  timeline: 'Aktywności',
-  souvenir: 'Zakupy',
-  photo: 'Zdjęcia',
-  summary: 'Podsumowanie',
+  travel: t('Podróż'),
+  accommodation: t('Noclegi'),
+  flight: t('Loty'),
+  carTrip: t('Auto'),
+  otherTransport: t('Transport'),
+  timeline: t('Aktywności'),
+  souvenir: t('Zakupy'),
+  photo: t('Zdjęcia'),
+  summary: t('Podsumowanie'),
 }
 
 const actionLabels: Record<string, string> = {
-  create: 'Utwórz',
-  update: 'Aktualizuj',
-  delete: 'Usuń',
+  create: t('Utwórz'),
+  update: t('Aktualizuj'),
+  delete: t('Usuń'),
 }
 
 const FILE_PURPOSES = [
-  { value: 'auto', label: 'Wykryj auto' },
-  { value: 'context', label: 'Tylko do odczytu' },
-  { value: 'photo', label: 'Zdjęcie do galerii' },
-  { value: 'transport', label: 'Bilet / transport' },
-  { value: 'flight', label: 'Lot' },
-  { value: 'carTrip', label: 'Przejazd autem' },
-  { value: 'otherTransport', label: 'Inny transport' },
-  { value: 'timeline', label: 'Aktywność' },
-  { value: 'souvenir', label: 'Zakup' },
-  { value: 'accommodation', label: 'Nocleg' },
-  { value: 'gpx', label: 'Trasa GPX' },
+  { value: 'auto', label: t('Wykryj auto') },
+  { value: 'context', label: t('Tylko do odczytu') },
+  { value: 'photo', label: t('Zdjęcie do galerii') },
+  { value: 'transport', label: t('Bilet / transport') },
+  { value: 'flight', label: t('Lot') },
+  { value: 'carTrip', label: t('Przejazd autem') },
+  { value: 'otherTransport', label: t('Inny transport') },
+  { value: 'timeline', label: t('Aktywność') },
+  { value: 'souvenir', label: t('Zakup') },
+  { value: 'accommodation', label: t('Nocleg') },
+  { value: 'gpx', label: t('Trasa GPX') },
 ]
 
 const GPX_TRANSPORT_TYPES = [
-  { value: 'walk', label: 'Pieszo' },
-  { value: 'bicycle', label: 'Rower' },
-  { value: 'train', label: 'Pociąg' },
-  { value: 'bus', label: 'Autobus' },
-  { value: 'ferry', label: 'Prom' },
-  { value: 'car', label: 'Samochód' },
-  { value: 'scooter', label: 'Skuter' },
-  { value: 'other', label: 'Inne' },
+  { value: 'walk', label: t('Pieszo') },
+  { value: 'bicycle', label: t('Rower') },
+  { value: 'train', label: t('Pociąg') },
+  { value: 'bus', label: t('Autobus') },
+  { value: 'ferry', label: t('Prom') },
+  { value: 'car', label: t('Samochód') },
+  { value: 'scooter', label: t('Skuter') },
+  { value: 'other', label: t('Inne') },
 ]
 
 const MARKDOWN_REGEN_PROMPT = `Regeneruj markdown w opisach tej podróży i powiązanych obiektów.
@@ -144,7 +144,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
   const selectedCount = selected.size
   const hasInput = prompt.trim().length > 0 || files.length > 0
   const bigImageCount = files.filter(e => isImageFile(e.file) && e.file.size > 5 * 1024 * 1024).length
-  const selectedTravel = travels.find(t => t.id === selectedTravelId)
+  const selectedTravel = travels.find(trip => trip.id === selectedTravelId)
   const hasCurrentTravelFallback = !!selectedTravelId && !selectedTravel
   const requiresTravel = mode === 'edit'
   const canGenerate = hasInput && (!requiresTravel || !!selectedTravelId)
@@ -176,7 +176,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
       purpose: file.name.toLowerCase().endsWith('.gpx') ? 'gpx' : 'auto',
       gpxTransportType: file.name.toLowerCase().endsWith('.gpx') ? 'walk' : undefined,
     }))])
-    setMessage(`Dodano ${pluralize(list.length, 'plik', 'pliki', 'plików')}.`)
+    setMessage(t('Dodano {list}.', { list: pluralize(list.length, 'plik', 'pliki', 'plików') }))
     setError(null)
   }
 
@@ -200,7 +200,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
 
     if (pasted.length > 0) {
       setFiles(prev => [...prev, ...pasted.map(file => ({ file, purpose: 'photo' }))])
-      setMessage(`Dodano ze schowka: ${pluralize(pasted.length, 'obraz', 'obrazy', 'obrazów')}.`)
+      setMessage(t('Dodano ze schowka: {pasted}.', { pasted: pluralize(pasted.length, 'obraz', 'obrazy', 'obrazów') }))
       setError(null)
     }
     return pasted.length
@@ -235,7 +235,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
 
   const makeDraft = async () => {
     if (mode === 'edit' && !selectedTravelId) {
-      setError('Wybierz podróż, którą AI ma edytować.')
+      setError(t('Wybierz podróż, którą AI ma edytować.'))
       return
     }
     setLoading(true)
@@ -258,7 +258,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
       setDraft(result)
       setSelected(new Set(result.changes.filter(c => c.enabled !== false).map(c => c.id)))
     } catch (err: any) {
-      setError(err?.response?.data?.detail || err?.message || 'AI nie zwróciło propozycji.')
+      setError(err?.response?.data?.detail || err?.message || t('AI nie zwróciło propozycji.'))
     } finally {
       setLoading(false)
     }
@@ -298,7 +298,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
       setJsonChangeId(null)
       setEditingJsonError(null)
     } catch {
-      setEditingJsonError('Nieprawidłowy JSON — sprawdź składnię.')
+      setEditingJsonError(t('Nieprawidłowy JSON — sprawdź składnię.'))
     }
   }
 
@@ -313,24 +313,24 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
       setDraft(prev => prev ? { ...prev, validation } : prev)
       setValidating(false)
       if (!validation.valid) {
-        setError(`Podgląd zawiera błędy: ${validation.errors.join(' ')}`)
+        setError(t('Podgląd zawiera błędy: {x}', { x: validation.errors.join(' ') }))
         return
       }
       const result = await aiApi.apply(draft, Array.from(selected), applyPolicy)
       const byAction = result.applied.reduce<Record<string, number>>((acc, item) => {
-        const key = item.action === 'update' ? 'zaktualizowano' : item.action === 'delete' ? 'usunięto' : 'utworzono'
+        const key = item.action === 'update' ? 'zaktualizowano' : item.action === 'delete' ? t('usunięto') : 'utworzono'
         acc[key] = (acc[key] || 0) + 1
         return acc
       }, {})
       const details = Object.entries(byAction).map(([label, count]) => `${label}: ${count}`).join(', ')
-      setMessage(`Zmiany zapisane pomyślnie — ${details}.`)
+      setMessage(t('Zmiany zapisane pomyślnie — {details}.', { details }))
       await qc.invalidateQueries()
       onApplied(result.travelId)
       setDraft(null)
       setFiles([] as FileEntry[])
       setPrompt('')
     } catch (err: any) {
-      setError(err?.response?.data?.detail || err?.message || 'Nie udało się zapisać zmian.')
+      setError(err?.response?.data?.detail || err?.message || t('Nie udało się zapisać zmian.'))
     } finally {
       setValidating(false)
       setApplying(false)
@@ -382,11 +382,11 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
       {(mode === 'edit' || mode === 'auto') && (
         <section className="ai-context-panel">
           <div>
-            <strong>{mode === 'edit' ? 'Podróż do edycji' : 'Zakres auto'}</strong>
+            <strong>{mode === 'edit' ? t('Podróż do edycji') : t('Zakres auto')}</strong>
             <span>
               {mode === 'edit'
-                ? 'AI przygotuje zmiany tylko dla wybranej podróży.'
-                : 'Możesz wskazać podróż albo zostawić wybór AI na podstawie bazy.'}
+                ? t('AI przygotuje zmiany tylko dla wybranej podróży.')
+                : t('Możesz wskazać podróż albo zostawić wybór AI na podstawie bazy.')}
             </span>
           </div>
           <select
@@ -395,10 +395,10 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
             disabled={travelsLoading}
           >
             <option value="">
-              {mode === 'edit' ? 'Wybierz podróż...' : 'AI wybierze z bazy'}
+              {mode === 'edit' ? t('Wybierz podróż...') : t('AI wybierze z bazy')}
             </option>
             {hasCurrentTravelFallback && (
-              <option value={selectedTravelId}>Aktualna podróż</option>
+              <option value={selectedTravelId}>{t('Aktualna podróż')}</option>
             )}
             {travels.map(travel => (
               <option key={travel.id} value={travel.id}>
@@ -408,7 +408,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
           </select>
           {selectedTravel && (
             <small>
-              {selectedTravel.countries?.join(', ') || 'Brak krajów'} · {selectedTravel.durationDays || 0} dni
+              {selectedTravel.countries?.join(', ') || t('Brak krajów')} · {selectedTravel.durationDays || 0} {t('dni')}
             </small>
           )}
         </section>
@@ -418,19 +418,19 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
         <section className="ai-command-surface">
           <div className="ai-surface-title">
             <Wand2 size={17} />
-            <span>Instrukcja</span>
+            <span>{t('Instrukcja')}</span>
           </div>
           <textarea
             value={prompt}
             onChange={e => setPrompt(e.target.value)}
-            placeholder="Wklej plan podróży, opisz co zmienić albo dodaj pliki i napisz co z nimi zrobić..."
+            placeholder={t('Wklej plan podróży, opisz co zmienić albo dodaj pliki i napisz co z nimi zrobić...')}
           />
           <div className="ai-command-footer">
             <label>
-              Zapis
+              {t('Zapis')}
               <select value={applyPolicy} onChange={e => setApplyPolicy(e.target.value as AiApplyPolicy)}>
-                <option value="empty_only">Tylko puste pola</option>
-                <option value="replace">Nadpisuj zaakceptowane</option>
+                <option value="empty_only">{t('Tylko puste pola')}</option>
+                <option value="replace">{t('Nadpisuj zaakceptowane')}</option>
               </select>
             </label>
             <button
@@ -439,11 +439,11 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
               onClick={() => setPrompt(prev => prev.trim() ? `${prev.trim()}\n\n${MARKDOWN_REGEN_PROMPT}` : MARKDOWN_REGEN_PROMPT)}
             >
               <RefreshCw size={16} />
-              Regeneruj Markdown
+              {t('Regeneruj Markdown')}
             </button>
             <button type="button" className="btn-primary" onClick={makeDraft} disabled={loading || !canGenerate}>
               {loading ? <Loader2 size={16} className="spin-icon" /> : <Sparkles size={16} />}
-              {loading ? 'Analizowanie...' : 'Wygeneruj podgląd'}
+              {loading ? t('Analizowanie...') : t('Wygeneruj podgląd')}
             </button>
           </div>
         </section>
@@ -451,14 +451,14 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
         <aside className="ai-files-panel">
           <div className="ai-surface-title">
             <FileUp size={17} />
-            <span>Pliki</span>
+            <span>{t('Pliki')}</span>
           </div>
           <div className="ai-paste-hint">
             <Clipboard size={15} />
-            <span>Możesz też wkleić obraz ze schowka skrótem Ctrl+V.</span>
+            <span>{t('Możesz też wkleić obraz ze schowka skrótem Ctrl+V.')}</span>
           </div>
           <div
-            className={`ai-dropzone${dragOver ? ' drag-over' : ''}`}
+            className={`ai-dropzone${dragOver ? ` ${t('drag-over')}` : ''}`}
             onDragOver={e => { e.preventDefault(); setDragOver(true) }}
             onDragLeave={() => setDragOver(false)}
             onDrop={e => {
@@ -468,18 +468,18 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
             }}
           >
             <FileUp size={22} />
-            <strong>{files.length ? `${files.length} plików gotowych` : 'Przeciągnij pliki tutaj'}</strong>
-            <span>albo wybierz z telefonu / komputera
-              {bigImageCount > 0 && <span style={{ color: 'var(--accent-secondary)', marginLeft: 6 }}>· {bigImageCount} duże zdjęcia zostaną zmniejszone dla AI</span>}
+            <strong>{files.length ? t('{files} plików gotowych', { files: files.length }) : t('Przeciągnij pliki tutaj')}</strong>
+            <span>{t('albo wybierz z telefonu / komputera')}
+              {bigImageCount > 0 && <span style={{ color: 'var(--accent-secondary)', marginLeft: 6 }}>· {bigImageCount} {t('duże zdjęcia zostaną zmniejszone dla AI')}</span>}
             </span>
             <div className="ai-dropzone-buttons">
               <label htmlFor="ai-photo-input" className="ai-dropzone-btn">
                 <Camera size={16} />
-                Zdjęcia
+                {t('Zdjęcia')}
               </label>
               <label htmlFor="ai-doc-input" className="ai-dropzone-btn">
                 <FileText size={16} />
-                Bilety, PDF-y, GPX
+                {t('Bilety, PDF-y, GPX')}
               </label>
             </div>
           </div>
@@ -510,7 +510,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
           {files.length > 0 && (
             <div className="ai-file-stack">
               <div className="ai-file-bulk-row">
-                <span>Wszystkie ({files.length}):</span>
+                <span>{t('Wszystkie (')}{files.length}):</span>
                 <select
                   className="ai-file-purpose"
                   defaultValue=""
@@ -521,7 +521,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
                     }
                   }}
                 >
-                  <option value="">Ustaw cel wszystkich…</option>
+                  <option value="">{t('Ustaw cel wszystkich…')}</option>
                   {FILE_PURPOSES.map(p => (
                     <option key={p.value} value={p.value}>{p.label}</option>
                   ))}
@@ -535,7 +535,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
                     <small>
                       {entry.file.type || 'plik'} · {fileSize(entry.file.size)}
                       {entry.file.size > 5 * 1024 * 1024 && isImageFile(entry.file) && (
-                        <span style={{ color: 'var(--accent-secondary)', marginLeft: 4 }}>↓ zmniejszone dla AI</span>
+                        <span style={{ color: 'var(--accent-secondary)', marginLeft: 4 }}>{t('↓ zmniejszone dla AI')}</span>
                       )}
                     </small>
                   </span>
@@ -543,7 +543,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
                     className="ai-file-purpose"
                     value={entry.purpose}
                     onChange={e => setFilePurpose(index, e.target.value)}
-                    title="Cel pliku"
+                    title={t('Cel pliku')}
                   >
                     {FILE_PURPOSES.map(p => (
                       <option key={p.value} value={p.value}>{p.label}</option>
@@ -554,14 +554,14 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
                       className="ai-file-purpose"
                       value={entry.gpxTransportType ?? 'walk'}
                       onChange={e => setFileGpxType(index, e.target.value)}
-                      title="Typ transportu GPX"
+                      title={t('Typ transportu GPX')}
                     >
-                      {GPX_TRANSPORT_TYPES.map(t => (
-                        <option key={t.value} value={t.value}>{t.label}</option>
+                      {GPX_TRANSPORT_TYPES.map(row => (
+                        <option key={row.value} value={row.value}>{row.label}</option>
                       ))}
                     </select>
                   )}
-                  <button type="button" onClick={() => removeFile(index)} title="Usuń plik">
+                  <button type="button" onClick={() => removeFile(index)} title={t('Usuń plik')}>
                     <Trash2 size={14} />
                   </button>
                 </div>
@@ -571,15 +571,15 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
         </aside>
       </div>
 
-      {error && <OperationAlert tone="danger" title="Nie udało się wykonać operacji" message={error} onClose={() => setError('')} />}
-      {message && <OperationAlert tone="success" title="Gotowe" message={message} onClose={() => setMessage('')} />}
+      {error && <OperationAlert tone="danger" title={t('Nie udało się wykonać operacji')} message={error} onClose={() => setError('')} />}
+      {message && <OperationAlert tone="success" title={t('Gotowe')} message={message} onClose={() => setMessage('')} />}
 
       {draft && (
         <section className="ai-preview">
           <div className="ai-preview-header">
             <div>
-              <h3>Podgląd zmian</h3>
-              <p>{draft.summary || 'Gotowe propozycje zmian.'}</p>
+              <h3>{t('Podgląd zmian')}</h3>
+              <p>{draft.summary || t('Gotowe propozycje zmian.')}</p>
             </div>
             <div className="ai-confidence">
               {Math.round((Number(draft.confidence) || 0) * 100)}%
@@ -588,15 +588,15 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
 
           <div className="ai-preview-toolbar">
             <div className="ai-preview-totals">
-              <span><b>{selectedCount}</b> wybranych</span>
-              <span className="create"><b>{selectedCreates}</b> nowych</span>
-              <span className="update"><b>{selectedUpdates}</b> aktualizacji</span>
-              <span className="delete"><b>{selectedDeletes}</b> usunięć</span>
-              <span className={unclaimedAttachmentCount ? 'warning' : ''}><Paperclip size={13} /><b>{unclaimedAttachmentCount}</b> bez przypisania</span>
+              <span><b>{selectedCount}</b> {t('wybranych')}</span>
+              <span className="create"><b>{selectedCreates}</b> {t('nowych')}</span>
+              <span className="update"><b>{selectedUpdates}</b> {t('aktualizacji')}</span>
+              <span className="delete"><b>{selectedDeletes}</b> {t('usunięć')}</span>
+              <span className={unclaimedAttachmentCount ? 'warning' : ''}><Paperclip size={13} /><b>{unclaimedAttachmentCount}</b> {t('bez przypisania')}</span>
             </div>
             <div className="ai-preview-select-actions">
-              <button type="button" onClick={() => setSelected(new Set(draft.changes.map(change => change.id)))}>Zaznacz wszystko</button>
-              <button type="button" onClick={() => setSelected(new Set())}>Wyczyść</button>
+              <button type="button" onClick={() => setSelected(new Set(draft.changes.map(change => change.id)))}>{t('Zaznacz wszystko')}</button>
+              <button type="button" onClick={() => setSelected(new Set())}>{t('Wyczyść')}</button>
             </div>
           </div>
 
@@ -607,7 +607,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
                 {changes.map(change => (
                   <div
                     key={change.id}
-                    className={`ai-change-item ai-change-${(change.action || 'create').toLowerCase()}${editingChangeId === change.id ? ' ai-change-editing' : ''}`}
+                    className={`ai-change-item ai-change-${(change.action || 'create').toLowerCase()}${editingChangeId === change.id ? ` ${t('ai-change-editing')}` : ''}`}
                   >
                     <label style={{ display: 'contents' }}>
                       <input
@@ -625,13 +625,13 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
                       <span>
                         <span className="ai-change-title-row">
                           <strong>{change.title || `${change.action} ${change.section}`}</strong>
-                          <b>{actionLabels[(change.action || 'create').toLowerCase()] ?? 'Utwórz'}</b>
+                          <b>{actionLabels[(change.action || 'create').toLowerCase()] ?? t('Utwórz')}</b>
                         </span>
                         {change.reason && <em>{change.reason}</em>}
                         <ChangeDiff change={change} />
                         {!!draft.attachments?.length && (
                           <div className="ai-change-attachments">
-                            <small>Pliki przypisane do tej zmiany</small>
+                            <small>{t('Pliki przypisane do tej zmiany')}</small>
                             <div>
                               {draft.attachments.map(attachment => (
                                 <label key={attachment.id}>
@@ -655,18 +655,18 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
                         <button
                           type="button"
                           className="ai-change-edit-btn"
-                          title="Edytuj pola tej propozycji"
+                          title={t('Edytuj pola tej propozycji')}
                           onClick={() => toggleEditChange(change)}
                         >
                           <Pencil size={13} />
-                          {editingChangeId === change.id ? 'Zwiń' : 'Edytuj pola'}
+                          {editingChangeId === change.id ? t('Zwiń') : t('Edytuj pola')}
                           {editingChangeId === change.id ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
                         </button>
                       )}
                       <button
                         type="button"
                         className="ai-change-json-btn"
-                        title="Podgląd i edycja surowego JSON-a (pola spoza formularza)"
+                        title={t('Podgląd i edycja surowego JSON-a (pola spoza formularza)')}
                         onClick={() => toggleJsonChange(change)}
                       >
                         JSON
@@ -699,10 +699,10 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
                         )}
                         <div style={{ display: 'flex', gap: '0.4rem', marginTop: '0.4rem' }}>
                           <button type="button" className="btn-primary" style={{ fontSize: '0.8rem', padding: '4px 12px' }} onClick={() => saveEditJson(change.id)}>
-                            Zapisz JSON
+                            {t('Zapisz JSON')}
                           </button>
                           <button type="button" className="btn-secondary" style={{ fontSize: '0.8rem', padding: '4px 12px' }} onClick={() => setJsonChangeId(null)}>
-                            Anuluj
+                            {t('Anuluj')}
                           </button>
                         </div>
                       </div>
@@ -718,7 +718,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
           )}
           {draft.validation && (
             <div className={`ai-validation-summary ${draft.validation.valid ? 'valid' : 'invalid'}`}>
-              <strong>{draft.validation.valid ? 'Podgląd gotowy do zapisu' : 'Podgląd wymaga poprawy'}</strong>
+              <strong>{draft.validation.valid ? t('Podgląd gotowy do zapisu') : t('Podgląd wymaga poprawy')}</strong>
               {draft.validation.errors.map((item, index) => <span key={`e-${index}`}>{item}</span>)}
               {draft.validation.warnings.map((item, index) => <span key={`w-${index}`}>{item}</span>)}
             </div>
@@ -727,13 +727,13 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
           <div className="ai-preview-actions">
             <button type="button" className="btn-primary" onClick={applyDraft} disabled={applying || selectedCount === 0}>
               {applying ? <RefreshCw size={16} className="spin-icon" /> : <CheckCircle size={16} />}
-              {validating ? 'Sprawdzanie...' : applying ? 'Zapisywanie...' : `Sprawdź i zastosuj (${selectedCount})`}
+              {validating ? t('Sprawdzanie...') : applying ? t('Zapisywanie...') : t('Sprawdź i zastosuj ({selectedCount})', { selectedCount })}
             </button>
             <button type="button" className="btn-secondary" onClick={keepForLater} disabled={applying || selectedCount === 0}>
               {t('Odłóż do zatwierdzenia')}
             </button>
             <button type="button" className="btn-secondary" onClick={() => setDraft(null)} disabled={applying}>
-              Odrzuć
+              {t('Odrzuć')}
             </button>
           </div>
         </section>

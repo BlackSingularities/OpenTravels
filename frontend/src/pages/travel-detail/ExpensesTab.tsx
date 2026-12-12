@@ -7,6 +7,7 @@ import { formatCurrency, formatDate } from '../../utils/formatters'
 import { EXPENSE_CATEGORIES } from '../../config/constants'
 import { CreditCard, TrendingUp, Hash } from 'lucide-react'
 import EmptyState from '../../components/ui/EmptyState'
+import { t } from '../../i18n'
 
 interface Props { travelId: string; day?: string | null }
 
@@ -23,7 +24,7 @@ export default function ExpensesTab({ travelId, day = null }: Props) {
   if (isLoading) return (
     <div className="info-section" style={{ height: 260, animation: 'pulse 2s infinite' }} />
   )
-  if (!expenses.length) return <EmptyState icon={CreditCard} title="Brak wydatków" description="Brak zarejestrowanych wydatków" />
+  if (!expenses.length) return <EmptyState icon={CreditCard} title={t('Brak wydatków')} description={t('Brak zarejestrowanych wydatków')} />
 
   // Aggregate by category
   const byCategory: Record<string, { total: number; count: number }> = {}
@@ -60,21 +61,21 @@ export default function ExpensesTab({ travelId, day = null }: Props) {
           <CreditCard size={22} style={{ color: 'var(--accent-primary)' }} />
           <div>
             <div className="overview-value">{formatCurrency(total)}</div>
-            <div className="overview-label">Łącznie (PLN)</div>
+            <div className="overview-label">{t('Łącznie (PLN)')}</div>
           </div>
         </div>
         <div className="overview-card">
           <Hash size={22} style={{ color: 'var(--accent-secondary)' }} />
           <div>
             <div className="overview-value">{expenses.length}</div>
-            <div className="overview-label">Pozycji</div>
+            <div className="overview-label">{t('Pozycji')}</div>
           </div>
         </div>
         <div className="overview-card">
           <TrendingUp size={22} style={{ color: 'var(--color-warning)' }} />
           <div>
             <div className="overview-value">{formatCurrency(total / Math.max(expenses.length, 1))}</div>
-            <div className="overview-label">Średnia</div>
+            <div className="overview-label">{t('Średnia')}</div>
           </div>
         </div>
       </div>
@@ -86,7 +87,7 @@ export default function ExpensesTab({ travelId, day = null }: Props) {
         <div className="info-section">
           <div className="info-section-title">
             <CreditCard size={16} />
-            Rozkład wydatków
+            {t('Rozkład wydatków')}
           </div>
           <ResponsiveContainer width="100%" height={240}>
             <PieChart>
@@ -98,7 +99,7 @@ export default function ExpensesTab({ travelId, day = null }: Props) {
                   <Cell key={i} fill={entry.color} />
                 ))}
               </Pie>
-              <Tooltip formatter={(value) => [formatCurrency(value as number), 'Kwota']} />
+              <Tooltip formatter={(value) => [formatCurrency(value as number), t('Kwota')]} />
               <Legend
                 formatter={(value, entry) => {
                   // percent sits in the legend — labels around the pie collide on phones
@@ -115,7 +116,7 @@ export default function ExpensesTab({ travelId, day = null }: Props) {
         <div className="info-section">
           <div className="info-section-title">
             <TrendingUp size={16} />
-            Kategorie
+            {t('Kategorie')}
           </div>
           <div className="category-list">
             {pieData.map(cat => (
@@ -126,7 +127,7 @@ export default function ExpensesTab({ travelId, day = null }: Props) {
                   </div>
                   <div className="category-info">
                     <div className="category-name">{cat.name}</div>
-                    <div className="category-stats">{cat.count} pozycji</div>
+                    <div className="category-stats">{cat.count} {t('pozycji')}</div>
                   </div>
                   <div className="category-amount">{formatCurrency(cat.value)}</div>
                 </div>
@@ -146,18 +147,18 @@ export default function ExpensesTab({ travelId, day = null }: Props) {
       <div className="info-section">
         <div className="info-section-title">
           <CreditCard size={16} />
-          Lista wydatków ({expenses.length})
+          {t('Lista wydatków (')}{expenses.length})
         </div>
         {expensesLayout === 'table' ? (
           <div className="tab-table-container">
             <table className="tab-table">
               <thead>
                 <tr>
-                  <th>Nazwa</th>
-                  <th>Kategoria</th>
-                  <th>Data</th>
-                  <th>Metoda</th>
-                  <th style={{ textAlign: 'right' }}>Kwota</th>
+                  <th>{t('Nazwa')}</th>
+                  <th>{t('Kategoria')}</th>
+                  <th>{t('Data')}</th>
+                  <th>{t('Metoda')}</th>
+                  <th style={{ textAlign: 'right' }}>{t('Kwota')}</th>
                   <th style={{ textAlign: 'right' }}>PLN</th>
                 </tr>
               </thead>

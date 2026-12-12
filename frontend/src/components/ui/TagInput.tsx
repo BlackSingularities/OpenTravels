@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react'
 import { X } from 'lucide-react'
+import { t } from '../../i18n'
 
 export default function TagInput({
   label,
@@ -49,7 +50,7 @@ export default function TagInput({
           onChange={e => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
           onBlur={() => { if (input.trim()) addTag(input) }}
-          placeholder={values.length === 0 ? (placeholder ?? 'Wpisz i naciśnij Enter') : ''}
+          placeholder={values.length === 0 ? (placeholder ?? t('Wpisz i naciśnij Enter')) : ''}
         />
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { t } from '../../../i18n'
 /** Markdown helpers for plain <textarea> editors (cells, day descriptions). */
 
 export type MdAction = 'bold' | 'italic' | 'strike' | 'code' | 'list' | 'numbered' | 'heading' | 'link' | 'check'
@@ -44,6 +45,6 @@ export function mdShortcut(e: React.KeyboardEvent<HTMLTextAreaElement>, onValue:
   const action = map[e.key.toLowerCase()]
   if (!action) return false
   e.preventDefault()
-  runMd(e.currentTarget, action, onValue, action === 'link' ? window.prompt('Adres linku', 'https://') ?? undefined : undefined)
+  runMd(e.currentTarget, action, onValue, action === 'link' ? window.prompt(t('Adres linku'), 'https://') ?? undefined : undefined)
   return true
 }

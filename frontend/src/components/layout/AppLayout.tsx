@@ -6,6 +6,7 @@ import Lightbox from '../ui/Lightbox'
 import ErrorBoundary from '../ui/ErrorBoundary'
 import EntityModalHost from '../entities/EntityModalHost'
 import AppIcon from '../icons/AppIcon'
+import { t } from '../../i18n'
 
 const FULLWIDTH_ROUTES = ['/map']
 // Exact match only — the fixed-height "wizard panel" layout (internal
@@ -22,7 +23,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const isPanel = PANEL_ROUTES.includes(location.pathname)
 
   return (
-    <div className={`app-layout${sidebarOpen ? '' : ' sidebar-collapsed'}`}>
+    <div className={`app-layout${sidebarOpen ? '' : ` ${t('sidebar-collapsed')}`}`}>
       <div className="sidebar-overlay" onClick={() => setSidebarOpen(false)} aria-hidden="true" />
 
       <Sidebar />
@@ -30,7 +31,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <div className="main-area">
         {!isFullWidth && <TopBar />}
         {isFullWidth && (
-          <button type="button" className="map-menu-btn" onClick={() => setSidebarOpen(true)} aria-label="Pokaż menu">
+          <button type="button" className="map-menu-btn" onClick={() => setSidebarOpen(true)} aria-label={t('Pokaż menu')}>
             <AppIcon name="menu" size={18} />
           </button>
         )}
@@ -56,9 +57,9 @@ function LightboxFallback() {
   return (
     <div className="photo-lightbox" onClick={closeLightbox}>
       <div className="photo-lightbox-fallback" onClick={e => e.stopPropagation()}>
-        <strong>Nie udało się otworzyć podglądu</strong>
-        <span>Spróbuj ponownie albo otwórz inne zdjęcie.</span>
-        <button type="button" className="btn-secondary" onClick={closeLightbox}>Zamknij</button>
+        <strong>{t('Nie udało się otworzyć podglądu')}</strong>
+        <span>{t('Spróbuj ponownie albo otwórz inne zdjęcie.')}</span>
+        <button type="button" className="btn-secondary" onClick={closeLightbox}>{t('Zamknij')}</button>
       </div>
     </div>
   )

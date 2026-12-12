@@ -1,5 +1,6 @@
 import { Fragment, useMemo, useState, type ReactNode } from 'react'
 import { DATE_RE, REF_TOKEN_RE, detectDateOrder, refDefinitions, refKey } from './planImport'
+import { t } from '../../../i18n'
 
 const URL_RE = /(https?:\/\/[^\s<>()]+[^\s<>().,;:!?])/g
 
@@ -25,7 +26,7 @@ export function highlight(text: string, query: string): ReactNode {
   return out
 }
 
-const WEEKDAYS = ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb']
+const WEEKDAYS = ['nd', 'pn', 'wt', t('śr'), 'cz', 'pt', 'sb']
 
 /** Free-text plan ("Terminarz / Przejazdy / Noclegi") with date rows, section headings and clickable ¦-references. */
 export default function PlanTextView({ text, query, fallbackYear, sheetId }: { text: string; query: string; fallbackYear?: number; sheetId: string }) {
@@ -60,8 +61,8 @@ export default function PlanTextView({ text, query, fallbackYear, sheetId }: { t
   }
 
   const isHeading = (line: string, i: number) => {
-    const t = line.trim()
-    if (!t || t.length > 42 || DATE_RE.test(t) || /¦|https?:/.test(t) || /[.:,;]$/.test(t)) return false
+    const entry = line.trim()
+    if (!entry || entry.length > 42 || DATE_RE.test(entry) || /¦|https?:/.test(entry) || /[.:,;]$/.test(entry)) return false
     const next = lines.slice(i + 1).find(l => l.trim())
     return !!next && (DATE_RE.test(next) || /^\s*\d{1,3}¦/.test(next) || (i === 0 || !lines[i - 1].trim()))
   }
@@ -69,18 +70,18 @@ export default function PlanTextView({ text, query, fallbackYear, sheetId }: { t
   const matches = (line: string) => !query || line.toLowerCase().includes(query.toLowerCase())
 
   return <div className="plan-text">{lines.map((line, i) => {
-    const t = line.trim()
-    if (!t) return <div key={i} className="plan-text-gap" />
+    const entry = line.trim()
+    if (!entry) return <div key={i} className="plan-text-gap" />
     const dim = query && !matches(line) ? ' is-dim' : ''
-    if (isHeading(line, i)) return <h4 key={i} className={`plan-text-heading${dim}`}>{highlight(t, query)}</h4>
-    const def = t.match(/^(\d{1,3})¦(\S*)\s*(.*)$/)
+    if (isHeading(line, i)) return <h4 key={i} className={`plan-text-heading${dim}`}>{highlight(entry, query)}</h4>
+    const def = entry.match(/^(\d{1,3})¦(\S*)\s*(.*)$/)
     if (def) {
       const key = refKey(def[1], def[2])
       return <div key={i} id={anchor(key)} data-ref-sheet={sheetId} data-ref-num={def[1]} className={`plan-text-def${dim}${flash === key ? ' is-flash' : ''}`}>
         <span className="plan-ref is-static"><b>{def[1]}</b>{def[2]}</span><span>{linkify(def[3], query)}</span>
       </div>
     }
-    const date = t.match(DATE_RE)
+    const date = entry.match(DATE_RE)
     if (date) {
       const d = order === 'md' ? +date[2] : +date[1], m = order === 'md' ? +date[1] : +date[2]
       const y = date[3] ? (+date[3] < 100 ? 2000 + +date[3] : +date[3]) : fallbackYear
@@ -89,7 +90,7 @@ export default function PlanTextView({ text, query, fallbackYear, sheetId }: { t
       const isToday = y === today.getFullYear() && m === today.getMonth() + 1 && d === today.getDate()
       return <div key={i} className={`plan-text-day${dim}${isToday ? ' is-today' : ''}`}>
         <span className="plan-text-date"><b>{String(d).padStart(2, '0')}.{String(m).padStart(2, '0')}</b>{wd && <small>{wd}</small>}</span>
-        <span className="plan-text-route">{renderRefs(t.slice(date[0].length).trim())}</span>
+        <span className="plan-text-route">{renderRefs(entry.slice(date[0].length).trim())}</span>
       </div>
     }
     return <p key={i} className={`plan-text-line${dim}`}>{renderRefs(line)}</p>

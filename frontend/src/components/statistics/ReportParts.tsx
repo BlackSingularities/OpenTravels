@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react'
 import AppIcon, { type AppIconName } from '../icons/AppIcon'
 import { getCountryCode } from '../../utils/countryUtils'
+import { locale } from '../../i18n'
 
 /* Report building blocks shared by the statistics pages: a panel, key
    figures, ranked bars (one hue, value on every row) and record cards. */
 
-const nf = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 0 })
+const nf = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 })
 const cap = (v: string) => v.charAt(0).toUpperCase() + v.slice(1)
 
 /** A report section; without `title` it is a bare panel (no header). */

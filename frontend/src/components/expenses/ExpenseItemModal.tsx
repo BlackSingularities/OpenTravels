@@ -14,6 +14,7 @@ import StructuredNote from '../ui/StructuredNote'
 import AppModal from '../ui/AppModal'
 import { getLinkedTransports } from '../../utils/linkedTransports'
 import { getFlagEmoji } from '../../utils/countryFlags'
+import { t } from '../../i18n'
 
 export type Kind = 'activity' | 'purchase'
 
@@ -131,7 +132,7 @@ export function ExpenseItemModal({ item, onClose, onDelete }: { item: any; onClo
           <div style={{ position: 'relative', background: 'var(--bg-secondary)' }}>
             <ItemMedia item={item} />
             <button
-              type="button" onClick={() => setFullscreen(true)} title={is3d ? 'Pełny ekran 3D' : 'Pełny ekran'}
+              type="button" onClick={() => setFullscreen(true)} title={is3d ? t('Pełny ekran 3D') : t('Pełny ekran')}
               style={{
                 position: 'absolute', bottom: 10, right: 10,
                 background: 'rgba(0,0,0,0.5)', border: 'none', borderRadius: 8,
@@ -141,7 +142,7 @@ export function ExpenseItemModal({ item, onClose, onDelete }: { item: any; onClo
               }}
             >
               <Maximize2 size={14} />
-              {is3d ? 'Model 3D' : 'Powiększ'}
+              {is3d ? 'Model 3D' : t('Powiększ')}
             </button>
           </div>
         )}
@@ -149,7 +150,7 @@ export function ExpenseItemModal({ item, onClose, onDelete }: { item: any; onClo
         <div style={{ padding: '1.25rem' }}>
           {onDelete && item.id && item.travelId && (
             <button
-              type="button" title="Usuń" onClick={() => onDelete(item)}
+              type="button" title={t('Usuń')} onClick={() => onDelete(item)}
               style={{
                 position: 'absolute', top: '1rem', right: '3.5rem',
                 width: 34, height: 34, border: 'none', borderRadius: 8,
@@ -172,43 +173,43 @@ export function ExpenseItemModal({ item, onClose, onDelete }: { item: any; onClo
             <div className="expense-modal-grid">
               {item.date && (
                 <div className="expense-modal-field">
-                  <div className="expense-modal-field-label"><Calendar size={12} />Data</div>
+                  <div className="expense-modal-field-label"><Calendar size={12} />{t('Data')}</div>
                   <div className="expense-modal-field-value">{formatDate(item.date)}</div>
                 </div>
               )}
               {item.location && (
                 <div className="expense-modal-field">
-                  <div className="expense-modal-field-label"><MapPin size={12} />Lokalizacja</div>
+                  <div className="expense-modal-field-label"><MapPin size={12} />{t('Lokalizacja')}</div>
                   <div className="expense-modal-field-value">{item.location}</div>
                 </div>
               )}
               {item.kind === 'activity' && item.address && (
                 <div className="expense-modal-field">
-                  <div className="expense-modal-field-label"><MapPin size={12} />Adres</div>
+                  <div className="expense-modal-field-label"><MapPin size={12} />{t('Adres')}</div>
                   <div className="expense-modal-field-value">{item.address}</div>
                 </div>
               )}
               {item.price > 0 && (
                 <div className="expense-modal-field">
-                  <div className="expense-modal-field-label"><CreditCard size={12} />Cena</div>
+                  <div className="expense-modal-field-label"><CreditCard size={12} />{t('Cena')}</div>
                   <div className="expense-modal-field-value">{formatPriceWithPln(item.price, item.currency, item.pricePln)}</div>
                 </div>
               )}
               {item.kind === 'purchase' && item.shop && (
                 <div className="expense-modal-field">
-                  <div className="expense-modal-field-label"><Store size={12} />Sklep</div>
+                  <div className="expense-modal-field-label"><Store size={12} />{t('Sklep')}</div>
                   <div className="expense-modal-field-value">{item.shop}</div>
                 </div>
               )}
               {item.country && (
                 <div className="expense-modal-field">
-                  <div className="expense-modal-field-label"><MapPin size={12} />Kraj</div>
+                  <div className="expense-modal-field-label"><MapPin size={12} />{t('Kraj')}</div>
                   <div className="expense-modal-field-value">{item.country}</div>
                 </div>
               )}
               {item.kind === 'purchase' && item.recipient && (
                 <div className="expense-modal-field">
-                  <div className="expense-modal-field-label"><Users size={12} />Dla osoby</div>
+                  <div className="expense-modal-field-label"><Users size={12} />{t('Dla osoby')}</div>
                   <div className="expense-modal-field-value">{item.recipient}</div>
                 </div>
               )}
@@ -220,11 +221,11 @@ export function ExpenseItemModal({ item, onClose, onDelete }: { item: any; onClo
               <div className="activity-modal-photos">
                 {modalPhotos.map((photo, index) => (
                   <a key={`${photo.src}-${index}`} href={photo.src} target="_blank" rel="noreferrer"
-                    className={`activity-modal-photo${photo.isPdf ? ' activity-modal-photo-pdf' : ''}`}
+                    className={`activity-modal-photo${photo.isPdf ? ` ${t('activity-modal-photo-pdf')}` : ''}`}
                     title={photo.isPdf ? photo.alt : undefined}>
                     {photo.isPdf ? (
                       <>
-                        <iframe src={`${photo.src}#toolbar=0&navpanes=0&view=FitH`} title={photo.alt} />
+                        <iframe src={t('{src}#toolbar=0&navpanes=0&view=FitH', { src: photo.src })} title={photo.alt} />
                         <span className="activity-modal-photo-pdf-badge"><FileText size={11} />PDF</span>
                       </>
                     ) : <img src={photo.src} alt={photo.alt} loading="lazy" />}
@@ -240,17 +241,17 @@ export function ExpenseItemModal({ item, onClose, onDelete }: { item: any; onClo
                 <Link2 size={14} style={{ marginTop: 3, flexShrink: 0 }} />
                 <div>
                   <strong style={{ color: 'var(--text-primary)' }}>
-                    {linkedTransports.length === 1 ? 'Transport:' : `Transporty (${linkedTransports.length}):`}
+                    {linkedTransports.length === 1 ? t('Transport:') : t('Transporty ({linkedTransports}):', { linkedTransports: linkedTransports.length })}
                   </strong>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 4 }}>
-                    {linkedTransports.map((t, i) => (
-                      <Link key={t.id || i} to={`/transport?openId=${encodeURIComponent(t.id)}`} onClick={onClose}
+                    {linkedTransports.map((transport, i) => (
+                      <Link key={transport.id || i} to={t('/transport?openId={id}', { id: encodeURIComponent(transport.id) })} onClick={onClose}
                         style={{ color: 'var(--accent-primary)', textDecoration: 'underline' }}>
-                        {t.label || 'Transport'}
+                        {transport.label || t('Transport')}
                       </Link>
                     ))}
                   </div>
-                  {item.sharedCost && <span style={{ fontSize: '0.78rem', color: '#38a169' }}>· koszt wspólny</span>}
+                  {item.sharedCost && <span style={{ fontSize: '0.78rem', color: '#38a169' }}>{t('· koszt wspólny')}</span>}
                 </div>
               </div>
             </div>
@@ -264,7 +265,7 @@ export function ExpenseItemModal({ item, onClose, onDelete }: { item: any; onClo
                     <Briefcase size={18} />
                     <div>
                       <div className="font-weight-600">{item.travelName}</div>
-                      <div className="font-size-0-75">Kliknij, aby przejść do podróży</div>
+                      <div className="font-size-0-75">{t('Kliknij, aby przejść do podróży')}</div>
                     </div>
                   </Link>
                 ) : (

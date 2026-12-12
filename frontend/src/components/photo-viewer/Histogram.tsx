@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { locale, t } from '../../i18n'
 
 interface Bins { r: number[]; g: number[]; b: number[]; l: number[]; total: number; mean: number; dark: number; bright: number }
 
@@ -70,19 +71,19 @@ export default function Histogram({ src }: { src?: string }) {
   // the peak ignores the two extreme bins, otherwise a clipped sky flattens the rest
   const inner = (a: number[]) => Math.max(...a.slice(2, 254))
   const peak = Math.max(inner(bins.l), inner(bins.r), inner(bins.g), inner(bins.b), 1)
-  const pct = (v: number) => `${(v * 100).toLocaleString('pl-PL', { maximumFractionDigits: 1 })}%`
+  const pct = (v: number) => `${(v * 100).toLocaleString(locale, { maximumFractionDigits: 1 })}%`
   return (
     <figure className="pv-histogram-wrap">
-      <svg className="pv-histogram" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label="Histogram jasności i kanałów RGB">
+      <svg className="pv-histogram" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={t('Histogram jasności i kanałów RGB')}>
         <path d={path(bins.l, peak, W, H, true)} className="pv-hist-luma" />
         <path d={path(bins.r, peak, W, H, false)} className="pv-hist-r" />
         <path d={path(bins.g, peak, W, H, false)} className="pv-hist-g" />
         <path d={path(bins.b, peak, W, H, false)} className="pv-hist-b" />
       </svg>
       <figcaption className="pv-histogram-legend">
-        <span>Średnia jasność <strong>{Math.round(bins.mean / 2.55)}%</strong></span>
-        <span className={bins.dark > 0.02 ? 'pv-warn' : ''}>Cienie 0 <strong>{pct(bins.dark)}</strong></span>
-        <span className={bins.bright > 0.02 ? 'pv-warn' : ''}>Światła 255 <strong>{pct(bins.bright)}</strong></span>
+        <span>{t('Średnia jasność')} <strong>{Math.round(bins.mean / 2.55)}%</strong></span>
+        <span className={bins.dark > 0.02 ? 'pv-warn' : ''}>{t('Cienie 0')} <strong>{pct(bins.dark)}</strong></span>
+        <span className={bins.bright > 0.02 ? 'pv-warn' : ''}>{t('Światła 255')} <strong>{pct(bins.bright)}</strong></span>
       </figcaption>
     </figure>
   )

@@ -15,6 +15,7 @@ import { useTopBarSlot } from '../hooks/useTopBarSlot'
 import AppIcon from '../components/icons/AppIcon'
 import RegistryList, { byDateAsc, byDateDesc, byNumberDesc, type RegistryColumn } from '../components/registry/RegistryList'
 import { ItemIcon, categoryLabel } from '../components/expenses/ExpenseItemModal'
+import { locale, t } from '../i18n'
 
 /** Activities and purchases (the unified expense-items table, `kind`). */
 
@@ -32,7 +33,7 @@ const thumb = (i: any): string | undefined => {
 /** Category as shown on chips, tiles and the table — one wording everywhere. */
 const catName = (i: any): string => {
   const c = categoryLabel(i)
-  return c ? c.charAt(0).toUpperCase() + c.slice(1) : i.kind === 'purchase' ? 'Zakupy' : 'Aktywności'
+  return c ? c.charAt(0).toUpperCase() + c.slice(1) : i.kind === 'purchase' ? t('Zakupy') : t('Aktywności')
 }
 const subLabel = (i: any) => (i.subcategory ? ATTRACTION_SUBCATEGORY_LABELS[i.subcategory] ?? i.subcategory : '')
 
@@ -42,7 +43,7 @@ function ItemTile({ item, onOpen }: { item: any; onOpen: () => void }) {
   const place = item.kind === 'purchase' ? item.shop || item.location : item.location || item.address
   const photos = (item.photoItems?.length ?? 0) + (item.photoUrls?.length ?? 0)
   return (
-    <button type="button" className={`reg-tile item-tile${img ? ' has-img' : ''}`} style={{ '--tone': tone(item) } as React.CSSProperties} onClick={onOpen}>
+    <button type="button" className={`reg-tile item-tile${img ? ` ${t('has-img')}` : ''}`} style={{ '--tone': tone(item) } as React.CSSProperties} onClick={onOpen}>
       <span className="reg-tile-head">
         <span className="reg-kind"><ItemIcon kind={item.kind} category={item.category} size={14} />{catName(item)}</span>
         {subLabel(item) && <span className="reg-aside">{subLabel(item)}</span>}
@@ -60,17 +61,17 @@ function ItemTile({ item, onOpen }: { item: any; onOpen: () => void }) {
 
       {(linked.length > 0 || photos > 1 || item.recipient || item.model3dPath) && (
         <span className="reg-facts">
-          {linked.length > 0 && <span className="reg-fact"><AppIcon name="route" size={12} />{linked.length === 1 ? 'z transportem' : `${linked.length} transporty`}</span>}
-          {photos > 1 && <span className="reg-fact"><AppIcon name="camera" size={12} />{photos} zdjęć</span>}
-          {item.recipient && <span className="reg-fact"><AppIcon name="people" size={12} />dla: {item.recipient}</span>}
-          {item.model3dPath && <span className="reg-fact"><AppIcon name="layers" size={12} />model 3D</span>}
+          {linked.length > 0 && <span className="reg-fact"><AppIcon name="route" size={12} />{linked.length === 1 ? t('z transportem') : t('{linked} transporty', { linked: linked.length })}</span>}
+          {photos > 1 && <span className="reg-fact"><AppIcon name="camera" size={12} />{photos} {t('zdjęć')}</span>}
+          {item.recipient && <span className="reg-fact"><AppIcon name="people" size={12} />{t('dla:')} {item.recipient}</span>}
+          {item.model3dPath && <span className="reg-fact"><AppIcon name="layers" size={12} />{t('model 3D')}</span>}
         </span>
       )}
 
       <span className="reg-tile-foot">
         {item.travelName && <span className="reg-fact reg-trip"><AppIcon name="trips" size={12} />{item.travelName}</span>}
         {item.price > 0 && (
-          <span className={`reg-price num${item.sharedCost ? ' is-muted' : ''}`} title={item.sharedCost ? 'Koszt wspólny z transportem' : undefined}>
+          <span className={`reg-price num${item.sharedCost ? ' is-muted' : ''}`} title={item.sharedCost ? t('Koszt wspólny z transportem') : undefined}>
             {formatPriceWithPln(item.price, item.currency, item.pricePln)}
           </span>
         )}
@@ -93,7 +94,7 @@ export default function AttractionsPage() {
 
   const handleDelete = async (item: any) => {
     if (!item.id) return
-    if (!(await confirm(`Usunąć "${item.name}"?`))) return
+    if (!(await confirm(t('Usunąć "{name}"?', { name: item.name })))) return
     try {
       await editorApi.deleteExpenseItem(item.id)
       closeEntity()
@@ -104,7 +105,7 @@ export default function AttractionsPage() {
         void queryClient.invalidateQueries({ queryKey: queryKeys.travels.expenses(item.travelId) })
       }
     } catch {
-      alert('Błąd podczas usuwania.')
+      alert(t('Błąd podczas usuwania.'))
     }
   }
   const open = (item: any) => openEntity({ kind: item.kind === 'purchase' ? 'purchase' : 'activity', record: item, onDelete: handleDelete })
@@ -124,15 +125,15 @@ export default function AttractionsPage() {
       .sort((a, b) => (items as any[]).filter(b.match).length - (items as any[]).filter(a.match).length)
   }, [items])
 
-  const countries = [...new Set((items as any[]).map(i => i.country).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, 'pl'))
+  const countries = [...new Set((items as any[]).map(i => i.country).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, locale))
 
   const columns: RegistryColumn<any>[] = [
-    { label: 'Rodzaj', cell: i => <span className="reg-kind" style={{ '--tone': tone(i) } as React.CSSProperties}><ItemIcon kind={i.kind} category={i.category} size={13} />{catName(i)}</span> },
-    { label: 'Nazwa', cell: i => <><strong>{i.name}</strong>{subLabel(i) && <span className="reg-table-sub">{subLabel(i)}</span>}</> },
-    { label: 'Miejsce', cell: i => (i.kind === 'purchase' ? i.shop || i.location : i.location) || '—' },
-    { label: 'Data', cell: i => (i.date ? formatDate(i.date, 'd MMM yyyy') : '—') },
-    { label: 'Podróż', cell: i => i.travelName || '—' },
-    { label: 'Cena', num: true, cell: i => (i.price > 0 ? formatPriceWithPln(i.price, i.currency, i.pricePln) : '—') },
+    { label: t('Rodzaj'), cell: i => <span className="reg-kind" style={{ '--tone': tone(i) } as React.CSSProperties}><ItemIcon kind={i.kind} category={i.category} size={13} />{catName(i)}</span> },
+    { label: t('Nazwa'), cell: i => <><strong>{i.name}</strong>{subLabel(i) && <span className="reg-table-sub">{subLabel(i)}</span>}</> },
+    { label: t('Miejsce'), cell: i => (i.kind === 'purchase' ? i.shop || i.location : i.location) || '—' },
+    { label: t('Data'), cell: i => (i.date ? formatDate(i.date, 'd MMM yyyy') : '—') },
+    { label: t('Podróż'), cell: i => i.travelName || '—' },
+    { label: t('Cena'), num: true, cell: i => (i.price > 0 ? formatPriceWithPln(i.price, i.currency, i.pricePln) : '—') },
   ]
 
   return (
@@ -143,18 +144,18 @@ export default function AttractionsPage() {
         itemKey={i => String(i.id)}
         dateOf={i => String(i.date ?? '').slice(0, 10)}
         searchText={i => [i.name, i.location, i.address, i.shop, i.country, i.description, i.travelName, catName(i), subLabel(i)].filter(Boolean).join(' ')}
-        searchPlaceholder="Nazwa, miejsce, sklep…"
-        statsLabel="Podsumowanie aktywności i zakupów"
+        searchPlaceholder={t('Nazwa, miejsce, sklep…')}
+        statsLabel={t('Podsumowanie aktywności i zakupów')}
         statsSlot={slot}
         stats={list => {
           const sum = list.reduce((s, i) => s + (i.sharedCost ? 0 : pln(i) ?? 0), 0)
           return [
-            { icon: 'attraction', label: 'Aktywności', value: list.filter(i => i.kind === 'activity').length },
-            { icon: 'gift', label: 'Zakupów', value: list.filter(i => i.kind === 'purchase').length },
-            { icon: 'wallet', label: 'Wydano', value: formatCurrency(Math.round(sum)) },
-            { icon: 'expense', label: 'Średnio', value: list.length ? formatCurrency(Math.round(sum / list.length)) : '—' },
-            { icon: 'countries', label: 'Krajów', value: new Set(list.map(i => i.country).filter(Boolean)).size },
-            { icon: 'trips', label: 'Podróży', value: new Set(list.map(i => i.travelId).filter(Boolean)).size },
+            { icon: 'attraction', label: t('Aktywności'), value: list.filter(i => i.kind === 'activity').length },
+            { icon: 'gift', label: t('Zakupów'), value: list.filter(i => i.kind === 'purchase').length },
+            { icon: 'wallet', label: t('Wydano'), value: formatCurrency(Math.round(sum)) },
+            { icon: 'expense', label: t('Średnio'), value: list.length ? formatCurrency(Math.round(sum / list.length)) : '—' },
+            { icon: 'countries', label: t('Krajów'), value: new Set(list.map(i => i.country).filter(Boolean)).size },
+            { icon: 'trips', label: t('Podróży'), value: new Set(list.map(i => i.travelId).filter(Boolean)).size },
           ]
         }}
         groupSummary={list => {
@@ -163,18 +164,18 @@ export default function AttractionsPage() {
         }}
         chips={chips}
         selects={[
-          { key: 'kind', label: 'Rodzaj', all: 'Aktywności i zakupy', options: [{ value: 'activity', label: 'Tylko aktywności' }, { value: 'purchase', label: 'Tylko zakupy' }], value: i => i.kind },
-          { key: 'travel', label: 'Podróż', all: 'Wszystkie podróże', options: (travels as any[]).map(t => ({ value: String(t.id), label: t.name })), value: i => (i.travelId != null ? String(i.travelId) : undefined) },
-          { key: 'country', label: 'Kraj', all: 'Wszystkie kraje', options: countries.map(c => ({ value: c, label: c })), value: i => i.country },
+          { key: 'kind', label: t('Rodzaj'), all: t('Aktywności i zakupy'), options: [{ value: 'activity', label: t('Tylko aktywności') }, { value: 'purchase', label: t('Tylko zakupy') }], value: i => i.kind },
+          { key: 'travel', label: t('Podróż'), all: t('Wszystkie podróże'), options: (travels as any[]).map(entry => ({ value: String(entry.id), label: entry.name })), value: i => (i.travelId != null ? String(i.travelId) : undefined) },
+          { key: 'country', label: t('Kraj'), all: t('Wszystkie kraje'), options: countries.map(c => ({ value: c, label: c })), value: i => i.country },
         ]}
         sorts={[
-          { value: 'new', label: 'Najnowsze', compare: byDateDesc(i => String(i.date ?? '')), byDate: true },
-          { value: 'old', label: 'Najstarsze', compare: byDateAsc(i => String(i.date ?? '')), byDate: true },
-          { value: 'price', label: 'Najdroższe', compare: byNumberDesc(pln) },
-          { value: 'name', label: 'Nazwa A–Z', compare: (a, b) => String(a.name).localeCompare(String(b.name), 'pl') },
+          { value: 'new', label: t('Najnowsze'), compare: byDateDesc(i => String(i.date ?? '')), byDate: true },
+          { value: 'old', label: t('Najstarsze'), compare: byDateAsc(i => String(i.date ?? '')), byDate: true },
+          { value: 'price', label: t('Najdroższe'), compare: byNumberDesc(pln) },
+          { value: 'name', label: t('Nazwa A–Z'), compare: (a, b) => String(a.name).localeCompare(String(b.name), 'pl') },
         ]}
         ranges={[
-          { key: 'date', label: 'Data', kind: 'date', value: i => i.date },
+          { key: 'date', label: t('Data'), kind: 'date', value: i => i.date },
           { key: 'pln', label: 'zł', kind: 'number', value: pln },
         ]}
         layout={layout}
@@ -182,7 +183,7 @@ export default function AttractionsPage() {
         columns={columns}
         onOpen={open}
         tileMin={300}
-        empty={{ icon: 'attraction', title: 'Brak aktywności i zakupów' }}
+        empty={{ icon: 'attraction', title: t('Brak aktywności i zakupów') }}
       />
     </div>
   )

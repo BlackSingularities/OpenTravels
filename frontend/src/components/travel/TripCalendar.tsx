@@ -20,6 +20,7 @@ import { formatCurrency } from '../../utils/formatters'
 import { useUIStore } from '../../stores/uiStore'
 import { Camera } from 'lucide-react'
 import QueuedImage from '../ui/QueuedImage'
+import { t } from '../../i18n'
 
 /**
  * The strip of day windows shown at the top of every travel tab. The window is
@@ -131,7 +132,7 @@ const byTime = (a: DayItem, b: DayItem) => {
 }
 
 /** Minutes after midnight but before 4:00 count as the end of the previous evening. */
-const lateShift = (t: number) => (t >= 0 && t < 240 ? t + 1440 : t)
+const lateShift = (timer: number) => (timer >= 0 && timer < 240 ? timer + 1440 : timer)
 
 const PLAN_KIND_ICON: Record<string, string> = { stay: 'bed', sight: 'attraction', activity: 'attraction', free: 'sun', note: 'file' }
 
@@ -160,7 +161,7 @@ function useTripDays(start?: string, end?: string): string[] {
   }, [start, end])
 }
 
-const WD_SHORT = ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb']
+const WD_SHORT = ['nd', 'pn', 'wt', t('śr'), 'cz', 'pt', 'sb']
 
 const dayEl = (date: string) => document.getElementById(`day-${date}`) ?? document.getElementById(`tpv-day-${date}`)
 
@@ -313,15 +314,15 @@ export default function TripCalendar({ travel, travelId, photos: photosProp, mod
         from: c.from, to: c.to, time: sortMinutes(timeLabel), timeLabel, transportType: 'car',
       })
     }
-    for (const t of (transport.other ?? []) as OtherTransport[]) {
-      const dateField = t.departureTime ?? (t as any).date
+    for (const ride of (transport.other ?? []) as OtherTransport[]) {
+      const dateField = ride.departureTime ?? (ride as any).date
       const dateKey = datePart(dateField)
       if (!dateKey) continue
       const timeLabel = timePart(dateField)
       push(itemsByDate, dateKey, {
-        id: t.id, type: 'transport', icon: t.type ?? 'other',
-        colorClass: TRANSPORT_COLOR_CLASS[t.type] ?? 'transport-other',
-        from: t.from, to: t.to, time: sortMinutes(timeLabel), timeLabel, transportType: t.type,
+        id: ride.id, type: 'transport', icon: ride.type ?? 'other',
+        colorClass: TRANSPORT_COLOR_CLASS[ride.type] ?? 'transport-other',
+        from: ride.from, to: ride.to, time: sortMinutes(timeLabel), timeLabel, transportType: ride.type,
       })
     }
   }
@@ -354,8 +355,8 @@ export default function TripCalendar({ travel, travelId, photos: photosProp, mod
       const accId = (acc as { id?: string }).id
       if (accId && linked.has(accId)) continue
       const ci = effectiveCheckIn(acc), co = effectiveCheckOut(acc)
-      if (datePart(ci)) push(itemsByDate, datePart(ci), { type: 'plan', icon: 'bed', name: `Zameldowanie: ${acc.name ?? ''}`, time: sortMinutes(timePart(ci)), timeLabel: timePart(ci) })
-      if (datePart(co)) push(itemsByDate, datePart(co), { type: 'plan', icon: 'bed', name: `Wymeldowanie: ${acc.name ?? ''}`, time: sortMinutes(timePart(co)), timeLabel: timePart(co) })
+      if (datePart(ci)) push(itemsByDate, datePart(ci), { type: 'plan', icon: 'bed', name: t('Zameldowanie: {name}', { name: acc.name ?? '' }), time: sortMinutes(timePart(ci)), timeLabel: timePart(ci) })
+      if (datePart(co)) push(itemsByDate, datePart(co), { type: 'plan', icon: 'bed', name: t('Wymeldowanie: {name}', { name: acc.name ?? '' }), time: sortMinutes(timePart(co)), timeLabel: timePart(co) })
     }
     for (const day of planDays) {
       for (const it of day.items) {
@@ -401,13 +402,13 @@ export default function TripCalendar({ travel, travelId, photos: photosProp, mod
     }
   }
 
-  const dayNames = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota']
+  const dayNames = ['niedziela', t('poniedziałek'), 'wtorek', t('środa'), 'czwartek', t('piątek'), 'sobota']
   const monthNames = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca',
-    'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia']
+    'lipca', 'sierpnia', t('września'), t('października'), 'listopada', 'grudnia']
   const allPhotoIds = photos.map(p => p.id)
   const photoCap = mode === 'photos' ? 12 : 4
   const emptyText: Record<DayWindowMode, string> = {
-    all: '', plan: 'Nic nie zaplanowano', transport: 'Bez przejazdów', expenses: 'Bez wydatków', photos: 'Bez zdjęć',
+    all: '', plan: t('Nic nie zaplanowano'), transport: t('Bez przejazdów'), expenses: t('Bez wydatków'), photos: t('Bez zdjęć'),
   }
 
   // compact bar pinned to the top once the windows scroll away: day numbers, cities, a dot where something happens
@@ -423,7 +424,7 @@ export default function TripCalendar({ travel, travelId, photos: photosProp, mod
   const cityColor = new Map<string, string>()
   for (const r of runs) if (r.city && !cityColor.has(r.city)) cityColor.set(r.city, palette.seriesAt(cityColor.size))
   const miniNav = (
-    <nav className={`tdw-mini${scrolledPast ? ' is-shown' : ''}${topSlot ? ' is-in-bar' : ''}`} aria-label="Dni podróży" aria-hidden={!scrolledPast}>
+    <nav className={`tdw-mini${scrolledPast ? ' is-shown' : ''}${topSlot ? ' is-in-bar' : ''}`} aria-label={t('Dni podróży')} aria-hidden={!scrolledPast}>
       {runs.map((r, ri) => (
         <span key={`${r.days[0]}-${ri}`} className={`tdw-mini-run${r.city ? '' : ' is-transit'}`}
           style={r.city ? { '--c': cityColor.get(r.city) } as React.CSSProperties : undefined}>
@@ -548,7 +549,7 @@ export default function TripCalendar({ travel, travelId, photos: photosProp, mod
                               {timeStr && <span className="timeline-time">{timeStr}</span>}
                               <span className="transport-icon-emoji"><TransportIcon size={14} /></span>
                               <span>{label}</span>
-                              {item.done && <AppIcon name="check" size={12} className="calendar-done" title="Zrealizowano" />}
+                              {item.done && <AppIcon name="check" size={12} className="calendar-done" title={t('Zrealizowano')} />}
                             </div>
                           )
                         }
@@ -562,7 +563,7 @@ export default function TripCalendar({ travel, travelId, photos: photosProp, mod
                                 {Icon ? <Icon size={14} /> : <AppIcon name={item.icon as never} size={14} />}
                               </span>
                               <span>{item.name}</span>
-                              {item.done && <AppIcon name="check" size={12} className="calendar-done" title="Zrealizowano" />}
+                              {item.done && <AppIcon name="check" size={12} className="calendar-done" title={t('Zrealizowano')} />}
                               {item.amount && <strong className="activity-item-amount num">{item.amount}</strong>}
                             </div>
                           )

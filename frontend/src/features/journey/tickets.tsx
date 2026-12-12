@@ -14,6 +14,7 @@ import Note, { factIcon, parseNote } from '../../components/ui/StructuredNote'
 import RouteMap, { greatCircle, toLatLng, type LatLng } from './RouteMap'
 import type { Photo } from '../../types'
 import QueuedImage from '../../components/ui/QueuedImage'
+import { locale, t } from '../../i18n'
 
 // ── shared bits ─────────────────────────────────────────────────────────────
 
@@ -28,7 +29,7 @@ export function formatMinutes(min?: number | string | null): string | null {
 
 const capitalize = (s: string) => (s ? s.charAt(0).toLocaleUpperCase('pl-PL') + s.slice(1) : s)
 
-const kmFmt = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 0 })
+const kmFmt = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 })
 export const km = (v?: number | null) => (v ? `${kmFmt.format(v)} km` : null)
 
 const num = (v: unknown) => {
@@ -48,7 +49,7 @@ function avgSpeed(distanceKm?: unknown, minutes?: unknown): string | null {
 function rateLine(cost: Money): string | null {
   if (cost.currency === 'PLN' || cost.pln == null || !cost.amount) return null
   const rate = cost.pln / cost.amount
-  return `${formatCurrency(cost.amount, cost.currency)} · kurs ${rate.toLocaleString('pl-PL', { maximumFractionDigits: 3 })}`
+  return `${formatCurrency(cost.amount, cost.currency)} · kurs ${rate.toLocaleString(locale, { maximumFractionDigits: 3 })}`
 }
 
 /**
@@ -59,7 +60,7 @@ function ProviderMark({ name }: { name: string }) {
   return <span className="jr-ticket-carrier">{name}</span>
 }
 
-function CostStub({ cost, label = 'Koszt', note, children }: {
+function CostStub({ cost, label = t('Koszt'), note, children }: {
   cost?: Money
   label?: string
   note?: string
@@ -78,7 +79,7 @@ function CostStub({ cost, label = 'Koszt', note, children }: {
             {cost!.pln != null ? formatCurrency(cost!.pln) : formatCurrency(cost!.amount!, cost!.currency)}
           </strong>
           {rate && <span className="jr-stub-orig num">{rate}</span>}
-          {cost!.pln == null && cost!.currency !== 'PLN' && <span className="jr-stub-orig">brak kursu PLN</span>}
+          {cost!.pln == null && cost!.currency !== 'PLN' && <span className="jr-stub-orig">{t('brak kursu PLN')}</span>}
         </>
       ) : (
         note && <strong className="jr-stub-amount is-empty">{note}</strong>
@@ -191,22 +192,22 @@ export function FlightPass({ item, onOpen, gps }: TicketProps<'flight'>) {
   const toCode = f.to?.airport || cityOf(f.to).slice(0, 3).toUpperCase()
   const layer = routeLayer(gps, f.from?.coordinates, f.to?.coordinates, color, true)
   const fields: FieldRow[] = [
-    ['calendar', 'Data', formatDate(datePart(f.departureTime), 'd MMM yyyy')],
-    ['ticket', 'Miejsce', f.seatNumber],
-    ['crown', 'Klasa', f.class],
-    ['plane', 'Samolot', f.aircraft],
-    ['key', 'Rejestracja', f.registration],
-    ['wifi', 'Znak wywoławczy', f.callsign],
-    ['compass', 'Śr. prędkość', avgSpeed(f.distance, f.duration)],
-    ['arrow-up-right', 'Pułap maks.', f.gpxStats?.elevationMaxM ? `${kmFmt.format(f.gpxStats.elevationMaxM)} m` : null],
+    ['calendar', t('Data'), formatDate(datePart(f.departureTime), 'd MMM yyyy')],
+    ['ticket', t('Miejsce'), f.seatNumber],
+    ['crown', t('Klasa'), f.class],
+    ['plane', t('Samolot'), f.aircraft],
+    ['key', t('Rejestracja'), f.registration],
+    ['wifi', t('Znak wywoławczy'), f.callsign],
+    ['compass', t('Śr. prędkość'), avgSpeed(f.distance, f.duration)],
+    ['arrow-up-right', t('Pułap maks.'), f.gpxStats?.elevationMaxM ? `${kmFmt.format(f.gpxStats.elevationMaxM)} m` : null],
   ]
   return (
-    <article className={`jr-ticket jr-pass${layer ? ' has-map' : ''}`} style={{ '--tone': color } as React.CSSProperties}>
-      <button type="button" className="jr-ticket-hit" onClick={onOpen} aria-label={`Szczegóły lotu ${fromCode}–${toCode}`} />
+    <article className={`jr-ticket jr-pass${layer ? ` ${t('has-map')}` : ''}`} style={{ '--tone': color } as React.CSSProperties}>
+      <button type="button" className="jr-ticket-hit" onClick={onOpen} aria-label={t('Szczegóły lotu {fromCode}–{toCode}', { fromCode, toCode })} />
       <div className="jr-ticket-main">
         <header className="jr-ticket-head">
-          <span className="jr-ticket-kind"><AppIcon name="plane" size={14} /> Samolot</span>
-          <span className="jr-ticket-carrier">{[f.airline, f.flightNumber].filter(Boolean).join(' ') || 'Lot'}</span>
+          <span className="jr-ticket-kind"><AppIcon name="plane" size={14} /> {t('Samolot')}</span>
+          <span className="jr-ticket-carrier">{[f.airline, f.flightNumber].filter(Boolean).join(' ') || t('Lot')}</span>
         </header>
         <div className="jr-pass-route">
           <div className="jr-pass-end">
@@ -220,7 +221,7 @@ export function FlightPass({ item, onOpen, gps }: TicketProps<'flight'>) {
             <span className="jr-pass-city">{cityOf(f.to)}{f.to?.country ? `, ${f.to.country}` : ''}</span>
             <span className="jr-pass-time num">
               {item.endTime ?? '—'}
-              {item.overnight > 0 && <sup title="Przylot następnego dnia">+{item.overnight}</sup>}
+              {item.overnight > 0 && <sup title={t('Przylot następnego dnia')}>+{item.overnight}</sup>}
             </span>
           </div>
         </div>
@@ -228,8 +229,8 @@ export function FlightPass({ item, onOpen, gps }: TicketProps<'flight'>) {
         <Note className="jr-ticket-note" text={f.notes} withFacts={false} />
       </div>
       {layer && <RouteMap layers={[layer]} className="jr-ticket-map" />}
-      <CostStub cost={item.cost} label="Bilet"
-        note={f.linkedAttractionPrice ? `w cenie: ${f.linkedAttractionName ?? 'aktywność'}` : undefined} />
+      <CostStub cost={item.cost} label={t('Bilet')}
+        note={f.linkedAttractionPrice ? t('w cenie: {linkedAttractionName}', { linkedAttractionName: f.linkedAttractionName ?? t('aktywność') }) : undefined} />
     </article>
   )
 }
@@ -237,46 +238,46 @@ export function FlightPass({ item, onOpen, gps }: TicketProps<'flight'>) {
 // ── train / bus / ferry / … : ticket ────────────────────────────────────────
 
 export function RideTicket({ item, onOpen, gps }: TicketProps<'transport'>) {
-  const t = item.ride
+  const transport = item.ride
   const color = TRANSPORT_CONFIG[item.mode]?.color ?? TRANSPORT_CONFIG.other.color
   const Icon = getTransportIcon(item.mode)
-  const minutes = t.duration ?? t.gpxStats?.durationMin
-  const distanceKm = t.distance ?? t.gpxStats?.distanceKm
+  const minutes = transport.duration ?? transport.gpxStats?.durationMin
+  const distanceKm = transport.distance ?? transport.gpxStats?.distanceKm
   const duration = formatMinutes(minutes)
   const distance = km(distanceKm)
-  const layer = routeLayer(gps, t.fromCoordinates, t.toCoordinates, color)
+  const layer = routeLayer(gps, transport.fromCoordinates, transport.toCoordinates, color)
   return (
-    <article className={`jr-ticket jr-ride${layer ? ' has-map' : ''}`} style={{ '--tone': color } as React.CSSProperties}>
-      <button type="button" className="jr-ticket-hit" onClick={onOpen} aria-label={`Szczegóły przejazdu ${t.from}–${t.to}`} />
+    <article className={`jr-ticket jr-ride${layer ? ` ${t('has-map')}` : ''}`} style={{ '--tone': color } as React.CSSProperties}>
+      <button type="button" className="jr-ticket-hit" onClick={onOpen} aria-label={t('Szczegóły przejazdu {from}–{to}', { from: transport.from, to: transport.to })} />
       <div className="jr-ticket-main">
         <header className="jr-ticket-head">
           <span className="jr-ticket-kind"><Icon size={14} /> {transportTypeLabel(item.mode)}</span>
-          {t.operator && <span className="jr-ticket-carrier">{t.operator}</span>}
+          {transport.operator && <span className="jr-ticket-carrier">{transport.operator}</span>}
         </header>
         <div className="jr-pass-route is-ride">
           <div className="jr-pass-end">
             <span className="jr-pass-code num">{item.time ?? '—'}</span>
-            <span className="jr-pass-place">{t.from}</span>
+            <span className="jr-pass-place">{transport.from}</span>
           </div>
           <RoutePath kind={pathStyleFor(item.mode)} icon={<Icon size={16} />} label={[duration, distance].filter(Boolean).join(' · ')} />
           <div className="jr-pass-end is-dest">
             <span className="jr-pass-code num">
               {item.endTime ?? '—'}
-              {item.overnight > 0 && <sup title="Przyjazd następnego dnia">+{item.overnight}</sup>}
+              {item.overnight > 0 && <sup title={t('Przyjazd następnego dnia')}>+{item.overnight}</sup>}
             </span>
-            <span className="jr-pass-place">{t.to}</span>
+            <span className="jr-pass-place">{transport.to}</span>
           </div>
         </div>
         <Fields rows={[
-          ['calendar', 'Data', formatDate(item.date, 'd MMM yyyy')],
-          ['compass', 'Śr. prędkość', avgSpeed(distanceKm, minutes)],
-          ...noteFields(t.notes),
+          ['calendar', t('Data'), formatDate(item.date, 'd MMM yyyy')],
+          ['compass', t('Śr. prędkość'), avgSpeed(distanceKm, minutes)],
+          ...noteFields(transport.notes),
         ]} />
-        <Note className="jr-ticket-note" text={t.notes} withFacts={false} />
+        <Note className="jr-ticket-note" text={transport.notes} withFacts={false} />
       </div>
       {layer && <RouteMap layers={[layer]} className="jr-ticket-map" />}
-      <CostStub cost={item.cost} label="Bilet"
-        note={t.linkedAttractionPrice ? `w cenie: ${t.linkedAttractionName ?? 'aktywność'}` : undefined} />
+      <CostStub cost={item.cost} label={t('Bilet')}
+        note={transport.linkedAttractionPrice ? t('w cenie: {linkedAttractionName}', { linkedAttractionName: transport.linkedAttractionName ?? t('aktywność') }) : undefined} />
     </article>
   )
 }
@@ -292,11 +293,11 @@ export function CarStrip({ item, onOpen, gps }: TicketProps<'car'>) {
   const layer = routeLayer(gps, c.fromCoordinates, c.toCoordinates, color)
   const per100 = item.cost.pln && distanceKm ? (item.cost.pln / distanceKm) * 100 : null
   return (
-    <article className={`jr-ticket jr-car${layer ? ' has-map' : ''}`} style={{ '--tone': color } as React.CSSProperties}>
-      <button type="button" className="jr-ticket-hit" onClick={onOpen} aria-label={`Szczegóły przejazdu ${c.from}–${c.to}`} />
+    <article className={`jr-ticket jr-car${layer ? ` ${t('has-map')}` : ''}`} style={{ '--tone': color } as React.CSSProperties}>
+      <button type="button" className="jr-ticket-hit" onClick={onOpen} aria-label={t('Szczegóły przejazdu {from}–{to}', { from: c.from, to: c.to })} />
       <div className="jr-ticket-main">
         <header className="jr-ticket-head">
-          <span className="jr-ticket-kind"><AppIcon name="car" size={14} /> Samochód</span>
+          <span className="jr-ticket-kind"><AppIcon name="car" size={14} /> {t('Samochód')}</span>
           {c.vehicle && <span className="jr-ticket-carrier">{c.vehicle}</span>}
         </header>
         <div className="jr-pass-route is-ride">
@@ -311,20 +312,20 @@ export function CarStrip({ item, onOpen, gps }: TicketProps<'car'>) {
           </div>
         </div>
         <Fields rows={[
-          ['calendar', 'Data', formatDate(item.date, 'd MMM yyyy')],
-          ['compass', 'Śr. prędkość', avgSpeed(distanceKm, c.gpxStats?.durationMin)],
-          ['wallet', 'Koszt / 100 km', per100 ? formatCurrency(Math.round(per100)) : null],
-          ['people', 'Kierowca', c.driver],
-          ['car', 'Auto', c.owner],
+          ['calendar', t('Data'), formatDate(item.date, 'd MMM yyyy')],
+          ['compass', t('Śr. prędkość'), avgSpeed(distanceKm, c.gpxStats?.durationMin)],
+          ['wallet', t('Koszt / 100 km'), per100 ? formatCurrency(Math.round(per100)) : null],
+          ['people', t('Kierowca'), c.driver],
+          ['car', t('Auto'), c.owner],
           ...noteFields(c.notes),
         ]} />
         <Note className="jr-ticket-note" text={c.notes} withFacts={false} />
       </div>
       {layer && <RouteMap layers={[layer]} className="jr-ticket-map" />}
-      <CostStub cost={item.cost} label="Przejazd">
+      <CostStub cost={item.cost} label={t('Przejazd')}>
         {(trip > 0 && fuel > 0) && (
           <span className="jr-stub-split num">
-            {formatCurrency(trip, c.tripCurrency || 'PLN')} + paliwo {formatCurrency(fuel, c.fuelCurrency || 'PLN')}
+            {formatCurrency(trip, c.tripCurrency || 'PLN')} {t('+ paliwo')} {formatCurrency(fuel, c.fuelCurrency || 'PLN')}
           </span>
         )}
       </CostStub>
@@ -335,8 +336,8 @@ export function CarStrip({ item, onOpen, gps }: TicketProps<'car'>) {
 // ── stay: key card ──────────────────────────────────────────────────────────
 
 const AMENITIES: Array<[keyof Stay['acc'], string]> = [
-  ['wifi', 'Wi-Fi'], ['airConditioning', 'Klimatyzacja'], ['kitchen', 'Kuchnia'],
-  ['washingMachine', 'Pralka'], ['balcony', 'Balkon'], ['elevator', 'Winda'],
+  ['wifi', 'Wi-Fi'], ['airConditioning', t('Klimatyzacja')], ['kitchen', t('Kuchnia')],
+  ['washingMachine', t('Pralka')], ['balcony', t('Balkon')], ['elevator', t('Winda')],
 ]
 
 export function StayCard({ item, onOpenPhoto, onOpen }: { item: Extract<JourneyItem, { kind: 'checkin' }>; onOpenPhoto?: (src: string) => void; onOpen?: () => void }) {
@@ -347,17 +348,17 @@ export function StayCard({ item, onOpenPhoto, onOpen }: { item: Extract<JourneyI
   const amenities = AMENITIES.filter(([k]) => acc[k])
   const lateIn = acc.actualCheckIn && acc.checkIn && acc.actualCheckIn !== acc.checkIn
   return (
-    <article className={`jr-ticket jr-stay${pin ? ' has-map' : ''}${photo ? ' has-photo' : ''}`} style={{ '--tone': 'var(--cat-stay)' } as React.CSSProperties}>
-      {onOpen && <button type="button" className="jr-ticket-hit" onClick={onOpen} aria-label={`Szczegóły noclegu ${acc.name}`} />}
+    <article className={`jr-ticket jr-stay${pin ? ` ${t('has-map')}` : ''}${photo ? ` ${t('has-photo')}` : ''}`} style={{ '--tone': 'var(--cat-stay)' } as React.CSSProperties}>
+      {onOpen && <button type="button" className="jr-ticket-hit" onClick={onOpen} aria-label={t('Szczegóły noclegu {name}', { name: acc.name })} />}
       {photo && (
-        <button type="button" className="jr-stay-photo" onClick={() => onOpenPhoto?.(imgUrl(photo) ?? photo)} aria-label={`Zdjęcie: ${acc.name}`}>
+        <button type="button" className="jr-stay-photo" onClick={() => onOpenPhoto?.(imgUrl(photo) ?? photo)} aria-label={t('Zdjęcie: {name}', { name: acc.name })}>
           <img src={imgUrl(photo)} alt="" loading="lazy" />
-          {acc.photos.length > 1 && <span>{acc.photos.length} zdjęć</span>}
+          {acc.photos.length > 1 && <span>{acc.photos.length} {t('zdjęć')}</span>}
         </button>
       )}
       <div className="jr-ticket-main">
         <header className="jr-ticket-head">
-          <span className="jr-ticket-kind"><AppIcon name="key" size={14} /> Zameldowanie {item.time ? <span className="num">{item.time}</span> : null}</span>
+          <span className="jr-ticket-kind"><AppIcon name="key" size={14} /> {t('Zameldowanie')} {item.time ? <span className="num">{item.time}</span> : null}</span>
           {(acc.provider || acc.usługodawca) && <ProviderMark name={(acc.provider || acc.usługodawca)!} />}
         </header>
         <h4 className="jr-stay-name">{acc.name}</h4>
@@ -366,26 +367,26 @@ export function StayCard({ item, onOpenPhoto, onOpen }: { item: Extract<JourneyI
           {[acc.city, acc.address].filter(Boolean).join(', ')}
         </p>
         <Fields rows={[
-          ['moon', 'Noce', stay.nights],
+          ['moon', t('Noce'), stay.nights],
           ['calendar', 'Do', `${formatDate(stay.checkOutDate, 'd MMM')}${stay.checkOut.includes('T') ? `, ${stay.checkOut.split('T')[1].slice(0, 5)}` : ''}`],
-          ['clock', 'Rezerwacja od', lateIn ? acc.checkIn.replace('T', ', ').slice(0, 17) : null],
-          ['bed', 'Łóżka', acc.beds || null],
-          ['layers', 'Piętro', acc.floor != null && acc.floor !== 0 ? acc.floor : null],
-          ['key', 'Odbiór kluczy', acc.checkInType],
+          ['clock', t('Rezerwacja od'), lateIn ? acc.checkIn.replace('T', ', ').slice(0, 17) : null],
+          ['bed', t('Łóżka'), acc.beds || null],
+          ['layers', t('Piętro'), acc.floor != null && acc.floor !== 0 ? acc.floor : null],
+          ['key', t('Odbiór kluczy'), acc.checkInType],
         ]} />
         {(amenities.length > 0 || acc.offerlink) && (
           <ul className="jr-stay-amenities">
             {amenities.map(([k, label]) => <li key={k}>{label}</li>)}
             {acc.offerlink && (
               <li className="is-link">
-                <a href={acc.offerlink} target="_blank" rel="noopener noreferrer">Oferta <AppIcon name="arrow-up-right" size={11} /></a>
+                <a href={acc.offerlink} target="_blank" rel="noopener noreferrer">{t('Oferta')} <AppIcon name="arrow-up-right" size={11} /></a>
               </li>
             )}
           </ul>
         )}
       </div>
       {pin && <RouteMap layers={[]} pins={[{ at: pin, color: '#2c64a8' }]} className="jr-ticket-map" />}
-      <CostStub cost={stay.cost} label="Pobyt">
+      <CostStub cost={stay.cost} label={t('Pobyt')}>
         {stay.perNightPln != null && stay.nights > 1 && (
           <span className="jr-stub-split num">{formatCurrency(Math.round(stay.perNightPln))} / noc</span>
         )}
@@ -400,7 +401,7 @@ export function CheckoutRow({ item }: { item: Extract<JourneyItem, { kind: 'chec
   return (
     <div className="jr-slim">
       <AppIcon name="logout" size={15} />
-      <span>Wymeldowanie</span>
+      <span>{t('Wymeldowanie')}</span>
       <strong>{item.stay.acc.name}</strong>
       <span className="jr-slim-meta">{item.stay.nights} {item.stay.nights === 1 ? 'noc' : item.stay.nights < 5 ? 'noce' : 'nocy'}</span>
     </div>
@@ -412,9 +413,9 @@ export function ArrivalRow({ item }: { item: Extract<JourneyItem, { kind: 'arriv
   return (
     <div className="jr-slim is-arrival">
       <Icon size={15} />
-      <span>Przylot / przyjazd</span>
+      <span>{t('Przylot / przyjazd')}</span>
       <strong>{item.place}</strong>
-      <span className="jr-slim-meta">{item.label}, wyjazd dzień wcześniej</span>
+      <span className="jr-slim-meta">{item.label}{t(', wyjazd dzień wcześniej')}</span>
     </div>
   )
 }
@@ -435,10 +436,10 @@ export function ActivityCard({ item, photosById, onOpenPhoto, onOpen }: {
   const linked = getLinkedTransports(a)
   return (
     <article className={`jr-card jr-activity is-${item.category}`}>
-      {onOpen && <button type="button" className="jr-ticket-hit" onClick={onOpen} aria-label={`Szczegóły: ${a.name}`} />}
+      {onOpen && <button type="button" className="jr-ticket-hit" onClick={onOpen} aria-label={t('Szczegóły: {name}', { name: a.name })} />}
       <div className="jr-card-body">
         <header className="jr-ticket-head">
-          <span className="jr-ticket-kind"><Icon size={14} /> {capitalize([a.category, a.subcategory].filter(Boolean).join(', ')) || 'Aktywność'}</span>
+          <span className="jr-ticket-kind"><Icon size={14} /> {capitalize([a.category, a.subcategory].filter(Boolean).join(', ')) || t('Aktywność')}</span>
           {(a.location || a.address) && <span className="jr-ticket-carrier">{a.location || a.address}</span>}
         </header>
         <div className="jr-card-title">
@@ -451,7 +452,7 @@ export function ActivityCard({ item, photosById, onOpenPhoto, onOpen }: {
         )}
         {longText && (
           <button type="button" className="jr-card-more" onClick={() => setOpen(v => !v)}>
-            {open ? 'Zwiń opis' : 'Czytaj całość'}
+            {open ? t('Zwiń opis') : t('Czytaj całość')}
           </button>
         )}
         <Note className="jr-ticket-note" text={a.notes} />
@@ -463,7 +464,7 @@ export function ActivityCard({ item, photosById, onOpenPhoto, onOpen }: {
                 {l.label || transportTypeLabel(l.type)}
               </span>
             ))}
-            {a.tags?.map(t => <span key={t} className="jr-chip">#{t}</span>)}
+            {a.tags?.map(entry => <span key={entry} className="jr-chip">#{entry}</span>)}
           </div>
         )}
         {refs.length > 0 && (
@@ -483,7 +484,7 @@ export function ActivityCard({ item, photosById, onOpenPhoto, onOpen }: {
           </div>
         )}
       </div>
-      <CostStub cost={item.cost} label={a.sharedCost ? 'Z przejazdem' : 'Koszt'} />
+      <CostStub cost={item.cost} label={a.sharedCost ? t('Z przejazdem') : t('Koszt')} />
     </article>
   )
 }
@@ -494,24 +495,24 @@ export function PurchaseReceipt({ item, onOpen }: { item: Extract<JourneyItem, {
   const p = item.item
   const thumb = imgUrl(p.thumbnailPath || p.imagePath)
   return (
-    <article className={`jr-receipt${thumb ? ' has-thumb' : ''}`}>
-      {onOpen && <button type="button" className="jr-ticket-hit" onClick={onOpen} aria-label={`Szczegóły: ${p.name}`} />}
+    <article className={`jr-receipt${thumb ? ` ${t('has-thumb')}` : ''}`}>
+      {onOpen && <button type="button" className="jr-ticket-hit" onClick={onOpen} aria-label={t('Szczegóły: {name}', { name: p.name })} />}
       {thumb && <img className="jr-receipt-thumb" src={thumb} alt="" loading="lazy" />}
       <div className="jr-receipt-main">
         <header className="jr-ticket-head">
-          <span className="jr-ticket-kind"><AppIcon name="gift" size={14} /> {capitalize(purchaseCategoryLabel(p.category)) || 'Zakup'}</span>
+          <span className="jr-ticket-kind"><AppIcon name="gift" size={14} /> {capitalize(purchaseCategoryLabel(p.category)) || t('Zakup')}</span>
           {(p.shop || p.location) && <span className="jr-ticket-carrier">{p.shop || p.location}</span>}
         </header>
         <div className="jr-receipt-body">
           <h4>{withoutVenue(p.name, p.shop || p.location)}</h4>
           <p className="jr-card-meta">
-            {p.recipient && <span><AppIcon name="people" size={12} /> dla: {p.recipient}</span>}
-            {p.model3dPath && <span><AppIcon name="layers" size={12} /> model 3D</span>}
+            {p.recipient && <span><AppIcon name="people" size={12} /> {t('dla:')} {p.recipient}</span>}
+            {p.model3dPath && <span><AppIcon name="layers" size={12} /> {t('model 3D')}</span>}
           </p>
           {p.notes && <p className="jr-receipt-note">{p.notes}</p>}
         </div>
       </div>
-      <CostStub cost={item.cost} label="Razem" />
+      <CostStub cost={item.cost} label={t('Razem')} />
     </article>
   )
 }

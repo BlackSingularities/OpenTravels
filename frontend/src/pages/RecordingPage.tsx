@@ -22,10 +22,11 @@ import {
 } from './recorder/recorderFormat'
 import { errorText } from './RecorderPage'
 import type { DraftItem, ProposalEntity, Recording, RecordingNote } from '../types/recorder'
+import { locale, t } from '../i18n'
 
 type Edit = { accepted: boolean; data?: Record<string, unknown>; entity?: ProposalEntity }
 
-const KIND_LABEL = { stay: 'Nocleg', visit: 'Miejsce', stop: 'Krótki postój', move: 'Przejazd' } as const
+const KIND_LABEL = { stay: t('Nocleg'), visit: t('Miejsce'), stop: t('Krótki postój'), move: t('Przejazd') } as const
 
 function KindIcon({ it }: { it: DraftItem }) {
   if (it.kind === 'stay') return <BedDouble size={16} />
@@ -122,7 +123,7 @@ export default function RecordingPage() {
     mutationFn: (ai: boolean) => recorderApi.analyze(recordingId, ai),
     onSuccess: d => {
       invalidate()
-      setNotice({ tone: 'info', text: `Gotowe: ${d.summary.segments} odcinków, ${d.summary.proposed} propozycji${d.summary.linked ? `, ${d.summary.linked} powiązanych z istniejącymi wpisami` : ''}.` })
+      setNotice({ tone: 'info', text: t('Gotowe: {segments} odcinków, {proposed} propozycji{x}.', { segments: d.summary.segments, proposed: d.summary.proposed, x: d.summary.linked ? t(', {linked} powiązanych z istniejącymi wpisami', { linked: d.summary.linked }) : '' }) })
     },
     onError: e => setNotice({ tone: 'danger', text: errorText(e) }),
   })
@@ -139,7 +140,7 @@ export default function RecordingPage() {
     onSuccess: r => {
       invalidate()
       setShowImport(false)
-      setNotice({ tone: 'success', text: `Wgrano ${r.points} punktów (${r.source.toUpperCase()}), zastąpiono ${r.replaced} z telefonu. Przeanalizuj ponownie.` })
+      setNotice({ tone: 'success', text: t('Wgrano {points} punktów ({source}), zastąpiono {replaced} z telefonu. Przeanalizuj ponownie.', { points: r.points, source: r.source.toUpperCase(), replaced: r.replaced }) })
     },
     onError: e => setNotice({ tone: 'danger', text: errorText(e) }),
   })
@@ -162,8 +163,8 @@ export default function RecordingPage() {
       setNotice({
         tone: r.errors.length ? 'danger' : 'success',
         text: r.errors.length
-          ? `Zapisano ${r.created.length}, błędy: ${r.errors.join('; ')}`
-          : `Zapisano ${r.created.length} zmian w podróży.`,
+          ? t('Zapisano {created}, błędy: {x}', { created: r.created.length, x: r.errors.join('; ') })
+          : t('Zapisano {created} zmian w podróży.', { created: r.created.length }),
       })
     },
     onError: e => setNotice({ tone: 'danger', text: errorText(e) }),
@@ -179,14 +180,14 @@ export default function RecordingPage() {
   })
 
   if (isLoading || !rec) {
-    return <div className="page-container"><div className="rec-loading"><Loader2 className="spin-icon" /> Wczytywanie…</div></div>
+    return <div className="page-container"><div className="rec-loading"><Loader2 className="spin-icon" /> {t('Wczytywanie…')}</div></div>
   }
 
   const pending = items.filter(it => !it.applied && actionable(it) && accepted(it.key)).length
     + (draft?.extras ?? []).filter(x => !x.applied && extraEdits[x.key]?.accepted).length
     + [...geotagSel].filter(id => !draft?.geotags.find(g => g.photoId === id)?.applied).length
   const travelList = travels as Array<{ id: string; name: string; startDate?: string }>
-  const travelName = travelList.find(t => t.id === rec.travelId)?.name
+  const travelName = travelList.find(entry => entry.id === rec.travelId)?.name
 
   const setItem = (key: string, next: Partial<Edit>) =>
     setEdits(e => ({ ...e, [key]: { ...(e[key] ?? { accepted: false }), ...next } }))
@@ -195,57 +196,57 @@ export default function RecordingPage() {
 
   return (
     <div className="page-container recording-page">
-      <Link to="/recorder" className="rec-back"><ArrowLeft size={15} /> Wszystkie nagrania</Link>
+      <Link to="/recorder" className="rec-back"><ArrowLeft size={15} /> {t('Wszystkie nagrania')}</Link>
 
       <header className="rec-head">
         <div className="rec-head-main">
           <span className={`rec-status rec-status--${rec.status}`}>
             {rec.status === 'recording' && <span className="rec-live-dot" aria-hidden="true" />}{STATUS_LABEL[rec.status]}
           </span>
-          <input className="rec-name" defaultValue={rec.name ?? ''} placeholder={travelName || 'Nazwa nagrania'}
+          <input className="rec-name" defaultValue={rec.name ?? ''} placeholder={travelName || t('Nazwa nagrania')}
             onBlur={e => { if ((e.target.value || null) !== rec.name) patch.mutate({ name: e.target.value }) }} />
           <p className="rec-span">{recordingSpan(rec)}</p>
         </div>
         <dl className="rec-figs">
-          <div><dt>Punkty GPS</dt><dd>{rec.stats.pointCount.toLocaleString('pl-PL')}</dd></div>
-          <div><dt>Dystans</dt><dd>{draft ? `${draft.summary.distanceKm.toLocaleString('pl-PL')} km` : '—'}</dd></div>
-          <div><dt>Notatki</dt><dd>{rec.notes?.length ?? 0}</dd></div>
-          <div><dt>Zdjęcia</dt><dd>{rec.photoIds?.length ?? 0}</dd></div>
+          <div><dt>{t('Punkty GPS')}</dt><dd>{rec.stats.pointCount.toLocaleString(locale)}</dd></div>
+          <div><dt>{t('Dystans')}</dt><dd>{draft ? `${draft.summary.distanceKm.toLocaleString(locale)} km` : '—'}</dd></div>
+          <div><dt>{t('Notatki')}</dt><dd>{rec.notes?.length ?? 0}</dd></div>
+          <div><dt>{t('Zdjęcia')}</dt><dd>{rec.photoIds?.length ?? 0}</dd></div>
         </dl>
       </header>
 
       <div className="rec-toolbar">
         <label className="field rec-travel-field">
-          <span className="field-label">Podróż</span>
+          <span className="field-label">{t('Podróż')}</span>
           <select value={target} onChange={e => {
             setTarget(e.target.value)
             if (e.target.value !== '__new') patch.mutate({ travelId: e.target.value || null })
           }}>
-            <option value="">— bez przypisania —</option>
-            {travelList.map(t => <option key={t.id} value={t.id}>{t.name}{t.startDate ? ` (${t.startDate.slice(0, 7)})` : ''}</option>)}
-            <option value="__new">+ Utwórz nową podróż przy zapisie</option>
+            <option value="">{t('— bez przypisania —')}</option>
+            {travelList.map(entry => <option key={entry.id} value={entry.id}>{entry.name}{entry.startDate ? ` (${entry.startDate.slice(0, 7)})` : ''}</option>)}
+            <option value="__new">{t('+ Utwórz nową podróż przy zapisie')}</option>
           </select>
         </label>
         {target === '__new' && (
           <label className="field">
-            <span className="field-label">Nazwa nowej podróży</span>
-            <input value={newTravelName} onChange={e => setNewTravelName(e.target.value)} placeholder={rec.name || 'np. Lizbona, styczeń'} />
+            <span className="field-label">{t('Nazwa nowej podróży')}</span>
+            <input value={newTravelName} onChange={e => setNewTravelName(e.target.value)} placeholder={rec.name || t('np. Lizbona, styczeń')} />
           </label>
         )}
         <div className="rec-toolbar-actions">
           <button type="button" className="btn-secondary" onClick={() => setShowImport(v => !v)} disabled={busy}>
-            <FileUp size={15} /> Zastąp odcinek plikiem
+            <FileUp size={15} /> {t('Zastąp odcinek plikiem')}
           </button>
           <button type="button" className="btn-secondary" onClick={() => analyze.mutate(false)} disabled={busy || rec.stats.pointCount < 2}>
-            {analyze.isPending && !analyze.variables ? <Loader2 size={15} className="spin-icon" /> : <Wand2 size={15} />} Analizuj
+            {analyze.isPending && !analyze.variables ? <Loader2 size={15} className="spin-icon" /> : <Wand2 size={15} />} {t('Analizuj')}
           </button>
           <button type="button" className="btn-primary" onClick={() => analyze.mutate(true)}
             disabled={busy || rec.stats.pointCount < 2 || !aiAllowed}
-            title={aiAllowed ? 'Poprawia rodzaje transportu, nazwy i zamienia notatki głosowe na wpisy' : 'Analiza AI jest w planie Premium'}>
-            {analyze.isPending && analyze.variables ? <Loader2 size={15} className="spin-icon" /> : <Sparkles size={15} />} Analizuj z AI
+            title={aiAllowed ? t('Poprawia rodzaje transportu, nazwy i zamienia notatki głosowe na wpisy') : t('Analiza AI jest w planie Premium')}>
+            {analyze.isPending && analyze.variables ? <Loader2 size={15} className="spin-icon" /> : <Sparkles size={15} />} {t('Analizuj z AI')}
           </button>
-          <button type="button" className="icon-btn" aria-label="Usuń nagranie" title="Usuń nagranie (wpisy w podróży zostają)"
-            onClick={async () => { if (await confirm('Usunąć nagranie i jego ślad? Wpisy już zapisane w podróży zostaną.', { danger: true, confirmLabel: 'Usuń' })) remove.mutate() }}>
+          <button type="button" className="icon-btn" aria-label={t('Usuń nagranie')} title={t('Usuń nagranie (wpisy w podróży zostają)')}
+            onClick={async () => { if (await confirm(t('Usunąć nagranie i jego ślad? Wpisy już zapisane w podróży zostaną.'), { danger: true, confirmLabel: t('Usuń') })) remove.mutate() }}>
             <Trash2 size={16} />
           </button>
         </div>
@@ -253,23 +254,23 @@ export default function RecordingPage() {
 
       {showImport && (
         <section className="info-section rec-import">
-          <div className="info-section-title"><FileUp size={16} /> Zastąp odcinek śladem z pliku</div>
-          <p className="rec-hint">GPX z zegarka lub licznika rowerowego albo CSV z FlightRadar24 (lot w trybie samolotowym). Punkty telefonu z zakresu czasu pliku zostaną zastąpione. Plik bez czasów wymaga podania początku i końca.</p>
+          <div className="info-section-title"><FileUp size={16} /> {t('Zastąp odcinek śladem z pliku')}</div>
+          <p className="rec-hint">{t('GPX z zegarka lub licznika rowerowego albo CSV z FlightRadar24 (lot w trybie samolotowym). Punkty telefonu z zakresu czasu pliku zostaną zastąpione. Plik bez czasów wymaga podania początku i końca.')}</p>
           <div className="rec-import-grid">
-            <label className="field"><span className="field-label">Początek (opcjonalnie)</span>
+            <label className="field"><span className="field-label">{t('Początek (opcjonalnie)')}</span>
               <input type="datetime-local" value={importOpts.start} onChange={e => setImportOpts(o => ({ ...o, start: e.target.value }))} /></label>
-            <label className="field"><span className="field-label">Koniec (opcjonalnie)</span>
+            <label className="field"><span className="field-label">{t('Koniec (opcjonalnie)')}</span>
               <input type="datetime-local" value={importOpts.end} onChange={e => setImportOpts(o => ({ ...o, end: e.target.value }))} /></label>
-            <label className="rec-check"><input type="checkbox" checked={importOpts.replace} onChange={e => setImportOpts(o => ({ ...o, replace: e.target.checked }))} /> Zastąp punkty z telefonu</label>
+            <label className="rec-check"><input type="checkbox" checked={importOpts.replace} onChange={e => setImportOpts(o => ({ ...o, replace: e.target.checked }))} /> {t('Zastąp punkty z telefonu')}</label>
             <input ref={fileRef} type="file" accept=".gpx,.csv" hidden onChange={e => { const f = e.target.files?.[0]; if (f) importTrack.mutate(f); e.target.value = '' }} />
             <button type="button" className="btn-primary" onClick={() => fileRef.current?.click()} disabled={importTrack.isPending}>
-              {importTrack.isPending ? <Loader2 size={15} className="spin-icon" /> : <FileUp size={15} />} Wybierz plik
+              {importTrack.isPending ? <Loader2 size={15} className="spin-icon" /> : <FileUp size={15} />} {t('Wybierz plik')}
             </button>
           </div>
           {(rec.imports?.length ?? 0) > 0 && (
             <ul className="rec-imports">
               {rec.imports!.map((im, i) => (
-                <li key={i}><b>{im.filename}</b> · {im.source.toUpperCase()} · {im.points} pkt · {fmtEpoch(im.from)} – {fmtEpoch(im.to).slice(11)}{im.replaced ? ` · zastąpiono ${im.replaced}` : ''}</li>
+                <li key={i}><b>{im.filename}</b> · {im.source.toUpperCase()} · {im.points} {t('pkt ·')} {fmtEpoch(im.from)} – {fmtEpoch(im.to).slice(11)}{im.replaced ? ` ${t('· zastąpiono {replaced}', { replaced: im.replaced })}` : ''}</li>
               ))}
             </ul>
           )}
@@ -284,18 +285,18 @@ export default function RecordingPage() {
             <section className="info-section rec-empty">
               <Wand2 size={22} />
               <div>
-                <b>Nagranie nie jest jeszcze przeanalizowane</b>
-                <p>„Analizuj” dzieli ślad na noclegi, miejsca i przejazdy i łączy je z wpisami podróży. „Analizuj z AI” dodatkowo używa modelu rejestratora: poprawia rodzaje transportu, nazywa miejsca i zamienia notatki głosowe na wpisy.</p>
+                <b>{t('Nagranie nie jest jeszcze przeanalizowane')}</b>
+                <p>{t('„Analizuj” dzieli ślad na noclegi, miejsca i przejazdy i łączy je z wpisami podróży. „Analizuj z AI” dodatkowo używa modelu rejestratora: poprawia rodzaje transportu, nazywa miejsca i zamienia notatki głosowe na wpisy.')}</p>
               </div>
             </section>
           ) : (
             <>
               <div className="rec-review-head">
                 <div>
-                  <b>{draft.usedAi ? 'Propozycje po analizie AI' : 'Propozycje z analizy śladu'}</b>
+                  <b>{draft.usedAi ? t('Propozycje po analizie AI') : t('Propozycje z analizy śladu')}</b>
                   <span>{fmtEpoch(Date.parse(draft.generatedAt) / 1000)}{draft.model ? ` · ${draft.model}` : ''}</span>
                 </div>
-                <label className="rec-check"><input type="checkbox" checked={showMinor} onChange={e => setShowMinor(e.target.checked)} /> Krótkie postoje</label>
+                <label className="rec-check"><input type="checkbox" checked={showMinor} onChange={e => setShowMinor(e.target.checked)} /> {t('Krótkie postoje')}</label>
               </div>
 
               {draft.remarks.length > 0 && (
@@ -327,14 +328,14 @@ export default function RecordingPage() {
 
               {draft.extras.length > 0 && (
                 <section className="rec-day">
-                  <h2 className="rec-day-title">Z notatek głosowych</h2>
+                  <h2 className="rec-day-title">{t('Z notatek głosowych')}</h2>
                   <ol className="rec-items">
                     {draft.extras.map(x => {
                       const data = extraEdits[x.key]?.data ?? x.data
                       return (
                         <li key={x.key} className={`rec-item${extraEdits[x.key]?.accepted ? ' is-on' : ''}${x.applied ? ' is-applied' : ''}`}>
                           <div className="rec-item-row">
-                            <input type="checkbox" aria-label="Zapisz" checked={!!extraEdits[x.key]?.accepted} disabled={!!x.applied}
+                            <input type="checkbox" aria-label={t('Zapisz')} checked={!!extraEdits[x.key]?.accepted} disabled={!!x.applied}
                               onChange={e => setExtraEdits(s => ({ ...s, [x.key]: { ...s[x.key], accepted: e.target.checked } }))} />
                             <span className="rec-ico rec-ico--note"><Mic size={16} /></span>
                             <div className="rec-item-main">
@@ -342,7 +343,7 @@ export default function RecordingPage() {
                               <span>{ENTITY_LABEL[x.entity]}{data.price ? ` · ${data.price} ${data.currency ?? ''}` : ''}{data.date ? ` · ${data.date}` : ''}</span>
                               {x.noteIds.map(n => notesById[n] && <q key={n}>{notesById[n].text}</q>)}
                             </div>
-                            {x.applied && <span className="rec-applied"><Check size={13} /> zapisane</span>}
+                            {x.applied && <span className="rec-applied"><Check size={13} /> {t('zapisane')}</span>}
                           </div>
                           {!x.applied && (
                             <EntityFieldsForm section={ENTITY_SECTION[x.entity]} value={data} hideGroups
@@ -358,16 +359,16 @@ export default function RecordingPage() {
 
               {draft.looseNotes.length > 0 && (
                 <section className="info-section rec-loose">
-                  <div className="info-section-title"><Mic size={16} /> Notatki bez miejsca na trasie</div>
-                  {draft.looseNotes.map(id => notesById[id] && <NoteLine key={id} note={notesById[id]} onSave={t => noteEdit.mutate({ id, text: t })} />)}
-                  <p className="rec-hint">Analiza AI zamienia je na wpisy; bez AI zostają tutaj.</p>
+                  <div className="info-section-title"><Mic size={16} /> {t('Notatki bez miejsca na trasie')}</div>
+                  {draft.looseNotes.map(id => notesById[id] && <NoteLine key={id} note={notesById[id]} onSave={entry => noteEdit.mutate({ id, text: entry })} />)}
+                  <p className="rec-hint">{t('Analiza AI zamienia je na wpisy; bez AI zostają tutaj.')}</p>
                 </section>
               )}
 
               {draft.geotags.length > 0 && (
                 <section className="info-section rec-geotags">
-                  <div className="info-section-title"><Camera size={16} /> Lokalizacja zdjęć ze śladu ({draft.geotags.length})</div>
-                  <p className="rec-hint">Zdjęcia bez współrzędnych dostaną pozycję z chwili, w której je zrobiono.</p>
+                  <div className="info-section-title"><Camera size={16} /> {t('Lokalizacja zdjęć ze śladu (')}{draft.geotags.length})</div>
+                  <p className="rec-hint">{t('Zdjęcia bez współrzędnych dostaną pozycję z chwili, w której je zrobiono.')}</p>
                   <div className="rec-geotag-grid">
                     {draft.geotags.map(g => {
                       const thumb = rec.photos?.[g.photoId]?.thumb
@@ -391,8 +392,8 @@ export default function RecordingPage() {
         <aside className="rec-aside">
           <RecordingMap track={track} items={items} accepted={accepted} focusKey={focus} onPick={k => { setFocus(k); setOpen(k); document.getElementById(`rec-${k}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }} />
           <div className="rec-legend">
-            <span><i style={{ background: '#2c64a8' }} /> Nocleg</span>
-            <span><i style={{ background: '#b7791f' }} /> Miejsce</span>
+            <span><i style={{ background: '#2c64a8' }} /> {t('Nocleg')}</span>
+            <span><i style={{ background: '#b7791f' }} /> {t('Miejsce')}</span>
             {['walk', 'car', 'train', 'bus', 'flight'].map(m => (
               <span key={m}><i style={{ background: modeColor(m) }} /> {TRANSPORT_TYPE_LABELS[m] ?? m}</span>
             ))}
@@ -403,11 +404,11 @@ export default function RecordingPage() {
       {draft && (
         <div className="rec-applybar">
           <span>
-            {pending > 0 ? <><b>{pending}</b> zmian do zapisania</> : 'Nic nie jest zaznaczone'}
-            {' · '}{target === '__new' || !target ? 'zostanie utworzona nowa podróż' : `do podróży „${travelList.find(t => t.id === target)?.name ?? ''}”`}
+            {pending > 0 ? <><b>{pending}</b> {t('zmian do zapisania')}</> : t('Nic nie jest zaznaczone')}
+            {' · '}{target === '__new' || !target ? t('zostanie utworzona nowa podróż') : t('do podróży „{name}”', { name: travelList.find(entry => entry.id === target)?.name ?? '' })}
           </span>
           <button type="button" className="btn-primary" onClick={() => apply.mutate()} disabled={busy || pending === 0}>
-            {apply.isPending ? <Loader2 size={15} className="spin-icon" /> : <Check size={15} />} Zapisz zaznaczone
+            {apply.isPending ? <Loader2 size={15} className="spin-icon" /> : <Check size={15} />} {t('Zapisz zaznaczone')}
           </button>
         </div>
       )}
@@ -420,8 +421,8 @@ function NoteLine({ note, onSave }: { note: RecordingNote; onSave: (text: string
   return (
     <div className="rec-note">
       <span className="rec-note-time">{fmtEpoch(note.t).slice(11)}</span>
-      <input value={text} onChange={e => setText(e.target.value)} onBlur={() => { if (text.trim() !== note.text) onSave(text.trim()) }} aria-label="Treść notatki" />
-      <button type="button" className="icon-btn" aria-label="Usuń notatkę" onClick={() => onSave(null)}><Trash2 size={14} /></button>
+      <input value={text} onChange={e => setText(e.target.value)} onBlur={() => { if (text.trim() !== note.text) onSave(text.trim()) }} aria-label={t('Treść notatki')} />
+      <button type="button" className="icon-btn" aria-label={t('Usuń notatkę')} onClick={() => onSave(null)}><Trash2 size={14} /></button>
     </div>
   )
 }
@@ -450,8 +451,8 @@ function ItemRow({
 
   const sub: string[] = [`${hhmm(it.startLocal)}–${hhmm(it.endLocal)}`, fmtMinutes(it.durationMin)]
   if (it.kind === 'move') {
-    sub.push(`${it.distanceKm?.toLocaleString('pl-PL')} km`, `śr. ${it.avgKmh} km/h`)
-    sub.push(`${TRANSPORT_TYPE_LABELS[it.mode ?? 'other'] ?? it.mode}${it.modeConfidence !== undefined && it.modeConfidence < 0.6 ? ' (niepewne)' : ''}${it.aiMode ? ' · AI' : ''}`)
+    sub.push(`${it.distanceKm?.toLocaleString(locale)} km`, t('śr. {avgKmh} km/h', { avgKmh: it.avgKmh }))
+    sub.push(`${TRANSPORT_TYPE_LABELS[it.mode ?? 'other'] ?? it.mode}${it.modeConfidence !== undefined && it.modeConfidence < 0.6 ? ` ${t('(niepewne)')}` : ''}${it.aiMode ? ' · AI' : ''}`)
   } else if (it.kind === 'stay' && it.groupLead && it.groupNights) {
     sub.push(`${it.groupNights} ${it.groupNights === 1 ? 'noc' : it.groupNights < 5 ? 'noce' : 'nocy'}`)
   }
@@ -460,17 +461,17 @@ function ItemRow({
     <li id={`rec-${it.key}`} className={`rec-item rec-item--${it.kind}${edit?.accepted ? ' is-on' : ''}${focused ? ' is-focused' : ''}${it.applied ? ' is-applied' : ''}${isMember ? ' is-member' : ''}`}>
       <div className="rec-item-row">
         {selectable
-          ? <input type="checkbox" aria-label="Zapisz w podróży" checked={!!edit?.accepted} onChange={e => onToggle(e.target.checked)} />
+          ? <input type="checkbox" aria-label={t('Zapisz w podróży')} checked={!!edit?.accepted} onChange={e => onToggle(e.target.checked)} />
           : <span className="rec-check-ph" aria-hidden="true" />}
         <span className="rec-ico" style={iconColor ? { background: `color-mix(in srgb, ${iconColor} 16%, transparent)`, color: iconColor } : undefined}>
           <KindIcon it={it} />
         </span>
         <button type="button" className="rec-item-main" onClick={onOpen} aria-expanded={open}>
-          <b>{isMember ? `W noclegu: ${placeLabel(it.place, 'nocleg')}` : itemTitle(it)}</b>
+          <b>{isMember ? t('W noclegu: {place}', { place: placeLabel(it.place, 'nocleg') }) : itemTitle(it)}</b>
           <span>{KIND_LABEL[it.kind]} · {sub.join(' · ')}</span>
           {it.match && (
             <span className="rec-match"><Link2 size={12} /> {ENTITY_LABEL[it.match.entity]}: {MATCH_ACTION[it.match.action]}
-              {it.match.action === 'update' && Object.keys(it.match.changes).length > 0 && ` (${Object.keys(it.match.changes).map(k => ({ actualCheckIn: 'rzeczywiste zameldowanie', actualCheckOut: 'wymeldowanie', coordinates: 'współrzędne', time: 'godzina' } as Record<string, string>)[k] ?? k).join(', ')})`}
+              {it.match.action === 'update' && Object.keys(it.match.changes).length > 0 && ` (${Object.keys(it.match.changes).map(k => ({ actualCheckIn: 'rzeczywiste zameldowanie', actualCheckOut: 'wymeldowanie', coordinates: t('współrzędne'), time: 'godzina' } as Record<string, string>)[k] ?? k).join(', ')})`}
             </span>
           )}
           {it.aiNote && <span className="rec-ai-note"><Sparkles size={12} /> {it.aiNote}</span>}
@@ -483,14 +484,14 @@ function ItemRow({
           </div>
         )}
         {it.applied
-          ? <span className="rec-applied"><Check size={13} /> zapisane</span>
-          : it.proposal && <button type="button" className="icon-btn" onClick={onOpen} aria-label="Edytuj"><ChevronDown size={16} className={open ? 'rot' : undefined} /></button>}
+          ? <span className="rec-applied"><Check size={13} /> {t('zapisane')}</span>
+          : it.proposal && <button type="button" className="icon-btn" onClick={onOpen} aria-label={t('Edytuj')}><ChevronDown size={16} className={open ? 'rot' : undefined} /></button>}
       </div>
 
       {open && !it.applied && it.proposal && entity && (
         <div className="rec-item-edit">
           {it.kind === 'move' && (
-            <div className="segmented rec-entity-switch" role="radiogroup" aria-label="Rodzaj wpisu">
+            <div className="segmented rec-entity-switch" role="radiogroup" aria-label={t('Rodzaj wpisu')}>
               {MOVE_ENTITIES.map(e => (
                 <button key={e} type="button" role="radio" aria-checked={entity === e} className={entity === e ? 'is-active' : ''} onClick={() => onEntity(e)}>
                   {ENTITY_LABEL[e]}
@@ -501,8 +502,8 @@ function ItemRow({
           <EntityFieldsForm section={ENTITY_SECTION[entity]} value={data} onChange={onData} travelId={travelId} />
           {notes.length > 0 && (
             <div className="rec-item-notes">
-              <span className="field-label">Notatki głosowe z tego odcinka</span>
-              {notes.map(n => <NoteLine key={n.id} note={n} onSave={t => onNote(n.id, t)} />)}
+              <span className="field-label">{t('Notatki głosowe z tego odcinka')}</span>
+              {notes.map(n => <NoteLine key={n.id} note={n} onSave={entry => onNote(n.id, entry)} />)}
             </div>
           )}
         </div>

@@ -6,6 +6,7 @@ import type { PlanBlock } from '../../../types'
 import { planId } from '../../../components/travel/plan/planImport'
 import RichText from '../RichText'
 import MarkdownText from '../../../components/ui/MarkdownText'
+import { t } from '../../../i18n'
 
 type ImageBlockT = Extract<PlanBlock, { type: 'image' }>
 
@@ -29,7 +30,7 @@ export function ImageBlock({ block, editable, onChange, travelId }: { block: Ima
     if (!files.length) return
     setBusy(true); setError('')
     try { onChange({ ...block, images: [...block.images, ...await uploadPlanImages(travelId, files)] }) }
-    catch { setError('Nie udało się wgrać obrazu. Sprawdź format (JPG, PNG, WebP) i spróbuj ponownie.') }
+    catch { setError(t('Nie udało się wgrać obrazu. Sprawdź format (JPG, PNG, WebP) i spróbuj ponownie.')) }
     finally { setBusy(false) }
   }
   return <div className={`plan-images is-${block.layout ?? 'grid'}`}
@@ -38,24 +39,24 @@ export function ImageBlock({ block, editable, onChange, travelId }: { block: Ima
     onDrop={editable ? e => { e.preventDefault(); add([...e.dataTransfer.files]) } : undefined}>
     <ul className="plan-images-grid">
       {block.images.map(img => <li key={img.id}>
-        <a href={mediaUrl(img.url)} target="_blank" rel="noreferrer" className="plan-image-frame"><img src={mediaUrl(img.url)} alt={img.caption || 'Wycinek w planie'} loading="lazy" /></a>
+        <a href={mediaUrl(img.url)} target="_blank" rel="noreferrer" className="plan-image-frame"><img src={mediaUrl(img.url)} alt={img.caption || t('Wycinek w planie')} loading="lazy" /></a>
         {editable
-          ? <textarea rows={2} className="plan-image-caption" value={img.caption ?? ''} placeholder="Podpis — co to jest i czego dotyczy" aria-label="Podpis obrazu"
+          ? <textarea rows={2} className="plan-image-caption" value={img.caption ?? ''} placeholder={t('Podpis — co to jest i czego dotyczy')} aria-label={t('Podpis obrazu')}
               onChange={e => onChange({ ...block, images: block.images.map(x => x.id === img.id ? { ...x, caption: e.target.value } : x) })} />
           : img.caption && <p className="plan-image-caption">{img.caption}</p>}
-        {editable && <button type="button" className="plan-tb-btn is-danger plan-image-remove" aria-label="Usuń obraz" onClick={() => onChange({ ...block, images: block.images.filter(x => x.id !== img.id) })}><Trash2 size={14} /></button>}
+        {editable && <button type="button" className="plan-tb-btn is-danger plan-image-remove" aria-label={t('Usuń obraz')} onClick={() => onChange({ ...block, images: block.images.filter(x => x.id !== img.id) })}><Trash2 size={14} /></button>}
       </li>)}
       {editable && <li className="plan-image-add">
         <button type="button" onClick={() => input.current?.click()} disabled={busy}>
           {busy ? <LoaderCircle size={20} className="plan-spin-icon" /> : <ImagePlus size={20} />}
-          <span>{busy ? 'Wgrywam…' : 'Dodaj obraz'}</span><small>albo wklej (Ctrl+V) lub upuść tutaj</small>
+          <span>{busy ? t('Wgrywam…') : t('Dodaj obraz')}</span><small>{t('albo wklej (Ctrl+V) lub upuść tutaj')}</small>
         </button>
         <input ref={input} type="file" accept="image/*" multiple hidden onChange={e => { add([...(e.target.files ?? [])]); e.target.value = '' }} />
       </li>}
     </ul>
     {error && <p role="alert" className="plan-inline-error">{error}</p>}
     {editable
-      ? <RichText value={block.md ?? ''} onChange={md => onChange({ ...block, md })} label="Notatka do obrazów" placeholder="Notatka do wycinków (opcjonalnie)…" />
+      ? <RichText value={block.md ?? ''} onChange={md => onChange({ ...block, md })} label={t('Notatka do obrazów')} placeholder={t('Notatka do wycinków (opcjonalnie)…')} />
       : block.md && <MarkdownText text={block.md} className="plan-md" />}
   </div>
 }

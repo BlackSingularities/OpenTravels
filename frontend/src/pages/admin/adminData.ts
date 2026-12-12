@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { adminApi } from '../../api/auth'
 import { useModule } from '../../hooks/useInstance'
 import type { AdminUser } from './UserManageModal'
+import { locale, t } from '../../i18n'
 
 // ── shapes returned by /api/admin/* ─────────────────────────────────────────
 
@@ -101,7 +102,7 @@ export function fmtBytes(b: number | null | undefined) {
 /** Cost reported by the AI provider; tiny amounts keep their meaningful digits. */
 export function fmtUsd(v: number | null | undefined) {
   const usd = v ?? 0
-  return `${usd.toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: usd > 0 && usd < 0.1 ? 4 : 2 })} USD`
+  return `${usd.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: usd > 0 && usd < 0.1 ? 4 : 2 })} USD`
 }
 
 export function fmtDate(s?: string | null) {
@@ -111,7 +112,7 @@ export function fmtDate(s?: string | null) {
 }
 
 export function fmtNum(n: number | null | undefined) {
-  return (n ?? 0).toLocaleString('pl-PL')
+  return (n ?? 0).toLocaleString(locale)
 }
 
 function toDate(s: string) {
@@ -125,14 +126,14 @@ export function fmtAgo(s?: string | null) {
   const d = toDate(s)
   if (Number.isNaN(d.getTime())) return s
   const sec = Math.round((Date.now() - d.getTime()) / 1000)
-  if (sec < 60) return 'przed chwilą'
+  if (sec < 60) return t('przed chwilą')
   const min = Math.round(sec / 60)
   if (min < 60) return `${min} min temu`
   const h = Math.round(min / 60)
   if (h < 24) return `${h} h temu`
   const days = Math.round(h / 24)
   if (days === 1) return 'wczoraj'
-  if (days < 30) return `${days} dni temu`
+  if (days < 30) return t('{days} dni temu', { days })
   return fmtDate(d.toISOString())
 }
 
@@ -143,20 +144,13 @@ export function dayKey(s: string) {
 
 export function fmtTime(s: string) {
   const d = toDate(s)
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
 }
 
 export function fmtDateTimeShort(s?: string | null) {
   if (!s) return '—'
   const d = toDate(s)
-  return Number.isNaN(d.getTime()) ? s : d.toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-}
-
-/** Polish count noun: 1 konto, 2 konta, 5 kont. */
-export function plural(n: number, one: string, few: string, many: string) {
-  if (n === 1) return one
-  const d = n % 10, t = n % 100
-  return d >= 2 && d <= 4 && (t < 12 || t > 14) ? few : many
+  return Number.isNaN(d.getTime()) ? s : d.toLocaleString(locale, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
 export function fmtUptime(sec: number) {
@@ -170,18 +164,18 @@ export function fmtUptime(sec: number) {
 
 export const AI_OPERATION_LABEL: Record<string, string> = {
   ai_editor_draft: 'Edytor AI',
-  summary_generate: 'Podsumowanie podróży',
-  planner_generate: 'Generator planów',
-  planner_regenerate: 'Plan — ponowna sekcja',
+  summary_generate: t('Podsumowanie podróży'),
+  planner_generate: t('Generator planów'),
+  planner_regenerate: t('Plan — ponowna sekcja'),
 }
 
 export const aiOperationLabel = (op: string) => AI_OPERATION_LABEL[op] ?? op
 
 export const CACHE_SOURCE_LABEL: Record<string, string> = {
-  climate: 'Klimat (Open-Meteo)',
-  weather: 'Pogoda (Open-Meteo)',
-  country: 'Kraje (REST Countries)',
+  climate: t('Klimat (Open-Meteo)'),
+  weather: t('Pogoda (Open-Meteo)'),
+  country: t('Kraje (REST Countries)'),
   wiki: 'Wikipedia',
   wikivoyage: 'Wikivoyage',
-  poi: 'Miejsca (Overpass)',
+  poi: t('Miejsca (Overpass)'),
 }

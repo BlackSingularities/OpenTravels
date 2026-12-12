@@ -1,4 +1,5 @@
 import type { PlanCell, PlanSheet, TravelPlan } from '../../../types'
+import { t } from '../../../i18n'
 
 /** Local row/sheet keys. HTTP LAN hosts do not expose randomUUID. */
 export const planId = (prefix = 'plan') =>
@@ -326,8 +327,8 @@ export function analyzePaste(html: string, text: string, force?: 'table' | 'text
   const heading = kind === 'text' ? lines.find(l => l.trim())?.trim() ?? '' : ''
   const suggestedTitle = heading && heading.length <= 40 && !DATE_RE.test(heading)
     ? (dates.length > 1 ? `${heading} ${short(dates[0])}–${short(dates[dates.length - 1])}` : heading)
-    : dates.length > 1 ? `${kind === 'table' ? 'Rozpiska' : 'Terminarz'} ${short(dates[0])}–${short(dates[dates.length - 1])}`
-      : kind === 'table' ? 'Tabela planu' : 'Notatka planu'
+    : dates.length > 1 ? `${kind === 'table' ? t('Rozpiska') : t('Terminarz')} ${short(dates[0])}–${short(dates[dates.length - 1])}`
+      : kind === 'table' ? t('Tabela planu') : t('Notatka planu')
   // Column 0 is a label column only when its header is not a date itself.
   const suggestHeaderCol = kind === 'table' && cells[0].length > 2 && !toIsoDate(cells[0][0]?.v ?? '', undefined, dateOrder)
     && cells.slice(1).some(r => r[0]?.v.trim())
@@ -338,7 +339,7 @@ export function sheetFromAnalysis(a: PasteAnalysis, opts: { title: string; heade
   const cells = opts.dropEmpty ? trimGrid(a.cells, true) : a.cells
   return {
     id: planId('sheet'),
-    title: opts.title.trim() || (a.kind === 'table' ? 'Tabela planu' : 'Notatka planu'),
+    title: opts.title.trim() || (a.kind === 'table' ? t('Tabela planu') : t('Notatka planu')),
     kind: a.kind,
     ...(a.kind === 'table' ? { cells } : { text: a.text }),
     view: { headerRow: opts.headerRow, headerCol: opts.headerCol, colors: opts.colors && a.stats.colored > 0, merge: false, transpose: false, density: 'normal', wrap: true },

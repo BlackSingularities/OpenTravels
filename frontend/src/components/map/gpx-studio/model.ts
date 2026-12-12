@@ -1,3 +1,4 @@
+import { t } from '../../../i18n'
 /**
  * GPX Studio — pure model (no React, no Leaflet).
  *
@@ -12,13 +13,13 @@ export type LatLng = [number, number]
 export type LegMode = 'straight' | 'driving' | 'walking' | 'cycling' | 'rail' | 'ferry' | 'flight'
 
 export const LEG_MODES: { id: LegMode; label: string; short: string; routed: boolean; color: string }[] = [
-  { id: 'driving', label: 'Drogami (auto)', short: 'Auto', routed: true, color: '#c2392d' },
-  { id: 'walking', label: 'Pieszo (ścieżki)', short: 'Pieszo', routed: true, color: '#3e8a46' },
-  { id: 'cycling', label: 'Rowerem', short: 'Rower', routed: true, color: '#b7791f' },
-  { id: 'rail', label: 'Po torach (pociąg, metro)', short: 'Tory', routed: true, color: '#2c64a8' },
-  { id: 'ferry', label: 'Prom / statek (linia)', short: 'Prom', routed: false, color: '#138a83' },
-  { id: 'flight', label: 'Lot (ortodroma)', short: 'Lot', routed: false, color: '#7c5cff' },
-  { id: 'straight', label: 'Linia prosta', short: 'Prosto', routed: false, color: '#6b7c8e' },
+  { id: 'driving', label: t('Drogami (auto)'), short: t('Auto'), routed: true, color: '#c2392d' },
+  { id: 'walking', label: t('Pieszo (ścieżki)'), short: t('Pieszo'), routed: true, color: '#3e8a46' },
+  { id: 'cycling', label: t('Rowerem'), short: t('Rower'), routed: true, color: '#b7791f' },
+  { id: 'rail', label: t('Po torach (pociąg, metro)'), short: t('Tory'), routed: true, color: '#2c64a8' },
+  { id: 'ferry', label: t('Prom / statek (linia)'), short: t('Prom'), routed: false, color: '#138a83' },
+  { id: 'flight', label: t('Lot (ortodroma)'), short: t('Lot'), routed: false, color: '#7c5cff' },
+  { id: 'straight', label: t('Linia prosta'), short: t('Prosto'), routed: false, color: '#6b7c8e' },
 ]
 export const modeInfo = (m: LegMode) => LEG_MODES.find(x => x.id === m) ?? LEG_MODES[LEG_MODES.length - 1]
 
@@ -59,9 +60,9 @@ export function haversineKm(a: LatLng, b: LatLng): number {
 }
 
 export function pathKm(points: LatLng[]): number {
-  let t = 0
-  for (let i = 1; i < points.length; i++) t += haversineKm(points[i - 1], points[i])
-  return t
+  let value = 0
+  for (let i = 1; i < points.length; i++) value += haversineKm(points[i - 1], points[i])
+  return value
 }
 
 /** Great-circle arc, ~1 point per 25 km — a flight drawn as on the travel map. */
@@ -91,8 +92,8 @@ function project(p: LatLng, ref: LatLng): [number, number] {
 function segDistM(p: LatLng, a: LatLng, b: LatLng): { d: number; t: number } {
   const [px, py] = project(p, a), [bx, by] = project(b, a)
   const len2 = bx * bx + by * by
-  const t = len2 ? Math.max(0, Math.min(1, (px * bx + py * by) / len2)) : 0
-  return { d: Math.hypot(px - t * bx, py - t * by), t }
+  const value = len2 ? Math.max(0, Math.min(1, (px * bx + py * by) / len2)) : 0
+  return { d: Math.hypot(px - value * bx, py - value * by), t: value }
 }
 
 /** Douglas–Peucker with the tolerance in metres. */
@@ -269,7 +270,7 @@ export function parseGpx(text: string): ParsedGpx {
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
-export function toGpx(points: LatLng[], elevation: (number | null)[], waypoints: Waypoint[], name = 'Trasa'): string {
+export function toGpx(points: LatLng[], elevation: (number | null)[], waypoints: Waypoint[], name = t('Trasa')): string {
   const wpts = waypoints.filter(w => w.name)
     .map(w => `  <wpt lat="${w.at[0].toFixed(6)}" lon="${w.at[1].toFixed(6)}"><name>${esc(w.name!)}</name></wpt>`).join('\n')
   const trk = points.map((p, i) => {

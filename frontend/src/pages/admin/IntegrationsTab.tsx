@@ -54,21 +54,21 @@ export function SmtpSettings({ configured }: { configured?: boolean }) {
 
   const fields: [keyof typeof form, string, string, string][] = [
     ['smtp_host', 'Serwer SMTP', 'text', 'smtp.gmail.com'],
-    ['smtp_port', 'Port', 'number', '587'],
-    ['smtp_user', 'Login', 'text', 'twoj@email.com'],
-    ['smtp_password', 'Hasło aplikacji', 'password', smtp?.smtp_password === '***' ? 'zapisane, wpisz, by zmienić' : '••••••••'],
-    ['smtp_from', 'Adres nadawcy', 'email', 'travels@domena.pl'],
-    ['smtp_admin_email', 'Powiadomienia dla admina', 'email', 'admin@domena.pl'],
+    ['smtp_port', t('Port'), 'number', '587'],
+    ['smtp_user', t('Login'), 'text', 'twoj@email.com'],
+    ['smtp_password', t('Hasło aplikacji'), 'password', smtp?.smtp_password === '***' ? t('zapisane, wpisz, by zmienić') : '••••••••'],
+    ['smtp_from', t('Adres nadawcy'), 'email', 'travels@domena.pl'],
+    ['smtp_admin_email', t('Powiadomienia dla admina'), 'email', 'admin@domena.pl'],
   ]
 
   return (
     <AdminPanel
-      title="Poczta (SMTP)"
+      title={t('Poczta (SMTP)')}
       aside={configured !== undefined && <StateTag on={configured} onText="skonfigurowana" offText="nieskonfigurowana" />}
     >
       {isLoading ? <AdminLoading /> : (
         <form className="adm-form" onSubmit={e => { e.preventDefault(); save.mutate() }}>
-          <p className="adm-hint">Wysyła linki aktywacyjne, linki do zmiany hasła i powiadomienia o nowych kontach.</p>
+          <p className="adm-hint">{t('Wysyła linki aktywacyjne, linki do zmiany hasła i powiadomienia o nowych kontach.')}</p>
           <label className="field">
             <span className="field-label">{t('Poczta')}</span>
             <select value={MAIL_PROVIDERS.find(p => p.smtp && p.smtp === form.smtp_host)?.id ?? 'other'} onChange={e => {
@@ -90,14 +90,14 @@ export function SmtpSettings({ configured }: { configured?: boolean }) {
           </div>
           {testResult && (
             <p className={`adm-notice adm-notice--${testResult.success ? 'ok' : 'bad'}`} role="status">
-              {testResult.success ? <><CheckCircle size={14} /> Testowy email wysłany na {testResult.to}.</> : <><XCircle size={14} /> {testResult.error || 'Wysyłka nie powiodła się.'}</>}
+              {testResult.success ? <><CheckCircle size={14} /> {t('Testowy email wysłany na')} {testResult.to}.</> : <><XCircle size={14} /> {testResult.error || t('Wysyłka nie powiodła się.')}</>}
             </p>
           )}
-          {save.isSuccess && !save.isPending && <p className="adm-notice adm-notice--ok" role="status"><CheckCircle size={14} /> Ustawienia poczty zapisane.</p>}
+          {save.isSuccess && !save.isPending && <p className="adm-notice adm-notice--ok" role="status"><CheckCircle size={14} /> {t('Ustawienia poczty zapisane.')}</p>}
           <div className="adm-form-actions">
-            <button type="submit" className="btn-primary" disabled={save.isPending}>{save.isPending ? 'Zapisywanie…' : 'Zapisz ustawienia'}</button>
+            <button type="submit" className="btn-primary" disabled={save.isPending}>{save.isPending ? t('Zapisywanie…') : t('Zapisz ustawienia')}</button>
             <button type="button" className="btn-secondary" disabled={test.isPending} onClick={() => { setTestResult(null); test.mutate() }}>
-              <Send size={14} /> {test.isPending ? 'Wysyłanie…' : 'Wyślij testowy email'}
+              <Send size={14} /> {test.isPending ? t('Wysyłanie…') : t('Wyślij testowy email')}
             </button>
           </div>
         </form>

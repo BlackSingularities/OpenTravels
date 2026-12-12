@@ -21,6 +21,7 @@ import MarkdownText from '../../components/ui/MarkdownText'
 import EmptyState from '../../components/ui/EmptyState'
 import type { Travel } from '../../types'
 import type { SummaryMetrics, SummaryPlace, TravelSummary } from '../../types/summary'
+import { t } from '../../i18n'
 
 interface Props {
   travel: Travel & { summary?: TravelSummary }
@@ -28,17 +29,17 @@ interface Props {
 }
 
 const SOURCE_LABELS: Record<string, string> = {
-  accommodation: 'Noclegi',
-  flight: 'Loty',
-  car: 'Samochód',
-  transport: 'Transport',
-  activity: 'Aktywności',
-  purchase: 'Zakupy',
+  accommodation: t('Noclegi'),
+  flight: t('Loty'),
+  car: t('Samochód'),
+  transport: t('Transport'),
+  activity: t('Aktywności'),
+  purchase: t('Zakupy'),
 }
 
 const MODE_LABELS: Record<string, string> = {
-  flight: 'Lot', car: 'Samochód', train: 'Pociąg', bus: 'Autobus', ferry: 'Prom',
-  metro: 'Metro', tram: 'Tramwaj', taxi: 'Taksówka', walk: 'Pieszo', other: 'Inne',
+  flight: t('Lot'), car: t('Samochód'), train: t('Pociąg'), bus: t('Autobus'), ferry: t('Prom'),
+  metro: t('Metro'), tram: t('Tramwaj'), taxi: t('Taksówka'), walk: t('Pieszo'), other: t('Inne'),
 }
 
 const slug = (value: string) => `miasto-${value.toLowerCase().replace(/[^a-z0-9]+/gi, '-')}`
@@ -105,7 +106,7 @@ function CostBreakdown({ metrics }: { metrics: SummaryMetrics }) {
         <Pie data={data} dataKey="value" cx="50%" cy="50%" outerRadius={80} paddingAngle={2} stroke={palette.surface} strokeWidth={2}>
           {data.map((entry, i) => <Cell key={i} fill={entry.color} />)}
         </Pie>
-        <Tooltip contentStyle={chartTooltipStyle} formatter={(value) => [formatCurrency(value as number), 'Kwota']} />
+        <Tooltip contentStyle={chartTooltipStyle} formatter={(value) => [formatCurrency(value as number), t('Kwota')]} />
         <Legend formatter={(value) => <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{value}</span>} />
       </PieChart>
     </ResponsiveContainer>
@@ -124,7 +125,7 @@ function DailyCosts({ metrics }: { metrics: SummaryMetrics }) {
         <YAxis tick={axisStyle} tickLine={false} axisLine={false} width={44} />
         <Tooltip
           contentStyle={chartTooltipStyle}
-          formatter={(value, name) => name === 'costPln' ? [formatCurrency(value as number), 'Koszt'] : [value, 'Wydarzeń']}
+          formatter={(value, name) => name === 'costPln' ? [formatCurrency(value as number), t('Koszt')] : [value, t('Wydarzeń')]}
         />
         <Bar dataKey="costPln" fill={palette.seriesAt(0)} radius={[4, 4, 0, 0]} maxBarSize={24} />
       </BarChart>
@@ -143,7 +144,7 @@ function IntensityStrip({ metrics }: { metrics: SummaryMetrics }) {
           key={day.date}
           className="summary-heatmap-cell"
           style={{ background: day.events ? palette.scale(day.events / max) : 'var(--bg-tertiary)' }}
-          title={`${formatDate(day.date)} — ${day.events} wydarzeń, ${formatCurrency(day.costPln)}`}
+          title={t('{date} — {events} wydarzeń, {costPln}', { date: formatDate(day.date), events: day.events, costPln: formatCurrency(day.costPln) })}
         >
           <span>{day.date.slice(8)}</span>
         </div>
@@ -177,14 +178,14 @@ function ClimateChart({ normals, actual, city }: {
           <YAxis tick={axisStyle} tickLine={false} axisLine={false} width={38} />
           <Tooltip contentStyle={chartTooltipStyle} />
           <Legend formatter={(value) => <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>{value}</span>} />
-          <Bar dataKey="precip" name="Opady (mm)" fill={palette.seriesAt(2)} radius={[4, 4, 0, 0]} maxBarSize={18} />
-          <Line dataKey="tempMax" name="Temp. maks. (°C)" stroke={palette.seriesAt(1)} strokeWidth={2} dot={false} />
-          <Line dataKey="tempMin" name="Temp. min. (°C)" stroke={palette.seriesAt(0)} strokeWidth={2} dot={false} />
+          <Bar dataKey="precip" name={t('Opady (mm)')} fill={palette.seriesAt(2)} radius={[4, 4, 0, 0]} maxBarSize={18} />
+          <Line dataKey="tempMax" name={t('Temp. maks. (°C)')} stroke={palette.seriesAt(1)} strokeWidth={2} dot={false} />
+          <Line dataKey="tempMin" name={t('Temp. min. (°C)')} stroke={palette.seriesAt(0)} strokeWidth={2} dot={false} />
         </ComposedChart>
       </ResponsiveContainer>
       {actual.length > 0 && (
         <p className="summary-climate-actual">
-          W dniach podróży: średnia maks. <strong>{tripAvgMax}°C</strong>, dni z opadem:{' '}
+          {t('W dniach podróży: średnia maks.')} <strong>{tripAvgMax}°C</strong>{t(', dni z opadem:')}{' '}
           <strong>{actual.filter(d => (d.precipMm ?? 0) >= 1).length}</strong> z {actual.length}.
         </p>
       )}
@@ -206,7 +207,7 @@ function PlaceCard({ place, activityIds }: { place: SummaryPlace; activityIds: M
         </h3>
         <div className="summary-place-meta">
           {place.region && <span>{place.region}</span>}
-          {!!place.nights && <span>{place.nights} nocy</span>}
+          {!!place.nights && <span>{place.nights} {t('nocy')}</span>}
           {place.coordinates && <span>{place.coordinates[0].toFixed(3)}, {place.coordinates[1].toFixed(3)}</span>}
         </div>
       </header>
@@ -214,28 +215,28 @@ function PlaceCard({ place, activityIds }: { place: SummaryPlace; activityIds: M
       {has(place.intro) && <p className="summary-place-intro">{place.intro}</p>}
 
       <div className="summary-place-prose">
-        {has(place.history) && <div><h5>Historia</h5><p>{place.history}</p></div>}
-        {has(place.layout) && <div><h5>Układ miasta</h5><p>{place.layout}</p></div>}
-        {has(place.rhythm) && <div><h5>Rytm miasta</h5><p>{place.rhythm}</p></div>}
-        {has(place.gettingAround) && <div><h5>Poruszanie się</h5><p>{place.gettingAround}</p></div>}
+        {has(place.history) && <div><h5>{t('Historia')}</h5><p>{place.history}</p></div>}
+        {has(place.layout) && <div><h5>{t('Układ miasta')}</h5><p>{place.layout}</p></div>}
+        {has(place.rhythm) && <div><h5>{t('Rytm miasta')}</h5><p>{place.rhythm}</p></div>}
+        {has(place.gettingAround) && <div><h5>{t('Poruszanie się')}</h5><p>{place.gettingAround}</p></div>}
       </div>
 
       {has(place.landmarks) && (
         <div className="summary-fact-block">
-          <h5>Obiekty</h5>
+          <h5>{t('Obiekty')}</h5>
           <div className="summary-landmark-grid">
             {place.landmarks!.map((landmark, i) => (
-              <div key={i} className={`summary-landmark${landmark.visitedByUs ? ' visited' : ''}`}>
+              <div key={i} className={`summary-landmark${landmark.visitedByUs ? ` ${t('visited')}` : ''}`}>
                 <div className="summary-landmark-head">
                   <strong>{landmark.name}</strong>
-                  {landmark.visitedByUs && <span className="summary-badge">odwiedzone</span>}
+                  {landmark.visitedByUs && <span className="summary-badge">{t('odwiedzone')}</span>}
                 </div>
                 {landmark.type && <span className="summary-landmark-type">{landmark.type}</span>}
                 {landmark.whatItIs && <p>{landmark.whatItIs}</p>}
                 <div className="summary-landmark-meta">
                   {landmark.builtWhen && <span>{landmark.builtWhen}</span>}
                   {landmark.visitedByUs && activityIds.has(landmark.name.toLowerCase()) && (
-                    <Link to={`/travel/${activityIds.get(landmark.name.toLowerCase())}`}>w wydatkach</Link>
+                    <Link to={`/travel/${activityIds.get(landmark.name.toLowerCase())}`}>{t('w wydatkach')}</Link>
                   )}
                 </div>
                 {landmark.whyItMatters && <p className="summary-landmark-why">{landmark.whyItMatters}</p>}
@@ -247,7 +248,7 @@ function PlaceCard({ place, activityIds }: { place: SummaryPlace; activityIds: M
 
       {has(place.localFood) && (
         <div className="summary-fact-block">
-          <h5>Kuchnia lokalna</h5>
+          <h5>{t('Kuchnia lokalna')}</h5>
           <ul className="summary-dish-list">
             {place.localFood!.map((dish, i) => (
               <li key={i}>
@@ -262,7 +263,7 @@ function PlaceCard({ place, activityIds }: { place: SummaryPlace; activityIds: M
 
       {has(place.nearby) && (
         <div className="summary-fact-block">
-          <h5>W okolicy</h5>
+          <h5>{t('W okolicy')}</h5>
           <ul>
             {place.nearby!.map((entry, i) => (
               <li key={i}>
@@ -275,11 +276,11 @@ function PlaceCard({ place, activityIds }: { place: SummaryPlace; activityIds: M
         </div>
       )}
 
-      <FactList title="Ciekawostki" items={place.facts} />
+      <FactList title={t('Ciekawostki')} items={place.facts} />
 
       {has(place.sources) && (
         <footer className="summary-place-sources">
-          Źródła: {place.sources!.map((source, i) => (
+          {t('Źródła:')} {place.sources!.map((source, i) => (
             <span key={i}>
               {i > 0 && ' · '}
               <a href={source.url} target="_blank" rel="noopener noreferrer">{source.label}</a>
@@ -336,11 +337,11 @@ export default function SummaryTab({ travel, travelId }: Props) {
           {summary.lead && <p className="summary-lead">{summary.lead}</p>}
           <div className="summary-chips">
             <span><CalendarDays size={13} /> {formatDate(travel.startDate)} – {formatDate(travel.endDate)}</span>
-            {!!metrics?.days && <span>{metrics.days} dni</span>}
+            {!!metrics?.days && <span>{metrics.days} {t('dni')}</span>}
             {(travel.countries ?? []).map(country => (
               <span key={country}><CountryFlag country={country} /> {country}</span>
             ))}
-            {!!metrics?.counts.cities && <span><MapPin size={13} /> {metrics.counts.cities} miast</span>}
+            {!!metrics?.counts.cities && <span><MapPin size={13} /> {metrics.counts.cities} {t('miast')}</span>}
             {!!travel.participants?.length && <span><Users size={13} /> {travel.participants.join(', ')}</span>}
           </div>
         </div>
@@ -349,30 +350,30 @@ export default function SummaryTab({ travel, travelId }: Props) {
       {/* ── metrics ── */}
       {metrics && (
         <div className="summary-metric-grid">
-          <MetricTile icon={Coins} value={formatCurrency(metrics.cost.totalPln)} label="Koszt całkowity" />
+          <MetricTile icon={Coins} value={formatCurrency(metrics.cost.totalPln)} label={t('Koszt całkowity')} />
           {metrics.cost.perDayPln != null && (
-            <MetricTile icon={Coins} value={formatCurrency(metrics.cost.perDayPln)} label="Koszt na dzień" />
+            <MetricTile icon={Coins} value={formatCurrency(metrics.cost.perDayPln)} label={t('Koszt na dzień')} />
           )}
-          <MetricTile icon={Route} value={formatDistance(metrics.distance.totalKm)} label="Przebyty dystans" />
-          <MetricTile icon={CalendarDays} value={metrics.days} label="Dni" />
-          <MetricTile icon={Landmark} value={metrics.counts.nights} label="Nocy w obiektach" />
-          <MetricTile icon={Compass} value={metrics.counts.activities} label="Aktywności" />
-          <MetricTile icon={Footprints} value={metrics.counts.otherTransports + metrics.counts.flights + metrics.counts.carTrips} label="Przejazdów" />
-          <MetricTile icon={BookOpen} value={metrics.counts.photos} label="Zdjęć" />
+          <MetricTile icon={Route} value={formatDistance(metrics.distance.totalKm)} label={t('Przebyty dystans')} />
+          <MetricTile icon={CalendarDays} value={metrics.days} label={t('Dni')} />
+          <MetricTile icon={Landmark} value={metrics.counts.nights} label={t('Nocy w obiektach')} />
+          <MetricTile icon={Compass} value={metrics.counts.activities} label={t('Aktywności')} />
+          <MetricTile icon={Footprints} value={metrics.counts.otherTransports + metrics.counts.flights + metrics.counts.carTrips} label={t('Przejazdów')} />
+          <MetricTile icon={BookOpen} value={metrics.counts.photos} label={t('Zdjęć')} />
         </div>
       )}
 
       {!hasSummary && (
         <EmptyState
           icon={Sparkles}
-          title="Brak podsumowania"
-          description="Wygeneruj rozbudowany opis podróży i odwiedzonych miejsc w edytorze albo uzupełnij go ręcznie."
+          title={t('Brak podsumowania')}
+          description={t('Wygeneruj rozbudowany opis podróży i odwiedzonych miejsc w edytorze albo uzupełnij go ręcznie.')}
         />
       )}
 
       {/* ── route ── */}
       {has(summary.route) && (
-        <Section icon={Route} title="Trasa" id="trasa">
+        <Section icon={Route} title={t('Trasa')} id="trasa">
           <ol className="summary-route">
             {summary.route!.map((leg, i) => (
               <li key={i}>
@@ -382,7 +383,7 @@ export default function SummaryTab({ travel, travelId }: Props) {
                 </a>
                 <div className="summary-route-meta">
                   {leg.transportIn && <span>{leg.transportIn}</span>}
-                  {!!leg.nights && <span>{leg.nights} nocy</span>}
+                  {!!leg.nights && <span>{leg.nights} {t('nocy')}</span>}
                   {leg.arrival && <span>{formatDate(leg.arrival)}</span>}
                 </div>
                 {has(leg.whatWasDone) && <p>{leg.whatWasDone!.join(' · ')}</p>}
@@ -394,7 +395,7 @@ export default function SummaryTab({ travel, travelId }: Props) {
 
       {/* ── narrative ── */}
       {has(summary.narrative) && (
-        <Section icon={BookOpen} title="Przebieg podróży" id="przebieg">
+        <Section icon={BookOpen} title={t('Przebieg podróży')} id="przebieg">
           <MarkdownText text={summary.narrative!} />
           {has(summary.phases) && (
             <div className="summary-phases">
@@ -412,7 +413,7 @@ export default function SummaryTab({ travel, travelId }: Props) {
 
       {/* ── places ── */}
       {has(summary.places) && (
-        <Section icon={MapPin} title={`Miejscowości (${summary.places!.length})`} id="miejscowosci">
+        <Section icon={MapPin} title={t('Miejscowości ({x})', { x: summary.places!.length })} id="miejscowosci">
           <div className="summary-places">
             {summary.places!.map((place, i) => (
               <PlaceCard key={`${place.city}-${i}`} place={place} activityIds={activityIds} />
@@ -423,7 +424,7 @@ export default function SummaryTab({ travel, travelId }: Props) {
 
       {/* ── attractions ── */}
       {has(summary.attractions) && (
-        <Section icon={Landmark} title="Odwiedzone obiekty" id="obiekty">
+        <Section icon={Landmark} title={t('Odwiedzone obiekty')} id="obiekty">
           <div className="summary-attractions">
             {summary.attractions!.map((attraction, i) => (
               <details key={i} className="summary-attraction">
@@ -434,16 +435,16 @@ export default function SummaryTab({ travel, travelId }: Props) {
                 </summary>
                 {attraction.whatItIs && <p>{attraction.whatItIs}</p>}
                 {attraction.history && <p>{attraction.history}</p>}
-                <FactList title="Co zobaczyć" items={attraction.whatToSee} />
+                <FactList title={t('Co zobaczyć')} items={attraction.whatToSee} />
                 {attraction.practical && (
                   <dl className="summary-definitions">
-                    <Definition label="Godziny" value={attraction.practical.opening} />
-                    <Definition label="Bilety" value={attraction.practical.tickets} />
-                    <Definition label="Ile czasu" value={attraction.practical.howLong} />
+                    <Definition label={t('Godziny')} value={attraction.practical.opening} />
+                    <Definition label={t('Bilety')} value={attraction.practical.tickets} />
+                    <Definition label={t('Ile czasu')} value={attraction.practical.howLong} />
                   </dl>
                 )}
-                <FactList title="Wskazówki" items={attraction.practical?.tips} />
-                <FactList title="Ciekawostki" items={attraction.facts} />
+                <FactList title={t('Wskazówki')} items={attraction.practical?.tips} />
+                <FactList title={t('Ciekawostki')} items={attraction.facts} />
               </details>
             ))}
           </div>
@@ -452,7 +453,7 @@ export default function SummaryTab({ travel, travelId }: Props) {
 
       {/* ── climate ── */}
       {has(summary.climate?.byCity) && (
-        <Section icon={ClimateIcon} title="Klimat i pogoda" id="klimat">
+        <Section icon={ClimateIcon} title={t('Klimat i pogoda')} id="klimat">
           {summary.seasonContext && <p className="summary-note">{summary.seasonContext}</p>}
           <div className="summary-climate-grid">
             {summary.climate!.byCity!.map((entry, i) => (
@@ -471,18 +472,18 @@ export default function SummaryTab({ travel, travelId }: Props) {
       {metrics && (
         <Section
           icon={Coins}
-          title="Przebieg w liczbach"
+          title={t('Przebieg w liczbach')}
           id="liczby"
           action={
             <button type="button" className="summary-toggle" onClick={() => setShowTable(v => !v)}>
-              {showTable ? 'Pokaż wykresy' : 'Pokaż tabelę'}
+              {showTable ? t('Pokaż wykresy') : t('Pokaż tabelę')}
             </button>
           }
         >
           {showTable ? (
             <div className="tab-table-container">
               <table className="tab-table">
-                <thead><tr><th>Data</th><th style={{ textAlign: 'right' }}>Koszt (PLN)</th><th style={{ textAlign: 'right' }}>Wydarzeń</th></tr></thead>
+                <thead><tr><th>{t('Data')}</th><th style={{ textAlign: 'right' }}>{t('Koszt (PLN)')}</th><th style={{ textAlign: 'right' }}>{t('Wydarzeń')}</th></tr></thead>
                 <tbody>
                   {metrics.daily.map(day => (
                     <tr key={day.date}>
@@ -497,19 +498,19 @@ export default function SummaryTab({ travel, travelId }: Props) {
           ) : (
             <div className="summary-chart-grid">
               <div>
-                <h5>Koszty według kategorii</h5>
+                <h5>{t('Koszty według kategorii')}</h5>
                 <CostBreakdown metrics={metrics} />
               </div>
               <div>
-                <h5>Koszt dzień po dniu</h5>
+                <h5>{t('Koszt dzień po dniu')}</h5>
                 <DailyCosts metrics={metrics} />
               </div>
               <div>
-                <h5>Intensywność dni</h5>
+                <h5>{t('Intensywność dni')}</h5>
                 <IntensityStrip metrics={metrics} />
               </div>
               <div>
-                <h5>Dystans według środka transportu</h5>
+                <h5>{t('Dystans według środka transportu')}</h5>
                 <ul className="summary-bar-list">
                   {modeData.map(entry => {
                     const max = Math.max(...modeData.map(m => m.km), 1)
@@ -524,7 +525,7 @@ export default function SummaryTab({ travel, travelId }: Props) {
                     )
                   })}
                 </ul>
-                <h5 style={{ marginTop: '1rem' }}>Koszty według źródła</h5>
+                <h5 style={{ marginTop: '1rem' }}>{t('Koszty według źródła')}</h5>
                 <ul className="summary-bar-list">
                   {metrics.cost.bySource.map((entry, i) => {
                     const max = Math.max(...metrics.cost.bySource.map(s => s.amountPln), 1)
@@ -547,29 +548,29 @@ export default function SummaryTab({ travel, travelId }: Props) {
 
       {/* ── culture ── */}
       {(has(summary.culture) || has(summary.events) || has(summary.context)) && (
-        <Section icon={Globe2} title="Kultura i kontekst" id="kultura">
+        <Section icon={Globe2} title={t('Kultura i kontekst')} id="kultura">
           <div className="summary-two-col">
             <dl className="summary-definitions">
-              <Definition label="Język" value={summary.culture?.languageNotes} />
-              <Definition label="Religia" value={summary.culture?.religion} />
-              <Definition label="Sztuka i architektura" value={summary.culture?.artAndArchitecture} />
-              <Definition label="Muzyka i film" value={summary.culture?.musicAndFilm} />
-              <Definition label="Gospodarka" value={summary.context?.economy} />
-              <Definition label="Życie codzienne" value={summary.context?.dailyLife} />
-              <Definition label="Najnowsza historia" value={summary.context?.recentHistory} />
+              <Definition label={t('Język')} value={summary.culture?.languageNotes} />
+              <Definition label={t('Religia')} value={summary.culture?.religion} />
+              <Definition label={t('Sztuka i architektura')} value={summary.culture?.artAndArchitecture} />
+              <Definition label={t('Muzyka i film')} value={summary.culture?.musicAndFilm} />
+              <Definition label={t('Gospodarka')} value={summary.context?.economy} />
+              <Definition label={t('Życie codzienne')} value={summary.context?.dailyLife} />
+              <Definition label={t('Najnowsza historia')} value={summary.context?.recentHistory} />
             </dl>
             <div>
-              <FactList title="Etykieta" items={summary.culture?.etiquette} />
-              <FactList title="Zwyczaje" items={summary.culture?.customs} />
+              <FactList title={t('Etykieta')} items={summary.culture?.etiquette} />
+              <FactList title={t('Zwyczaje')} items={summary.culture?.customs} />
             </div>
           </div>
           {has(summary.events) && (
             <div className="summary-events">
               {summary.events!.map((event, i) => (
-                <div key={i} className={`summary-event${event.happenedDuringTrip ? ' during' : ''}`}>
+                <div key={i} className={`summary-event${event.happenedDuringTrip ? ` ${t('during')}` : ''}`}>
                   <div className="summary-event-head">
                     <strong>{event.name}</strong>
-                    {event.happenedDuringTrip && <span className="summary-badge">w trakcie podróży</span>}
+                    {event.happenedDuringTrip && <span className="summary-badge">{t('w trakcie podróży')}</span>}
                   </div>
                   <div className="summary-event-meta">
                     {event.when && <span>{event.when}</span>}
@@ -585,24 +586,24 @@ export default function SummaryTab({ travel, travelId }: Props) {
 
       {/* ── practical ── */}
       {(has(summary.practical) || has(summary.glossary)) && (
-        <Section icon={UtensilsCrossed} title="Informacje praktyczne" id="praktyczne">
+        <Section icon={UtensilsCrossed} title={t('Informacje praktyczne')} id="praktyczne">
           <dl className="summary-definitions summary-two-col">
-            <Definition label="Waluta" value={[summary.practical?.currency?.code, summary.practical?.currency?.notes].filter(Boolean).join(' — ') || null} />
-            <Definition label="Płatności" value={summary.practical?.payments} />
-            <Definition label="Język" value={summary.practical?.language} />
-            <Definition label="Internet / SIM" value={summary.practical?.connectivity} />
-            <Definition label="Gniazdko" value={[summary.practical?.power?.plug, summary.practical?.power?.voltage].filter(Boolean).join(', ') || null} />
-            <Definition label="Godziny otwarcia" value={summary.practical?.openingHours} />
-            <Definition label="Napiwki" value={summary.practical?.tipping} />
-            <Definition label="Bezpieczeństwo" value={summary.practical?.safetyNotes} />
-            <Definition label="Zdrowie" value={summary.practical?.healthNotes} />
-            <Definition label="Strefa czasowa" value={summary.practical?.timezone} />
-            <Definition label="Wjazd" value={summary.practical?.entryRules} />
+            <Definition label={t('Waluta')} value={[summary.practical?.currency?.code, summary.practical?.currency?.notes].filter(Boolean).join(' — ') || null} />
+            <Definition label={t('Płatności')} value={summary.practical?.payments} />
+            <Definition label={t('Język')} value={summary.practical?.language} />
+            <Definition label={t('Internet / SIM')} value={summary.practical?.connectivity} />
+            <Definition label={t('Gniazdko')} value={[summary.practical?.power?.plug, summary.practical?.power?.voltage].filter(Boolean).join(', ') || null} />
+            <Definition label={t('Godziny otwarcia')} value={summary.practical?.openingHours} />
+            <Definition label={t('Napiwki')} value={summary.practical?.tipping} />
+            <Definition label={t('Bezpieczeństwo')} value={summary.practical?.safetyNotes} />
+            <Definition label={t('Zdrowie')} value={summary.practical?.healthNotes} />
+            <Definition label={t('Strefa czasowa')} value={summary.practical?.timezone} />
+            <Definition label={t('Wjazd')} value={summary.practical?.entryRules} />
           </dl>
-          <FactList title="Transport między miastami" items={summary.practical?.transportBetweenCities} />
+          <FactList title={t('Transport między miastami')} items={summary.practical?.transportBetweenCities} />
           {has(summary.glossary) && (
             <div className="summary-fact-block">
-              <h5>Słowniczek</h5>
+              <h5>{t('Słowniczek')}</h5>
               <dl className="summary-definitions summary-two-col">
                 {summary.glossary!.map((entry, i) => (
                   <div className="summary-definition" key={i}>
@@ -618,7 +619,7 @@ export default function SummaryTab({ travel, travelId }: Props) {
 
       {/* ── sources ── */}
       {has(summary.sources) && (
-        <Section icon={BookOpen} title="Źródła" id="zrodla">
+        <Section icon={BookOpen} title={t('Źródła')} id="zrodla">
           <ul className="summary-sources">
             {summary.sources!.map((source, i) => (
               <li key={i}>
@@ -629,9 +630,9 @@ export default function SummaryTab({ travel, travelId }: Props) {
           </ul>
           {summary.generatedAt && (
             <p className="summary-note">
-              Wygenerowano {formatDate(summary.generatedAt.slice(0, 10))}
-              {summary.generatedBy && ` modelem ${summary.generatedBy}`}
-              {summary.editedAt && `, edytowano ${formatDate(summary.editedAt.slice(0, 10))}`}.
+              {t('Wygenerowano')} {formatDate(summary.generatedAt.slice(0, 10))}
+              {summary.generatedBy && ` ${t('modelem {generatedBy}', { generatedBy: summary.generatedBy })}`}
+              {summary.editedAt && t(', edytowano {x}', { x: formatDate(summary.editedAt.slice(0, 10)) })}.
             </p>
           )}
         </Section>

@@ -22,30 +22,31 @@ import type { Photo } from '../../types'
 import QueuedImage from '../../components/ui/QueuedImage'
 import { purchaseCategoryIcon } from '../../config/purchaseIcons'
 import { JourneyHero } from '../../features/journey/JourneyView'
+import { t } from '../../i18n'
 
 interface Props { travel: any; travelId: string; onOpenPhotos?: () => void; onPickDay?: (date: string) => void }
 
 // ─── category config ──────────────────────────────────────────────────────────
 
 const CATEGORY_CFG: Record<string, { icon: LucideIcon; color: string; label: string }> = {
-  transport:        { icon: Plane, color: '#c2392d', label: 'Transport' },
-  zakwaterowanie:   { icon: Bed, color: '#2c64a8', label: 'Zakwaterowanie' },
-  jedzenie:         { icon: Utensils, color: '#3e8a46', label: 'Jedzenie' },
-  atrakcje:         { icon: MapPin, color: '#b7791f', label: 'Atrakcje' },
-  zakupy:           { icon: ShoppingBag, color: '#8a4fb5', label: 'Zakupy' },
-  'pamiątki':       { icon: Gift, color: '#8a4fb5', label: 'Zakupy' },
-  inne:             { icon: Store, color: '#6b7c8e', label: 'Inne' },
+  transport:        { icon: Plane, color: '#c2392d', label: t('Transport') },
+  zakwaterowanie:   { icon: Bed, color: '#2c64a8', label: t('Zakwaterowanie') },
+  jedzenie:         { icon: Utensils, color: '#3e8a46', label: t('Jedzenie') },
+  atrakcje:         { icon: MapPin, color: '#b7791f', label: t('Atrakcje') },
+  zakupy:           { icon: ShoppingBag, color: '#8a4fb5', label: t('Zakupy') },
+  'pamiątki':       { icon: Gift, color: '#8a4fb5', label: t('Zakupy') },
+  inne:             { icon: Store, color: '#6b7c8e', label: t('Inne') },
 }
 const TRANSPORT_CFG: Record<string, { icon: LucideIcon; label: string; color: string }> = {
   // colours follow TRANSPORT_CONFIG so every view agrees on one hue per mode
-  flight:   { icon: Plane, label: 'Loty', color: TRANSPORT_CONFIG.flight.color },
-  car:      { icon: Car, label: 'Samochód', color: TRANSPORT_CONFIG.car.color },
-  train:    { icon: Train, label: 'Pociągi', color: TRANSPORT_CONFIG.train.color },
-  bus:      { icon: Bus, label: 'Autobusy', color: TRANSPORT_CONFIG.bus.color },
-  ferry:    { icon: Ship, label: 'Promy', color: TRANSPORT_CONFIG.ferry.color },
-  taxi:     { icon: Car, label: 'Taxi', color: TRANSPORT_CONFIG.taxi.color },
-  'tuk-tuk':{ icon: Car, label: 'Tuk-tuk', color: TRANSPORT_CONFIG['tuk-tuk'].color },
-  scooter:  { icon: Car, label: 'Skuter', color: TRANSPORT_CONFIG.scooter.color },
+  flight:   { icon: Plane, label: t('Loty'), color: TRANSPORT_CONFIG.flight.color },
+  car:      { icon: Car, label: t('Samochód'), color: TRANSPORT_CONFIG.car.color },
+  train:    { icon: Train, label: t('Pociągi'), color: TRANSPORT_CONFIG.train.color },
+  bus:      { icon: Bus, label: t('Autobusy'), color: TRANSPORT_CONFIG.bus.color },
+  ferry:    { icon: Ship, label: t('Promy'), color: TRANSPORT_CONFIG.ferry.color },
+  taxi:     { icon: Car, label: t('Taxi'), color: TRANSPORT_CONFIG.taxi.color },
+  'tuk-tuk':{ icon: Car, label: t('Tuk-tuk'), color: TRANSPORT_CONFIG['tuk-tuk'].color },
+  scooter:  { icon: Car, label: t('Skuter'), color: TRANSPORT_CONFIG.scooter.color },
 }
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
@@ -135,15 +136,15 @@ function AccommodationCard({ acc }: { acc: any }) {
   const provider = acc.provider || acc.usługodawca
 
   const amenities = [
-    acc.beds      && `${acc.beds} ${acc.beds === 1 ? 'łóżko' : acc.beds < 5 ? 'łóżka' : 'łóżek'}`,
-    acc.kitchen   && 'Kuchnia',
+    acc.beds      && `${acc.beds} ${acc.beds === 1 ? t('łóżko') : acc.beds < 5 ? t('łóżka') : t('łóżek')}`,
+    acc.kitchen   && t('Kuchnia'),
     acc.wifi      && 'WiFi',
-    acc.airConditioning && 'Klimatyzacja',
-    acc.washingMachine  && 'Pralka',
-    acc.balcony   && 'Balkon',
-    acc.elevator  && 'Winda',
+    acc.airConditioning && t('Klimatyzacja'),
+    acc.washingMachine  && t('Pralka'),
+    acc.balcony   && t('Balkon'),
+    acc.elevator  && t('Winda'),
     acc.checkInType && `${acc.checkInType}`,
-    acc.floor != null && acc.floor !== '' && `${acc.floor === 0 ? 'Parter' : `${acc.floor} piętro`}`,
+    acc.floor != null && acc.floor !== '' && `${acc.floor === 0 ? t('Parter') : t('{floor} piętro', { floor: acc.floor })}`,
   ].filter(Boolean) as string[]
 
   const fsIdx = fullscreen ?? 0
@@ -234,7 +235,7 @@ function AccommodationCard({ acc }: { acc: any }) {
           <div className="accommodation-dates-section">
             <div className="accommodation-dates-row">
               <div className="accommodation-date-item">
-                <div className="accommodation-date-label"><LogIn size={11} /> Zameldowanie</div>
+                <div className="accommodation-date-label"><LogIn size={11} /> {t('Zameldowanie')}</div>
                 <div className="accommodation-date-value">
                   {formatDate(acc.checkIn, 'dd-MM-yyyy')}
                   {acc.checkIn?.includes('T') && (
@@ -248,7 +249,7 @@ function AccommodationCard({ acc }: { acc: any }) {
                 <div className="accommodation-nights">→ {pluralize(nights, 'noc', 'noce', 'nocy')}</div>
               )}
               <div className="accommodation-date-item">
-                <div className="accommodation-date-label"><LogOut size={11} /> Wymeldowanie</div>
+                <div className="accommodation-date-label"><LogOut size={11} /> {t('Wymeldowanie')}</div>
                 <div className="accommodation-date-value">
                   {formatDate(acc.checkOut, 'dd-MM-yyyy')}
                   {acc.checkOut?.includes('T') && (
@@ -263,7 +264,7 @@ function AccommodationCard({ acc }: { acc: any }) {
         )}
         {acc.price != null && acc.price > 0 && (
           <div className="accommodation-price">
-            <div className="accommodation-price-label">Koszt pobytu</div>
+            <div className="accommodation-price-label">{t('Koszt pobytu')}</div>
             <div className="accommodation-price-value">{formatPriceWithPln(acc.price, acc.currency, acc.pricePln)}</div>
             {perNight !== null && (
               <div className="accommodation-price-per-night">
@@ -358,16 +359,16 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos, onPickDay 
     ...other.map(o => ({ ...o, _tp: o.type ?? 'other' })),
   ]
 
-  const totalKm   = allTransport.reduce((s, t) => s + (t.distance ?? 0), 0)
-  const totalMins = allTransport.reduce((s, t) => s + parseDurationToMins(t.duration), 0)
-  const totalTransportCostFromItems = allTransport.reduce((s, t) => s + storedPlnCost(t), 0)
+  const totalKm   = allTransport.reduce((s, entry) => s + (entry.distance ?? 0), 0)
+  const totalMins = allTransport.reduce((s, entry) => s + parseDurationToMins(entry.duration), 0)
+  const totalTransportCostFromItems = allTransport.reduce((s, entry) => s + storedPlnCost(entry), 0)
   const totalTransportCost = categoryTotals.transport ?? totalTransportCostFromItems
 
   const transportByType: Record<string, any[]> = {}
-  for (const t of allTransport) {
-    const tp = t._tp
+  for (const entry of allTransport) {
+    const tp = entry._tp
     if (!transportByType[tp]) transportByType[tp] = []
-    transportByType[tp].push(t)
+    transportByType[tp].push(entry)
   }
   const topTransportTypes = Object.entries(transportByType)
     .sort((a, b) => b[1].length - a[1].length)
@@ -397,12 +398,12 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos, onPickDay 
         color: TYPE_COLORS.car,
       })),
     ...(mapData?.otherTransports ?? [])
-      .filter((t: any) => t.fromCoordinates && t.toCoordinates)
-      .map((t: any) => ({
-        from: t.fromCoordinates as [number, number],
-        to: t.toCoordinates as [number, number],
-        gpsPoints: t.hasGPS ? (t.gpsCoordinates as [number, number][]) : undefined,
-        color: TYPE_COLORS[t.type] ?? '#718096',
+      .filter((entry: any) => entry.fromCoordinates && entry.toCoordinates)
+      .map((entry: any) => ({
+        from: entry.fromCoordinates as [number, number],
+        to: entry.toCoordinates as [number, number],
+        gpsPoints: entry.hasGPS ? (entry.gpsCoordinates as [number, number][]) : undefined,
+        color: TYPE_COLORS[entry.type] ?? '#718096',
       })),
   ]
 
@@ -434,7 +435,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos, onPickDay 
 
       {/* ── 2. Gallery + Mini Map ── */}
       {(photos.length > 0 || miniMapRoutes.length > 0) && (
-        <div className={`overview-full-width gallery-map-container${photos.length === 0 || miniMapRoutes.length === 0 ? ' gallery-map-single' : ''}`}>
+        <div className={`overview-full-width gallery-map-container${photos.length === 0 || miniMapRoutes.length === 0 ? ` ${t('gallery-map-single')}` : ''}`}>
           {/* Gallery */}
           {photos.length > 0 && (
             <div className="gallery-section">
@@ -460,7 +461,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos, onPickDay 
                     <div className="photo-preview-more-content">
                       <Camera size={22} />
                       <span>+{photos.length - 11}</span>
-                      <div style={{ fontSize: '0.7rem', marginTop: 2, opacity: 0.8 }}>więcej zdjęć</div>
+                      <div style={{ fontSize: '0.7rem', marginTop: 2, opacity: 0.8 }}>{t('więcej zdjęć')}</div>
                     </div>
                   </button>
                 )}
@@ -481,7 +482,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos, onPickDay 
       {expenses.length > 0 && (
         <div className={`info-section ${accs.length > 0 ? 'overview-two-cols' : 'overview-full-width'} budget-enhanced-section`}>
           <div className="info-section-title">
-            <Wallet size={16} /> Budżet
+            <Wallet size={16} /> {t('Budżet')}
           </div>
 
           {/* 3 stat cards */}
@@ -490,21 +491,21 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos, onPickDay 
               <div className="stat-emoji"><Wallet /></div>
               <div className="stat-content">
                 <div className="stat-value">{formatCurrency(totalPln)}</div>
-                <div className="stat-label">PLN wydano</div>
+                <div className="stat-label">{t('PLN wydano')}</div>
               </div>
             </div>
             <div className="stat-card gradient-primary">
               <div className="stat-emoji"><Calendar /></div>
               <div className="stat-content">
                 <div className="stat-value">{formatCurrency(avgPerDay)} × {durationDays}</div>
-                <div className="stat-label">Średnia dzienna × Dni</div>
+                <div className="stat-label">{t('Średnia dzienna × Dni')}</div>
               </div>
             </div>
             <div className="stat-card gradient-tertiary">
               <div className="stat-emoji"><CreditCard /></div>
               <div className="stat-content">
                 <div className="stat-value">{expenses.length}</div>
-                <div className="stat-label">Liczba wydatków</div>
+                <div className="stat-label">{t('Liczba wydatków')}</div>
               </div>
             </div>
           </div>
@@ -515,7 +516,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos, onPickDay 
             {topExpenses.length > 0 && (
               <div className="budget-column-left">
                 <div className="budget-section-subtitle">
-                  <Trophy size={13} /> Największe wydatki
+                  <Trophy size={13} /> {t('Największe wydatki')}
                 </div>
                 <div className="budget-expenses-list">
                   {topExpenses.map((exp: any, idx: number) => {
@@ -548,7 +549,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos, onPickDay 
             {sortedCategories.length > 0 && (
               <div className="budget-column-right">
                 <div className="budget-section-subtitle">
-                  Wydatki według kategorii
+                  {t('Wydatki według kategorii')}
                 </div>
                 <DonutChart total={totalPln} segments={chartSegments} />
                 <div className="budget-category-legend">
@@ -623,7 +624,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos, onPickDay 
       {allTransport.length > 0 && (
         <div className={`info-section ${souvenirsArr.length > 0 ? 'overview-two-cols' : 'overview-full-width'} transport-summary-card-enhanced`}>
           <div className="info-section-title">
-            <Route size={16} /> Transport
+            <Route size={16} /> {t('Transport')}
           </div>
 
           <div className="global-stats" style={{ marginBottom: '1rem' }}>
@@ -632,7 +633,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos, onPickDay 
                 <div className="stat-emoji"><Ruler /></div>
                 <div className="stat-content">
                   <div className="stat-value">{formatDistance(totalKm)}</div>
-                  <div className="stat-label">Kilometrów</div>
+                  <div className="stat-label">{t('Kilometrów')}</div>
                 </div>
               </div>
             )}
@@ -641,7 +642,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos, onPickDay 
                 <div className="stat-emoji"><Clock /></div>
                 <div className="stat-content">
                   <div className="stat-value">{formatDuration(totalMins)}</div>
-                  <div className="stat-label">W drodze</div>
+                  <div className="stat-label">{t('W drodze')}</div>
                 </div>
               </div>
             )}
@@ -650,7 +651,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos, onPickDay 
                 <div className="stat-emoji"><CreditCard /></div>
                 <div className="stat-content">
                   <div className="stat-value">{formatCurrency(totalTransportCost)}</div>
-                  <div className="stat-label">Koszt transportu</div>
+                  <div className="stat-label">{t('Koszt transportu')}</div>
                 </div>
               </div>
             )}
@@ -658,7 +659,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos, onPickDay 
               <div className="stat-emoji"><Route /></div>
               <div className="stat-content">
                 <div className="stat-value">{allTransport.length}</div>
-                <div className="stat-label">Przejazdów</div>
+                <div className="stat-label">{t('Przejazdów')}</div>
               </div>
             </div>
           </div>
@@ -668,8 +669,8 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos, onPickDay 
               <div className="transport-types-grid">
                 {topTransportTypes.map(([type, items]) => {
                   const cfg = TRANSPORT_CFG[type] ?? { icon: Route, label: type, color: '#718096' }
-                  const typeKm = items.reduce((s: number, t: any) => s + (t.distance ?? 0), 0)
-                  const typeCost = items.reduce((s: number, t: any) => s + storedPlnCost(t), 0)
+                  const typeKm = items.reduce((s: number, entry: any) => s + (entry.distance ?? 0), 0)
+                  const typeCost = items.reduce((s: number, entry: any) => s + storedPlnCost(entry), 0)
                   return (
                     <div key={type} className="transport-type-card">
                       <div className="transport-type-header">
@@ -710,7 +711,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos, onPickDay 
                             )
                           })}
                         {items.length > 3 && (
-                          <div className="transport-type-more">+{items.length - 3} więcej</div>
+                          <div className="transport-type-more">+{items.length - 3} {t('więcej')}</div>
                         )}
                       </div>
                     </div>
@@ -726,7 +727,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos, onPickDay 
       {souvenirsArr.length > 0 && (
         <div className={`info-section ${allTransport.length > 0 ? '' : 'overview-full-width'} souvenirs-card-enhanced`}>
           <div className="info-section-title">
-            <Gift size={16} /> Zakupy
+            <Gift size={16} /> {t('Zakupy')}
           </div>
 
           <div className="global-stats" style={{ marginBottom: '1rem' }}>
@@ -734,14 +735,14 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos, onPickDay 
               <div className="stat-emoji"><Gift /></div>
               <div className="stat-content">
                 <div className="stat-value">{formatCurrency(totalSouvenirPln)}</div>
-                <div className="stat-label">PLN wydano</div>
+                <div className="stat-label">{t('PLN wydano')}</div>
               </div>
             </div>
             <div className="stat-card gradient-tertiary">
               <div className="stat-emoji"><Calculator /></div>
               <div className="stat-content">
                 <div className="stat-value">{formatCurrency(avgSouvenirPln)}</div>
-                <div className="stat-label">PLN średnio</div>
+                <div className="stat-label">{t('PLN średnio')}</div>
               </div>
             </div>
           </div>

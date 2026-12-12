@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronDown, Copy, Pencil, Plus, Trash2 } from 'lucide-react'
+import { locale, t } from '../../i18n'
 
 /* Shared building blocks of the travel editor's record steps (Noclegi, Transport,
    Wydatki, Podsumowanie): one header with figures, chip filters with counts,
@@ -28,7 +29,7 @@ export function EdStep({ title, lead, figures, actions, toolbar, children, class
 }
 
 export interface Chip<K extends string> { key: K; label: string; count?: number; icon?: ReactNode }
-export function EdChips<K extends string>({ chips, value, onChange, label = 'Filtr' }: {
+export function EdChips<K extends string>({ chips, value, onChange, label = t('Filtr') }: {
   chips: Chip<K>[]; value: K; onChange: (k: K) => void; label?: string
 }) {
   return <div className="ed-chips" role="group" aria-label={label}>
@@ -40,7 +41,7 @@ export function EdChips<K extends string>({ chips, value, onChange, label = 'Fil
 }
 
 /** Primary "Dodaj" button; with several kinds it opens a small menu. */
-export function EdAdd({ label = 'Dodaj', options, onAdd }: {
+export function EdAdd({ label = t('Dodaj'), options, onAdd }: {
   label?: string; options?: Array<{ key: string; label: string; icon?: ReactNode }>; onAdd: (key?: string) => void
 }) {
   const [open, setOpen] = useState(false)
@@ -73,7 +74,7 @@ export function EdAdd({ label = 'Dodaj', options, onAdd }: {
 
 const dayKey = (iso?: string) => (iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(0, 10) : '')
 
-export function groupByDay<T>(items: T[], dateOf: (t: T) => string | undefined) {
+export function groupByDay<T>(items: T[], dateOf: (entry: T) => string | undefined) {
   const sorted = [...items].sort((a, b) => (dateOf(a) || '9999').localeCompare(dateOf(b) || '9999'))
   const groups: Array<{ day: string; items: T[] }> = []
   for (const it of sorted) {
@@ -86,19 +87,19 @@ export function groupByDay<T>(items: T[], dateOf: (t: T) => string | undefined) 
 
 const dayDate = (day: string) => new Date(`${day}T12:00:00Z`)
 export function dayLabel(day: string, tripStart?: string) {
-  if (!day) return { main: 'Bez daty', sub: '' }
+  if (!day) return { main: t('Bez daty'), sub: '' }
   const d = dayDate(day)
-  const main = d.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
+  const main = d.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
   let sub = ''
   if (tripStart && dayKey(tripStart)) {
     const n = Math.round((d.getTime() - dayDate(dayKey(tripStart)).getTime()) / 86400000) + 1
-    sub = n >= 1 ? `Dzień ${n}` : n === 0 ? 'Dzień przed wyjazdem' : `${-n + 1} dni przed wyjazdem`
+    sub = n >= 1 ? t('Dzień {n}', { n }) : n === 0 ? t('Dzień przed wyjazdem') : t('{x} dni przed wyjazdem', { x: -n + 1 })
   }
   return { main, sub }
 }
 
 export function EdDays<T>({ items, dateOf, tripStart, render }: {
-  items: T[]; dateOf: (t: T) => string | undefined; tripStart?: string; render: (t: T) => ReactNode
+  items: T[]; dateOf: (entry: T) => string | undefined; tripStart?: string; render: (entry: T) => ReactNode
 }) {
   return <div className="ed-days">
     {groupByDay(items, dateOf).map(g => {
@@ -123,7 +124,7 @@ export function EdRow({ icon, media, tone, title, meta, badges, price, priceNote
   return <div className={`ed-row${tone ? ` is-${tone}` : ''}`} role="button" tabIndex={0} onClick={onOpen}
     onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen() } }}>
     <span className="ed-row-time">{time}</span>
-    <span className={`ed-row-icon${media ? ' has-media' : ''}`} aria-hidden="true">{media ?? icon}</span>
+    <span className={`ed-row-icon${media ? ` ${t('has-media')}` : ''}`} aria-hidden="true">{media ?? icon}</span>
     <span className="ed-row-body">
       <span className="ed-row-title"><span className="ed-row-title-text">{title}</span>{badges}</span>
       {parts.length > 0 && <span className="ed-row-meta">{parts.map((p, i) => <span key={i}>{p}</span>)}</span>}
@@ -131,9 +132,9 @@ export function EdRow({ icon, media, tone, title, meta, badges, price, priceNote
     {(price || priceNote) && <span className="ed-row-price">{price && <b>{price}</b>}{priceNote && <small>{priceNote}</small>}</span>}
     <span className="ed-row-actions">
       {extraActions?.map(a => <button key={a.label} type="button" title={a.label} aria-label={a.label} className={a.danger ? 'is-danger' : undefined} onClick={stop(a.onClick)}>{a.icon}</button>)}
-      <button type="button" title="Edytuj" aria-label="Edytuj" onClick={stop(onEdit ?? onOpen)}><Pencil size={15} /></button>
-      {onDuplicate && <button type="button" title="Duplikuj" aria-label="Duplikuj" onClick={stop(onDuplicate)}><Copy size={15} /></button>}
-      {onDelete && <button type="button" title="Usuń" aria-label="Usuń" className="is-danger" onClick={stop(onDelete)}><Trash2 size={15} /></button>}
+      <button type="button" title={t('Edytuj')} aria-label={t('Edytuj')} onClick={stop(onEdit ?? onOpen)}><Pencil size={15} /></button>
+      {onDuplicate && <button type="button" title={t('Duplikuj')} aria-label={t('Duplikuj')} onClick={stop(onDuplicate)}><Copy size={15} /></button>}
+      {onDelete && <button type="button" title={t('Usuń')} aria-label={t('Usuń')} className="is-danger" onClick={stop(onDelete)}><Trash2 size={15} /></button>}
     </span>
   </div>
 }
@@ -152,7 +153,7 @@ export function EdEmpty({ icon, title, text, action }: { icon?: ReactNode; title
 }
 
 export function EdLoading({ rows = 3 }: { rows?: number }) {
-  return <div className="ed-rows ed-loading" aria-busy="true" aria-label="Wczytywanie">
+  return <div className="ed-rows ed-loading" aria-busy="true" aria-label={t('Wczytywanie')}>
     {Array.from({ length: rows }, (_, i) => <div key={i} className="ed-row is-skeleton"><span /><span /><span /></div>)}
   </div>
 }
@@ -173,17 +174,17 @@ export function useEdToast() {
 /* ── Formatting ────────────────────────────────────────────────────────── */
 
 export const fmtMoney = (n: number, cur = 'PLN') =>
-  `${n.toLocaleString('pl-PL', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} ${cur}`
+  `${n.toLocaleString(locale, { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} ${cur}`
 
 export const fmtTime = (iso?: string) => (iso && /T\d{2}:\d{2}/.test(iso) ? iso.slice(11, 16) : '')
 
 export const fmtShortDate = (iso?: string) => {
   const d = dayKey(iso)
-  return d ? dayDate(d).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : ''
+  return d ? dayDate(d).toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }) : ''
 }
 
 /** Sum of PLN values; returns null when nothing has a price. */
-export function sumPln<T>(items: T[], pln: (t: T) => number | null | undefined) {
+export function sumPln<T>(items: T[], pln: (entry: T) => number | null | undefined) {
   let total = 0; let any = false
   for (const it of items) { const v = pln(it); if (typeof v === 'number' && Number.isFinite(v) && v > 0) { total += v; any = true } }
   return any ? total : null

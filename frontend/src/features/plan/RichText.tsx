@@ -1,6 +1,7 @@
 import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { htmlToMd, mdToHtml, nodesToMd } from './markdownHtml'
 import { setActiveEditor } from './ribbonTarget'
+import { t } from '../../i18n'
 
 interface Props {
   value: string
@@ -50,7 +51,7 @@ export default function RichText({ value, onChange, placeholder, label, onSlash,
       if (cmd) { e.preventDefault(); document.execCommand(cmd); emit(); return }
       if (k === 'k') {
         e.preventDefault()
-        const url = window.prompt('Adres linku', 'https://')
+        const url = window.prompt(t('Adres linku'), 'https://')
         if (url && /^https?:\/\//i.test(url)) { document.execCommand('createLink', false, url); emit() }
         return
       }
@@ -120,7 +121,7 @@ export default function RichText({ value, onChange, placeholder, label, onSlash,
     role="textbox"
     aria-multiline="true"
     aria-label={label}
-    data-placeholder={placeholder ?? 'Pisz tutaj… „/” wstawia kartę'}
+    data-placeholder={placeholder ?? t('Pisz tutaj… „/” wstawia kartę')}
     onFocus={() => { document.execCommand('defaultParagraphSeparator', false, 'p'); setActiveEditor(ref.current, emit) }}
     onBlur={emit}
     onInput={onInput}

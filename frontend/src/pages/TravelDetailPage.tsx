@@ -24,17 +24,17 @@ import type { Travel } from '../types'
 const JourneyView = lazy(() => import('../features/journey/JourneyView'))
 
 const TABS: Array<{ id: string; label: string; icon: AppIconName }> = [
-  { id: 'overview', label: 'Przegląd', icon: 'dashboard' },
-  { id: 'plan', label: 'Plan', icon: 'file' },
-  { id: 'map', label: 'Mapa', icon: 'map' },
-  { id: 'journey', label: 'Oś czasu', icon: 'route' },
-  { id: 'photos', label: 'Zdjęcia', icon: 'camera' },
-  { id: 'transport', label: 'Transport', icon: 'plane' },
-  { id: 'expenses', label: 'Wydatki', icon: 'wallet' },
-  { id: 'summary', label: 'Podsumowanie', icon: 'file' },
+  { id: 'overview', label: t('Przegląd'), icon: 'dashboard' },
+  { id: 'plan', label: t('Plan'), icon: 'file' },
+  { id: 'map', label: t('Mapa'), icon: 'map' },
+  { id: 'journey', label: t('Oś czasu'), icon: 'route' },
+  { id: 'photos', label: t('Zdjęcia'), icon: 'camera' },
+  { id: 'transport', label: t('Transport'), icon: 'plane' },
+  { id: 'expenses', label: t('Wydatki'), icon: 'wallet' },
+  { id: 'summary', label: t('Podsumowanie'), icon: 'file' },
 ]
 
-const VALID_TABS = new Set(TABS.map(t => t.id))
+const VALID_TABS = new Set(TABS.map(entry => entry.id))
 
 /** What the day windows at the top of each tab hold (Przegląd places its own below the trip summary). */
 const DAY_WINDOWS: Record<string, DayWindowMode> = {
@@ -61,7 +61,7 @@ function Manifest({ travel, travelId, variant = 'panel', actions }: { travel: Tr
   const cities = travel.visitedCities?.length ?? travel.odwiedzone_miasta?.length ?? 0
   const totalPln = expenses.reduce((s, e) => s + (e.amountPln ?? 0), 0)
   const km = [...(transport?.flights ?? []), ...(transport?.carTrips ?? []), ...(transport?.other ?? [])]
-    .reduce((s, t) => s + (Number(t.distance) || 0), 0)
+    .reduce((s, v) => s + (Number(v.distance) || 0), 0)
   const modeCounts: Record<string, number> = {}
   if (transport?.flights?.length) modeCounts.flight = transport.flights.length
   if (transport?.carTrips?.length) modeCounts.car = transport.carTrips.length
@@ -71,21 +71,21 @@ function Manifest({ travel, travelId, variant = 'panel', actions }: { travel: Tr
 
   // prio: 1 always shown in the top bar, higher numbers drop out first when it gets narrow
   const cells: Array<{ label: string; value: React.ReactNode; wide?: boolean; prio: number }> = [
-    { label: 'Termin', value: <>{formatDate(travel.startDate, 'd MMM')} – {formatDate(travel.endDate, 'd MMM yyyy')}</>, wide: true, prio: 1 },
-    { label: 'Czas trwania', value: pluralize(days, 'dzień', 'dni', 'dni'), prio: 1 },
-    { label: 'Kraje i miasta', value: <>{travel.countries?.length ?? 0} / {cities}</>, prio: 3 },
-    { label: 'Noclegi', value: travel.accommodation?.length ?? 0, prio: 3 },
-    ...(km > 0 ? [{ label: 'Dystans', value: formatDistance(km), prio: 2 }] : []),
-    ...(totalPln > 0 ? [{ label: 'Wydatki', value: formatCurrency(Math.round(totalPln)), prio: 1 }] : []),
-    ...(totalPln > 0 && days > 0 ? [{ label: 'Na dzień', value: formatCurrency(Math.round(totalPln / days)), prio: 2 }] : []),
-    { label: 'Aktywności', value: activities, prio: 4 },
-    { label: 'Zakupy', value: purchases, prio: 4 },
-    { label: 'Zdjęcia', value: photos.length, prio: 3 },
+    { label: t('Termin'), value: <>{formatDate(travel.startDate, 'd MMM')} – {formatDate(travel.endDate, 'd MMM yyyy')}</>, wide: true, prio: 1 },
+    { label: t('Czas trwania'), value: pluralize(days, 'dzień', 'dni', 'dni'), prio: 1 },
+    { label: t('Kraje i miasta'), value: <>{travel.countries?.length ?? 0} / {cities}</>, prio: 3 },
+    { label: t('Noclegi'), value: travel.accommodation?.length ?? 0, prio: 3 },
+    ...(km > 0 ? [{ label: t('Dystans'), value: formatDistance(km), prio: 2 }] : []),
+    ...(totalPln > 0 ? [{ label: t('Wydatki'), value: formatCurrency(Math.round(totalPln)), prio: 1 }] : []),
+    ...(totalPln > 0 && days > 0 ? [{ label: t('Na dzień'), value: formatCurrency(Math.round(totalPln / days)), prio: 2 }] : []),
+    { label: t('Aktywności'), value: activities, prio: 4 },
+    { label: t('Zakupy'), value: purchases, prio: 4 },
+    { label: t('Zdjęcia'), value: photos.length, prio: 3 },
   ]
 
   if (variant === 'bar') {
     return (
-      <section className="td-bar" aria-label="Parametry podróży">
+      <section className="td-bar" aria-label={t('Parametry podróży')}>
         <dl className="td-bar-cells">
           {cells.map(c => (
             <div key={c.label} data-prio={c.prio}>
@@ -95,7 +95,7 @@ function Manifest({ travel, travelId, variant = 'panel', actions }: { travel: Tr
           ))}
         </dl>
         {Object.keys(modeCounts).length > 0 && (
-          <ul className="td-bar-modes" aria-label="Środki transportu">
+          <ul className="td-bar-modes" aria-label={t('Środki transportu')}>
             {Object.entries(modeCounts).map(([mode, count]) => {
               const Icon = getTransportIcon(mode)
               return (
@@ -113,7 +113,7 @@ function Manifest({ travel, travelId, variant = 'panel', actions }: { travel: Tr
   }
 
   return (
-    <section className="td-manifest" aria-label="Parametry podróży">
+    <section className="td-manifest" aria-label={t('Parametry podróży')}>
       <dl className="td-manifest-cells">
         {cells.map(c => (
           <div key={c.label} className={c.wide ? 'is-wide' : undefined}>
@@ -123,7 +123,7 @@ function Manifest({ travel, travelId, variant = 'panel', actions }: { travel: Tr
         ))}
       </dl>
       {Object.keys(modeCounts).length > 0 && (
-        <ul className="td-manifest-modes" aria-label="Środki transportu">
+        <ul className="td-manifest-modes" aria-label={t('Środki transportu')}>
           {Object.entries(modeCounts).map(([mode, count]) => {
             const Icon = getTransportIcon(mode)
             return (
@@ -257,11 +257,11 @@ export default function TravelDetailPage() {
 
   const actions = (
     <>
-      <Link to={`/journey/${travelId}`} className={inBar ? 'icon-btn' : 'btn-secondary'} title="Prezentacja na osi czasu">
-        <AppIcon name="present" size={16} />{!inBar && ' Prezentacja'}
+      <Link to={`/journey/${travelId}`} className={inBar ? 'icon-btn' : 'btn-secondary'} title={t('Prezentacja na osi czasu')}>
+        <AppIcon name="present" size={16} />{!inBar && ` ${t('Prezentacja')}`}
       </Link>
-      <Link to={`/travel/${travelId}/edit`} className={inBar ? 'icon-btn' : 'btn-primary'} title="Edytuj podróż">
-        <AppIcon name="edit-square" size={16} />{!inBar && ' Edytuj'}
+      <Link to={`/travel/${travelId}/edit`} className={inBar ? 'icon-btn' : 'btn-primary'} title={t('Edytuj podróż')}>
+        <AppIcon name="edit-square" size={16} />{!inBar && ` ${t('Edytuj')}`}
       </Link>
     </>
   )
@@ -299,8 +299,8 @@ export default function TravelDetailPage() {
         )}
         {filters && dayFilter && (
           <p className="td-day-filter">
-            Tylko {formatDate(dayFilter, 'EEEE, d MMMM')}
-            <button type="button" onClick={() => setDayFilter(null)}>Pokaż wszystkie dni</button>
+            {t('Tylko')} {formatDate(dayFilter, 'EEEE, d MMMM')}
+            <button type="button" onClick={() => setDayFilter(null)}>{t('Pokaż wszystkie dni')}</button>
           </p>
         )}
         {activeTab === 'plan' && <TravelPlanTab key={travelId} travelId={travelId!} />}

@@ -11,6 +11,7 @@ import EmptyState from '../components/ui/EmptyState'
 import PhotoMasonryGrid from '../components/ui/PhotoMasonryGrid'
 import FilterBar, { FilterPill, FilterSearch } from '../components/ui/FilterBar'
 import type { PaginatedResponse, Photo } from '../types'
+import { t } from '../i18n'
 
 export default function GalleryPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -63,34 +64,34 @@ export default function GalleryPage() {
   const filters = (
     <FilterBar
       className="gallery-filters"
-      lead={<FilterSearch value={search ?? ''} onChange={v => setFilter('search', v)} placeholder="Szukaj zdjęć…" wide />}
+      lead={<FilterSearch value={search ?? ''} onChange={v => setFilter('search', v)} placeholder={t('Szukaj zdjęć…')} wide />}
       activeCount={activeCount}
       onReset={clearAll}
     >
-      <FilterPill label="Aparat" icon="camera" value={camera} allLabel="Wszystkie aparaty"
+      <FilterPill label={t('Aparat')} icon="camera" value={camera} allLabel={t('Wszystkie aparaty')}
         options={(meta?.cameras ?? []).map((c: string) => ({ value: c, label: c }))}
         onChange={v => setFilter('camera', v)} />
-      <FilterPill label="Rok" icon="calendar" value={year?.toString()} allLabel="Wszystkie lata"
+      <FilterPill label={t('Rok')} icon="calendar" value={year?.toString()} allLabel={t('Wszystkie lata')}
         options={(meta?.years ?? []).map((y: string) => ({ value: y, label: y }))}
         onChange={v => setFilter('year', v)} />
       {(meta?.tags?.length ?? 0) > 0 && (
-        <FilterPill label="Tag" icon="ticket" value={tag} allLabel="Wszystkie tagi"
-          options={meta.tags.map((t: string) => ({ value: t, label: t }))}
+        <FilterPill label={t('Tag')} icon="ticket" value={tag} allLabel={t('Wszystkie tagi')}
+          options={meta.tags.map((entry: string) => ({ value: entry, label: entry }))}
           onChange={v => setFilter('tag', v)} />
       )}
-      <FilterPill label="Typ" icon="photo" value={mediaType} allLabel="Zdjęcia i wideo"
-        options={[{ value: 'photo', label: 'Tylko zdjęcia' }, { value: 'video', label: 'Tylko wideo' }]}
+      <FilterPill label={t('Typ')} icon="photo" value={mediaType} allLabel={t('Zdjęcia i wideo')}
+        options={[{ value: 'photo', label: t('Tylko zdjęcia') }, { value: 'video', label: t('Tylko wideo') }]}
         onChange={v => setFilter('type', v)} />
       {(meta?.library ?? 0) > 0 && (
-        <FilterPill label="Źródło" icon="folder" value={source} allLabel="Wgrane i z NAS-a"
+        <FilterPill label={t('Źródło')} icon="folder" value={source} allLabel={t('Wgrane i z NAS-a')}
           options={[
-            { value: 'upload', label: 'Wgrane do aplikacji', count: meta?.uploaded },
-            { value: 'library', label: 'Biblioteka NAS', count: meta?.library },
+            { value: 'upload', label: t('Wgrane do aplikacji'), count: meta?.uploaded },
+            { value: 'library', label: t('Biblioteka NAS'), count: meta?.library },
           ]}
           onChange={v => setFilter('source', v)} />
       )}
-      <FilterPill label="Lokalizacja" icon="pin" value={gps} allLabel="Wszystkie"
-        options={[{ value: 'yes', label: 'Z współrzędnymi' }, { value: 'no', label: 'Bez współrzędnych' }]}
+      <FilterPill label={t('Lokalizacja')} icon="pin" value={gps} allLabel={t('Wszystkie')}
+        options={[{ value: 'yes', label: t('Z współrzędnymi') }, { value: 'no', label: t('Bez współrzędnych') }]}
         onChange={v => setFilter('gps', v)} />
     </FilterBar>
   )
@@ -107,7 +108,7 @@ export default function GalleryPage() {
           ))}
         </div>
       ) : photos.length === 0 ? (
-        <EmptyState icon={Images} title="Brak zdjęć" description="Zmień kryteria filtrowania" />
+        <EmptyState icon={Images} title={t('Brak zdjęć')} description={t('Zmień kryteria filtrowania')} />
       ) : layout === 'list' ? (
         <PhotoListView
           photos={photos}
@@ -234,7 +235,7 @@ function PhotoListView({ photos, hasMore, isFetchingMore, onLoadMore, onOpen }: 
             className="btn"
             style={{ minWidth: 160 }}
           >
-            {isFetchingMore ? 'Ładowanie…' : 'Załaduj więcej'}
+            {isFetchingMore ? t('Ładowanie…') : t('Załaduj więcej')}
           </button>
         </div>
       )}

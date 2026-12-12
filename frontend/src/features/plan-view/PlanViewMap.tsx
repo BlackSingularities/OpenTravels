@@ -4,11 +4,12 @@ import L from 'leaflet'
 import { useMapTiles } from '../../hooks/useMapTiles'
 import type { PvDay, PvItem, PvMode } from './types'
 import { MODE_LABEL, MODE_STROKE, itemMode, located, minutes } from './model'
+import { t } from '../../i18n'
 
 const arc = (a: [number, number], b: [number, number]): [number, number][] => {
   const c: [number, number] = [(a[0] + b[0]) / 2 + (b[1] - a[1]) * 0.16, (a[1] + b[1]) / 2 - (b[0] - a[0]) * 0.16]
   const pts: [number, number][] = []
-  for (let t = 0; t <= 1.0001; t += 0.05) pts.push([(1 - t) ** 2 * a[0] + 2 * (1 - t) * t * c[0] + t * t * b[0], (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * c[1] + t * t * b[1]])
+  for (let timer = 0; timer <= 1.0001; timer += 0.05) pts.push([(1 - timer) ** 2 * a[0] + 2 * (1 - timer) * timer * c[0] + timer * timer * b[0], (1 - timer) ** 2 * a[1] + 2 * (1 - timer) * timer * c[1] + timer * timer * b[1]])
   return pts
 }
 
@@ -41,8 +42,8 @@ function KeepSized() {
     const ro = new ResizeObserver(() => map.invalidateSize({ animate: false }))
     ro.observe(map.getContainer())
     // the side column settles after fonts and the sticky offsets: measure once more when it has
-    const t = window.setTimeout(() => map.invalidateSize({ animate: false }), 400)
-    return () => { ro.disconnect(); window.clearTimeout(t) }
+    const timer = window.setTimeout(() => map.invalidateSize({ animate: false }), 400)
+    return () => { ro.disconnect(); window.clearTimeout(timer) }
   }, [map])
   return null
 }
@@ -56,8 +57,8 @@ function Legend({ modes }: { modes: PvMode[] }) {
   const toggle = () => setOpen(o => { try { localStorage.setItem(LEGEND_KEY, o ? '0' : '1') } catch { /* ignore */ } return !o })
   if (!modes.length) return null
   return <div className={`tpv-map-legend${open ? ' is-open' : ''}`}>
-    <button type="button" onClick={toggle} aria-expanded={open}>{open ? 'Ukryj legendę' : 'Legenda'}</button>
-    {open && <ul aria-label="Legenda mapy">{modes.map(m => <li key={m}><i className={`mode-${m}`} />{MODE_LABEL[m]}</li>)}</ul>}
+    <button type="button" onClick={toggle} aria-expanded={open}>{open ? t('Ukryj legendę') : t('Legenda')}</button>
+    {open && <ul aria-label={t('Legenda mapy')}>{modes.map(m => <li key={m}><i className={`mode-${m}`} />{MODE_LABEL[m]}</li>)}</ul>}
   </div>
 }
 
@@ -117,6 +118,6 @@ export default function PlanViewMap({ days, activeDate, onPick }: { days: PvDay[
       </Marker>)}
     </MapContainer>
     <Legend modes={LEGEND.filter(m => lines.some(l => l.mode === m || (m === 'metro' && l.mode === 'tram') || (m === 'bus' && l.mode === 'taxi')))} />
-    {!pts.length && <div className="tpv-map-empty">Punkty planu nie mają jeszcze współrzędnych.</div>}
+    {!pts.length && <div className="tpv-map-empty">{t('Punkty planu nie mają jeszcze współrzędnych.')}</div>}
   </div>
 }

@@ -26,6 +26,7 @@ import LocationHints from '../../components/photos/LocationHints'
 import { confirm } from '../../components/ui/confirm'
 import type { LocationHint } from '../../types/locationHints'
 import type { PaginatedResponse, Photo, TravelSummary } from '../../types'
+import { locale, t, tn } from '../../i18n'
 
 const PER_PAGE = 90
 
@@ -37,15 +38,15 @@ interface Staged { id: string; file: File; preview: string; exif: ExifData; stat
 
 const errText = (err: unknown) => {
   const d = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail
-  return (typeof d === 'string' && d) || (err as { message?: string })?.message || 'Nieznany błąd'
+  return (typeof d === 'string' && d) || (err as { message?: string })?.message || t('Nieznany błąd')
 }
 const matchTravel = (date: string | undefined, travels: TravelSummary[]) => {
   if (!date) return undefined
-  const m = travels.filter(t => t.startDate && t.endDate && date >= t.startDate && date <= t.endDate)
+  const m = travels.filter(trip => trip.startDate && trip.endDate && date >= trip.startDate && date <= trip.endDate)
   return m.length === 1 ? m[0] : undefined
 }
 const fmtDay = (iso?: string) => iso && /^\d{4}-\d{2}-\d{2}/.test(iso)
-  ? new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : ''
+  ? new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : ''
 const isLib = (p: Photo) => p.source === 'library' || p.id.startsWith('lib:')
 
 /**
@@ -80,11 +81,11 @@ export default function PhotoWorkbench({ travelId }: { travelId?: string }) {
   const fileRef = useRef<HTMLInputElement>(null)
   const sentinel = useRef<HTMLDivElement>(null)
 
-  useEffect(() => { const t = window.setTimeout(() => setSearch(q.trim()), 350); return () => window.clearTimeout(t) }, [q])
-  useEffect(() => { if (!toast) return; const t = window.setTimeout(() => setToast(null), 4200); return () => window.clearTimeout(t) }, [toast])
+  useEffect(() => { const timer = window.setTimeout(() => setSearch(q.trim()), 350); return () => window.clearTimeout(timer) }, [q])
+  useEffect(() => { if (!toast) return; const timer = window.setTimeout(() => setToast(null), 4200); return () => window.clearTimeout(timer) }, [toast])
 
   const { data: travels = [] } = useQuery<TravelSummary[]>({ queryKey: queryKeys.travels.all(), queryFn: () => travelsApi.list() })
-  const travelName = useMemo(() => new Map(travels.map(t => [t.id, t.name])), [travels])
+  const travelName = useMemo(() => new Map(travels.map(trip => [trip.id, trip.name])), [travels])
   const { data: meta } = useQuery({ queryKey: queryKeys.photos.meta(), queryFn: photosApi.meta })
 
   const scopeTravel = travelId ?? (travelFilter === 'all' ? undefined : travelFilter)
@@ -135,7 +136,7 @@ export default function PhotoWorkbench({ travelId }: { travelId?: string }) {
   const run = async (label: string, fn: () => Promise<unknown>, clear = true) => {
     setBusy(true)
     try { await fn(); setToast({ tone: 'ok', text: label }); if (clear) setSelected(new Set()); refresh() }
-    catch (err) { setToast({ tone: 'bad', text: `Nie udało się: ${errText(err)}` }) }
+    catch (err) { setToast({ tone: 'bad', text: t('Nie udało się: {err}', { err: errText(err) }) }) }
     finally { setBusy(false) }
   }
 
@@ -175,26 +176,26 @@ export default function PhotoWorkbench({ travelId }: { travelId?: string }) {
   const hintList = selectedIds.length ? hints?.hints ?? [] : []
   const place = (lat: number, lon: number) => {
     if (!selected.size) return
-    void run(`Ustawiono lokalizację ${selected.size} ${plural(selected.size)}.`, () => bulkApi.setPhotoCoordinates([...selected], [+lat.toFixed(6), +lon.toFixed(6)]))
+    void run(t('Ustawiono lokalizację {size} {size2}.', { size: selected.size, size2: tn(selected.size, 'zdjęcia', 'zdjęć', 'zdjęć') }), () => bulkApi.setPhotoCoordinates([...selected], [+lat.toFixed(6), +lon.toFixed(6)]))
   }
 
   /* ── NAS actions ── */
   const assignTravel = (tid: string) => {
     if (!selLib.length) return
-    const name = tid ? travelName.get(tid) ?? 'podróży' : ''
-    void run(tid ? `Przypisano ${selLib.length} ${plural(selLib.length)} z NAS do „${name}”.` : `Odłączono ${selLib.length} ${plural(selLib.length)} — wrócą do podróży z pasującą datą.`,
+    const name = tid ? travelName.get(tid) ?? t('podróży') : ''
+    void run(tid ? t('Przypisano {selLib} {selLib2} z NAS do „{name}”.', { selLib: selLib.length, selLib2: tn(selLib.length, 'zdjęcia', 'zdjęć', 'zdjęć'), name }) : t('Odłączono {selLib} {selLib2} — wrócą do podróży z pasującą datą.', { selLib: selLib.length, selLib2: tn(selLib.length, 'zdjęcia', 'zdjęć', 'zdjęć') }),
       () => libraryApi.patchItems(selLib.map(p => p.id), { travelId: tid || null }))
   }
   const star = () => {
     const on = !selLib.every(p => p.favorite)
-    void run(on ? 'Dodano do ulubionych.' : 'Usunięto z ulubionych.', () => libraryApi.patchItems(selLib.map(p => p.id), { favorite: on }), false)
+    void run(on ? t('Dodano do ulubionych.') : t('Usunięto z ulubionych.'), () => libraryApi.patchItems(selLib.map(p => p.id), { favorite: on }), false)
   }
-  const hide = (hidden: boolean) => void run(hidden ? `Ukryto ${selLib.length} ${plural(selLib.length)}. Pliki zostają na NAS — przywrócisz je w widoku „Ukryte”.` : `Przywrócono ${selLib.length} ${plural(selLib.length)}.`,
+  const hide = (hidden: boolean) => void run(hidden ? t('Ukryto {selLib} {selLib2}. Pliki zostają na NAS — przywrócisz je w widoku „Ukryte”.', { selLib: selLib.length, selLib2: tn(selLib.length, 'zdjęcia', 'zdjęć', 'zdjęć') }) : t('Przywrócono {selLib} {selLib2}.', { selLib: selLib.length, selLib2: tn(selLib.length, 'zdjęcia', 'zdjęć', 'zdjęć') }),
     () => libraryApi.patchItems(selLib.map(p => p.id), { hidden }))
   const removeUploads = async () => {
     if (!selUp.length) return
-    if (!await confirm(`${selUp.length} ${plural(selUp.length)} zostanie usuniętych z aplikacji razem z plikami. Kadry z NAS w zaznaczeniu nie zostaną ruszone.`, { title: 'Usunąć wgrane zdjęcia?', confirmLabel: 'Usuń', danger: true })) return
-    void run(`Usunięto ${selUp.length} ${plural(selUp.length)}.`, () => Promise.all(selUp.map(p => editorApi.deletePhoto(p.id))))
+    if (!await confirm(t('{selUp} {selUp2} zostanie usuniętych z aplikacji razem z plikami. Kadry z NAS w zaznaczeniu nie zostaną ruszone.', { selUp: selUp.length, selUp2: tn(selUp.length, 'zdjęcia', 'zdjęć', 'zdjęć') }), { title: t('Usunąć wgrane zdjęcia?'), confirmLabel: t('Usuń'), danger: true })) return
+    void run(t('Usunięto {selUp} {selUp2}.', { selUp: selUp.length, selUp2: tn(selUp.length, 'zdjęcia', 'zdjęć', 'zdjęć') }), () => Promise.all(selUp.map(p => editorApi.deletePhoto(p.id))))
   }
 
   /* ── upload (secondary) ── */
@@ -218,7 +219,7 @@ export default function PhotoWorkbench({ travelId }: { travelId?: string }) {
       try { await uploadOne(file, exif, tid); ok++ } catch { failed++ }
     }))
     if (unmatched.length) setStaged(prev => [...prev, ...unmatched])
-    if (ok || failed) setToast({ tone: failed ? 'bad' : 'ok', text: `Wgrano ${ok} z ${ok + failed}.${failed ? ' Część plików nie przeszła — spróbuj ponownie.' : ''}` })
+    if (ok || failed) setToast({ tone: failed ? 'bad' : 'ok', text: t('Wgrano {ok} z {ok2}.{x}', { ok, ok2: ok + failed, x: failed ? ` ${t('Część plików nie przeszła — spróbuj ponownie.')}` : '' }) })
     refresh()
   }
   const uploadStaged = async (s: Staged, tid: string) => {
@@ -246,65 +247,65 @@ export default function PhotoWorkbench({ travelId }: { travelId?: string }) {
     <div className="pw-seg" role="group" aria-label={label}>{opts.map(([v, text, n]) =>
       <button key={v} type="button" aria-pressed={value === v} onClick={() => set(v)}>{text}{n != null && <small>{n}</small>}</button>)}</div>
 
-  return <section className={`pw${scoped ? ' is-scoped' : ''}`} aria-label="Zdjęcia">
+  return <section className={`pw${scoped ? ' is-scoped' : ''}`} aria-label={t('Zdjęcia')}>
     <header className="pw-head">
-      <div className="pw-mix" aria-label="Skąd są zdjęcia">
+      <div className="pw-mix" aria-label={t('Skąd są zdjęcia')}>
         <div className="pw-mix-bar" aria-hidden>
           <span className="is-nas" style={{ flexGrow: counts?.nas ?? 0 }} /><span className="is-up" style={{ flexGrow: counts?.up ?? 0 }} />
         </div>
         <p>
-          <span className="pw-dot is-nas" /><b>{counts ? counts.nas.toLocaleString('pl-PL') : '…'}</b> z biblioteki NAS
-          <span className="pw-dot is-up" /><b>{counts ? counts.up.toLocaleString('pl-PL') : '…'}</b> wgranych
-          {counts && counts.noGps > 0 && <><MapPinOff size={13} /><b>{counts.noGps.toLocaleString('pl-PL')}</b> bez lokalizacji</>}
+          <span className="pw-dot is-nas" /><b>{counts ? counts.nas.toLocaleString(locale) : '…'}</b> {t('z biblioteki NAS')}
+          <span className="pw-dot is-up" /><b>{counts ? counts.up.toLocaleString(locale) : '…'}</b> {t('wgranych')}
+          {counts && counts.noGps > 0 && <><MapPinOff size={13} /><b>{counts.noGps.toLocaleString(locale)}</b> {t('bez lokalizacji')}</>}
         </p>
-        <small>{scoped ? 'Kadry z NAS trafiają do tej podróży same, gdy ich data mieści się w terminie wyjazdu. Nic nie jest kopiowane — miniatury powstają z plików na NAS.'
-          : 'Kadry z NAS są tylko podlinkowane: przypiszesz je do podróży, ukryjesz albo ustawisz im miejsce, ale pliki zawsze zostają na NAS.'}</small>
+        <small>{scoped ? t('Kadry z NAS trafiają do tej podróży same, gdy ich data mieści się w terminie wyjazdu. Nic nie jest kopiowane — miniatury powstają z plików na NAS.')
+          : t('Kadry z NAS są tylko podlinkowane: przypiszesz je do podróży, ukryjesz albo ustawisz im miejsce, ale pliki zawsze zostają na NAS.')}</small>
       </div>
       <div className="pw-head-actions">
-        {isAdmin && hasLibrary && <Link className="btn-secondary" to="/admin?tab=library"><Settings size={15} />Biblioteka NAS</Link>}
-        {canUpload && <button type="button" className="btn-secondary" onClick={() => fileRef.current?.click()}><Upload size={15} />Wgraj z dysku</button>}
+        {isAdmin && hasLibrary && <Link className="btn-secondary" to="/admin?tab=library"><Settings size={15} />{t('Biblioteka NAS')}</Link>}
+        {canUpload && <button type="button" className="btn-secondary" onClick={() => fileRef.current?.click()}><Upload size={15} />{t('Wgraj z dysku')}</button>}
         <input ref={fileRef} type="file" multiple accept={isAdmin ? 'image/*,video/*' : 'image/*'} hidden onChange={e => { if (e.target.files?.length) void handleFiles(e.target.files); e.target.value = '' }} />
       </div>
     </header>
 
     <div className="pw-filters">
-      {hasLibrary && seg(source, setSource, [['all', 'Wszystkie', undefined], ['library', 'NAS', counts?.nas], ['upload', 'Wgrane', counts?.up]], 'Źródło')}
-      {seg(gps, setGps, [['all', 'Każda lokalizacja', undefined], ['no', 'Bez lokalizacji', counts?.noGps], ['yes', 'Z lokalizacją', undefined]], 'Lokalizacja')}
-      {!scoped && <select className="pw-select" value={travelFilter} onChange={e => setTravelFilter(e.target.value)} aria-label="Podróż">
-        <option value="all">Wszystkie podróże</option>
-        <option value="none">Kadry NAS bez podróży</option>
-        {travels.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+      {hasLibrary && seg(source, setSource, [['all', t('Wszystkie'), undefined], ['library', 'NAS', counts?.nas], ['upload', t('Wgrane'), counts?.up]], t('Źródło'))}
+      {seg(gps, setGps, [['all', t('Każda lokalizacja'), undefined], ['no', t('Bez lokalizacji'), counts?.noGps], ['yes', t('Z lokalizacją'), undefined]], t('Lokalizacja'))}
+      {!scoped && <select className="pw-select" value={travelFilter} onChange={e => setTravelFilter(e.target.value)} aria-label={t('Podróż')}>
+        <option value="all">{t('Wszystkie podróże')}</option>
+        <option value="none">{t('Kadry NAS bez podróży')}</option>
+        {travels.map(trip => <option key={trip.id} value={trip.id}>{trip.name}</option>)}
       </select>}
-      {!scoped && years.length > 0 && <select className="pw-select" value={year} onChange={e => setYear(e.target.value)} aria-label="Rok">
-        <option value="">Każdy rok</option>{years.map(y => <option key={y} value={y}>{y}</option>)}
+      {!scoped && years.length > 0 && <select className="pw-select" value={year} onChange={e => setYear(e.target.value)} aria-label={t('Rok')}>
+        <option value="">{t('Każdy rok')}</option>{years.map(y => <option key={y} value={y}>{y}</option>)}
       </select>}
-      <label className="pw-search"><Search size={14} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Plik, folder, miejsce…" aria-label="Szukaj" />{q && <button type="button" aria-label="Wyczyść" onClick={() => setQ('')}><X size={12} /></button>}</label>
-      <label className="pw-check"><input type="checkbox" checked={missingFirst} onChange={e => setMissingFirst(e.target.checked)} />Najpierw bez lokalizacji</label>
+      <label className="pw-search"><Search size={14} /><input value={q} onChange={e => setQ(e.target.value)} placeholder={t('Plik, folder, miejsce…')} aria-label={t('Szukaj')} />{q && <button type="button" aria-label={t('Wyczyść')} onClick={() => setQ('')}><X size={12} /></button>}</label>
+      <label className="pw-check"><input type="checkbox" checked={missingFirst} onChange={e => setMissingFirst(e.target.checked)} />{t('Najpierw bez lokalizacji')}</label>
       {hasNas && <button type="button" className={`pw-viewtoggle${view === 'hidden' ? ' is-on' : ''}`} aria-pressed={view === 'hidden'} onClick={() => setView(v => v === 'hidden' ? 'visible' : 'hidden')}>
-        {view === 'hidden' ? <Eye size={14} /> : <EyeOff size={14} />}{view === 'hidden' ? 'Wróć do widocznych' : 'Ukryte'}</button>}
+        {view === 'hidden' ? <Eye size={14} /> : <EyeOff size={14} />}{view === 'hidden' ? t('Wróć do widocznych') : t('Ukryte')}</button>}
     </div>
 
     {staged.length > 0 && <div className="pw-staged">
-      <h3>Do przypisania: data zdjęcia nie pasuje do żadnej podróży ({staged.length})</h3>
+      <h3>{t('Do przypisania: data zdjęcia nie pasuje do żadnej podróży (')}{staged.length})</h3>
       {staged.map(s => <div key={s.id} className="pw-staged-row">
         <img src={s.preview} alt="" />
         <span className="pw-staged-name">{s.file.name}{s.exif.date && <small>{fmtDay(s.exif.date)}</small>}{s.error && <em><AlertTriangle size={12} />{s.error}</em>}</span>
-        <select disabled={s.status === 'uploading'} defaultValue="" onChange={e => e.target.value && void uploadStaged(s, e.target.value)} aria-label={`Podróż dla ${s.file.name}`}>
-          <option value="" disabled>Wybierz podróż…</option>{travels.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+        <select disabled={s.status === 'uploading'} defaultValue="" onChange={e => e.target.value && void uploadStaged(s, e.target.value)} aria-label={t('Podróż dla {name}', { name: s.file.name })}>
+          <option value="" disabled>{t('Wybierz podróż…')}</option>{travels.map(trip => <option key={trip.id} value={trip.id}>{trip.name}</option>)}
         </select>
-        {s.status === 'uploading' ? <Loader2 size={16} className="app-spin" /> : <button type="button" className="icon-btn" aria-label="Odrzuć" onClick={() => setStaged(prev => prev.filter(x => x.id !== s.id))}><X size={14} /></button>}
+        {s.status === 'uploading' ? <Loader2 size={16} className="app-spin" /> : <button type="button" className="icon-btn" aria-label={t('Odrzuć')} onClick={() => setStaged(prev => prev.filter(x => x.id !== s.id))}><X size={14} /></button>}
       </div>)}
     </div>}
 
     <div className="pw-body">
       <div className="pw-gridwrap">
         <div className="pw-gridhead">
-          <span>{view === 'hidden' ? 'Ukryte kadry z NAS' : 'Zdjęcia'}: <b>{total.toLocaleString('pl-PL')}</b>{uploadingCount > 0 && <span className="pw-uploading"><Loader2 size={13} className="app-spin" />wgrywanie {uploadingCount}…</span>}</span>
+          <span>{view === 'hidden' ? t('Ukryte kadry z NAS') : t('Zdjęcia')}: <b>{total.toLocaleString(locale)}</b>{uploadingCount > 0 && <span className="pw-uploading"><Loader2 size={13} className="app-spin" />{t('wgrywanie')} {uploadingCount}…</span>}</span>
           {photos.length > 0 && <button type="button" className="pw-link" onClick={() => setSelected(selected.size === photos.length ? new Set() : new Set(photos.map(p => p.id)))}>
-            <CheckSquare size={14} />{selected.size === photos.length ? 'Odznacz wszystkie' : `Zaznacz widoczne (${photos.length})`}</button>}
+            <CheckSquare size={14} />{selected.size === photos.length ? t('Odznacz wszystkie') : t('Zaznacz widoczne ({photos})', { photos: photos.length })}</button>}
         </div>
-        {isLoading ? <div className="pw-empty"><Loader2 className="app-spin" />Wczytywanie zdjęć…</div>
-          : isError ? <div className="pw-empty is-bad">Nie udało się wczytać zdjęć. <button type="button" className="pw-link" onClick={() => refetch()}>Spróbuj ponownie</button></div>
+        {isLoading ? <div className="pw-empty"><Loader2 className="app-spin" />{t('Wczytywanie zdjęć…')}</div>
+          : isError ? <div className="pw-empty is-bad">{t('Nie udało się wczytać zdjęć.')} <button type="button" className="pw-link" onClick={() => refetch()}>{t('Spróbuj ponownie')}</button></div>
           : photos.length === 0 ? <EmptyState view={view} scoped={scoped} filtered={source !== 'all' || gps !== 'all' || !!search || !!year || travelFilter !== 'all'} onUpload={() => fileRef.current?.click()} />
           : <ul className="pw-grid">
             {photos.map((p, i) => <Tile key={p.id} photo={p} selected={selected.has(p.id)} travel={!scoped ? travelName.get(p.travelId) : undefined}
@@ -313,12 +314,12 @@ export default function PhotoWorkbench({ travelId }: { travelId?: string }) {
         <div ref={sentinel} className="pw-sentinel">{isFetchingNextPage && <Loader2 className="app-spin" />}</div>
       </div>
 
-      <aside className="pw-side" aria-label="Lokalizacja">
+      <aside className="pw-side" aria-label={t('Lokalizacja')}>
         <div className={`pw-maphint${selected.size ? ' is-armed' : ''}`}>
           <MapPin size={15} />
-          {view === 'hidden' ? <span>Ukryte kadry nie trafiają na mapy ani do galerii.</span>
-            : selected.size ? <span>Kliknij mapę, aby ustawić miejsce <b>{selected.size}</b> {plural(selected.size)}{selected.size > 1 ? ' naraz' : ''}.</span>
-            : <span>Zaznacz zdjęcia, a potem kliknij miejsce na mapie albo wybierz podpowiedź.</span>}
+          {view === 'hidden' ? <span>{t('Ukryte kadry nie trafiają na mapy ani do galerii.')}</span>
+            : selected.size ? <span>{t('Kliknij mapę, aby ustawić miejsce')} <b>{selected.size}</b> {tn(selected.size, 'zdjęcia', 'zdjęć', 'zdjęć')}{selected.size > 1 ? ` ${t('naraz')}` : ''}.</span>
+            : <span>{t('Zaznacz zdjęcia, a potem kliknij miejsce na mapie albo wybierz podpowiedź.')}</span>}
         </div>
         <div className="pw-map">
           <MapContainer center={[50, 15]} zoom={4} scrollWheelZoom className="pw-map-canvas">
@@ -334,33 +335,32 @@ export default function PhotoWorkbench({ travelId }: { travelId?: string }) {
       </aside>
     </div>
 
-    {selected.size > 0 && <div className="pw-actionbar" role="toolbar" aria-label="Działania na zaznaczonych">
-      <span className="pw-actionbar-count"><b>{selected.size}</b> zaznaczonych{selLib.length && selUp.length ? <small>{selLib.length} z NAS, {selUp.length} wgranych</small> : null}</span>
+    {selected.size > 0 && <div className="pw-actionbar" role="toolbar" aria-label={t('Działania na zaznaczonych')}>
+      <span className="pw-actionbar-count"><b>{selected.size}</b> {t('zaznaczonych')}{selLib.length && selUp.length ? <small>{selLib.length} {t('z NAS,')} {selUp.length} {t('wgranych')}</small> : null}</span>
       {view === 'visible' ? <>
-        <Act icon={<MapPinOff size={15} />} label="Usuń lokalizację" disabled={busy} onClick={() => run('Usunięto lokalizację.', () => bulkApi.setPhotoCoordinates([...selected], null))} />
-        {selLib.length > 0 && <label className="pw-act pw-act-select" title={selUp.length ? 'Zmienia podróż tylko kadrom z NAS — wgrane zdjęcia należą do podróży, do której je wgrano' : undefined}>
+        <Act icon={<MapPinOff size={15} />} label={t('Usuń lokalizację')} disabled={busy} onClick={() => run(t('Usunięto lokalizację.'), () => bulkApi.setPhotoCoordinates([...selected], null))} />
+        {selLib.length > 0 && <label className="pw-act pw-act-select" title={selUp.length ? t('Zmienia podróż tylko kadrom z NAS — wgrane zdjęcia należą do podróży, do której je wgrano') : undefined}>
           <Luggage size={15} />
-          <select value="" disabled={busy} onChange={e => { if (e.target.value) assignTravel(e.target.value === '__none' ? '' : e.target.value) }} aria-label="Przypisz kadry z NAS do podróży">
-            <option value="">Do podróży…</option>
-            {travels.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-            <option value="__none">Odłącz (dopasuj po dacie)</option>
+          <select value="" disabled={busy} onChange={e => { if (e.target.value) assignTravel(e.target.value === '__none' ? '' : e.target.value) }} aria-label={t('Przypisz kadry z NAS do podróży')}>
+            <option value="">{t('Do podróży…')}</option>
+            {travels.map(trip => <option key={trip.id} value={trip.id}>{trip.name}</option>)}
+            <option value="__none">{t('Odłącz (dopasuj po dacie)')}</option>
           </select>
         </label>}
-        {selLib.length > 0 && <Act icon={<Star size={15} />} label={selLib.every(p => p.favorite) ? 'Usuń z ulubionych' : 'Ulubione'} disabled={busy} onClick={star} />}
-        {selLib.length > 0 && <Act icon={<EyeOff size={15} />} label="Ukryj" disabled={busy} onClick={() => hide(true)} />}
-        {selUp.length > 0 && <Act icon={<Trash2 size={15} />} label={`Usuń wgrane (${selUp.length})`} danger disabled={busy} onClick={removeUploads} />}
-        {selected.size === 1 && <Act icon={<Info size={15} />} label="Szczegóły" onClick={() => setDetails(sel[0] ?? null)} />}
-      </> : <Act icon={<Eye size={15} />} label="Przywróć" disabled={busy} onClick={() => hide(false)} />}
-      <button type="button" className="icon-btn pw-actionbar-close" aria-label="Wyczyść zaznaczenie (Esc)" onClick={() => setSelected(new Set())}><X size={16} /></button>
+        {selLib.length > 0 && <Act icon={<Star size={15} />} label={selLib.every(p => p.favorite) ? t('Usuń z ulubionych') : t('Ulubione')} disabled={busy} onClick={star} />}
+        {selLib.length > 0 && <Act icon={<EyeOff size={15} />} label={t('Ukryj')} disabled={busy} onClick={() => hide(true)} />}
+        {selUp.length > 0 && <Act icon={<Trash2 size={15} />} label={t('Usuń wgrane ({selUp})', { selUp: selUp.length })} danger disabled={busy} onClick={removeUploads} />}
+        {selected.size === 1 && <Act icon={<Info size={15} />} label={t('Szczegóły')} onClick={() => setDetails(sel[0] ?? null)} />}
+      </> : <Act icon={<Eye size={15} />} label={t('Przywróć')} disabled={busy} onClick={() => hide(false)} />}
+      <button type="button" className="icon-btn pw-actionbar-close" aria-label={t('Wyczyść zaznaczenie (Esc)')} onClick={() => setSelected(new Set())}><X size={16} /></button>
     </div>}
 
     {toast && <div className={`pw-toast is-${toast.tone}`} role="status">{toast.tone === 'ok' ? <Check size={15} /> : <AlertTriangle size={15} />}{toast.text}</div>}
-    {dragging && <div className="pw-drop" aria-hidden><Upload size={30} /><b>Upuść, aby wgrać</b><span>{scoped ? 'Zdjęcia trafią do tej podróży.' : 'Podróż zostanie dobrana po dacie zdjęcia.'}</span></div>}
+    {dragging && <div className="pw-drop" aria-hidden><Upload size={30} /><b>{t('Upuść, aby wgrać')}</b><span>{scoped ? t('Zdjęcia trafią do tej podróży.') : t('Podróż zostanie dobrana po dacie zdjęcia.')}</span></div>}
     {details && <PhotoMetaModal photo={details} travelName={travelName.get(details.travelId)} onSaved={() => refresh()} onClose={() => setDetails(null)} />}
   </section>
 }
 
-const plural = (n: number) => n === 1 ? 'zdjęcia' : 'zdjęć'
 
 function Act({ icon, label, onClick, disabled, danger }: { icon: ReactNode; label: string; onClick: () => void; disabled?: boolean; danger?: boolean }) {
   return <button type="button" className={`pw-act${danger ? ' is-danger' : ''}`} disabled={disabled} onClick={onClick}>{icon}<span>{label}</span></button>
@@ -373,40 +373,40 @@ function Tile({ photo, selected, travel, onClick, onDetails }: { photo: Photo; s
   const [failed, setFailed] = useState(false)
   const where = hasCoordinates(photo)
   return <li className={`pw-tile${selected ? ' is-sel' : ''}${lib ? ' is-nas' : ' is-up'}`}>
-    <button type="button" className="pw-tile-hit" aria-pressed={selected} aria-label={`${photo.filename}${selected ? ', zaznaczone' : ''}`}
+    <button type="button" className="pw-tile-hit" aria-pressed={selected} aria-label={`${photo.filename}${selected ? t(', zaznaczone') : ''}`}
       onClick={onClick} onKeyDown={e => { if (e.key === ' ' && e.shiftKey) { e.preventDefault(); onClick(e) } }}>
       {video && !lib ? <video src={src} muted playsInline preload="metadata" />
-        : failed || !src ? <span className="pw-tile-missing">{lib ? 'NAS nie odpowiada' : 'Brak podglądu'}</span>
+        : failed || !src ? <span className="pw-tile-missing">{lib ? t('NAS nie odpowiada') : t('Brak podglądu')}</span>
         : <QueuedImage src={src} alt="" decoding="async" onError={() => setFailed(true)} />}
       {video && <span className="pw-tile-play"><Play size={18} /></span>}
     </button>
     <span className="pw-tile-check" aria-hidden>{selected && <Check size={13} strokeWidth={3} />}</span>
-    <span className={`pw-tile-src${lib ? ' is-nas' : ''}`} title={lib ? `NAS: ${photo.relPath ?? photo.filename}` : 'Wgrane do aplikacji'}>{lib ? <HardDrive size={11} /> : <Upload size={11} />}{lib ? 'NAS' : 'wgrane'}</span>
-    {photo.favorite && <span className="pw-tile-star" title="Ulubione"><Star size={12} /></span>}
+    <span className={`pw-tile-src${lib ? ' is-nas' : ''}`} title={lib ? `NAS: ${photo.relPath ?? photo.filename}` : t('Wgrane do aplikacji')}>{lib ? <HardDrive size={11} /> : <Upload size={11} />}{lib ? 'NAS' : 'wgrane'}</span>
+    {photo.favorite && <span className="pw-tile-star" title={t('Ulubione')}><Star size={12} /></span>}
     <span className="pw-tile-foot">
-      <span className="pw-tile-date">{fmtDay(photo.date)}{lib && photo.dateSource === 'month' ? ' (miesiąc)' : ''}</span>
+      <span className="pw-tile-date">{fmtDay(photo.date)}{lib && photo.dateSource === 'month' ? ` ${t('(miesiąc)')}` : ''}</span>
       {travel && <span className="pw-tile-travel">{travel}</span>}
-      {!where ? <span className="pw-tile-flag is-nogps" title="Brak lokalizacji"><MapPinOff size={12} /></span>
-        : photo.gpsSource === 'manual' ? <span className="pw-tile-flag" title="Lokalizacja ustawiona ręcznie"><MapPin size={12} /></span> : null}
+      {!where ? <span className="pw-tile-flag is-nogps" title={t('Brak lokalizacji')}><MapPinOff size={12} /></span>
+        : photo.gpsSource === 'manual' ? <span className="pw-tile-flag" title={t('Lokalizacja ustawiona ręcznie')}><MapPin size={12} /></span> : null}
     </span>
-    <button type="button" className="pw-tile-info" aria-label={`Szczegóły: ${photo.filename}`} onClick={onDetails}><Info size={13} /></button>
+    <button type="button" className="pw-tile-info" aria-label={t('Szczegóły: {filename}', { filename: photo.filename })} onClick={onDetails}><Info size={13} /></button>
   </li>
 }
 
 function EmptyState({ view, scoped, filtered, onUpload }: { view: View; scoped: boolean; filtered: boolean; onUpload: () => void }) {
-  if (view === 'hidden') return <div className="pw-empty">Nie ma ukrytych kadrów.</div>
-  if (filtered) return <div className="pw-empty">Nic nie pasuje do filtrów.</div>
+  if (view === 'hidden') return <div className="pw-empty">{t('Nie ma ukrytych kadrów.')}</div>
+  if (filtered) return <div className="pw-empty">{t('Nic nie pasuje do filtrów.')}</div>
   return <div className="pw-empty is-start">
     <FolderTree size={26} />
-    <b>{scoped ? 'Ta podróż nie ma jeszcze zdjęć' : 'Brak zdjęć'}</b>
-    <span>{scoped ? 'Kadry z biblioteki NAS pojawią się tu same, jeśli ich data mieści się w terminie podróży. Możesz też wgrać pliki z dysku.' : 'Podłącz folder z NAS w ustawieniach biblioteki albo wgraj pliki z dysku.'}</span>
-    <button type="button" className="btn-secondary" onClick={onUpload}><Upload size={15} />Wgraj z dysku</button>
+    <b>{scoped ? t('Ta podróż nie ma jeszcze zdjęć') : t('Brak zdjęć')}</b>
+    <span>{scoped ? t('Kadry z biblioteki NAS pojawią się tu same, jeśli ich data mieści się w terminie podróży. Możesz też wgrać pliki z dysku.') : t('Podłącz folder z NAS w ustawieniach biblioteki albo wgraj pliki z dysku.')}</span>
+    <button type="button" className="btn-secondary" onClick={onUpload}><Upload size={15} />{t('Wgraj z dysku')}</button>
   </div>
 }
 
 function Tiles() {
-  const t = useMapTiles()
-  return <TileLayer url={t.url} attribution={t.attribution} />
+  const entry = useMapTiles()
+  return <TileLayer url={entry.url} attribution={entry.attribution} />
 }
 function ClickCatcher({ onClick }: { onClick: (lat: number, lon: number) => void }) {
   useMapEvents({ click: e => onClick(e.latlng.lat, e.latlng.lng) })

@@ -3,47 +3,48 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bed, Check, CreditCard, Loader2, RefreshCw, Save } from 'lucide-react'
 import { Car, Plane, Train } from '../components/icons/vehicleIcons'
 import { bulkApi } from '../api/bulk'
+import { t } from '../i18n'
 
 type TabId = 'accommodations' | 'flights' | 'car-trips' | 'other-transports' | 'expenses'
 type Row = Record<string, any>
 type Field = { key: string; label: string; type?: string; width?: number; options?: string[] }
 
 const tabs = [
-  { id: 'accommodations' as const, label: 'Noclegi', icon: Bed },
-  { id: 'flights' as const, label: 'Loty', icon: Plane },
-  { id: 'car-trips' as const, label: 'Samochód', icon: Car },
-  { id: 'other-transports' as const, label: 'Transport', icon: Train },
-  { id: 'expenses' as const, label: 'Wydatki', icon: CreditCard },
+  { id: 'accommodations' as const, label: t('Noclegi'), icon: Bed },
+  { id: 'flights' as const, label: t('Loty'), icon: Plane },
+  { id: 'car-trips' as const, label: t('Samochód'), icon: Car },
+  { id: 'other-transports' as const, label: t('Transport'), icon: Train },
+  { id: 'expenses' as const, label: t('Wydatki'), icon: CreditCard },
 ]
 
 const fields: Record<TabId, Field[]> = {
   accommodations: [
-    { key: 'name', label: 'Nazwa', width: 210 }, { key: 'city', label: 'Miasto', width: 150 },
-    { key: 'checkIn', label: 'Zameldowanie', type: 'datetime-local', width: 190 }, { key: 'checkOut', label: 'Wymeldowanie', type: 'datetime-local', width: 190 },
-    { key: 'price', label: 'Cena', type: 'number', width: 105 }, { key: 'currency', label: 'Waluta', width: 85 },
+    { key: 'name', label: t('Nazwa'), width: 210 }, { key: 'city', label: t('Miasto'), width: 150 },
+    { key: 'checkIn', label: t('Zameldowanie'), type: 'datetime-local', width: 190 }, { key: 'checkOut', label: t('Wymeldowanie'), type: 'datetime-local', width: 190 },
+    { key: 'price', label: t('Cena'), type: 'number', width: 105 }, { key: 'currency', label: t('Waluta'), width: 85 },
   ],
   flights: [
-    { key: 'airline', label: 'Linia', width: 150 }, { key: 'flightNumber', label: 'Numer', width: 100 },
+    { key: 'airline', label: t('Linia'), width: 150 }, { key: 'flightNumber', label: t('Numer'), width: 100 },
     { key: 'fromCity', label: 'Z', width: 150 }, { key: 'toCity', label: 'Do', width: 150 },
-    { key: 'departureTime', label: 'Wylot', type: 'datetime-local', width: 190 }, { key: 'distance', label: 'km', type: 'number', width: 95 },
-    { key: 'price', label: 'Cena', type: 'number', width: 100 }, { key: 'currency', label: 'Waluta', width: 85 },
+    { key: 'departureTime', label: t('Wylot'), type: 'datetime-local', width: 190 }, { key: 'distance', label: 'km', type: 'number', width: 95 },
+    { key: 'price', label: t('Cena'), type: 'number', width: 100 }, { key: 'currency', label: t('Waluta'), width: 85 },
   ],
   'car-trips': [
     { key: 'from', label: 'Z', width: 180 }, { key: 'to', label: 'Do', width: 180 },
-    { key: 'date', label: 'Data', type: 'date', width: 140 }, { key: 'distance', label: 'km', type: 'number', width: 100 },
-    { key: 'vehicle', label: 'Pojazd', width: 150 }, { key: 'price', label: 'Koszt', type: 'number', width: 100 },
+    { key: 'date', label: t('Data'), type: 'date', width: 140 }, { key: 'distance', label: 'km', type: 'number', width: 100 },
+    { key: 'vehicle', label: t('Pojazd'), width: 150 }, { key: 'price', label: t('Koszt'), type: 'number', width: 100 },
   ],
   'other-transports': [
-    { key: 'type', label: 'Typ', width: 135, options: ['train', 'bus', 'ferry', 'metro', 'tram', 'taxi', 'walk', 'mixed', 'other'] },
+    { key: 'type', label: t('Typ'), width: 135, options: ['train', 'bus', 'ferry', 'metro', 'tram', 'taxi', 'walk', 'mixed', 'other'] },
     { key: 'from', label: 'Z', width: 180 }, { key: 'to', label: 'Do', width: 180 },
-    { key: 'departureTime', label: 'Odjazd', type: 'datetime-local', width: 190 }, { key: 'arrivalTime', label: 'Przyjazd', type: 'datetime-local', width: 190 },
-    { key: 'distance', label: 'km', type: 'number', width: 90 }, { key: 'operator', label: 'Operator', width: 140 },
+    { key: 'departureTime', label: t('Odjazd'), type: 'datetime-local', width: 190 }, { key: 'arrivalTime', label: t('Przyjazd'), type: 'datetime-local', width: 190 },
+    { key: 'distance', label: 'km', type: 'number', width: 90 }, { key: 'operator', label: t('Operator'), width: 140 },
   ],
   expenses: [
-    { key: 'kind', label: 'Rodzaj', width: 110, options: ['activity', 'purchase'] }, { key: 'name', label: 'Nazwa', width: 220 },
-    { key: 'category', label: 'Kategoria', width: 150 }, { key: 'location', label: 'Miejsce', width: 160 },
-    { key: 'date', label: 'Data', type: 'date', width: 140 }, { key: 'price', label: 'Cena', type: 'number', width: 100 },
-    { key: 'currency', label: 'Waluta', width: 85 },
+    { key: 'kind', label: t('Rodzaj'), width: 110, options: ['activity', 'purchase'] }, { key: 'name', label: t('Nazwa'), width: 220 },
+    { key: 'category', label: t('Kategoria'), width: 150 }, { key: 'location', label: t('Miejsce'), width: 160 },
+    { key: 'date', label: t('Data'), type: 'date', width: 140 }, { key: 'price', label: t('Cena'), type: 'number', width: 100 },
+    { key: 'currency', label: t('Waluta'), width: 85 },
   ],
 }
 
@@ -115,13 +116,13 @@ export default function BulkEditorPage() {
   return (
     <div className="sheet-editor-page">
       <div className="sheet-editor-head" style={{ justifyContent: 'flex-end' }}>
-        <div className="sheet-editor-actions"><button onClick={() => refetch()}><RefreshCw /> Odśwież</button><button className="primary" disabled={!dirtyCount || save.isPending} onClick={() => save.mutate()}><Save /> {save.isPending ? 'Zapisywanie…' : `Zapisz zmiany (${dirtyCount})`}</button></div>
+        <div className="sheet-editor-actions"><button onClick={() => refetch()}><RefreshCw /> {t('Odśwież')}</button><button className="primary" disabled={!dirtyCount || save.isPending} onClick={() => save.mutate()}><Save /> {save.isPending ? t('Zapisywanie…') : t('Zapisz zmiany ({dirtyCount})', { dirtyCount })}</button></div>
       </div>
       <div className="sheet-tabs">{tabs.map(({ id, label, icon: Icon }) => <button key={id} className={tab === id ? 'active' : ''} onClick={() => setTab(id)}><Icon /> {label}</button>)}</div>
-      {saved && <div className="sheet-saved"><Check /> Wszystkie zmiany zostały zapisane.</div>}
+      {saved && <div className="sheet-saved"><Check /> {t('Wszystkie zmiany zostały zapisane.')}</div>}
       <div className="sheet-wrap">
-        {isLoading ? <div className="sheet-empty"><Loader2 className="app-spin" /> Ładowanie danych z podróży…</div> : !draft.length ? <div className="sheet-empty">Brak danych w tej sekcji.</div> : <table className="sheet-grid">
-          <thead><tr><th className="sheet-row-no">#</th>{currentFields.map(field => <th key={field.key} style={{ minWidth: field.width }}>{field.label}</th>)}<th style={{ minWidth: 180 }}>Podróż</th></tr></thead>
+        {isLoading ? <div className="sheet-empty"><Loader2 className="app-spin" /> {t('Ładowanie danych z podróży…')}</div> : !draft.length ? <div className="sheet-empty">{t('Brak danych w tej sekcji.')}</div> : <table className="sheet-grid">
+          <thead><tr><th className="sheet-row-no">#</th>{currentFields.map(field => <th key={field.key} style={{ minWidth: field.width }}>{field.label}</th>)}<th style={{ minWidth: 180 }}>{t('Podróż')}</th></tr></thead>
           <tbody>{draft.map((row, rowIndex) => {
             const key = `${row.travelId ?? ''}:${row.id}`
             return <tr key={key} className={dirty.has(key) ? 'dirty' : ''}><td className="sheet-row-no">{rowIndex + 1}</td>{currentFields.map((field, fieldIndex) => <td key={field.key}>{field.options ? <select value={row[field.key] ?? ''} onChange={e => update(rowIndex, field.key, e.target.value)}>{field.options.map(option => <option key={option}>{option}</option>)}</select> : <input type={field.type ?? 'text'} value={row[field.key] ?? ''} onPaste={e => paste(e, rowIndex, fieldIndex)} onChange={e => update(rowIndex, field.key, e.target.value)} />}</td>)}<td className="sheet-travel">{row.travelName || row.travelId}</td></tr>

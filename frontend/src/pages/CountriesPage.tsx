@@ -12,6 +12,7 @@ import AppIcon from '../components/icons/AppIcon'
 import RegistryList, { byDateAsc, byDateDesc, byNumberDesc, type RegistryColumn } from '../components/registry/RegistryList'
 import type { CountryData } from '../components/countries/CountryModal'
 import type { TravelSummary } from '../types'
+import { locale, t } from '../i18n'
 
 /** Kraje: every visited country, built from the travels list (+ cities from statistics). */
 
@@ -27,11 +28,11 @@ function CountryTile({ c, onOpen }: { c: CountryData; onOpen: () => void }) {
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen() } }}>
       <span className="cty-flag">
         {c.code ? <img src={`https://flagcdn.com/${c.code}.svg`} alt={c.name} loading="lazy" /> : <AppIcon name="countries" size={34} />}
-        {c.visits > 1 && <span className="cty-visits num">{c.visits}× odwiedzony</span>}
+        {c.visits > 1 && <span className="cty-visits num">{c.visits}{t('× odwiedzony')}</span>}
       </span>
 
       <span className="reg-tile-head">
-        <span className="reg-kind"><AppIcon name="countries" size={14} />{c.continent ?? 'Świat'}</span>
+        <span className="reg-kind"><AppIcon name="countries" size={14} />{c.continent ?? t('Świat')}</span>
         {years(c) && <span className="reg-date num">{years(c)}</span>}
       </span>
       <span className="reg-title">{c.name}</span>
@@ -44,8 +45,8 @@ function CountryTile({ c, onOpen }: { c: CountryData; onOpen: () => void }) {
 
       {c.travels.length > 0 && (
         <span className="cty-travels">
-          {c.travels.slice(0, 3).map(t => (
-            <Link key={t.id} to={`/travel/${t.id}`} className="cty-travel" onClick={e => e.stopPropagation()}>{t.name}</Link>
+          {c.travels.slice(0, 3).map(trip => (
+            <Link key={trip.id} to={`/travel/${trip.id}`} className="cty-travel" onClick={e => e.stopPropagation()}>{trip.name}</Link>
           ))}
           {c.travels.length > 3 && <span className="cty-travel is-more">+{c.travels.length - 3}</span>}
         </span>
@@ -53,7 +54,7 @@ function CountryTile({ c, onOpen }: { c: CountryData; onOpen: () => void }) {
 
       {c.lastVisit && (
         <span className="reg-tile-foot">
-          <span className="reg-fact"><AppIcon name="clock" size={12} />ostatnio {formatDate(c.lastVisit, 'LLLL yyyy')}</span>
+          <span className="reg-fact"><AppIcon name="clock" size={12} />{t('ostatnio')} {formatDate(c.lastVisit, 'LLLL yyyy')}</span>
         </span>
       )}
     </div>
@@ -88,14 +89,14 @@ export default function CountriesPage() {
     return Object.values(map)
   }, [travels, stats])
 
-  const continents = [...new Set(countries.map(c => c.continent).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, 'pl'))
+  const continents = [...new Set(countries.map(c => c.continent).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, locale))
   const columns: RegistryColumn<CountryData>[] = [
-    { label: 'Kraj', cell: c => <strong>{c.name}</strong> },
-    { label: 'Kontynent', cell: c => c.continent ?? '—' },
-    { label: 'Podróże', num: true, cell: c => c.visits },
-    { label: 'Dni', num: true, cell: c => c.totalDays },
-    { label: 'Miasta', num: true, cell: c => c.citiesCount || '—' },
-    { label: 'Lata', cell: c => years(c) || '—' },
+    { label: t('Kraj'), cell: c => <strong>{c.name}</strong> },
+    { label: t('Kontynent'), cell: c => c.continent ?? '—' },
+    { label: t('Podróże'), num: true, cell: c => c.visits },
+    { label: t('Dni'), num: true, cell: c => c.totalDays },
+    { label: t('Miasta'), num: true, cell: c => c.citiesCount || '—' },
+    { label: t('Lata'), cell: c => years(c) || '—' },
   ]
 
   return (
@@ -105,39 +106,39 @@ export default function CountriesPage() {
         isLoading={isLoading}
         itemKey={c => c.name}
         dateOf={c => c.lastVisit ?? ''}
-        searchText={c => [c.name, c.continent, ...c.travels.map(t => t.name)].filter(Boolean).join(' ')}
-        searchPlaceholder="Kraj, podróż…"
-        statsLabel="Podsumowanie krajów"
+        searchText={c => [c.name, c.continent, ...c.travels.map(trip => trip.name)].filter(Boolean).join(' ')}
+        searchPlaceholder={t('Kraj, podróż…')}
+        statsLabel={t('Podsumowanie krajów')}
         statsSlot={slot}
         stats={list => {
           const top = [...list].sort((a, b) => b.totalDays - a.totalDays)[0]
           return [
-            { icon: 'countries', label: 'Krajów', value: list.length },
-            { icon: 'map', label: 'Kontynentów', value: new Set(list.map(c => c.continent).filter(Boolean)).size },
-            { icon: 'calendar', label: 'Dni', value: list.reduce((s, c) => s + c.totalDays, 0) },
-            { icon: 'city', label: 'Miast', value: list.reduce((s, c) => s + c.citiesCount, 0) },
-            { icon: 'crown', label: 'Najdłużej', value: top ? top.name : '—' },
+            { icon: 'countries', label: t('Krajów'), value: list.length },
+            { icon: 'map', label: t('Kontynentów'), value: new Set(list.map(c => c.continent).filter(Boolean)).size },
+            { icon: 'calendar', label: t('Dni'), value: list.reduce((s, c) => s + c.totalDays, 0) },
+            { icon: 'city', label: t('Miast'), value: list.reduce((s, c) => s + c.citiesCount, 0) },
+            { icon: 'crown', label: t('Najdłużej'), value: top ? top.name : '—' },
           ]
         }}
         chips={continents.map(k => ({ key: k, label: k, match: (c: CountryData) => c.continent === k }))}
         sorts={[
-          { value: 'name', label: 'Nazwa A–Z', compare: (a, b) => a.name.localeCompare(b.name, 'pl') },
-          { value: 'days', label: 'Najwięcej dni', compare: byNumberDesc(c => c.totalDays) },
-          { value: 'visits', label: 'Najwięcej podróży', compare: byNumberDesc(c => c.visits) },
-          { value: 'cities', label: 'Najwięcej miast', compare: byNumberDesc(c => c.citiesCount) },
-          { value: 'last', label: 'Ostatnio odwiedzone', compare: byDateDesc(c => c.lastVisit ?? '') },
-          { value: 'first', label: 'Najdawniej odwiedzone', compare: byDateAsc(c => c.firstVisit ?? '9999') },
+          { value: 'name', label: t('Nazwa A–Z'), compare: (a, b) => a.name.localeCompare(b.name, locale) },
+          { value: 'days', label: t('Najwięcej dni'), compare: byNumberDesc(c => c.totalDays) },
+          { value: 'visits', label: t('Najwięcej podróży'), compare: byNumberDesc(c => c.visits) },
+          { value: 'cities', label: t('Najwięcej miast'), compare: byNumberDesc(c => c.citiesCount) },
+          { value: 'last', label: t('Ostatnio odwiedzone'), compare: byDateDesc(c => c.lastVisit ?? '') },
+          { value: 'first', label: t('Najdawniej odwiedzone'), compare: byDateAsc(c => c.firstVisit ?? '9999') },
         ]}
         ranges={[
-          { key: 'last', label: 'Wizyta', kind: 'date', value: c => c.lastVisit },
-          { key: 'days', label: 'Dni', kind: 'number', value: c => c.totalDays },
+          { key: 'last', label: t('Wizyta'), kind: 'date', value: c => c.lastVisit },
+          { key: 'days', label: t('Dni'), kind: 'number', value: c => c.totalDays },
         ]}
         layout="grid"
         tile={c => <CountryTile c={c} onOpen={() => openEntity({ kind: 'country', record: c })} />}
         columns={columns}
         onOpen={c => openEntity({ kind: 'country', record: c })}
         tileMin={260}
-        empty={{ icon: 'countries', title: 'Brak krajów' }}
+        empty={{ icon: 'countries', title: t('Brak krajów') }}
       />
     </div>
   )

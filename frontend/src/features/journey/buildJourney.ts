@@ -16,15 +16,16 @@ import type { Accommodation, CarTrip, ExpenseItem, Flight, OtherTransport, Photo
 import { effectiveCheckIn, effectiveCheckOut } from '../../utils/accommodation'
 import { byTakenTime } from '../../utils/photoOrder'
 import { normalizeTransportType } from '../../config/constants'
+import { t } from '../../i18n'
 
 export type CostCategory = 'transport' | 'stay' | 'activity' | 'food' | 'shopping'
 
 export const COST_CATEGORIES: Array<{ id: CostCategory; label: string; color: string }> = [
-  { id: 'transport', label: 'Transport', color: 'var(--cat-transport)' },
-  { id: 'stay', label: 'Noclegi', color: 'var(--cat-stay)' },
-  { id: 'activity', label: 'Aktywności', color: 'var(--cat-activity)' },
-  { id: 'food', label: 'Jedzenie', color: 'var(--cat-food)' },
-  { id: 'shopping', label: 'Zakupy', color: 'var(--cat-shopping)' },
+  { id: 'transport', label: t('Transport'), color: 'var(--cat-transport)' },
+  { id: 'stay', label: t('Noclegi'), color: 'var(--cat-stay)' },
+  { id: 'activity', label: t('Aktywności'), color: 'var(--cat-activity)' },
+  { id: 'food', label: t('Jedzenie'), color: 'var(--cat-food)' },
+  { id: 'shopping', label: t('Zakupy'), color: 'var(--cat-shopping)' },
 ]
 
 export interface Money {
@@ -144,9 +145,9 @@ export const timePart = (value?: string | null): string | null => {
   if (!value) return null
   const s = String(value)
   if (/^\d{2}:\d{2}/.test(s)) return s.slice(0, 5)
-  const t = s.split('T')[1]
-  if (!t) return null
-  const hhmm = t.slice(0, 5)
+  const entry = s.split('T')[1]
+  if (!entry) return null
+  const hhmm = entry.slice(0, 5)
   return /^\d{2}:\d{2}$/.test(hhmm) ? hhmm : null
 }
 
@@ -240,27 +241,27 @@ export function buildJourney({ travel, flights, carTrips, other, expenseItems, p
     if (overnight > 0) {
       items.push({
         kind: 'arrival', id: `arrival-flight-${f.id}`, date: arrDate, time: timePart(f.arrivalTime),
-        label: [f.airline, f.flightNumber].filter(Boolean).join(' ') || 'Lot',
+        label: [f.airline, f.flightNumber].filter(Boolean).join(' ') || t('Lot'),
         place: cityOf(f.to), mode: 'flight', refId: `flight-${f.id}`,
       })
     }
   }
 
   // other transports
-  for (const t of other) {
-    const date = datePart(t.departureTime) || datePart((t as { date?: string }).date)
+  for (const tr of other) {
+    const date = datePart(tr.departureTime) || datePart((tr as { date?: string }).date)
     if (!date) continue
-    const arrDate = datePart(t.arrivalTime)
+    const arrDate = datePart(tr.arrivalTime)
     const overnight = arrDate && isDate(arrDate) ? Math.max(0, daysBetween(date, arrDate)) : 0
-    const mode = normalizeTransportType(t.type)
+    const mode = normalizeTransportType(tr.type)
     items.push({
-      kind: 'transport', id: `ride-${t.id}`, date, time: timePart(t.departureTime), endTime: timePart(t.arrivalTime),
-      overnight, ride: t, mode, cost: money(t.price, t.currency, t.pricePln),
+      kind: 'transport', id: `ride-${tr.id}`, date, time: timePart(tr.departureTime), endTime: timePart(tr.arrivalTime),
+      overnight, ride: tr, mode, cost: money(tr.price, tr.currency, tr.pricePln),
     })
     if (overnight > 0) {
       items.push({
-        kind: 'arrival', id: `arrival-ride-${t.id}`, date: arrDate, time: timePart(t.arrivalTime),
-        label: t.operator || mode, place: t.to, mode, refId: `ride-${t.id}`,
+        kind: 'arrival', id: `arrival-ride-${tr.id}`, date: arrDate, time: timePart(tr.arrivalTime),
+        label: tr.operator || mode, place: tr.to, mode, refId: `ride-${tr.id}`,
       })
     }
   }
@@ -455,12 +456,12 @@ export function buildJourney({ travel, flights, carTrips, other, expenseItems, p
   const maxDay = days.reduce((m, d) => (d.cost.total > m.cost ? { cost: d.cost.total, date: d.date } : m), { cost: 0, date: '' })
   const distanceKm =
     flights.reduce((s, f) => s + (num(f.distance) ?? 0), 0) +
-    other.reduce((s, t) => s + (num(t.distance) ?? num(t.gpxStats?.distanceKm) ?? 0), 0) +
+    other.reduce((s, tr) => s + (num(tr.distance) ?? num(tr.gpxStats?.distanceKm) ?? 0), 0) +
     carTrips.reduce((s, c) => s + (num(c.distance) ?? 0), 0)
 
   const legs = [
     ...flights.map(f => ({ km: num(f.distance) ?? 0, mode: 'flight', label: `${cityOf(f.from)} → ${cityOf(f.to)}` })),
-    ...other.map(t => ({ km: num(t.distance) ?? num(t.gpxStats?.distanceKm) ?? 0, mode: normalizeTransportType(t.type), label: `${t.from} → ${t.to}` })),
+    ...other.map(tr => ({ km: num(tr.distance) ?? num(tr.gpxStats?.distanceKm) ?? 0, mode: normalizeTransportType(tr.type), label: `${tr.from} → ${tr.to}` })),
     ...carTrips.map(c => ({ km: num(c.distance) ?? num(c.gpxStats?.distanceKm) ?? 0, mode: 'car', label: `${c.from} → ${c.to}` })),
   ].sort((a, b) => b.km - a.km)
 

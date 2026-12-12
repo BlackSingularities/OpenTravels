@@ -1,11 +1,12 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { isImageFile } from '../../utils/fileType'
+import { t } from '../../i18n'
 
 /** Same syntax as the `accept` attribute of `<input type="file">`. */
 export function matchesAccept(file: File, accept?: string): boolean {
   if (!accept) return true
   const name = file.name.toLowerCase()
-  return accept.split(',').map(t => t.trim().toLowerCase()).filter(Boolean).some(token => {
+  return accept.split(',').map(entry => entry.trim().toLowerCase()).filter(Boolean).some(token => {
     if (token.startsWith('.')) return name.endsWith(token)
     if (token === 'image/*') return isImageFile(file)
     if (token.endsWith('/*')) return file.type.startsWith(token.slice(0, -1))
@@ -31,7 +32,7 @@ interface FileDropAreaProps {
  * once. Files that don't match `accept` are ignored, like the picker would.
  */
 export default function FileDropArea({
-  onFiles, accept, multiple = true, disabled, hint = 'Upuść pliki tutaj', className, style, children,
+  onFiles, accept, multiple = true, disabled, hint = t('Upuść pliki tutaj'), className, style, children,
 }: FileDropAreaProps) {
   const [dragOver, setDragOver] = useState(false)
   // dragenter/dragleave fire for every child element — count them so the
@@ -42,7 +43,7 @@ export default function FileDropArea({
 
   return (
     <div
-      className={`file-drop-area${dragOver ? ' drag-over' : ''}${className ? ` ${className}` : ''}`}
+      className={`file-drop-area${dragOver ? ` ${t('drag-over')}` : ''}${className ? ` ${className}` : ''}`}
       style={style}
       data-drop-hint={hint}
       onDragEnter={e => {

@@ -5,6 +5,7 @@ import type { Photo } from '../../types'
 import { imgUrl } from '../../utils/imageUrl'
 import QueuedImage from './QueuedImage'
 import { knownAspect, masonryColumns } from '../../utils/photoAspect'
+import { t } from '../../i18n'
 
 interface Props {
   photos: Photo[]
@@ -103,7 +104,7 @@ export default function PhotoMasonryGrid({
                 {photo.mediaType === 'video' && <span className="photo-masonry-video-badge"><Play size={11} /></span>}
                 {photo.source === 'library' && (
                   /* a frame that lives on the NAS — the app only links to it */
-                  <span className="photo-masonry-source" title="Z biblioteki na NAS-ie"><HardDrive size={11} /></span>
+                  <span className="photo-masonry-source" title={t('Z biblioteki na NAS-ie')}><HardDrive size={11} /></span>
                 )}
                 {(photo.location || photo.description) && (
                   <span className="photo-masonry-caption">
@@ -122,7 +123,7 @@ export default function PhotoMasonryGrid({
           {isFetchingMore ? (
             <>
               <Camera size={16} />
-              Ładowanie zdjęć...
+              {t('Ładowanie zdjęć...')}
             </>
           ) : null}
         </div>

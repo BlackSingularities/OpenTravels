@@ -5,6 +5,7 @@ import { pinIcon } from '../map/mapVisuals'
 import { MAP_PROVIDERS, DEFAULT_MAP_PROVIDER } from '../../config/mapProviders'
 import client from '../../api/client'
 import { Map } from 'lucide-react'
+import { t } from '../../i18n'
 
 const locationPin = pinIcon('pin', 'var(--copper)')
 
@@ -92,7 +93,7 @@ function MapSync({ center, zoom }: { center: [number, number]; zoom: number }) {
 export default function LocationPicker({
   coordinates,
   address,
-  label = 'Lokalizacja',
+  label = t('Lokalizacja'),
   onChange,
   placeholder = 'np. 52.229676,21.012229',
 }: LocationPickerProps) {
@@ -236,7 +237,7 @@ export default function LocationPicker({
             type="button"
             className={`location-picker-btn${open ? ' active' : ''}`}
             onClick={() => setOpen(o => !o)}
-            title="Pokaż mapę"
+            title={t('Pokaż mapę')}
           >
             <Map size={17} />
           </button>
@@ -245,7 +246,7 @@ export default function LocationPicker({
         {(mainSearching || mainResults.length > 0) && (
           <div className="location-picker-results main">
             {mainSearching && mainResults.length === 0 && (
-              <div className="location-picker-result muted">Szukam adresu…</div>
+              <div className="location-picker-result muted">{t('Szukam adresu…')}</div>
             )}
             {mainResults.map((r, i) => (
               <div
@@ -274,7 +275,7 @@ export default function LocationPicker({
               type="text"
               value={searchQuery}
               onChange={e => handleSearchChange(e.target.value)}
-              placeholder="Szukaj adresu..."
+              placeholder={t('Szukaj adresu...')}
             />
             {searchResults.length > 0 && (
               <div className="location-picker-results">

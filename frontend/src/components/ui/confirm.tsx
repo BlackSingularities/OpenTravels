@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client'
+import { t } from '../../i18n'
 
 interface ConfirmOptions {
   title?: string
@@ -15,7 +16,7 @@ function ConfirmDialog({
   onResult: (v: boolean) => void
 }) {
   const {
-    title = 'Potwierdź', confirmLabel = 'Usuń', cancelLabel = 'Anuluj', danger = true,
+    title = t('Potwierdź'), confirmLabel = t('Usuń'), cancelLabel = t('Anuluj'), danger = true,
   } = opts
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="confirm-title" className="confirm-backdrop" onClick={() => onResult(false)}>

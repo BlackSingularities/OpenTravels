@@ -1,5 +1,6 @@
 import type { PlanBlock, PlanBlockType, PlanLegOption, PlanMapLeg, PlanPlaceKind, PlanTransportMode, TravelPlan } from '../../types'
 import { planId } from '../../components/travel/plan/planImport'
+import { locale, t } from '../../i18n'
 
 export const blockId = () => planId('blk')
 
@@ -10,7 +11,7 @@ export function planToBlocks(plan?: TravelPlan | null): PlanBlock[] {
   const blocks: PlanBlock[] = []
   if (plan.notes?.trim()) blocks.push({ id: blockId(), type: 'text', md: plan.notes })
   for (const sheet of plan.sheets ?? []) blocks.push({ id: blockId(), type: 'sheet', sheet })
-  if (plan.days?.length) blocks.push({ id: blockId(), type: 'days', title: 'Rozpiska dni', rows: plan.days })
+  if (plan.days?.length) blocks.push({ id: blockId(), type: 'days', title: t('Rozpiska dni'), rows: plan.days })
   return blocks
 }
 
@@ -19,14 +20,14 @@ export function newBlock(type: PlanBlockType, people = 1): PlanBlock {
   switch (type) {
     case 'text': return { id, type, md: '' }
     case 'callout': return { id, type, md: '', tone: 'tip' }
-    case 'days': return { id, type, title: 'Rozpiska dni', rows: [] }
-    case 'checklist': return { id, type, title: 'Przygotowania', items: [{ id: planId('it'), text: '', done: false }] }
-    case 'map': return { id, type, title: 'Mapka wyjazdu', places: [], legs: [], people: Math.max(1, people), currency: 'PLN' }
+    case 'days': return { id, type, title: t('Rozpiska dni'), rows: [] }
+    case 'checklist': return { id, type, title: t('Przygotowania'), items: [{ id: planId('it'), text: '', done: false }] }
+    case 'map': return { id, type, title: t('Mapka wyjazdu'), places: [], legs: [], people: Math.max(1, people), currency: 'PLN' }
     case 'divider': return { id, type }
-    case 'image': return { id, type, title: 'Wycinki', images: [], md: '', layout: 'grid' }
+    case 'image': return { id, type, title: t('Wycinki'), images: [], md: '', layout: 'grid' }
     case 'sheet': return {
       id, type, sheet: {
-        id: planId('sheet'), title: 'Nowa tabela', kind: 'table', source: 'manual', createdAt: new Date().toISOString(),
+        id: planId('sheet'), title: t('Nowa tabela'), kind: 'table', source: 'manual', createdAt: new Date().toISOString(),
         cells: Array.from({ length: 5 }, () => Array.from({ length: 5 }, () => ({ v: '' }))),
         view: { headerRow: true, headerCol: true, colors: true, merge: false, transpose: false, density: 'normal', wrap: true },
       },
@@ -35,16 +36,16 @@ export function newBlock(type: PlanBlockType, people = 1): PlanBlock {
 }
 
 export const BLOCK_LABEL: Record<PlanBlockType, string> = {
-  text: 'Tekst', callout: 'Ramka', days: 'Rozpiska dni', sheet: 'Tabela', checklist: 'Lista przygotowań', map: 'Mapka wyjazdu', divider: 'Separator', image: 'Obrazy i wycinki',
+  text: t('Tekst'), callout: t('Ramka'), days: t('Rozpiska dni'), sheet: t('Tabela'), checklist: t('Lista przygotowań'), map: t('Mapka wyjazdu'), divider: t('Separator'), image: t('Obrazy i wycinki'),
 }
 
 export const MODE_LABEL: Record<PlanTransportMode, string> = {
-  train: 'Pociąg', bus: 'Autobus', car: 'Samochód', flight: 'Samolot', ferry: 'Prom', walk: 'Pieszo', bike: 'Rower', taxi: 'Taksówka', metro: 'Metro / tramwaj', other: 'Inny',
+  train: t('Pociąg'), bus: t('Autobus'), car: t('Samochód'), flight: t('Samolot'), ferry: t('Prom'), walk: t('Pieszo'), bike: t('Rower'), taxi: t('Taksówka'), metro: t('Metro / tramwaj'), other: t('Inny'),
 }
 export const MODES = Object.keys(MODE_LABEL) as PlanTransportMode[]
 
 export const KIND_LABEL: Record<PlanPlaceKind, string> = {
-  city: 'Miasto', stay: 'Nocleg', sight: 'Atrakcja', food: 'Jedzenie', transit: 'Przesiadka', other: 'Inne',
+  city: t('Miasto'), stay: t('Nocleg'), sight: t('Atrakcja'), food: t('Jedzenie'), transit: t('Przesiadka'), other: t('Inne'),
 }
 export const KINDS = Object.keys(KIND_LABEL) as PlanPlaceKind[]
 
@@ -69,20 +70,20 @@ export function mapTotals(legs: PlanMapLeg[], people: number, currency: string) 
     if (!opt) continue
     const c = optionCost(opt, people, currency)
     if (c.total == null) { missing++; continue }
-    const t = totals.get(c.currency) ?? { perPerson: 0, total: 0 }
-    t.perPerson += c.perPerson ?? 0; t.total += c.total
-    totals.set(c.currency, t)
+    const value = totals.get(c.currency) ?? { perPerson: 0, total: 0 }
+    value.perPerson += c.perPerson ?? 0; value.total += c.total
+    totals.set(c.currency, value)
   }
   return { totals: [...totals.entries()].map(([cur, v]) => ({ currency: cur, ...v })), missing }
 }
 
 export const money = (n: number, currency: string) =>
-  `${n.toLocaleString('pl-PL', { maximumFractionDigits: n % 1 ? 2 : 0, minimumFractionDigits: n % 1 ? 2 : 0 })} ${currency}`
+  `${n.toLocaleString(locale, { maximumFractionDigits: n % 1 ? 2 : 0, minimumFractionDigits: n % 1 ? 2 : 0 })} ${currency}`
 
 export const shortPl = (iso?: string) => {
   if (!iso || !/^\d{4}-\d{2}-\d{2}/.test(iso)) return ''
   const d = new Date(`${iso.slice(0, 10)}T12:00:00Z`)
-  return d.toLocaleDateString('pl-PL', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+  return d.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
 }
 
 /** Headings and cards, for the outline panel. */

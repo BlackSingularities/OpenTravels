@@ -9,32 +9,32 @@ import { queryKeys } from '../../config/queryKeys'
 import CountryFlag from '../ui/CountryFlag'
 import AppIcon, { type AppIconName } from '../icons/AppIcon'
 import type { TravelSummary } from '../../types'
-import { t } from '../../i18n'
+import { locale, t } from '../../i18n'
 
 const PAGE_TITLES: Array<[string, string, string?]> = [
-  ['/statistics/transport', 'Statystyki transportu', 'Analiza'],
-  ['/statistics/airports', 'Statystyki transportu', 'Analiza'],
-  ['/statistics', 'Statystyki ogólne', 'Analiza'],
-  ['/editor/photos', 'Edytor zdjęć', 'Ustawienia i edycja'],
-  ['/editor/ai', 'Edytor AI', 'Ustawienia i edycja'],
-  ['/editor/bulk', 'Edytor zbiorczy', 'Ustawienia i edycja'],
-  ['/editor', 'Edytor podróży', 'Ustawienia i edycja'],
-  ['/travel/new', 'Nowa podróż', 'Ustawienia i edycja'],
-  ['/admin', 'Panel administratora'],
-  ['/dashboard', 'Pulpit', 'Podróże'],
-  ['/journey', 'Oś czasu', 'Podróże'],
-  ['/account', 'Konto'],
-  ['/gallery', 'Galeria', 'Podróże'],
-  ['/map', 'Mapa świata', 'Podróże'],
-  ['/transport', 'Transport', 'Rejestr'],
-  ['/accommodations', 'Noclegi', 'Rejestr'],
-  ['/attractions', 'Aktywności i zakupy', 'Rejestr'],
-  ['/expenses', 'Wydatki', 'Rejestr'],
-  ['/countries', 'Kraje', 'Rejestr'],
-  ['/planner', 'Generator planów', 'Plany'],
-  ['/reminders', t('Przypomnienia'), 'Plany'],
-  ['/documents', t('Dokumenty'), 'Plany'],
-  ['/changes', t('Do zatwierdzenia'), 'Plany'],
+  ['/statistics/transport', t('Statystyki transportu'), t('Analiza')],
+  ['/statistics/airports', t('Statystyki transportu'), t('Analiza')],
+  ['/statistics', t('Statystyki ogólne'), t('Analiza')],
+  ['/editor/photos', t('Edytor zdjęć'), t('Ustawienia i edycja')],
+  ['/editor/ai', 'Edytor AI', t('Ustawienia i edycja')],
+  ['/editor/bulk', t('Edytor zbiorczy'), t('Ustawienia i edycja')],
+  ['/editor', t('Edytor podróży'), t('Ustawienia i edycja')],
+  ['/travel/new', t('Nowa podróż'), t('Ustawienia i edycja')],
+  ['/admin', t('Panel administratora')],
+  ['/dashboard', t('Pulpit'), t('Podróże')],
+  ['/journey', t('Oś czasu'), t('Podróże')],
+  ['/account', t('Konto')],
+  ['/gallery', t('Galeria'), t('Podróże')],
+  ['/map', t('Mapa świata'), t('Podróże')],
+  ['/transport', t('Transport'), t('Rejestr')],
+  ['/accommodations', t('Noclegi'), t('Rejestr')],
+  ['/attractions', t('Aktywności i zakupy'), t('Rejestr')],
+  ['/expenses', t('Wydatki'), t('Rejestr')],
+  ['/countries', t('Kraje'), t('Rejestr')],
+  ['/planner', t('Generator planów'), t('Plany')],
+  ['/reminders', t('Przypomnienia'), t('Plany')],
+  ['/documents', t('Dokumenty'), t('Plany')],
+  ['/changes', t('Do zatwierdzenia'), t('Plany')],
 ]
 
 type Layout = 'grid' | 'table'
@@ -45,7 +45,7 @@ function Segmented<T extends string>({ value, onChange, options }: {
   options: Array<{ value: T; icon: AppIconName; label: string }>
 }) {
   return (
-    <div className="segmented segmented--icons" role="radiogroup" aria-label="Układ widoku">
+    <div className="segmented segmented--icons" role="radiogroup" aria-label={t('Układ widoku')}>
       {options.map(o => (
         <button
           key={o.value}
@@ -65,8 +65,8 @@ function Segmented<T extends string>({ value, onChange, options }: {
 }
 
 const GRID_TABLE: Array<{ value: Layout; icon: AppIconName; label: string }> = [
-  { value: 'grid', icon: 'grid', label: 'Kafelki' },
-  { value: 'table', icon: 'list', label: 'Tabela' },
+  { value: 'grid', icon: 'grid', label: t('Kafelki') },
+  { value: 'table', icon: 'list', label: t('Tabela') },
 ]
 
 export default function TopBar() {
@@ -124,13 +124,13 @@ export default function TopBar() {
 
   const page = PAGE_TITLES.find(([prefix]) => path.startsWith(prefix))
   const title = travelIdForTitle && travelIdForTitle !== 'new'
-    ? (travelDetail?.name ?? 'Podróż')
+    ? (travelDetail?.name ?? t('Podróż'))
     : (page?.[1] ?? 'OpenTravels')
   const crumb = travelIdForTitle && travelIdForTitle !== 'new'
-    ? (activeTab === 'edit' ? 'Edycja podróży' : 'Podróże')
+    ? (activeTab === 'edit' ? t('Edycja podróży') : t('Podróże'))
     : page?.[2]
 
-  const currentIndex = allTravels.findIndex(t => t.id === travelId)
+  const currentIndex = allTravels.findIndex(trip => trip.id === travelId)
   const newer = currentIndex > 0 ? allTravels[currentIndex - 1] : null
   const older = currentIndex >= 0 && currentIndex < allTravels.length - 1 ? allTravels[currentIndex + 1] : null
   const tabSuffix = activeTab ? `/${activeTab}` : ''
@@ -150,13 +150,13 @@ export default function TopBar() {
 
   return (
     <>
-      <header className={`top-bar${scrolled ? ' is-scrolled' : ''}${isTravelDetail ? ' top-bar-travel-detail' : ''}`}>
+      <header className={`top-bar${scrolled ? ' is-scrolled' : ''}${isTravelDetail ? ` ${t('top-bar-travel-detail')}` : ''}`}>
         <div className="top-bar-main">
           <button
             type="button"
             onClick={toggleSidebar}
             className="sidebar-toggle-btn"
-            aria-label={sidebarOpen ? 'Zwiń menu' : 'Pokaż menu'}
+            aria-label={sidebarOpen ? t('Zwiń menu') : t('Pokaż menu')}
           >
             <AppIcon name="menu" size={18} />
           </button>
@@ -165,14 +165,14 @@ export default function TopBar() {
             <h1 className="top-bar-title">
               {title}
               {isTravelDetail && travelDetail?.countries?.length > 0 && (
-                <span className="top-bar-title-flags" aria-label={`Kraje: ${travelDetail.countries.join(', ')}`}>
+                <span className="top-bar-title-flags" aria-label={t('Kraje: {x}', { x: travelDetail.countries.join(', ') })}>
                   {travelDetail.countries.map((country: string) => (
                     <CountryFlag key={country} country={country} className="top-bar-title-flag" />
                   ))}
                 </span>
               )}
               {isGallery && photoMeta?.total > 0 && (
-                <span className="top-bar-count">{photoMeta.total.toLocaleString('pl-PL')} zdjęć</span>
+                <span className="top-bar-count">{photoMeta.total.toLocaleString(locale)} {t('zdjęć')}</span>
               )}
             </h1>
           </div>
@@ -190,7 +190,7 @@ export default function TopBar() {
               aria-expanded={!dashboardStatsCollapsed}
             >
               <AppIcon name={dashboardStatsCollapsed ? 'chevron-down' : 'chevron-up'} size={15} />
-              <span className="hide-sm">{dashboardStatsCollapsed ? 'Pokaż podsumowanie' : 'Zwiń podsumowanie'}</span>
+              <span className="hide-sm">{dashboardStatsCollapsed ? t('Pokaż podsumowanie') : t('Zwiń podsumowanie')}</span>
             </button>
           )}
 
@@ -199,8 +199,8 @@ export default function TopBar() {
               value={galleryLayout}
               onChange={setGalleryLayout}
               options={[
-                { value: 'thumbnails', icon: 'gallery', label: 'Miniatury' },
-                { value: 'list', icon: 'list', label: 'Lista' },
+                { value: 'thumbnails', icon: 'gallery', label: t('Miniatury') },
+                { value: 'list', icon: 'list', label: t('Lista') },
               ]}
             />
           )}
@@ -216,13 +216,13 @@ export default function TopBar() {
           {isTravelDetail && (
             <>
               {(newer || older) && (
-                <div className="top-bar-pager" aria-label="Sąsiednie podróże">
+                <div className="top-bar-pager" aria-label={t('Sąsiednie podróże')}>
                   {newer
-                    ? <Link to={`/travel/${newer.id}${tabSuffix}`} className="icon-btn" title={`Nowsza: ${newer.name}`} aria-label={`Nowsza podróż: ${newer.name}`}><AppIcon name="chevron-left" size={16} /></Link>
+                    ? <Link to={`/travel/${newer.id}${tabSuffix}`} className="icon-btn" title={t('Nowsza: {name}', { name: newer.name })} aria-label={t('Nowsza podróż: {name}', { name: newer.name })}><AppIcon name="chevron-left" size={16} /></Link>
                     : <span className="icon-btn is-disabled" aria-hidden="true"><AppIcon name="chevron-left" size={16} /></span>}
                   <span className="top-bar-pager-pos num">{currentIndex + 1}/{allTravels.length}</span>
                   {older
-                    ? <Link to={`/travel/${older.id}${tabSuffix}`} className="icon-btn" title={`Starsza: ${older.name}`} aria-label={`Starsza podróż: ${older.name}`}><AppIcon name="chevron-right" size={16} /></Link>
+                    ? <Link to={`/travel/${older.id}${tabSuffix}`} className="icon-btn" title={t('Starsza: {name}', { name: older.name })} aria-label={t('Starsza podróż: {name}', { name: older.name })}><AppIcon name="chevron-right" size={16} /></Link>
                     : <span className="icon-btn is-disabled" aria-hidden="true"><AppIcon name="chevron-right" size={16} /></span>}
                 </div>
               )}
@@ -233,8 +233,8 @@ export default function TopBar() {
             type="button"
             className="icon-btn"
             onClick={toggleDarkMode}
-            title={darkMode ? 'Jasny motyw' : 'Ciemny motyw'}
-            aria-label={darkMode ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'}
+            title={darkMode ? t('Jasny motyw') : t('Ciemny motyw')}
+            aria-label={darkMode ? t('Włącz jasny motyw') : t('Włącz ciemny motyw')}
           >
             <AppIcon name={darkMode ? 'sun' : 'moon'} size={16} />
           </button>

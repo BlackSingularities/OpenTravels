@@ -4,6 +4,7 @@ import L from 'leaflet'
 import { useMapTiles } from '../../hooks/useMapTiles'
 import type { DraftItem, TrackPoint } from '../../types/recorder'
 import { itemTitle, modeColor } from './recorderFormat'
+import { t } from '../../i18n'
 
 // Leaflet writes colours into SVG attributes, where CSS variables don't resolve.
 const KIND_COLOR = { stay: '#2c64a8', visit: '#b7791f', stop: '#6b7c8e' } as const
@@ -48,7 +49,7 @@ export default function RecordingMap({
     return it.center ? [it.center] : null
   }, [focusKey, items, moves])
 
-  if (all.length === 0) return <div className="rec-map rec-map--empty">Brak punktów do pokazania</div>
+  if (all.length === 0) return <div className="rec-map rec-map--empty">{t('Brak punktów do pokazania')}</div>
 
   return (
     <MapContainer className="rec-map" center={all[0]} zoom={12} scrollWheelZoom>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import client from '../../../api/client'
 import { legKey, modeInfo, unroutedLeg, type LegResult, type StudioState } from './model'
+import { t } from '../../../i18n'
 
 // shared across studio sessions — reopening the editor does not re-ask the engine
 const cache = new Map<string, LegResult>()
@@ -35,10 +36,10 @@ function routeLeg(key: string, a: [number, number], b: [number, number], mode: s
           durationMin: data.durationMin ?? null,
           snapped: true,
         }
-      : { ...unroutedLeg(a, b, 'straight'), snapped: false, error: data?.error || 'Brak trasy dla tego trybu' }
+      : { ...unroutedLeg(a, b, 'straight'), snapped: false, error: data?.error || t('Brak trasy dla tego trybu') }
     if (res.snapped) cache.set(key, res)
     return res
-  }).catch(() => ({ ...unroutedLeg(a, b, 'straight'), snapped: false, error: 'Silnik tras nie odpowiada' }))
+  }).catch(() => ({ ...unroutedLeg(a, b, 'straight'), snapped: false, error: t('Silnik tras nie odpowiada') }))
     .finally(() => inflight.delete(key))
   inflight.set(key, p)
   return p
@@ -74,10 +75,10 @@ export function useLegRouting(state: StudioState): { legs: LegResult[]; pending:
     }
     setLegs(initial)
     setPending(todo.length)
-    todo.forEach(t => {
-      routeLeg(t.key, t.a, t.b, t.mode).then(res => {
+    todo.forEach(value => {
+      routeLeg(value.key, value.a, value.b, value.mode).then(res => {
         if (gen.current !== my) return
-        setLegs(prev => prev.map((l, i) => (i === t.i ? res : l)))
+        setLegs(prev => prev.map((l, i) => (i === value.i ? res : l)))
         setPending(p => Math.max(0, p - 1))
       })
     })

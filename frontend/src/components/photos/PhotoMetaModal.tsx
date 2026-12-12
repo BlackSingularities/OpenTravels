@@ -14,6 +14,7 @@ import LocationPicker from '../ui/LocationPicker'
 import EditorModal from '../ui/EditorModal'
 import MediaImage from '../ui/MediaImage'
 import type { Accommodation, Photo, Travel } from '../../types'
+import { t } from '../../i18n'
 
 /** Prefer the re-signed paths — the stored `url` may carry an expired signature. */
 export const photoSrc = (photo: Photo & { url?: string }) =>
@@ -44,8 +45,8 @@ function TagInput({
   const [input, setInput] = useState('')
   const ref = useRef<HTMLInputElement>(null)
   const add = (v: string) => {
-    const t = v.trim().replace(/,+$/, '').trim()
-    if (t && !values.includes(t)) onChange([...values, t])
+    const entry = v.trim().replace(/,+$/, '').trim()
+    if (entry && !values.includes(entry)) onChange([...values, entry])
     setInput('')
   }
   return (
@@ -68,7 +69,7 @@ function TagInput({
             else if (e.key === 'Backspace' && input === '' && values.length > 0) onChange(values.slice(0, -1))
           }}
           onBlur={() => { if (input.trim()) add(input) }}
-          placeholder={values.length === 0 ? (placeholder ?? 'Wpisz i naciśnij Enter') : ''}
+          placeholder={values.length === 0 ? (placeholder ?? t('Wpisz i naciśnij Enter')) : ''}
         />
       </div>
     </div>
@@ -96,7 +97,7 @@ function StayHints({ travelId, date, coordinates, onPick }: {
   if (!stays.length) return null
   return (
     <div className="photo-stay-hints">
-      <span>Nocleg w dniu zdjęcia</span>
+      <span>{t('Nocleg w dniu zdjęcia')}</span>
       {stays.map((a, i) => {
         const coords = coordsToString(a.coordinates)
         const label = [a.name, a.city].filter(Boolean).join(', ')
@@ -106,13 +107,13 @@ function StayHints({ travelId, date, coordinates, onPick }: {
         return (
           <button key={`${a.name}-${i}`} type="button" className={`photo-stay-hint${on ? ' is-on' : ''}`}
             onClick={() => onPick(coords, label)}
-            title={coords ? 'Ustaw położenie zdjęcia na ten nocleg' : 'Nocleg bez współrzędnych: ustawi tylko nazwę miejsca'}>
+            title={coords ? t('Ustaw położenie zdjęcia na ten nocleg') : t('Nocleg bez współrzędnych: ustawi tylko nazwę miejsca')}>
             <BedDouble size={16} />
             <span style={{ minWidth: 0 }}>
               <b>{a.name || a.city}</b>
               <small>{[a.city, a.address].filter(Boolean).join(' · ')}</small>
             </span>
-            <em>{day === to ? 'dzień wymeldowania' : day === from ? 'dzień zameldowania' : `${formatDate(from, 'd MMM')} – ${formatDate(to, 'd MMM')}`}</em>
+            <em>{day === to ? t('dzień wymeldowania') : day === from ? t('dzień zameldowania') : `${formatDate(from, 'd MMM')} – ${formatDate(to, 'd MMM')}`}</em>
           </button>
         )
       })}
@@ -197,7 +198,7 @@ export default function PhotoMetaModal({
       onSaved({ ...photo, ...patch } as Photo)
       onClose()
     } catch {
-      setError('Błąd zapisu.')
+      setError(t('Błąd zapisu.'))
     } finally {
       setSaving(false)
     }
@@ -205,7 +206,7 @@ export default function PhotoMetaModal({
 
   return (
     <EditorModal
-      title={isVideo ? 'Metadane wideo' : 'Metadane zdjęcia'}
+      title={isVideo ? t('Metadane wideo') : t('Metadane zdjęcia')}
       subtitle={travelName ? `${travelName} · ${photo.filename || photo.id}` : (photo.filename || photo.id)}
       icon={isVideo
         ? <Video size={22} />
@@ -214,15 +215,15 @@ export default function PhotoMetaModal({
       onClose={onClose}
       onSubmit={handleSave}
       saving={saving}
-      saveLabel={isLibrary ? 'Zapisz lokalizację' : 'Zapisz metadane'}
+      saveLabel={isLibrary ? t('Zapisz lokalizację') : t('Zapisz metadane')}
       error={error}
     >
       {isLibrary ? (
         <div className="form-row">
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-            <div className="editor-modal-section-label">Lokalizacja</div>
+            <div className="editor-modal-section-label">{t('Lokalizacja')}</div>
             <LocationPicker
-              label={isVideo ? 'Miejsce nagrania' : 'Miejsce zdjęcia'}
+              label={isVideo ? t('Miejsce nagrania') : t('Miejsce zdjęcia')}
               coordinates={form.coordinates}
               address={form.location}
               onChange={(coords, addr) => {
@@ -234,30 +235,30 @@ export default function PhotoMetaModal({
               onPick={(coords, label) => { if (coords) set('coordinates', coords); set('location', label) }} />
             <p className="library-meta-hint">
               {photo.gpsSource === 'exif'
-                ? 'Współrzędne odczytane z pliku. Zmiana zostanie zapisana w aplikacji — plik na NAS-ie zostaje nietknięty.'
-                : 'Plik nie ma GPS. Wskaż miejsce, a zdjęcie pojawi się na mapie; plik na NAS-ie zostaje nietknięty.'}
+                ? t('Współrzędne odczytane z pliku. Zmiana zostanie zapisana w aplikacji — plik na NAS-ie zostaje nietknięty.')
+                : t('Plik nie ma GPS. Wskaż miejsce, a zdjęcie pojawi się na mapie; plik na NAS-ie zostaje nietknięty.')}
             </p>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-            <div className="editor-modal-section-label">Plik na NAS-ie</div>
+            <div className="editor-modal-section-label">{t('Plik na NAS-ie')}</div>
             <dl className="library-meta-list">
-              <dt>Plik</dt><dd title={photo.relPath}>{photo.relPath || photo.filename}</dd>
-              <dt>Aparat</dt><dd>{photo.camera || '—'}</dd>
-              <dt>Data</dt>
+              <dt>{t('Plik')}</dt><dd title={photo.relPath}>{photo.relPath || photo.filename}</dd>
+              <dt>{t('Aparat')}</dt><dd>{photo.camera || '—'}</dd>
+              <dt>{t('Data')}</dt>
               <dd>
                 {(photo.dateSource === 'folder' || photo.dateSource === 'month') && (photo.date || '').endsWith('T12:00:00') ? (photo.date || '').slice(0, 10) : (photo.date || '').replace('T', ' ').slice(0, 16) || '—'}
-                <small>{({ folder: ' · z folderu', month: ' · z folderu miesiąca', filename: ' · z nazwy pliku', exif: ' · z EXIF', modified: ' · z daty zapisu pliku', mtime: ' · z daty pliku' } as Record<string, string>)[photo.dateSource ?? ''] ?? ''}</small>
+                <small>{({ folder: ` ${t('· z folderu')}`, month: ` ${t('· z folderu miesiąca')}`, filename: ` ${t('· z nazwy pliku')}`, exif: ` ${t('· z EXIF')}`, modified: ` ${t('· z daty zapisu pliku')}`, mtime: ` ${t('· z daty pliku')}` } as Record<string, string>)[photo.dateSource ?? ''] ?? ''}</small>
               </dd>
               {photo.datePl && photo.datePl !== photo.date ? (
                 <>
-                  <dt>Czas polski</dt>
+                  <dt>{t('Czas polski')}</dt>
                   <dd>
                     {photo.datePl.replace('T', ' ').slice(0, 16)}
-                    <small>{photo.timezone ? ` · na miejscu ${photo.timezone}` : ''}</small>
+                    <small>{photo.timezone ? ` ${t('· na miejscu {timezone}', { timezone: photo.timezone })}` : ''}</small>
                   </dd>
                 </>
               ) : null}
-              {photo.width && photo.height ? (<><dt>Rozmiar</dt><dd>{photo.width} × {photo.height}</dd></>) : null}
+              {photo.width && photo.height ? (<><dt>{t('Rozmiar')}</dt><dd>{photo.width} × {photo.height}</dd></>) : null}
             </dl>
           </div>
         </div>
@@ -266,30 +267,30 @@ export default function PhotoMetaModal({
 
         {/* Left column */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-          <div className="editor-modal-section-label">Opis i lokalizacja</div>
+          <div className="editor-modal-section-label">{t('Opis i lokalizacja')}</div>
           <div className="field">
-            <label>Opis</label>
+            <label>{t('Opis')}</label>
             <textarea
               value={form.description}
               onChange={e => set('description', e.target.value)}
               rows={3}
-              placeholder={isVideo ? 'Co widać na nagraniu...' : 'Co widać na zdjęciu...'}
+              placeholder={isVideo ? t('Co widać na nagraniu...') : t('Co widać na zdjęciu...')}
             />
           </div>
 
           <div className="form-row" style={{ gap: '0.75rem' }}>
             <div className="field">
-              <label>Data</label>
+              <label>{t('Data')}</label>
               <input type="date" value={form.date} onChange={e => set('date', e.target.value)} />
             </div>
             <div className="field">
-              <label>Godzina</label>
+              <label>{t('Godzina')}</label>
               <input type="time" value={form.time} onChange={e => set('time', e.target.value)} />
             </div>
           </div>
 
           <LocationPicker
-            label={isVideo ? 'Lokalizacja nagrania' : 'Lokalizacja zdjęcia'}
+            label={isVideo ? t('Lokalizacja nagrania') : t('Lokalizacja zdjęcia')}
             coordinates={form.coordinates}
             address={form.location}
             onChange={(coords, addr) => {
@@ -301,43 +302,43 @@ export default function PhotoMetaModal({
           <StayHints travelId={photo.travelId} date={form.date} coordinates={form.coordinates}
             onPick={(coords, label) => { if (coords) set('coordinates', coords); set('location', label) }} />
 
-          <TagInput label="Tagi" values={form.tags} onChange={v => set('tags', v)} placeholder="np. zachód słońca, góry..." />
-          <TagInput label={isVideo ? 'Osoby na nagraniu' : 'Osoby na zdjęciu'} values={form.people} onChange={v => set('people', v)} placeholder="np. Adam, Kasia..." />
+          <TagInput label={t('Tagi')} values={form.tags} onChange={v => set('tags', v)} placeholder={t('np. zachód słońca, góry...')} />
+          <TagInput label={isVideo ? t('Osoby na nagraniu') : t('Osoby na zdjęciu')} values={form.people} onChange={v => set('people', v)} placeholder={t('np. Adam, Kasia...')} />
         </div>
 
         {/* Right column — EXIF (photos only; meaningless for video files) */}
         {!isVideo && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-            <div className="editor-modal-section-label">Dane techniczne (EXIF)</div>
+            <div className="editor-modal-section-label">{t('Dane techniczne (EXIF)')}</div>
 
             <div className="field">
-              <label>Aparat</label>
-              <input type="text" value={form.camera} onChange={e => set('camera', e.target.value)} placeholder="np. Sony A7 IV" />
+              <label>{t('Aparat')}</label>
+              <input type="text" value={form.camera} onChange={e => set('camera', e.target.value)} placeholder={t('np. Sony A7 IV')} />
             </div>
 
             <div className="field">
-              <label>Obiektyw</label>
-              <input type="text" value={form.lens} onChange={e => set('lens', e.target.value)} placeholder="np. FE 35mm f/1.8" />
+              <label>{t('Obiektyw')}</label>
+              <input type="text" value={form.lens} onChange={e => set('lens', e.target.value)} placeholder={t('np. FE 35mm f/1.8')} />
             </div>
 
             <div className="form-row" style={{ gap: '0.75rem' }}>
               <div className="field">
-                <label>Ogniskowa</label>
+                <label>{t('Ogniskowa')}</label>
                 <input type="text" value={form.focalLength} onChange={e => set('focalLength', e.target.value)} placeholder="35mm" />
               </div>
               <div className="field">
-                <label>Przysłona</label>
+                <label>{t('Przysłona')}</label>
                 <input type="text" value={form.aperture} onChange={e => set('aperture', e.target.value)} placeholder="f/2.8" />
               </div>
             </div>
 
             <div className="form-row" style={{ gap: '0.75rem' }}>
               <div className="field">
-                <label>Czas naświetlania</label>
+                <label>{t('Czas naświetlania')}</label>
                 <input type="text" value={form.shutterSpeed} onChange={e => set('shutterSpeed', e.target.value)} placeholder="1/250" />
               </div>
               <div className="field">
-                <label>ISO</label>
+                <label>{t('ISO')}</label>
                 <input type="number" min="0" value={form.iso} onChange={e => set('iso', e.target.value)} placeholder="400" />
               </div>
             </div>
