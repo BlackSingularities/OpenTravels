@@ -1,19 +1,4 @@
 @layer components {
-  .icon-motion-toggle {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    cursor: pointer;
-  }
-
-  .icon-motion-toggle input {
-    width: 16px;
-    height: 16px;
-    margin: 0;
-    accent-color: var(--copper);
-  }
-
   svg[data-vehicle] {
     color: var(--vehicle-ink-light);
   }

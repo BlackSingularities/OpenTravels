@@ -1,7 +1,10 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { authApi } from '../api/auth'
 import { errorText } from '../features/instance/options'
 import AboutCard from '../features/about/AboutCard'
+import AppearanceCard from '../features/account/AppearanceCard'
+import AppIcon from '../components/icons/AppIcon'
 import PhonesCard from '../features/devices/PhonesCard'
 import ImmichCard from '../features/immich/ImmichCard'
 import MailboxCard from '../features/mailbox/MailboxCard'
@@ -12,7 +15,8 @@ import { t } from '../i18n'
 import { useAuthStore } from '../stores/authStore'
 
 export default function AccountPage() {
-  const { setToken, username, isAdmin } = useAuthStore()
+  const { setToken, username, isAdmin, logout } = useAuthStore()
+  const navigate = useNavigate()
   const phones = useModule('mobile')
   const inbox = useModule('inbox')
   const library = useModule('library')
@@ -41,8 +45,14 @@ export default function AccountPage() {
   return (
     <div className="account-page">
       <section className="account-card">
-        <h2>{t('Zmiana hasła')}</h2>
-        <p>{t('Konto: {name}. Po zmianie hasła wszystkie inne urządzenia zostaną wylogowane.', { name: username ?? '' })}</p>
+        <div className="account-head">
+          <h2>{username ?? t('Konto')}</h2>
+          <button type="button" className="btn-secondary account-logout" onClick={() => { logout(); navigate('/') }}>
+            <AppIcon name="logout" size={15} /> {t('Wyloguj')}
+          </button>
+        </div>
+        <h3>{t('Zmiana hasła')}</h3>
+        <p>{t('Po zmianie hasła wszystkie inne urządzenia zostaną wylogowane.')}</p>
         <form className="adm-form" onSubmit={submit}>
           <label className="field"><span className="field-label">{t('Obecne hasło')}</span>
             <input type="password" required autoComplete="current-password" value={form.current} onChange={e => setForm(f => ({ ...f, current: e.target.value }))} /></label>
@@ -54,6 +64,7 @@ export default function AccountPage() {
           <button className="btn-primary" disabled={busy}>{busy ? t('Zapisywanie…') : t('Zmień hasło')}</button>
         </form>
       </section>
+      <AppearanceCard />
       {reminders && <ReminderSettingsCard />}
       {phones && <PhonesCard />}
       {inbox && <MailboxCard />}

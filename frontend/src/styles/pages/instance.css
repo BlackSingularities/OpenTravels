@@ -43,6 +43,18 @@
   .account-page { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 440px)); align-items: start; gap: var(--s-4); padding: var(--s-5); }
   .account-card { padding: var(--s-5); border: 1px solid var(--rule); border-radius: var(--r-lg); background: var(--surface); }
   .account-card h2 { margin: 0 0 var(--s-2); font-size: 1.2rem; }
+  .account-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-2); }
+  .account-head h2 { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .account-logout { flex: none; display: inline-flex; align-items: center; gap: 6px; color: var(--bad); }
+  .account-head + h3 { margin-top: var(--s-4); }
+  /* appearance: one row per setting, label left, control right */
+  .pref-list { display: grid; }
+  .pref-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); padding: var(--s-3) 0; }
+  .pref-row + .pref-row { border-top: 1px solid var(--rule-soft); }
+  .pref-label { display: grid; gap: 2px; min-width: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--ink); }
+  .pref-label small { font-size: var(--fs-xs); font-weight: 400; line-height: 1.4; color: var(--ink-3); }
+  .pref-row .segmented { flex: none; }
+  .pref-row .field-select { flex: none; width: auto; min-width: 11rem; }
   .device-list { display: grid; margin: 0 0 var(--s-4); padding: 0; list-style: none; }
   .device-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-2) 0; border-bottom: 1px solid var(--rule-soft); }
   .device-list strong { display: block; font-size: var(--fs-sm); font-weight: 650; }

@@ -3,7 +3,6 @@ import { NavLink, useNavigate, Link, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useUIStore } from '../../stores/uiStore'
 import { useAuthStore } from '../../stores/authStore'
-import { MAP_PROVIDERS, type MapProviderKey } from '../../config/mapProviders'
 import type { ModuleId } from '../../api/instance'
 import { useInstance } from '../../hooks/useInstance'
 import { usePendingChanges } from '../../hooks/usePendingChanges'
@@ -42,69 +41,6 @@ const NAV_GROUPS: { title: string; items: NavEntry[] }[] = [
 ]
 
 const isMobile = () => window.innerWidth < 1024
-
-function SettingsPopover({ onClose }: { onClose: () => void }) {
-  const { darkMode, toggleDarkMode, iconMotion, setIconMotion, mapProvider, setMapProvider } = useUIStore()
-  const { logout } = useAuthStore()
-  const navigate = useNavigate()
-  const ref = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    ref.current?.querySelector<HTMLElement>('button, select')?.focus()
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-
-  const handleLogout = () => {
-    logout()
-    navigate('/')
-    onClose()
-  }
-
-  return (
-    <>
-      <div className="settings-scrim" onClick={onClose} />
-      <div className="settings-popover" role="dialog" aria-label={t('Ustawienia')} ref={ref}>
-        <header className="settings-popover-head">
-          <span>{t('Ustawienia')}</span>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label={t('Zamknij ustawienia')}>
-            <AppIcon name="close" size={16} />
-          </button>
-        </header>
-
-        <div className="settings-popover-row">
-          <span className="settings-popover-label">{t('Motyw')}</span>
-          <div className="segmented" role="radiogroup" aria-label={t('Motyw')}>
-            <button type="button" role="radio" aria-checked={!darkMode} className={!darkMode ? 'is-active' : ''} onClick={() => darkMode && toggleDarkMode()}>
-              <AppIcon name="sun" size={14} /> {t('Jasny')}
-            </button>
-            <button type="button" role="radio" aria-checked={darkMode} className={darkMode ? 'is-active' : ''} onClick={() => !darkMode && toggleDarkMode()}>
-              <AppIcon name="moon" size={14} /> {t('Ciemny')}
-            </button>
-          </div>
-        </div>
-
-        <label className="icon-motion-toggle" title={t('Wyłącza wszystkie animacje ikon. Przy systemowym ograniczeniu ruchu są wyłączone zawsze.')}>
-          <span className="settings-popover-label">{t('Animacje')}</span>
-          <input type="checkbox" role="switch" checked={iconMotion} onChange={(event) => setIconMotion(event.currentTarget.checked)} />
-        </label>
-        <label className="settings-popover-row">
-          <span className="settings-popover-label">{t('Podkład mapy')}</span>
-          <select className="field-select" value={mapProvider} onChange={e => setMapProvider(e.target.value as MapProviderKey)}>
-            {Object.entries(MAP_PROVIDERS).map(([key, provider]) => (
-              <option key={key} value={key}>{provider.name}</option>
-            ))}
-          </select>
-        </label>
-
-        <button type="button" className="settings-popover-logout" onClick={handleLogout}>
-          <AppIcon name="logout" size={16} /> {t('Wyloguj')}
-        </button>
-      </div>
-    </>
-  )
-}
 
 /** Quick jump to a travel. Filters the cached travel list as you type;
  *  ↑/↓ move the highlight, Enter opens it. Ctrl/⌘+K focuses the field. */
@@ -228,7 +164,6 @@ function NavItem({ entry, count, onClick }: { entry: NavEntry; count?: number; o
 export default function Sidebar() {
   const { sidebarOpen, setSidebarOpen, toggleSidebar } = useUIStore()
   const { isAdmin, username } = useAuthStore()
-  const [settingsOpen, setSettingsOpen] = useState(false)
   const modules = useInstance().data?.modules
   const pending = usePendingChanges()
   const reminders = useReminders().data
@@ -346,20 +281,10 @@ export default function Sidebar() {
               <AppIcon name="people" size={18} />
               <span className="nav-item-label">{username ?? t('Konto')}</span>
             </Link>
-            <button
-              type="button"
-              onClick={() => setSettingsOpen(o => !o)}
-              className={`sidebar-settings-btn${settingsOpen ? ' active' : ''}`}
-              aria-label={t('Ustawienia')}
-              title={t('Ustawienia')}
-            >
-              <AppIcon name="settings" size={18} />
-            </button>
           </div>
         </div>
       </aside>
 
-      {settingsOpen && <SettingsPopover onClose={() => setSettingsOpen(false)} />}
     </>
   )
 }

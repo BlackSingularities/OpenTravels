@@ -251,52 +251,6 @@
   }
   .sidebar-footer-row { display: flex; align-items: center; gap: 4px; }
   .sidebar-plan { flex: 1; min-width: 0; }
-  .sidebar-settings-btn {
-    display: grid; place-items: center;
-    width: 36px; height: 36px; flex: 0 0 36px;
-    border-radius: var(--r-sm);
-    color: var(--rail-ink-3);
-    transition: background var(--t-fast), color var(--t-fast);
-  }
-  .sidebar-settings-btn:hover, .sidebar-settings-btn.active { background: rgba(255, 255, 255, 0.07); color: var(--rail-ink); }
-  .sidebar-settings-btn.active svg { transform: rotate(60deg); }
-  .sidebar-settings-btn svg { transition: transform var(--t-slow) var(--ease-out); }
-
-  /* settings popover */
-  .settings-scrim { position: fixed; inset: 0; z-index: 2000; background: transparent; }
-  .settings-popover {
-    position: fixed;
-    left: 12px; bottom: 64px;
-    z-index: 2001;
-    width: 296px;
-    padding: 6px 6px 8px;
-    border-radius: var(--r-lg);
-    background: var(--surface);
-    color: var(--ink);
-    box-shadow: 0 0 0 1px var(--rule), var(--e-3);
-    animation: rise-in var(--t-base) var(--ease-out);
-  }
-  .settings-popover-head {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 6px 6px 8px 10px;
-    font-weight: 650; font-stretch: var(--stretch-wide);
-  }
-  .settings-popover-row {
-    display: grid; gap: 6px;
-    padding: 8px 10px 10px;
-  }
-  .settings-popover-label { font-size: var(--fs-xs); color: var(--ink-3); font-weight: 500; }
-  .settings-popover-row .segmented { width: 100%; }
-  .settings-popover-row .segmented button { flex: 1; justify-content: center; }
-  .settings-popover-logout {
-    display: flex; align-items: center; gap: 10px;
-    width: calc(100% - 8px); margin: 6px 4px 0; padding: 9px 10px;
-    border-top: 1px solid var(--rule-soft);
-    border-radius: 0 0 var(--r-sm) var(--r-sm);
-    color: var(--bad); font-size: var(--fs-sm); font-weight: 550;
-    text-align: left;
-  }
-  .settings-popover-logout:hover { background: var(--bad-soft); }
 
   /* ── compact rail (desktop) ───────────────────────────────────── */
   @media (min-width: 1024px) {
@@ -359,7 +313,6 @@
     }
     .app-layout.sidebar-collapsed .sidebar-overlay { display: none; }
     .sidebar-collapse-btn { display: none; }
-    .settings-popover { left: 12px; right: 12px; width: auto; }
   }
 
   .map-menu-btn {
