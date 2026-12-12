@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { MapContainer, TileLayer, Marker, Polyline } from 'react-leaflet'
+import { MapContainer, TileLayer, Marker, Polyline } from '../lib/leaflet-react'
 import L from 'leaflet'
 import { authApi } from '../api/auth'
 import { useAuthStore } from '../stores/authStore'

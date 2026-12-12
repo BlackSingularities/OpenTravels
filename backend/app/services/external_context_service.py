@@ -21,7 +21,7 @@ from typing import Any, Optional
 
 from ..database import db
 
-USER_AGENT = "Travels2.0/1.0 (+https://github.com/OpenTravels; personal travel journal)"
+from ..config import USER_AGENT
 DEFAULT_TIMEOUT = 12
 
 # Per-source cache lifetime. Climate normals and country facts barely move;

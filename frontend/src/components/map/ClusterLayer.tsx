@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Marker, Popup, useMap } from 'react-leaflet'
+import { Marker, Popup, useMap } from '../../lib/leaflet-react'
 import L from 'leaflet'
 import { clusterPoints, clusterIcon, type ClusterInput } from './mapVisuals'
 

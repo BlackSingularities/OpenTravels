@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 
 from starlette.concurrency import run_in_threadpool
 
-from ..config import settings
+from ..config import USER_AGENT, settings
 from ..database import db
 from . import app_schema
 from . import editor_service
@@ -320,7 +320,7 @@ def _timezone_for_coordinates(coordinates: list) -> Optional[str]:
         return _TIMEZONE_CACHE[key]
     params = parse.urlencode({"latitude": lat, "longitude": lon, "timezone": "auto", "forecast_days": 1})
     try:
-        req = request.Request(f"https://api.open-meteo.com/v1/forecast?{params}", headers={"User-Agent": "Travels2.0/1.0"})
+        req = request.Request(f"https://api.open-meteo.com/v1/forecast?{params}", headers={"User-Agent": USER_AGENT})
         with request.urlopen(req, timeout=8) as resp:
             timezone_name = json.loads(resp.read().decode("utf-8")).get("timezone")
     except Exception:

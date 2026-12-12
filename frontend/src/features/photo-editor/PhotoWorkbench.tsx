@@ -2,7 +2,7 @@ import { useModule } from '../../hooks/useInstance'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
-import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from 'react-leaflet'
+import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from '../../lib/leaflet-react'
 import L from 'leaflet'
 import {
   AlertTriangle, Check, CheckSquare, Eye, EyeOff, FolderTree, HardDrive, Info, Loader2, MapPin, MapPinOff, Play, Search, Star,

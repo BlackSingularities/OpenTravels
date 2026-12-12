@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip, useMap } from 'react-leaflet'
+import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip, useMap } from '../../lib/leaflet-react'
 import L from 'leaflet'
 import { useMapTiles } from '../../hooks/useMapTiles'
 import type { DraftItem, TrackPoint } from '../../types/recorder'

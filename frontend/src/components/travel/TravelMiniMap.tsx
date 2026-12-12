@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { MapContainer, TileLayer, Polyline, CircleMarker, useMap } from 'react-leaflet'
+import { MapContainer, TileLayer, Polyline, CircleMarker, useMap } from '../../lib/leaflet-react'
 import L from 'leaflet'
 import { useMapTiles } from '../../hooks/useMapTiles'
 

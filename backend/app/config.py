@@ -86,6 +86,9 @@ class Settings(BaseSettings):
         return base / "assets" / "images"
 
 
+# How the server introduces itself to public services (Nominatim, Open-Meteo, Wikipedia...).
+USER_AGENT = "OpenTravels (self-hosted travel journal)"
+
 settings = Settings()
 if not settings.jwt_secret:
     settings.jwt_secret = load_or_create(settings.data_path / "data" / "secret.key")

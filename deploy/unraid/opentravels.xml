@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>OpenTravels</Name>
+  <Repository>ghcr.io/blacksingularities/opentravels:latest</Repository>
+  <Registry>https://github.com/BlackSingularities/OpenTravels/pkgs/container/opentravels</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/BlackSingularities/OpenTravels/issues</Support>
+  <Project>https://github.com/BlackSingularities/OpenTravels</Project>
+  <Overview>Self-hosted travel journal: trips day by day, bookings from e-mail, photos from your NAS without copying, GPS tracks, plans and summaries. Polish and English. The first visit opens the setup wizard.</Overview>
+  <Category>Productivity: Tools:</Category>
+  <WebUI>http://[IP]:[PORT:8000]/</WebUI>
+  <Icon>https://raw.githubusercontent.com/BlackSingularities/OpenTravels/main/frontend/public/brand-mark-512.png</Icon>
+  <Config Name="Web UI" Target="8000" Default="8080" Mode="tcp" Description="Port of the web interface." Type="Port" Display="always" Required="true">8080</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/opentravels" Mode="rw" Description="Database, uploads, GPS tracks and the secret key. Back up this folder." Type="Path" Display="always" Required="true">/mnt/user/appdata/opentravels</Config>
+  <Config Name="Photo library" Target="/library" Default="/mnt/user/photos" Mode="ro" Description="Photos the app reads without copying. Read-only." Type="Path" Display="always" Required="false">/mnt/user/photos</Config>
+  <Config Name="Address" Target="APP_BASE_URL" Default="http://tower:8080" Mode="" Description="Address you open the app at; used in e-mail links and phone pairing." Type="Variable" Display="always" Required="false">http://tower:8080</Config>
+  <Config Name="Base path" Target="BASE_PATH" Default="/" Mode="" Description="Prefix when the app sits behind a shared reverse proxy, e.g. /travels/" Type="Variable" Display="advanced" Required="false">/</Config>
+  <Config Name="Routing server" Target="BROUTER_URL" Default="https://brouter.de/brouter" Mode="" Description="BRouter server used to snap routes." Type="Variable" Display="advanced" Required="false">https://brouter.de/brouter</Config>
+</Container>

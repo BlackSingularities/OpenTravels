@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { MapContainer, TileLayer, Polyline, CircleMarker, Marker, useMap } from 'react-leaflet'
+import { MapContainer, TileLayer, Polyline, CircleMarker, Marker, useMap } from '../../lib/leaflet-react'
 import L from 'leaflet'
 import { useMapTiles } from '../../hooks/useMapTiles'
 import { imgTag, queuedDivIcon } from '../../components/map/mapVisuals'
@@ -23,7 +23,7 @@ export interface MapPin {
   onClick?: () => void
 }
 
-// thumbnails are cached per URL — react-leaflet replaces the icon whenever the object changes
+// thumbnails are cached per URL — the map bindings replace the icon whenever the object changes
 const THUMBS = new Map<string, L.DivIcon>()
 function thumbIcon(src: string): L.DivIcon {
   let icon = THUMBS.get(src)

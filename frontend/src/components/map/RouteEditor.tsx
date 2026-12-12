@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { MapContainer, TileLayer, Polyline, Marker, CircleMarker, Tooltip as LTooltip, useMap, useMapEvents } from 'react-leaflet'
+import { MapContainer, TileLayer, Polyline, Marker, CircleMarker, Tooltip as LTooltip, useMap, useMapEvents } from '../../lib/leaflet-react'
 import L from 'leaflet'
 import { useQuery } from '@tanstack/react-query'
 import {

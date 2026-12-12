@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { MapContainer, TileLayer, CircleMarker } from 'react-leaflet'
+import { MapContainer, TileLayer, CircleMarker } from '../../lib/leaflet-react'
 import {
   Camera, Aperture, MapPin, Calendar, Tag, Users, Copy, Check, ExternalLink,
   HardDrive, Luggage, Info, BarChart3, Compass,

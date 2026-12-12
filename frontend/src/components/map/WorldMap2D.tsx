@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, type ReactNode } from 'react'
-import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet'
+import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from '../../lib/leaflet-react'
 import L from 'leaflet'
 import 'leaflet-rotate'
 import { useUIStore } from '../../stores/uiStore'

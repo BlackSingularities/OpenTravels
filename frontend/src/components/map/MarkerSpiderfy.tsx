@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useMap } from 'react-leaflet'
+import { useMap } from '../../lib/leaflet-react'
 import L from 'leaflet'
 
 const OVERLAP_RADIUS_PX = 26

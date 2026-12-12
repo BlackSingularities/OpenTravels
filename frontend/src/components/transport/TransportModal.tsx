@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { MapContainer, TileLayer, Polyline, CircleMarker, Popup, useMap } from 'react-leaflet'
+import { MapContainer, TileLayer, Polyline, CircleMarker, Popup, useMap } from '../../lib/leaflet-react'
 import L from 'leaflet'
 import { X, Maximize2, Minimize2, FileText } from 'lucide-react'
 import { getTransportIcon } from '../../utils/transportIcons'

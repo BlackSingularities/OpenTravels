@@ -1,0 +1,60 @@
+# CasaOS: App Store → Custom Install → Import, then paste this file.
+name: opentravels
+services:
+  app:
+    image: ghcr.io/blacksingularities/opentravels:latest
+    container_name: opentravels
+    restart: unless-stopped
+    ports:
+      - target: 8000
+        published: "8080"
+        protocol: tcp
+    environment:
+      APP_BASE_URL: http://casaos.local:8080
+    volumes:
+      - type: bind
+        source: /DATA/AppData/opentravels
+        target: /data
+      - type: bind
+        source: /DATA/Gallery
+        target: /library
+        read_only: true
+    x-casaos:
+      envs:
+        - container: APP_BASE_URL
+          description:
+            en_us: Address you open the app at (e-mail links, phone pairing)
+            pl_pl: Adres, pod którym otwierasz aplikację (linki w mailach, parowanie telefonu)
+      ports:
+        - container: "8000"
+          description:
+            en_us: Web interface
+            pl_pl: Interfejs w przeglądarce
+      volumes:
+        - container: /data
+          description:
+            en_us: Database, uploads and the key. Back up this folder.
+            pl_pl: Baza, przesłane pliki i klucz. Ten folder trzeba kopiować.
+        - container: /library
+          description:
+            en_us: Photo library, read-only
+            pl_pl: Biblioteka zdjęć, tylko do odczytu
+
+x-casaos:
+  architectures: [amd64, arm64]
+  main: app
+  author: OpenTravels
+  developer: OpenTravels
+  category: Utilities
+  index: /
+  port_map: "8080"
+  scheme: http
+  icon: https://raw.githubusercontent.com/BlackSingularities/OpenTravels/main/frontend/public/brand-mark-512.png
+  title:
+    en_us: OpenTravels
+  tagline:
+    en_us: Self-hosted travel journal
+    pl_pl: Dziennik podróży na własnym serwerze
+  description:
+    en_us: Trips day by day, bookings from e-mail, photos without copying, GPS tracks, plans and summaries.
+    pl_pl: Podróże dzień po dniu, rezerwacje z maila, zdjęcia bez kopiowania, ślady GPS, plany i podsumowania.

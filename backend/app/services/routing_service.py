@@ -10,7 +10,7 @@ from typing import Optional
 from urllib import error, parse, request
 from xml.sax.saxutils import escape
 
-from ..config import settings
+from ..config import USER_AGENT, settings
 
 
 # Mode (as sent by the UI) → BRouter profile name.
@@ -76,7 +76,7 @@ def find_route(mode: str, points: list) -> dict:
         "format": "geojson",
     })
     url = f"{settings.brouter_url}?{query}"
-    req = request.Request(url, headers={"User-Agent": "Travels2.0/1.0"})
+    req = request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
         with request.urlopen(req, timeout=settings.brouter_timeout) as resp:
             data = json.loads(resp.read().decode("utf-8"))

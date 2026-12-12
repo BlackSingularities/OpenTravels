@@ -6,6 +6,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException
 
 from .. import i18n
+from ..config import USER_AGENT
 from ..dependencies import get_current_user
 from ..services.user_service import User
 from ..services.data_service import get_data_service
@@ -75,7 +76,7 @@ def _fetch_open_meteo(lat: float, lon: float, start: str, end: str) -> list:
             f"&start_date={start}&end_date={end}"
             f"&daily=temperature_2m_max,temperature_2m_min,weathercode&timezone=auto"
         )
-    req = urllib.request.Request(url, headers={"User-Agent": "Travels2.0/1.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
         with urllib.request.urlopen(req, timeout=8) as resp:
             data = json.loads(resp.read().decode())

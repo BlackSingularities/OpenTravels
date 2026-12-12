@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { MapContainer, TileLayer, Marker, Polyline, Tooltip, useMap } from 'react-leaflet'
+import { MapContainer, TileLayer, Marker, Polyline, Tooltip, useMap } from '../../lib/leaflet-react'
 import L from 'leaflet'
 import { useMapTiles } from '../../hooks/useMapTiles'
 import type { PvDay, PvItem, PvMode } from './types'

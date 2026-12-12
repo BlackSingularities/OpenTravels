@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { MapContainer, TileLayer, Polyline, useMap } from 'react-leaflet'
+import { MapContainer, TileLayer, Polyline, useMap } from '../../../lib/leaflet-react'
 import type L from 'leaflet'
 import { editorApi } from '../../../api/editor'
 import { useUIStore } from '../../../stores/uiStore'

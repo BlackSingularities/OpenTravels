@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import { MapContainer, TileLayer, Marker, Polyline, Tooltip, useMap, useMapEvents } from 'react-leaflet'
+import { MapContainer, TileLayer, Marker, Polyline, Tooltip, useMap, useMapEvents } from '../../../lib/leaflet-react'
 import L from 'leaflet'
 import { useMapTiles } from '../../../hooks/useMapTiles'
 import type { PlanMapLeg, PlanMapPlace, PlanTransportMode } from '../../../types'
