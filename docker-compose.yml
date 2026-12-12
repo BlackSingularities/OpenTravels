@@ -1,47 +1,23 @@
+# Minimal installation: docker compose up -d, then open http://<server>:8080
+# Every setting is optional and described in .env.example.
 services:
-  backend:
-    build:
-      context: .
-      dockerfile: backend/Dockerfile
-    container_name: travels_backend
+  app:
+    build: .
+    image: opentravels:local
+    container_name: ${CONTAINER_NAME:-opentravels}
     restart: unless-stopped
+    ports:
+      - "${PORT:-8080}:8000"
     environment:
-      JWT_SECRET: ${JWT_SECRET}
-      JWT_ALGORITHM: HS256
-      JWT_EXPIRE_HOURS: "168"
-      CORS_ORIGINS: ${CORS_ORIGINS:-["https://redzikowski.com"]}
+      JWT_SECRET: ${JWT_SECRET:-}
+      JWT_EXPIRE_HOURS: ${JWT_EXPIRE_HOURS:-168}
       APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
+      BASE_PATH: ${BASE_PATH:-/}
+      CORS_ORIGINS: ${CORS_ORIGINS:-[]}
       SENTRY_DSN: ${SENTRY_DSN:-}
-      # Route finder engine. Defaults to the public BRouter; set BROUTER_URL to a
-      # self-hosted BRouter (http://brouter:17777/brouter) for unlimited/long routes
-      # — see docker-compose.brouter.yml and docs/routing.md.
       BROUTER_URL: ${BROUTER_URL:-https://brouter.de/brouter}
     volumes:
-      - ./persist/data:/app/backend/data
-      - ./persist/images:/app/assets/images
-      - ./persist/gpx:/app/backend/assets/gpx
-      - ./persist/models3d:/app/backend/assets/models3d
-    healthcheck:
-      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health/ready')"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 20s
-    networks:
-      - webproxy
-
-  frontend:
-    build:
-      context: .
-      dockerfile: frontend/Dockerfile
-      args:
-        VITE_BASE_PATH: /travels/
-    container_name: travels_frontend
-    restart: unless-stopped
-    networks:
-      - webproxy
-
-networks:
-  webproxy:
-    name: webproxy
-    external: true
+      # Database, uploads and the generated secret key: back up this one folder.
+      - ${DATA_DIR:-./storage}:/data
+      # Photo library, read-only. Point PHOTOS_DIR at a folder or a mounted NAS share.
+      - ${PHOTOS_DIR:-./photos}:/library:ro

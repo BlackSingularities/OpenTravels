@@ -49,7 +49,7 @@ commented recipe. In short:
    git clone --depth 1 https://github.com/abrensch/brouter
    cd brouter && docker build -t brouter:latest .
    ```
-2. Download `.rd5` segment tiles for your regions into `./persist/brouter/segments4/`
+2. Download `.rd5` segment tiles for your regions into `./storage/brouter/segments4/`
    from <https://brouter.de/brouter/segments4/> (5°×5° tiles, e.g. `E20_N50.rd5`
    for Poland, `W80_N40.rd5` for Toronto, `E135_N35.rd5` for Japan).
 3. In `.env`: `BROUTER_URL=http://brouter:17777/brouter`

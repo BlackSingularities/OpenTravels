@@ -239,37 +239,16 @@ CREATE INDEX IF NOT EXISTS idx_library_items_folder ON library_items(user_id, fo
 
 
 def init_db() -> None:
+    from .schema_migrations import migrate
+
     settings.db_path.parent.mkdir(parents=True, exist_ok=True)
+    fresh = not settings.db_path.exists()
     with db() as conn:
         conn.executescript(SCHEMA)
-        try:
-            conn.execute("ALTER TABLE users ADD COLUMN is_demo INTEGER NOT NULL DEFAULT 0")
-        except Exception:
-            pass
-        try:
-            conn.execute("ALTER TABLE users ADD COLUMN data_owner_user_id INTEGER REFERENCES users(id)")
-        except Exception:
-            pass
-        for statement in (
-            "ALTER TABLE users ADD COLUMN plan_tier TEXT NOT NULL DEFAULT 'free'",
-            "ALTER TABLE users ADD COLUMN ai_limit_override_usd REAL",
-            "ALTER TABLE users ADD COLUMN subscription_started_at TEXT",
-            "ALTER TABLE users ADD COLUMN activation_token_expires_at TEXT",
-            "ALTER TABLE users ADD COLUMN reset_token TEXT",
-            "ALTER TABLE users ADD COLUMN reset_token_expires_at TEXT",
-            "ALTER TABLE users ADD COLUMN password_changed_at TEXT",
-            "ALTER TABLE users ADD COLUMN last_login_at TEXT",
-            "ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0",
-            # NAS library: rows indexed by an older rule set are re-read on the next scan
-            "ALTER TABLE library_items ADD COLUMN index_rev INTEGER NOT NULL DEFAULT 0",
-            # NAS library: wall time at the place (taken_at stays the camera's Polish time)
-            "ALTER TABLE library_items ADD COLUMN local_at TEXT",
-            "ALTER TABLE library_items ADD COLUMN local_tz TEXT",
-        ):
-            try:
-                conn.execute(statement)
-            except Exception:
-                pass
+    if fresh:
+        settings.db_path.chmod(0o600)
+    migrate(settings.db_path, fresh=fresh)
+    with db() as conn:
         # Domain migration: travel authorizations are purchases of type "Wiza".
         # The legacy table name stays unchanged for API/backward compatibility.
         for row in conn.execute("SELECT id, user_id, data FROM souvenirs").fetchall():

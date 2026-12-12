@@ -12,3 +12,11 @@ frontend/dist/
 .github/
 __pycache__/
 *.pyc
+storage/
+photos/
+persist/
+backups/
+android/
+docs/
+.env
+.claude/

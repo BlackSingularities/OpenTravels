@@ -9,14 +9,14 @@ strumieniowany z udziału.
 
 ## Montowanie
 
-Na hoście `debian-docker` udział `//192.168.10.74/Public` jest w `/etc/fstab`
-(CIFS, gość, `x-systemd.automount`) pod `/mnt/nas-public`. Kontener backendu
-dostaje folder `Fotografia` tylko do odczytu:
+Zamontuj udział na serwerze (np. przez `/etc/fstab`) albo użyj zwykłego folderu
+i wskaż go w `.env`:
 
-```yaml
-# docker-compose.override.yml
-- /mnt/nas-public/Fotografia:/library/Fotografia:ro
+```bash
+PHOTOS_DIR=/mnt/nas/Zdjecia
 ```
+
+`docker-compose.yml` podłącza go do kontenera jako `/library`, tylko do odczytu.
 
 Każdy folder wskazany w ustawieniach musi leżeć pod jednym z `LIBRARY_ROOTS`
 (domyślnie `/library`), więc ścieżka z formularza nie wyjdzie poza udział.

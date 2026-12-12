@@ -1,7 +1,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # OPTIONAL self-hosted BRouter routing engine for the route finder
 # (car / train / metro / bike → GPX). This is NOT part of the normal deploy
-# (the CI pipeline only uses docker-compose.yml), so it can never break a deploy.
+# and the app works without it.
 #
 # One-time setup, then start it alongside the app:
 #
@@ -10,7 +10,7 @@
 #        cd brouter && docker build -t brouter:latest .
 #
 #   2) Download segment tiles (.rd5) for the regions you travel to, into
-#      ./persist/brouter/segments4/  — from  https://brouter.de/brouter/segments4/
+#      ./storage/brouter/segments4/  — from  https://brouter.de/brouter/segments4/
 #      Tiles are 5°×5°, named E<lon>_N<lat> / W<lon>_S<lat>. Examples:
 #        Polska / Europa Środkowa: E20_N50.rd5, E15_N45.rd5, E10_N45.rd5, E5_N45.rd5
 #        Toronto / płd. Kanada:     W80_N40.rd5, W85_N40.rd5
@@ -21,21 +21,13 @@
 #   4) Start everything:
 #        docker compose -f docker-compose.yml -f docker-compose.brouter.yml up -d
 #
-# BRouter listens on port 17777 and is reached over the shared `webproxy` network
+# BRouter listens on port 17777 and is reached over the project network
 # as http://brouter:17777/brouter — it is not exposed to the host.
 # ─────────────────────────────────────────────────────────────────────────────
 services:
   brouter:
     image: brouter:latest
-    container_name: travels_brouter
     restart: unless-stopped
     volumes:
-      - ./persist/brouter/segments4:/segments4       # routing data (.rd5 tiles)
-      - ./persist/brouter/profiles2:/profiles2        # optional custom profiles
-    networks:
-      - webproxy
-
-networks:
-  webproxy:
-    name: webproxy
-    external: true
+      - ./storage/brouter/segments4:/segments4       # routing data (.rd5 tiles)
+      - ./storage/brouter/profiles2:/profiles2        # optional custom profiles

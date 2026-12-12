@@ -97,10 +97,9 @@ export default function LibraryTab() {
         </ul>
         {!mounted && (
           <p className="adm-hint adm-alert">
-            Katalog biblioteki nie jest widoczny w kontenerze. Na serwerze domowym udział
-            <code>//nas/Public</code> jest podmontowany w <code>/mnt/nas-public</code>, a folder
-            <code>Fotografia</code> trafia do kontenera jako <code>/library/Fotografia</code>
-            (<code>docker-compose.override.yml</code>) — patrz <code>docs/library.md</code>.
+            Katalog biblioteki nie jest widoczny w kontenerze. Wskaż folder ze zdjęciami albo
+            zamontowany udział NAS w <code>PHOTOS_DIR</code> w pliku <code>.env</code> i uruchom
+            aplikację ponownie. Szczegóły: <code>docs/library.md</code>.
           </p>
         )}
       </AdminPanel>

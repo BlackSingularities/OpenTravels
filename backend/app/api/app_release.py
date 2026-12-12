@@ -1,7 +1,7 @@
 """Aktualizacje aplikacji Android (android/) — tylko w prywatnej instancji w sieci domowej.
 
 Workflow `android.yml` odkłada podpisany APK i `version.json` do `persist/app/` na serwerze
-domowym (montowane tylko w docker-compose.override.yml). Aplikacja pyta o `/latest` i pobiera
+domowym (montowane przez nakładkę compose tego serwera). Aplikacja pyta o `/latest` i pobiera
 `/download`. Na serwerze publicznym katalogu nie ma, więc oba endpointy zwracają 404.
 """
 import json

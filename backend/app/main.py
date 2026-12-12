@@ -1,5 +1,7 @@
 import asyncio
 import logging
+import tempfile
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -95,6 +97,9 @@ async def security_headers(request: Request, call_next):
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    if not request.url.path.startswith("/api"):
+        # The web shell loads map tiles and the 3D viewer from other hosts.
+        return response
     response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
@@ -203,7 +208,7 @@ async def startup():
     # a fresh deploy migrates prod once, later restarts are no-ops.
     try:
         import importlib.util
-        _mig_path = settings.data_path / "migrations" / "canonical_model.py"
+        _mig_path = settings.code_path / "migrations" / "canonical_model.py"
         _spec = importlib.util.spec_from_file_location("canonical_model", _mig_path)
         _mod = importlib.util.module_from_spec(_spec)
         _spec.loader.exec_module(_mod)
@@ -214,7 +219,7 @@ async def startup():
     # "expenses" table. Idempotent (INSERT OR IGNORE) — safe on every startup.
     try:
         import importlib.util
-        _mig2_path = settings.data_path / "migrations" / "merge_activities_purchases.py"
+        _mig2_path = settings.code_path / "migrations" / "merge_activities_purchases.py"
         _spec2 = importlib.util.spec_from_file_location("merge_activities_purchases", _mig2_path)
         _mod2 = importlib.util.module_from_spec(_spec2)
         _spec2.loader.exec_module(_mod2)
@@ -274,3 +279,13 @@ async def health_ready():
     except Exception as e:
         logger.error("Health check DB failed: %s", e)
         return JSONResponse(status_code=503, content={"status": "unavailable", "db": "error"})
+
+
+# ---------------------------------------------------------------------------
+# Web app (must stay last: it answers every path the API does not)
+# ---------------------------------------------------------------------------
+from .frontend import BasePathMiddleware, mount_frontend  # noqa: E402
+
+app.add_middleware(BasePathMiddleware, base_path=settings.base_path)
+if settings.frontend_dir:
+    mount_frontend(app, settings.frontend_dir, Path(tempfile.gettempdir()) / "web", settings.base_path)

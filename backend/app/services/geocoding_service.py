@@ -2,10 +2,11 @@ import json
 import time
 import urllib.request
 import urllib.parse
-from pathlib import Path
 from threading import Lock
 
-_CACHE_FILE = Path(__file__).parent.parent.parent / "data" / "geocode_cache.json"
+from app.config import settings
+
+_CACHE_FILE = settings.data_path / "data" / "geocode_cache.json"
 _NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
 _NOMINATIM_REVERSE_URL = "https://nominatim.openstreetmap.org/reverse"
 _USER_AGENT = "Travels2.0/1.0"

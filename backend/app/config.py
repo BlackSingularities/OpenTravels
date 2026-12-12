@@ -1,9 +1,11 @@
 import logging
 import sys
+from pydantic import field_validator
 from pydantic_settings import BaseSettings
 from pathlib import Path
-from typing import List
-import json
+from typing import List, Optional
+
+from .secret_key import load_or_create
 
 logger = logging.getLogger(__name__)
 
@@ -18,14 +20,21 @@ _WEAK_SECRETS = {
 
 
 class Settings(BaseSettings):
-    jwt_secret: str = "change-me-in-production-min-32-chars-long"
+    # Empty: a random key is generated on the first start and kept in
+    # <data_path>/data/secret.key.
+    jwt_secret: str = ""
     jwt_algorithm: str = "HS256"
     jwt_expire_hours: int = 168  # 7 days
+    # Everything the app stores: data/ (database, tickets) and assets/ (images, GPX, 3D models).
     data_path: Path = _BACKEND_DIR
-    # Production: set CORS_ORIGINS=["https://yourdomain.com"] in .env — never leave localhost here
+    # Only needed when the web app is served from a different origin than the API.
     cors_origins: List[str] = ["http://localhost:5173", "http://localhost:3000"]
-    # Production: set APP_BASE_URL=https://yourdomain.com/travels in .env
+    # Public address of this instance, used in links sent by e-mail.
     app_base_url: str = "http://localhost:8080"
+    # URL prefix the web app lives under, e.g. "/travels/" behind a shared proxy.
+    base_path: str = "/"
+    # Built web app (the Docker image sets it); without it only the API is served.
+    frontend_dir: Optional[Path] = None
     sentry_dsn: str = ""
 
     # Photo library on the NAS. The share is mounted into the container
@@ -50,12 +59,33 @@ class Settings(BaseSettings):
             )
             sys.exit(1)
 
+    @field_validator("base_path")
+    @classmethod
+    def _normalise_base_path(cls, value: str) -> str:
+        inner = value.strip().strip("/")
+        return f"/{inner}/" if inner else "/"
+
+    @field_validator("app_base_url")
+    @classmethod
+    def _strip_trailing_slash(cls, value: str) -> str:
+        return value.strip().rstrip("/")
+
+    @property
+    def code_path(self) -> Path:
+        """Where the code and its migrations live, independent of the data."""
+        return _BACKEND_DIR
+
     @property
     def db_path(self) -> Path:
         return self.data_path / "data" / "travels.db"
 
     @property
     def images_path(self) -> Path:
-        return _PROJECT_DIR / "assets" / "images"
+        # Checkouts run without DATA_PATH keep images in the project directory.
+        base = _PROJECT_DIR if self.data_path == _BACKEND_DIR else self.data_path
+        return base / "assets" / "images"
+
 
 settings = Settings()
+if not settings.jwt_secret:
+    settings.jwt_secret = load_or_create(settings.data_path / "data" / "secret.key")
