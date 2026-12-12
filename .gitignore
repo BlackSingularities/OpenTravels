@@ -42,3 +42,6 @@ build/
 .docker/
 
 .codex-printer-setup/
+
+# Frontend code folder, not a Python virtualenv (Lib/ above matches it on Windows).
+!frontend/src/lib/
