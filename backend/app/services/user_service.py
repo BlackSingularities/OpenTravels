@@ -255,11 +255,13 @@ def set_password(user_id: int, password: str) -> None:
                token_version=COALESCE(token_version, 0) + 1 WHERE id=?""",
             (hash_password(password), user_id),
         )
+        conn.execute("DELETE FROM devices WHERE user_id=?", (user_id,))
 
 
 def revoke_sessions(user_id: int) -> None:
     with db() as conn:
         conn.execute("UPDATE users SET token_version=COALESCE(token_version, 0) + 1 WHERE id=?", (user_id,))
+        conn.execute("DELETE FROM devices WHERE user_id=?", (user_id,))
 
 
 def record_login(user_id: int) -> None:

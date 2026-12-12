@@ -8,9 +8,9 @@ from slowapi import Limiter
 from slowapi.util import get_remote_address
 
 from .. import instance, modules
-from ..auth.service import create_access_token, decode_token
+from ..auth.service import create_access_token
 from ..database import db
-from ..dependencies import get_admin_user, security
+from ..dependencies import get_admin_user, security, user_from_token
 from ..services import backup_service
 from ..services.user_service import User, create_user, has_any_admin, record_login
 
@@ -53,7 +53,7 @@ def _settings_view() -> dict:
 async def describe(credentials: Optional[HTTPAuthorizationCredentials] = Depends(security)):
     """What the web app needs before it can draw anything. Modules are listed
     only for signed-in users."""
-    user = decode_token(credentials.credentials) if credentials else None
+    user = user_from_token(credentials.credentials) if credentials else None
     info = {
         "setupRequired": not has_any_admin(),
         "setupDone": instance.flag("setup_done"),

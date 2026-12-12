@@ -115,6 +115,21 @@ const en: Record<string, string> = {
   'Logowanie…': 'Signing in…',
   'Zaloguj się': 'Sign in',
   'Wystąpił błąd': 'Something went wrong',
+  'Telefony': 'Phones',
+  'Każdy telefon ma własny klucz, więc można go odłączyć bez zmiany hasła.': 'Each phone has its own key, so you can disconnect it without changing your password.',
+  'wersja {v}': 'version {v}',
+  'ostatnio {date}': 'last seen {date}',
+  'Odłącz': 'Disconnect',
+  'Kod QR do połączenia telefonu': 'QR code for connecting a phone',
+  'Zeskanuj kod aparatem telefonu. Można też wpisać go w aplikacji:': 'Scan the code with the phone camera. You can also type it into the app:',
+  'Ważny do {date}, działa raz.': 'Valid until {date}, works once.',
+  'Połącz telefon': 'Connect a phone',
+  'Nie udało się połączyć z serwerem.': 'Could not reach the server.',
+  'Otwórz tę stronę na telefonie, który chcesz połączyć.': 'Open this page on the phone you want to connect.',
+  'Otwórz w aplikacji': 'Open in the app',
+  'Pobierz aplikację {v}': 'Download the app {v}',
+  'Kod do wpisania ręcznie: {code}': 'Code to type in: {code}',
+  'Wygeneruj kod w ustawieniach konta, w części „Telefony”.': 'Generate a code in your account settings, under “Phones”.',
 }
 
 export default en

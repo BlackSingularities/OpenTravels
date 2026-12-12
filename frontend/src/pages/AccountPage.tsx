@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { authApi } from '../api/auth'
 import { errorText } from '../features/instance/options'
-import { useInstance } from '../hooks/useInstance'
+import PhonesCard from '../features/devices/PhonesCard'
+import { useInstance, useModule } from '../hooks/useInstance'
 import { t } from '../i18n'
 import { useAuthStore } from '../stores/authStore'
 
 export default function AccountPage() {
   const { setToken, username } = useAuthStore()
+  const phones = useModule('mobile')
   const minimum = useInstance().data?.minPassword ?? 6
   const [form, setForm] = useState({ current: '', next: '', repeat: '' })
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
@@ -44,6 +46,7 @@ export default function AccountPage() {
           <button className="btn-primary" disabled={busy}>{busy ? t('Zapisywanie…') : t('Zmień hasło')}</button>
         </form>
       </section>
+      {phones && <PhonesCard />}
     </div>
   )
 }

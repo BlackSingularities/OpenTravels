@@ -38,6 +38,7 @@ const PlanViewPage = lazy(() => import('./pages/PlanViewPage'))
 const JourneyPage = lazy(() => import('./pages/JourneyPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 const SetupPage = lazy(() => import('./pages/SetupPage'))
+const PairPage = lazy(() => import('./pages/PairPage'))
 const AccountPage = lazy(() => import('./pages/AccountPage'))
 const DevTools = lazy(() =>
   import('@tanstack/react-query-devtools').then(m => ({ default: m.ReactQueryDevtools }))
@@ -122,6 +123,7 @@ export default function App() {
                 <Route index element={<HomeRedirect />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
+                <Route path="/pair" element={<PairPage />} />
                 <Route path="/activate" element={<ActivatePage />} />
                 <Route path="/reset-password" element={<ResetPasswordPage key="reset" />} />
                 <Route path="/forgot-password" element={<ResetPasswordPage key="forgot" />} />

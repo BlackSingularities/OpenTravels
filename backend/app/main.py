@@ -42,6 +42,7 @@ from .api.geocode import router as geocode_router
 from .api.setup import router as setup_router
 from .api.legacy_android import router as legacy_android_router
 from .api.app_release import router as app_release_router
+from .api.devices import router as devices_router
 from .api.recorder import router as recorder_router
 from .api.library import router as library_router
 
@@ -185,6 +186,7 @@ app.include_router(geocode_router)
 app.include_router(setup_router)
 app.include_router(legacy_android_router)
 app.include_router(app_release_router)
+app.include_router(devices_router)
 app.include_router(recorder_router)
 app.include_router(library_router)
 

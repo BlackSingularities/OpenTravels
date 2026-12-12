@@ -14,6 +14,7 @@ PROBES = {
     "library": ("GET", "/api/library/status"),
     "photo_upload": ("POST", "/api/editor/photos/upload"),
     "recorder": ("GET", "/api/recorder/recordings"),
+    "mobile": ("GET", "/api/devices"),
 }
 
 

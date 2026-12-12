@@ -219,6 +219,22 @@ CREATE TABLE IF NOT EXISTS invites (
     used_at TEXT
 );
 
+-- Phones connected to this server and the codes that connect them.
+CREATE TABLE IF NOT EXISTS devices (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    key_hash TEXT UNIQUE NOT NULL,
+    name TEXT NOT NULL,
+    app_version TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+    last_seen_at TEXT
+);
+CREATE TABLE IF NOT EXISTS pairing_codes (
+    code_hash TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    expires_at TEXT NOT NULL
+);
+
 -- DataService filters every flat table by user_id (and often travel_id) on
 -- every request; the composite PK (id, user_id) has user_id as a trailing
 -- column so it can't serve those lookups. Without these, every query is a

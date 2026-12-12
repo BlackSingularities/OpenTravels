@@ -73,7 +73,7 @@ MODULES: tuple[Module, ...] = (
     Module("library", routes=(r"/api/library(/.*)?",)),
     Module("photo_upload", routes=(r"/api/editor/photos/upload(-video)?",)),
     Module("recorder", routes=(r"/api/recorder(/.*)?",)),
-    Module("mobile", routes=(r"/api/app(/.*)?",)),
+    Module("mobile", routes=(r"/api/app(/.*)?", r"/api/devices(/.*)?")),
 )
 
 BY_ID = {m.id: m for m in MODULES}
