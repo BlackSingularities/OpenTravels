@@ -214,7 +214,7 @@ export default function TopBar() {
           {isTravelDetail && (
             <>
               <button type="button" className="icon-btn" onClick={() => setTravelShareOpen(true)} title="Udostępnij podróż" aria-label="Udostępnij podróż">
-                <AppIcon name="share" size={16} />
+                <AppIcon name="share-out" size={16} />
               </button>
               {(newer || older) && (
                 <div className="top-bar-pager" aria-label="Sąsiednie podróże">

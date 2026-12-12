@@ -435,7 +435,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos, onPickDay 
       <div className="overview-full-width"><JourneyHero travelId={travelId} /></div>
 
       {/* ── 1. Trip Calendar ── */}
-      <TripCalendar travel={travel} photos={photos} travelId={travelId} onPick={onPickDay} />
+      <TripCalendar travel={travel} photos={photos} travelId={travelId} onPick={onPickDay} pinned={false} />
 
       {/* ── 2. Gallery + Mini Map ── */}
       {(photos.length > 0 || miniMapRoutes.length > 0) && (

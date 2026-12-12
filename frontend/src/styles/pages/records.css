@@ -135,9 +135,23 @@
     padding: 12px 14px; border: 1px solid var(--border-color); border-radius: var(--radius-md, 10px);
     background: var(--bg-secondary); font-size: 0.85rem;
   }
-  .library-meta-list dt { color: var(--text-secondary); }
-  .library-meta-list dd { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .library-meta-list dd small { color: var(--text-secondary); }
+  .library-meta-list dt { color: var(--ink-3); }
+  .library-meta-list dd { margin: 0; color: var(--ink); font-weight: 550; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .library-meta-list dd small { color: var(--ink-3); font-weight: 400; }
+  /* stays that cover the photo's day: one click puts the photo there */
+  .photo-stay-hints { display: grid; gap: 6px; }
+  .photo-stay-hints > span { font-size: var(--fs-xs); font-weight: 650; color: var(--ink-2); }
+  .photo-stay-hint {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 8px 12px; border-radius: var(--r-md); border: 1px solid var(--rule);
+    background: var(--surface); font: inherit; text-align: left; color: var(--ink); cursor: pointer;
+  }
+  .photo-stay-hint:hover { border-color: var(--rule-strong); background: var(--surface-2); }
+  .photo-stay-hint.is-on { border-color: var(--teal); background: color-mix(in srgb, var(--teal) 10%, var(--surface)); }
+  .photo-stay-hint svg { flex: none; color: var(--ink-3); }
+  .photo-stay-hint b { display: block; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .photo-stay-hint small { display: block; font-size: var(--fs-xs); color: var(--ink-3); }
+  .photo-stay-hint em { margin-left: auto; font-style: normal; font-size: var(--fs-2xs); color: var(--ink-3); white-space: nowrap; }
   .photo-masonry-shade { position: absolute; inset: auto 0 0; height: 50%; background: linear-gradient(to top, rgba(9, 22, 35, 0.72), transparent); opacity: 0; transition: opacity var(--t-base); pointer-events: none; }
   .photo-masonry-caption {
     position: absolute; left: 10px; right: 10px; bottom: 9px;

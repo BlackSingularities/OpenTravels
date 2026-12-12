@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { useTopBarSlot } from '../../hooks/useTopBarSlot'
+import { useChartPalette } from '../../config/chartTheme'
 import { useQuery } from '@tanstack/react-query'
 import { travelsApi } from '../../api/travels'
 import { weatherApi } from '../../api/index'
@@ -111,6 +114,8 @@ interface Props {
   selected?: string | null
   /** clicking an entry or a photo inside a window: go to that record in the tab */
   onItem?: (id: string, date: string) => void
+  /** pin a compact day bar at the top once the windows scroll away (default on) */
+  pinned?: boolean
 }
 
 const byTime = (a: DayItem, b: DayItem) => {
@@ -198,10 +203,12 @@ function useDayInView(dates: string[], enabled: boolean) {
   return active
 }
 
-export default function TripCalendar({ travel, travelId, photos: photosProp, mode = 'all', onPick, selected, onItem }: Props) {
+export default function TripCalendar({ travel, travelId, photos: photosProp, mode = 'all', onPick, selected, onItem, pinned = true }: Props) {
   const openLightbox = useUIStore(s => s.openLightbox)
   const outerRef = useRef<HTMLDivElement>(null)
   const scrolledPast = useScrolledPast(outerRef)
+  const topSlot = useTopBarSlot()
+  const palette = useChartPalette()
   const wants = {
     // the plan shows the real transports and stays next to its own points (never photos or costs)
     transport: mode === 'all' || mode === 'transport' || mode === 'plan',
@@ -252,7 +259,7 @@ export default function TripCalendar({ travel, travelId, photos: photosProp, mod
 
   // Day list as YYYY-MM-DD strings (string arithmetic, no timezone drift).
   const days = useTripDays(travel.startDate, travel.endDate)
-  const activeDay = useDayInView(days, !!onPick && scrolledPast)
+  const activeDay = useDayInView(days, !!onPick && pinned && scrolledPast)
 
   if (!travel.startDate || !travel.endDate) return null
 
@@ -405,30 +412,44 @@ export default function TripCalendar({ travel, travelId, photos: photosProp, mod
 
   // compact bar pinned to the top once the windows scroll away: day numbers, cities, a dot where something happens
   const cityOf = (d: string) => [...new Set((accByDate[d] ?? []).map(a => a.city).filter(Boolean))].pop() ?? ''
-  const mini = (
-    <div className="tdw-mini-wrap">
-      <nav className={`tdw-mini${scrolledPast ? ' is-shown' : ''}`} aria-label="Dni podróży" aria-hidden={!scrolledPast}>
-        {days.map((d, i) => {
-          const city = cityOf(d)
-          const startsRun = city && (i === 0 || cityOf(days[i - 1]) !== city)
-          const busy = (itemsByDate[d]?.length ?? 0) + (photosByDate[d]?.length ?? 0) > 0
-          const [y, m, dd] = d.split('-').map(Number)
-          return (
-            <span key={d} className="tdw-mini-cell">
-              {startsRun && <span className="tdw-mini-city">{city}</span>}
-              <button type="button" tabIndex={scrolledPast ? 0 : -1} className={`tdw-mini-day${d === activeDay ? ' is-active' : ''}${busy ? ' is-busy' : ''}`}
-                onClick={() => onPick?.(d)} title={`${dayNames[new Date(y, m - 1, dd).getDay()]}, ${dd} ${monthNames[m - 1]}${city ? ` · ${city}` : ''}`}>
-                <span>{WD_SHORT[new Date(y, m - 1, dd).getDay()]}</span><b className="num">{dd}</b><i aria-hidden="true" />
-              </button>
-            </span>
-          )
-        })}
-      </nav>
-    </div>
+  // runs of days in one city: the name sits centred over its run, the run is underlined in the city colour
+  const runs: { city: string; days: string[] }[] = []
+  for (const d of days) {
+    const city = cityOf(d)
+    const last = runs[runs.length - 1]
+    if (last && last.city === city) last.days.push(d)
+    else runs.push({ city, days: [d] })
+  }
+  const cityColor = new Map<string, string>()
+  for (const r of runs) if (r.city && !cityColor.has(r.city)) cityColor.set(r.city, palette.seriesAt(cityColor.size))
+  const miniNav = (
+    <nav className={`tdw-mini${scrolledPast ? ' is-shown' : ''}${topSlot ? ' is-in-bar' : ''}`} aria-label="Dni podróży" aria-hidden={!scrolledPast}>
+      {runs.map((r, ri) => (
+        <span key={`${r.days[0]}-${ri}`} className={`tdw-mini-run${r.city ? '' : ' is-transit'}`}
+          style={r.city ? { '--c': cityColor.get(r.city) } as React.CSSProperties : undefined}>
+          <span className="tdw-mini-city" title={r.city || undefined}>{r.city || '\u00a0'}</span>
+          <span className="tdw-mini-days">
+            {r.days.map(d => {
+              const busy = (itemsByDate[d]?.length ?? 0) + (photosByDate[d]?.length ?? 0) > 0
+              const [y, m, dd] = d.split('-').map(Number)
+              return (
+                <button key={d} type="button" tabIndex={scrolledPast ? 0 : -1}
+                  className={`tdw-mini-day${d === activeDay ? ' is-active' : ''}${busy ? ' is-busy' : ''}${selected === d ? ' is-selected' : ''}`}
+                  onClick={() => onPick?.(d)} title={`${dayNames[new Date(y, m - 1, dd).getDay()]}, ${dd} ${monthNames[m - 1]}${r.city ? ` · ${r.city}` : ''}`}>
+                  <span>{WD_SHORT[new Date(y, m - 1, dd).getDay()]}</span><b className="num">{dd}</b><i aria-hidden="true" />
+                </button>
+              )
+            })}
+          </span>
+        </span>
+      ))}
+    </nav>
   )
+  // on wide screens the bar takes the place of the trip's figures in the app's top bar
+  const mini = topSlot ? createPortal(miniNav, topSlot) : <div className="tdw-mini-wrap">{miniNav}</div>
 
   return (<>
-    {onPick && mini}
+    {onPick && pinned && mini}
     <div ref={outerRef} className={`info-section overview-full-width trip-calendar-outer is-${mode}`}>
       <div className="trip-calendar-scroll-container">
         <div className="trip-calendar-grid-enhanced">

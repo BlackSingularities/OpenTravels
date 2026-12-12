@@ -1,5 +1,10 @@
 import { useRef, useState } from 'react'
-import { Image as ImageIcon, Video, X } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { BedDouble, Image as ImageIcon, Video, X } from 'lucide-react'
+import { travelsApi } from '../../api/travels'
+import { queryKeys } from '../../config/queryKeys'
+import { effectiveCheckIn, effectiveCheckOut } from '../../utils/accommodation'
+import { formatDate } from '../../utils/formatters'
 import { editorApi } from '../../api/editor'
 import { libraryApi } from '../../api/library'
 import { parseCoordInput } from '../../config/constants'
@@ -8,7 +13,7 @@ import { coordsToString } from '../../utils/photoCoords'
 import LocationPicker from '../ui/LocationPicker'
 import EditorModal from '../ui/EditorModal'
 import MediaImage from '../ui/MediaImage'
-import type { Photo } from '../../types'
+import type { Accommodation, Photo, Travel } from '../../types'
 
 /** Prefer the re-signed paths — the stored `url` may carry an expired signature. */
 export const photoSrc = (photo: Photo & { url?: string }) =>
@@ -66,6 +71,51 @@ function TagInput({
           placeholder={values.length === 0 ? (placeholder ?? 'Wpisz i naciśnij Enter') : ''}
         />
       </div>
+    </div>
+  )
+}
+
+/** The trip's stays whose dates cover the photo's day (the night before counts on the check-out morning). */
+function StayHints({ travelId, date, coordinates, onPick }: {
+  travelId?: string; date?: string; coordinates: string
+  onPick: (coords: string, label: string) => void
+}) {
+  const day = (date ?? '').slice(0, 10)
+  const { data: travel } = useQuery<Travel>({
+    queryKey: queryKeys.travels.detail(travelId ?? ''),
+    queryFn: () => travelsApi.get(travelId!),
+    enabled: !!travelId && !!day,
+    staleTime: 5 * 60 * 1000,
+  })
+  if (!day) return null
+  const stays = ((travel?.accommodation ?? []) as Accommodation[]).filter(a => {
+    const from = effectiveCheckIn(a).slice(0, 10)
+    const to = effectiveCheckOut(a).slice(0, 10)
+    return from && to && from <= day && day <= to
+  })
+  if (!stays.length) return null
+  return (
+    <div className="photo-stay-hints">
+      <span>Nocleg w dniu zdjęcia</span>
+      {stays.map((a, i) => {
+        const coords = coordsToString(a.coordinates)
+        const label = [a.name, a.city].filter(Boolean).join(', ')
+        const on = !!coords && coords.replace(/\s/g, '') === coordinates.replace(/\s/g, '')
+        const from = effectiveCheckIn(a).slice(0, 10)
+        const to = effectiveCheckOut(a).slice(0, 10)
+        return (
+          <button key={`${a.name}-${i}`} type="button" className={`photo-stay-hint${on ? ' is-on' : ''}`}
+            onClick={() => onPick(coords, label)}
+            title={coords ? 'Ustaw położenie zdjęcia na ten nocleg' : 'Nocleg bez współrzędnych: ustawi tylko nazwę miejsca'}>
+            <BedDouble size={16} />
+            <span style={{ minWidth: 0 }}>
+              <b>{a.name || a.city}</b>
+              <small>{[a.city, a.address].filter(Boolean).join(' · ')}</small>
+            </span>
+            <em>{day === to ? 'dzień wymeldowania' : day === from ? 'dzień zameldowania' : `${formatDate(from, 'd MMM')} – ${formatDate(to, 'd MMM')}`}</em>
+          </button>
+        )
+      })}
     </div>
   )
 }
@@ -180,6 +230,8 @@ export default function PhotoMetaModal({
                 if (addr) set('location', addr)
               }}
             />
+            <StayHints travelId={photo.travelId} date={photo.date} coordinates={form.coordinates}
+              onPick={(coords, label) => { if (coords) set('coordinates', coords); set('location', label) }} />
             <p className="library-meta-hint">
               {photo.gpsSource === 'exif'
                 ? 'Współrzędne odczytane z pliku. Zmiana zostanie zapisana w aplikacji — plik na NAS-ie zostaje nietknięty.'
@@ -245,6 +297,9 @@ export default function PhotoMetaModal({
               if (addr) set('location', addr)
             }}
           />
+
+          <StayHints travelId={photo.travelId} date={form.date} coordinates={form.coordinates}
+            onPick={(coords, label) => { if (coords) set('coordinates', coords); set('location', label) }} />
 
           <TagInput label="Tagi" values={form.tags} onChange={v => set('tags', v)} placeholder="np. zachód słońca, góry..." />
           <TagInput label={isVideo ? 'Osoby na nagraniu' : 'Osoby na zdjęciu'} values={form.people} onChange={v => set('people', v)} placeholder="np. Adam, Kasia..." />

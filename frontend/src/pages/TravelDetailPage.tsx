@@ -257,11 +257,11 @@ export default function TravelDetailPage() {
   const actions = (
     <>
       <Link to={`/journey/${travelId}`} className={inBar ? 'icon-btn' : 'btn-secondary'} title="Prezentacja na osi czasu">
-        <AppIcon name="route" size={15} />{!inBar && ' Prezentacja'}
+        <AppIcon name="present" size={16} />{!inBar && ' Prezentacja'}
       </Link>
       {!isDemo && (
         <Link to={`/travel/${travelId}/edit`} className={inBar ? 'icon-btn' : 'btn-primary'} title="Edytuj podróż">
-          <AppIcon name="edit" size={15} />{!inBar && ' Edytuj'}
+          <AppIcon name="edit-square" size={16} />{!inBar && ' Edytuj'}
         </Link>
       )}
     </>

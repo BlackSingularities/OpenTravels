@@ -17,6 +17,7 @@ export type AppIconName =
   | 'file' | 'mail' | 'share' | 'link' | 'wifi' | 'tree' | 'video' | 'play'
   | 'menu' | 'receipt' | 'list' | 'grid' | 'printer' | 'sunrise' | 'moon-stars' | 'thermometer' | 'arrow-up-right' | 'key'
   | 'minus' | 'maximize' | 'minimize' | 'locate' | 'stop' | 'record'
+  | 'edit-square' | 'share-out' | 'present'
 
 const transportGlyph = (name: TransportIconName): ReactNode => (
   <g dangerouslySetInnerHTML={{ __html: TRANSPORT_ICON_MARKUP[name] }} />
@@ -111,6 +112,9 @@ const glyphs: Record<AppIconName, ReactNode> = {
   upload: <><path d="M12 16V4M7 9l5-5 5 5M4 14v6h16v-6"/></>,
   file: <><path d="M5 3h9l5 5v13H5zM14 3v5h5M8 13h8M8 17h6"/></>,
   mail: <><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></>,
+  'edit-square': <><path d="M11.5 4.5H6.2a2.2 2.2 0 0 0-2.2 2.2v11.1a2.2 2.2 0 0 0 2.2 2.2h11.1a2.2 2.2 0 0 0 2.2-2.2v-5.3"/><path d="M17.9 3.4a2 2 0 0 1 2.8 2.8l-7.9 7.9-3.7.9.9-3.7z"/></>,
+  'share-out': <><path d="M12 14.5V3.5M8 7.4l4-3.9 4 3.9"/><path d="M8.6 10.5H6.4a2 2 0 0 0-2 2v6.1a2 2 0 0 0 2 2h11.2a2 2 0 0 0 2-2v-6.1a2 2 0 0 0-2-2h-2.2"/></>,
+  present: <><rect x="3" y="4" width="18" height="12.5" rx="2.2"/><path d="M10.4 7.9v4.7l4-2.35z"/><path d="M12 16.5v3.5M8.5 20.5h7"/></>,
   share: <><circle cx="18" cy="5" r="2.4"/><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="19" r="2.4"/><path d="m8.2 10.9 7.6-4.7M8.2 13.1l7.6 4.7"/></>,
   mic: <><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></>,
   phone: <><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></>,
