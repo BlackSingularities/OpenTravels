@@ -1106,7 +1106,6 @@
 
 @layer pages {
   /* the plane glyph points up — turn it to fly along the route */
-  .jr-route-mode.is-plane svg { transform: rotate(90deg); }
 }
 
 @layer pages {
@@ -1127,7 +1126,6 @@
   }
   .jr-item.is-slim .jr-item-marker { top: 5px; width: 24px; height: 24px; left: calc(var(--gap) / -2 - 12px); }
   .jr-item.is-slim::before { left: calc(var(--gap) / -2 + 12px); width: calc(var(--gap) / 2 - 8px); }
-  .jr-item-marker.is-flight svg { transform: rotate(90deg); }
   .jr-item:hover .jr-item-marker,
   .jr-item.is-hovered .jr-item-marker { background: var(--c); color: #fff; transform: scale(1.08); }
   .dark .jr-item:hover .jr-item-marker,
@@ -1259,7 +1257,6 @@
   /* arc apex ≈ 12.6px down the 36px box; the straight line sits at 18px */
   .jr-pass .jr-pass-plane { top: -3px; }
   .jr-pass-route.is-ride .jr-pass-plane { top: 2px; }
-  .jr-pass .jr-pass-plane svg { transform: rotate(90deg); }
   .jr-pass:hover .jr-pass-plane { transform: translateX(14px); }
   .jr-pass-dur,
   .jr-pass-route.is-ride .jr-pass-dur {

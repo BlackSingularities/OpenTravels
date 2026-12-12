@@ -111,7 +111,7 @@ export function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => 
             <button className="expense-modal-close" onClick={onClose} title={t('Zamknij')} type="button">
               <X size={15} />
             </button>
-            <div className="expense-modal-icon" style={{ position: 'relative', background: '#3182ce22', border: '2px solid #3182ce66', color: '#3182ce' }}>
+            <div className="expense-modal-icon" style={{ position: 'relative', color: '#3182ce' }}>
               <Hotel size={26} />
               {flagEmoji && (
                 <span className={flagEmoji} style={{ position: 'absolute', bottom: -4, right: -4, fontSize: '0.85rem', lineHeight: 1, zIndex: 1 }} title={acc.country}></span>

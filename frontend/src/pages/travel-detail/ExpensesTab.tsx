@@ -123,7 +123,7 @@ export default function ExpensesTab({ travelId, day = null }: Props) {
             {pieData.map(cat => (
               <div key={cat.cat} className="category-item">
                 <div className="category-header">
-                  <div className="category-icon" style={{ background: `${cat.color}22` }}>
+                  <div className="category-icon">
                     <span style={{ fontSize: '1.1rem' }}>{cat.icon}</span>
                   </div>
                   <div className="category-info">

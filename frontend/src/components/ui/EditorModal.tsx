@@ -6,7 +6,6 @@ interface EditorModalProps {
   title: string
   subtitle?: string
   icon?: ReactNode
-  iconBg?: string
   iconColor?: string
   onClose: () => void
   onSubmit: (e: FormEvent) => void
@@ -32,7 +31,6 @@ export default function EditorModal({
   title,
   subtitle,
   icon,
-  iconBg,
   iconColor,
   onClose,
   onSubmit,
@@ -75,7 +73,7 @@ export default function EditorModal({
           {icon && (
             <div
               className="expense-modal-icon editor-modal-icon"
-              style={iconBg ? { background: iconBg, color: iconColor ?? '#fff' } : undefined}
+              style={iconColor ? { color: iconColor } : undefined}
             >
               {icon}
             </div>

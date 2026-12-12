@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useQuery } from '@tanstack/react-query'
+import { getTransportIcon } from '../../utils/transportIcons'
 import { travelsApi } from '../../api/travels'
 import { mapApi } from '../../api/index'
 import { queryKeys } from '../../config/queryKeys'
@@ -669,13 +670,13 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos, onPickDay 
             <div className="transport-types-section">
               <div className="transport-types-grid">
                 {topTransportTypes.map(([type, items]) => {
-                  const cfg = TRANSPORT_CFG[type] ?? { icon: Route, label: type, color: '#718096' }
+                  const cfg = TRANSPORT_CFG[type] ?? { icon: getTransportIcon(type) as LucideIcon, label: TRANSPORT_CONFIG[type]?.label ?? type, color: TRANSPORT_CONFIG[type]?.color ?? '#718096' }
                   const typeKm = items.reduce((s: number, entry: any) => s + (entry.distance ?? 0), 0)
                   const typeCost = items.reduce((s: number, entry: any) => s + storedPlnCost(entry), 0)
                   return (
                     <div key={type} className="transport-type-card">
                       <div className="transport-type-header">
-                        <div className="transport-type-icon-wrapper" style={{ background: cfg.color }}>
+                        <div className="transport-type-icon-wrapper">
                           <MetricIcon icon={cfg.icon} size={16} />
                         </div>
                         <div className="transport-type-info">
@@ -686,12 +687,12 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos, onPickDay 
                       <div className="transport-type-stats">
                         {typeKm > 0 && (
                           <div className="transport-type-stat">
-                            <Ruler size={11} /> <span>{formatDistance(typeKm)}</span>
+                            <Ruler size={15} /> <span>{formatDistance(typeKm)}</span>
                           </div>
                         )}
                         {typeCost > 0 && (
                           <div className="transport-type-stat">
-                            <CreditCard size={11} /> <span>{formatCurrency(typeCost)}</span>
+                            <CreditCard size={15} /> <span>{formatCurrency(typeCost)}</span>
                           </div>
                         )}
                       </div>

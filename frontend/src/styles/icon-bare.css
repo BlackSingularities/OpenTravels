@@ -1,0 +1,98 @@
+/* Icons are coloured artwork: they stand on their own, never in a tinted disc,
+   a tile or a ring, and they fill the room the old disc took. In the top layer,
+   so a page rule cannot put a background back. Buttons keep their own surfaces;
+   only decorative icon holders are listed here. */
+@layer utilities {
+  :is(
+    .stat-card .stat-emoji,
+    .transport-type-icon-wrapper,
+    .transport-card-icon,
+    .st-record-icon,
+    .reminder-icon,
+    .ed-row-icon:not(.has-media),
+    .item-row-icon:not(:has(img)),
+    .empty-state-icon,
+    .status-card-icon,
+    .souvenir-category-icon,
+    .category-icon,
+    .expense-modal-icon,
+    .pv-type-icon,
+    .pv-section-icon,
+    .plan-callout-icon,
+    .plan-option-mode,
+    .travel-plan-empty-icon,
+    .ed-empty-icon,
+    .adm-attention-icon,
+    .tp-line-badge,
+    .jr-pass-plane,
+    .mk-chip
+  ) {
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  :is(
+    .stat-card .stat-emoji,
+    .transport-type-icon-wrapper,
+    .transport-card-icon,
+    .st-record-icon,
+    .reminder-icon,
+    .ed-row-icon:not(.has-media),
+    .item-row-icon:not(:has(img)),
+    .souvenir-category-icon,
+    .category-icon,
+    .expense-modal-icon,
+    .pv-type-icon,
+    .pv-section-icon,
+    .plan-callout-icon,
+    .plan-option-mode,
+    .adm-attention-icon,
+    .tp-line-badge,
+    .jr-pass-plane
+  ) > svg {
+    width: 100%;
+    height: 100%;
+  }
+  /* the big empty-state pictures keep a little air */
+  :is(.empty-state-icon, .status-card-icon, .travel-plan-empty-icon, .ed-empty-icon) > svg {
+    width: 80%;
+    height: 80%;
+  }
+
+  /* on a line (timeline spine, route ribbon): the page colour hides the line
+     behind the icon, with no ring and no disc of its own */
+  .jr-item-marker,
+  .jr-route-mode {
+    background: var(--paper);
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .jr-route-mode { background: var(--surface); }
+  :is(.jr-item-marker, .jr-route-mode) > svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* map: the icon itself, with a thin halo so it reads on any basemap */
+  .mk-chip {
+    filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 2px 3px rgba(9, 22, 35, 0.35));
+  }
+  .mk-chip > svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* the holders themselves grow: the icon is the whole picture now */
+  .stat-card .stat-emoji { width: 44px; height: 44px; flex-basis: 44px; }
+  .transport-type-icon-wrapper { width: 40px; height: 40px; }
+  .tp-line-badge { width: 36px; height: 36px; }
+  .jr-pass-plane { width: 38px; height: 38px; margin-left: -19px; }
+  .category-icon { width: 40px; height: 40px; }
+  .reminder-icon { width: 40px; height: 40px; }
+  .st-record-icon { width: 36px; height: 36px; }
+
+  /* small icons next to a label grow to the label's cap height and a bit more */
+  .reg-kind svg { width: 18px; height: 18px; }
+  .bar-stat dt svg { width: 18px; height: 18px; }
+}
