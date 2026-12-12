@@ -305,7 +305,6 @@
   .trip-calendar-grid-enhanced {
     display: flex;
     justify-content: safe center;
-    gap: 10px;
     overflow-x: auto;
     padding: 2px 2px var(--s-3);
     scroll-snap-type: x proximity;
@@ -318,8 +317,6 @@
     position: relative;
     display: flex; flex-direction: column;
     flex: 0 0 222px;
-    min-height: 168px;
-    padding: 12px;
     border-radius: var(--r-lg);
     background: var(--surface);
     box-shadow: 0 0 0 1px var(--rule), var(--e-1);
@@ -340,11 +337,9 @@
   .trip-calendar-day-location { display: flex; align-items: center; gap: 4px; font-size: var(--fs-sm); font-weight: 700; font-stretch: var(--stretch-wide); }
   .trip-calendar-day-additional-cities { font-size: var(--fs-xs); color: var(--ink-3); }
   .trip-calendar-day-content { display: flex; flex-direction: column; gap: 6px; flex: 1; }
-  .trip-calendar-day-timeline { display: flex; flex-direction: column; gap: 4px; max-height: 176px; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
+  .trip-calendar-day-timeline { display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
   .transport-badge, .activity-item {
-    display: flex; align-items: center; gap: 6px;
-    padding: 5px 8px;
-    border-radius: var(--r-sm);
+    display: flex; align-items: center;
     background: var(--surface-2);
     font-size: var(--fs-xs);
     color: var(--ink);
@@ -364,7 +359,7 @@
   .transport-badge.transport-taxi { --tone: #ca8a04; }
   .activity-item { background: color-mix(in srgb, var(--cat-activity) 10%, var(--surface)); }
   .activity-item .activity-icon-emoji { color: var(--cat-activity); }
-  .timeline-time { flex-shrink: 0; padding: 1px 5px; border-radius: var(--r-xs); background: var(--surface); box-shadow: inset 0 0 0 1px var(--rule); font-size: var(--fs-2xs); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+  .timeline-time { flex-shrink: 0; border-radius: var(--r-xs); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink-2); }
   .activity-item-container { display: flex; flex-direction: column; gap: 4px; }
   .activity-item-photos, .trip-calendar-day-photos { display: flex; flex-wrap: nowrap; gap: 4px; }
   .activity-item-photos { flex-wrap: wrap; }

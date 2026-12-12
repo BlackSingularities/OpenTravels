@@ -146,8 +146,7 @@
     background: color-mix(in srgb, var(--surface) 92%, transparent);
     box-shadow: var(--e-1);
   }
-  .acc-flag { left: 10px; top: 10px; padding: 4px; }
-  .acc-flag .country-flag { width: 20px; height: 14px; }
+  .acc-flag { left: 10px; top: 10px; }
   .acc-nights { left: 10px; bottom: 10px; padding: 3px 9px; border-radius: var(--r-pill); font-size: var(--fs-2xs); font-weight: 700; color: var(--ink); }
   .acc-tile .reg-facts { justify-content: center; }
   .acc-amenities { display: flex; flex-wrap: wrap; gap: 5px; }

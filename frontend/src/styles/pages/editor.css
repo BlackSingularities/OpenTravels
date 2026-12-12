@@ -200,20 +200,11 @@
   .ai-file-list { display: flex; flex-wrap: wrap; gap: var(--spacing-sm); margin-top: var(--spacing-md); }
   .ai-file-list span { display: inline-flex; align-items: center; gap: var(--spacing-2xs); max-width: 260px; padding: var(--spacing-xs) var(--spacing-sm); border-radius: var(--radius-sm); background: var(--bg-card); color: var(--text-secondary); font-size: 0.78rem; }
   .ai-file-list button { border: none; background: transparent; color: var(--color-danger); cursor: pointer; padding: 0; }
-  .ai-alert { display: flex; align-items: center; gap: var(--spacing-sm); margin-top: var(--spacing-md); padding: var(--spacing-md) var(--spacing-md); border-radius: var(--radius-md); background: var(--bg-card); color: var(--text-secondary); font-size: 0.85rem; }
-  .ai-alert.danger { border: 1px solid color-mix(in srgb, var(--bad) 30%, transparent); color: var(--bad); }
-  .ai-alert.success { border: 1px solid color-mix(in srgb, var(--ok) 30%, transparent); color: var(--ok); }
+  .ai-alert { margin-top: var(--spacing-md); }
   .ai-draft { margin-top: 1.25rem; display: flex; flex-direction: column; gap: var(--spacing-lg); }
   .ai-draft-summary { display: grid; gap: var(--spacing-xs); padding: var(--spacing-md); border-radius: var(--radius-md); background: var(--bg-card); }
   .ai-draft-summary span, .ai-draft-summary small { color: var(--text-secondary); font-size: 0.84rem; }
-  .ai-change-group { border: 1px solid var(--border-color); border-radius: var(--radius-md); overflow: hidden; background: var(--bg-card); }
   .ai-change-group h3 { margin: 0; padding: var(--spacing-md) var(--spacing-md); border-bottom: 1px solid var(--border-color); font-size: 0.85rem; color: var(--text-secondary); }
-  .ai-change-item { display: grid; grid-template-columns: 20px 1fr auto; gap: var(--spacing-md); padding: var(--spacing-md) var(--spacing-md); border-bottom: 1px solid var(--border-color); align-items: start; }
-  .ai-change-item:last-child { border-bottom: none; }
-  .ai-change-item span { min-width: 0; display: grid; gap: var(--spacing-xs); }
-  .ai-change-item strong { color: var(--text-primary); font-size: 0.88rem; }
-  .ai-change-item em { color: var(--text-secondary); font-size: 0.8rem; font-style: normal; }
-  .ai-change-item small { color: var(--text-tertiary); font-size: 0.74rem; line-height: 1.35; overflow-wrap: anywhere; }
   .ai-change-edit-btn { background: none; border: none; cursor: pointer; opacity: 0.4; font-size: 0.85rem; padding: 2px 4px; border-radius: 4px; transition: opacity 0.15s; }
   .ai-change-edit-btn:hover { opacity: 1; background: var(--bg-tertiary); }
   .ai-change-json-editor { grid-column: 1 / -1; display: flex; flex-direction: column; gap: var(--spacing-2xs); margin-top: var(--spacing-2xs); }

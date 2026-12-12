@@ -136,7 +136,7 @@
   .pv-toolbar {
     position: absolute; left: 50%; bottom: 16px; z-index: 4;
     transform: translateX(-50%);
-    display: flex; align-items: center; gap: 4px;
+    display: flex; align-items: center;
     max-width: calc(100% - 24px);
     padding: 4px;
     border-radius: var(--r-lg);
