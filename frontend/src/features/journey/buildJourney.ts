@@ -107,7 +107,21 @@ export interface RouteStop {
   /** Local departure and arrival of the main hop that leads here. */
   viaFrom?: string
   viaTo?: string
+  /** Every movement of that hop in order, so a connection shows its transfer. */
+  legs?: RouteLeg[]
   kind: 'origin' | 'stay' | 'end'
+}
+
+export interface RouteLeg {
+  via: string
+  km?: number
+  /** Local wall times "YYYY-MM-DDTHH:MM". */
+  from: string
+  to: string
+  fromPlace: string
+  toPlace: string
+  /** Short name of where this leg lands (airport code when there is one). */
+  stop: string
 }
 
 export interface Journey {
@@ -441,6 +455,51 @@ export function buildJourney({ travel, flights, carTrips, other, expenseItems, p
     let lastDep = '0000'
     const stamp = (m: (typeof movers)[number]) => `${m.date}T${m.time ?? '12:00'}`
     const place = (v?: string) => (v ?? '').toLocaleLowerCase('pl-PL').trim()
+    const mins = (v: string) => Date.parse(`${v}:00Z`) / 60000
+    /** Landing in a city we are staying in at that moment ends a journey; it is never a transfer. */
+    const staying = (city: string, when: string) => stays.some(st =>
+      place(st.acc.city) === place(city) && withTime(st.checkIn, st.checkInDate, '15:00') <= when
+      && (!st.checkOutDate || when <= withTime(st.checkOut, st.checkOutDate, '10:00')))
+    /** `b` continues `a`: it leaves where `a` landed, within half a day (wall clocks, so a few hours of slack). */
+    const continues = (a: (typeof movers)[number], b: (typeof movers)[number]) => {
+      const sameAirport = a.kind === 'flight' && b.kind === 'flight' && !!a.flight.to?.airport && a.flight.to.airport === b.flight.from?.airport
+      const samePlace = !!place(toOf(a)) && place(toOf(a)) === place(fromOf(b))
+      if (!sameAirport && !samePlace) return false
+      const landed = legTimes(a).viaTo
+      if (staying(toOf(a), landed)) return false
+      const gap = (mins(stamp(b)) - mins(landed)) / 60
+      return gap > -3 && gap < 12
+    }
+    /** The connection `leg` belongs to: the movements it continues and the ones that continue it, none before `after`. */
+    const chainOf = (leg: (typeof movers)[number], after: string) => {
+      const chain = [leg]
+      for (;;) {
+        const head = chain[0]
+        const prev = movers.filter(m => !chain.includes(m) && stamp(m) > after && stamp(m) < stamp(head) && continues(m, head)).pop()
+        if (!prev) break
+        chain.unshift(prev)
+      }
+      for (;;) {
+        const tail = chain[chain.length - 1]
+        const next = movers.find(m => !chain.includes(m) && stamp(m) > stamp(tail) && continues(tail, m))
+        if (!next) return chain
+        chain.push(next)
+      }
+    }
+    const shortStop = (m: (typeof movers)[number]) => {
+      const code = m.kind === 'flight' ? (m.flight.to?.airport ?? '').trim() : ''
+      return /^[A-Z]{3,4}$/.test(code) ? code : toOf(m) || code
+    }
+    /** Route fields of a hop made of `chain`: the main leg names the mode, times run from the first to the last leg. */
+    const hopFields = (chain: (typeof movers)[number][]) => {
+      const main = mainLeg(chain)!
+      const legs: RouteLeg[] = chain.map(m => ({
+        via: modeOf(m), km: legKm(m) || undefined, from: legTimes(m).viaFrom, to: legTimes(m).viaTo,
+        fromPlace: fromOf(m), toPlace: toOf(m), stop: shortStop(m),
+      }))
+      const total = legs.reduce((s, l) => s + (l.km ?? 0), 0)
+      return { via: modeOf(main), viaKm: total || undefined, viaFrom: legs[0].from, viaTo: legs[legs.length - 1].to, legs }
+    }
     stays.forEach(stay => {
       const last = route[route.length - 1]
       if (last && last.kind === 'stay' && last.city === stay.acc.city) {
@@ -455,10 +514,12 @@ export function buildJourney({ travel, flights, carTrips, other, expenseItems, p
       const win = movers.filter(m => stamp(m) > lastDep && stamp(m) < leave)
       const into = win.filter(m => place(toOf(m)) === place(stay.acc.city))
       const leg = mainLeg(into.length ? into : win)
-      if (leg) lastDep = stamp(leg)
+      const chain = leg ? (into.length ? chainOf(leg, lastDep) : [leg]) : []
+      const hop = chain.length ? hopFields(chain) : {}
+      if (chain.length) lastDep = stamp(chain[chain.length - 1])
       route.push({
         city: stay.acc.city || stay.acc.name, country: stay.acc.country, nights: stay.nights, date: stay.checkInDate, until: stay.checkOutDate || undefined,
-        via: leg ? modeOf(leg) : undefined, viaKm: leg ? legKm(leg) || undefined : undefined, ...(leg ? legTimes(leg) : {}),
+        ...hop,
         arrive: withTime(stay.checkIn, stay.checkInDate, '15:00'),
         leave: stay.checkOutDate ? withTime(stay.checkOut, stay.checkOutDate, '10:00') : undefined,
         kind: 'stay',
@@ -467,10 +528,10 @@ export function buildJourney({ travel, flights, carTrips, other, expenseItems, p
     const lastStay = stays[stays.length - 1]
     const outbound = movers.filter(m => m.date >= (lastStay.checkOutDate || lastStay.checkInDate) && `${m.date}T${m.time ?? '12:00'}` > lastDep)
     if (outbound.length) {
-      const dest = toOf(outbound[outbound.length - 1])
-      const main = mainLeg(outbound)
+      const final = outbound[outbound.length - 1]
+      const dest = toOf(final)
       if (dest && dest !== route[route.length - 1]?.city) {
-        route.push({ city: dest, nights: 0, date: outbound[outbound.length - 1].date, via: main ? modeOf(main) : undefined, viaKm: main ? legKm(main) || undefined : undefined, ...(main ? legTimes(main) : {}), kind: 'end' })
+        route.push({ city: dest, nights: 0, date: final.date, ...hopFields(chainOf(mainLeg(outbound)!, lastDep)), kind: 'end' })
       }
     }
   } else if (movers.length) {

@@ -22,7 +22,7 @@ import { imgUrl } from '../../utils/imageUrl'
 import { knownAspect, masonryColumns } from '../../utils/photoAspect'
 import type { CarTrip, ExpenseItem, Flight, OtherTransport, Photo, Travel } from '../../types'
 import {
-  buildJourney, COST_CATEGORIES, type Journey, type JourneyDay, type JourneyItem, type WeatherDay,
+  buildJourney, COST_CATEGORIES, type Journey, type JourneyDay, type JourneyItem, type RouteStop, type WeatherDay,
 } from './buildJourney'
 import { ActivityCard, ArrivalRow, CarStrip, CheckoutRow, FlightPass, PurchaseReceipt, RideTicket, StayCard, formatMinutes, km } from './tickets'
 import QueuedImage from '../../components/ui/QueuedImage'
@@ -165,11 +165,21 @@ function RouteSpan({ journey, colors }: { journey: Journey; colors: ReturnType<t
   // Wall times as minutes on one scale (the zone does not matter for a picture of the days).
   const at = (v: string) => Date.parse(`${v.length > 10 ? v.slice(0, 16) : `${v}T12:00`}:00Z`) / 60000
   const DAY = 24 * 60
-  type Hop = { from: number; to: number; via?: string; km?: number }
-  const hopOf = (s: { via?: string; viaKm?: number; viaFrom?: string; viaTo?: string }, fallback: number): Hop | null => {
+  type Leg = { from: number; to: number; via: string; stop: string; label: string }
+  type Hop = { from: number; to: number; via?: string; km?: number; legs: Leg[] }
+  const hopOf = (s: RouteStop, fallback: number): Hop | null => {
     if (!s.via) return null
+    // every leg starts no earlier than the previous one landed (wall clocks of different zones)
+    let t = -Infinity
+    const legs: Leg[] = (s.legs ?? []).map(l => {
+      const from = Math.max(at(l.from), t)
+      t = Math.max(from + 20, at(l.to))
+      return { from, to: t, via: l.via, stop: l.stop, label: `${l.fromPlace} → ${l.toPlace}` }
+    })
+    if (legs.length) return { from: legs[0].from, to: legs[legs.length - 1].to, via: s.via, km: s.viaKm, legs }
     const from = s.viaFrom ? at(s.viaFrom) : fallback - 120
-    return { from, to: Math.max(from + 20, s.viaTo ? at(s.viaTo) : from + 120), via: s.via, km: s.viaKm }
+    const to = Math.max(from + 20, s.viaTo ? at(s.viaTo) : from + 120)
+    return { from, to, via: s.via, km: s.viaKm, legs: [{ from, to, via: s.via, stop: '', label: '' }] }
   }
   const bands = stays.map((s, i) => {
     const hop = hopOf(s, at(s.arrive ?? `${s.date}T15:00`))
@@ -229,10 +239,31 @@ function RouteSpan({ journey, colors }: { journey: Journey; colors: ReturnType<t
             )
           })}
           {hops.map((h, i) => {
-            const Icon = getTransportIcon(h.via)
+            const title = h.legs.some(l => l.label)
+              ? [h.legs[0].label.split(' → ')[0], ...h.legs.map(l => l.label.split(' → ')[1])].join(' → ') + (h.km ? ` · ${km(h.km)}` : '')
+              : undefined
+            // centred on the time it really takes, but never narrower than its legs can be drawn:
+            // legs and transfers share the width in proportion to their minutes
             return (
-              <span key={`h${i}`} className="jr-span-hop" style={{ left: pct(h.from), width: width(h.from, h.to) }}>
-                <span className={`jr-span-node${isPlane(h.via) ? ' is-plane' : ''}`}><Icon size={26} /></span>
+              <span key={`h${i}`} className="jr-span-hop" title={title}
+                style={{ '--c': pct((h.from + h.to) / 2), '--w': width(h.from, h.to), '--legs': h.legs.length, '--i': i } as React.CSSProperties}>
+                {h.legs.map((l, k) => {
+                  const Icon = getTransportIcon(l.via)
+                  const next = h.legs[k + 1]
+                  const wait = next ? Math.round(next.from - l.to) : 0
+                  return [
+                    <span key={`l${k}`} className={isPlane(l.via) ? 'jr-span-arc' : 'jr-span-leg'} style={{ flexGrow: Math.max(1, l.to - l.from) }}>
+                      {isPlane(l.via) && <i aria-hidden="true" />}
+                      <span className="jr-span-node"><Icon size={26} /></span>
+                    </span>,
+                    next && (
+                      <span key={`t${k}`} className="jr-span-transfer" style={{ flexGrow: Math.max(1, wait) }}
+                        title={`${t('Przesiadka')}: ${l.label.split(' → ')[1] || l.stop}${wait > 0 ? ` · ${Math.floor(wait / 60)} h ${String(wait % 60).padStart(2, '0')} min` : ''}`}>
+                        <b>{l.stop}</b>
+                      </span>
+                    ),
+                  ]
+                })}
               </span>
             )
           })}

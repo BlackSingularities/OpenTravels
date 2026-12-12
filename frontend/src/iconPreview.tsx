@@ -5,11 +5,10 @@ import { createInterfaceIcon } from './components/icons/InterfaceIcon'
 import interfaceArtwork from './components/icons/interfaceArtwork.json'
 import { transportGlyphs } from './components/icons/transportGlyphs'
 import { weatherGlyphs } from './components/icons/weatherGlyphs'
+// The whole manifest, never single sheets: CSS shared with the app goes into a chunk the app
+// loads first, and a sheet without layers.css there would reorder the cascade layers.
+import './styles'
 import './styles/icon-preview.css'
-import './styles/tokens.css'
-import './styles/shell.css'
-import './styles/icon-motion.css'
-import './styles/icon-artwork.css'
 
 const sections = [
   { id: 'interfejs', label: 'Interfejs', names: Object.keys(interfaceArtwork.glyphs) },
