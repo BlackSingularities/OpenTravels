@@ -49,7 +49,7 @@ x-casaos:
   index: /
   port_map: "8080"
   scheme: http
-  icon: https://raw.githubusercontent.com/BlackSingularities/OpenTravels/main/frontend/public/brand-mark-512.png
+  icon: https://raw.githubusercontent.com/BlackSingularities/OpenTravels/master/frontend/public/brand-mark-512.png
   title:
     en_us: OpenTravels
   tagline:

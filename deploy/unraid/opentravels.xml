@@ -11,7 +11,7 @@
   <Overview>Self-hosted travel journal: trips day by day, bookings from e-mail, photos from your NAS without copying, GPS tracks, plans and summaries. Polish and English. The first visit opens the setup wizard.</Overview>
   <Category>Productivity: Tools:</Category>
   <WebUI>http://[IP]:[PORT:8000]/</WebUI>
-  <Icon>https://raw.githubusercontent.com/BlackSingularities/OpenTravels/main/frontend/public/brand-mark-512.png</Icon>
+  <Icon>https://raw.githubusercontent.com/BlackSingularities/OpenTravels/master/frontend/public/brand-mark-512.png</Icon>
   <Config Name="Web UI" Target="8000" Default="8080" Mode="tcp" Description="Port of the web interface." Type="Port" Display="always" Required="true">8080</Config>
   <Config Name="Data" Target="/data" Default="/mnt/user/appdata/opentravels" Mode="rw" Description="Database, uploads, GPS tracks and the secret key. Back up this folder." Type="Path" Display="always" Required="true">/mnt/user/appdata/opentravels</Config>
   <Config Name="Photo library" Target="/library" Default="/mnt/user/photos" Mode="ro" Description="Photos the app reads without copying. Read-only." Type="Path" Display="always" Required="false">/mnt/user/photos</Config>

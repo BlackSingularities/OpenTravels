@@ -38,8 +38,8 @@ Potrzebny jest Docker z Compose.
 
 ```bash
 mkdir opentravels && cd opentravels
-curl -O https://raw.githubusercontent.com/BlackSingularities/OpenTravels/main/docker-compose.yml
-curl -o .env https://raw.githubusercontent.com/BlackSingularities/OpenTravels/main/.env.example
+curl -O https://raw.githubusercontent.com/BlackSingularities/OpenTravels/master/docker-compose.yml
+curl -o .env https://raw.githubusercontent.com/BlackSingularities/OpenTravels/master/.env.example
 docker compose up -d
 ```
 
