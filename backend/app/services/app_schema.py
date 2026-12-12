@@ -32,6 +32,20 @@ STORAGE = {
     "souvenir": "table `expenses` with kind=\"purchase\" — every purchase incl. visas and souvenirs",
     "photo": "table `photos` (uploaded files). NAS library frames (`lib:*` ids) are read-only pointers: only their coordinates and travel can change, and not through the AI editor",
     "summary": "`travels.data.summary` — factual write-up; numbers come from the server's computed metrics",
+    "plan": "`travels.data.plan` — the scratchpad (brudnopis) of free blocks: text, callouts, day lists, pasted tables, checklists, maps, images",
+    "planView": "`travels.data.planView` — the generated plan shown in the travel's Plan tab: party, overview, tips",
+    "planDay": "`travels.data.planView.modules.days[]` — one day of the plan (title, base, summary); its items are planItem",
+    "planItem": "`travels.data.planView.modules.days[].items[]` — one point of a plan day (transport, sight, activity, stay, free time, note)",
+    "planBooking": "`travels.data.planView.modules.bookings.items[]` — something to book or buy before the trip; drives the 'Do kupienia' reminders",
+    "document": "table `documents` (encrypted) — passports, ID cards, visas, insurance; drives document reminders",
+    "reminder": "computed list of reminders; only the person's decision per reminder is stored (`reminder_states`)",
+    "reminderSettings": "`reminder_prefs` — which reminders, how early, quiet hours, channels",
+    "poolItem": "`change_items` — a proposal waiting on the 'Do zatwierdzenia' page (from e-mail or a postponed draft)",
+    "libraryItem": "`library_items` — a pointer to a photo or video on the NAS or in Immich (the file itself is never changed)",
+    "recording": "`recordings` — a day-long GPS recording from the phone (Rejestrator)",
+    "recordingNote": "`recordings.data.notes[]` — a voice or text note taken during a recording",
+    "tripPlan": "`travel_plans` — a trip proposal from the plan generator (Generator planów)",
+    "instance": "`app_settings` instance_* — installation-wide settings: main currency, home time zone, language, backups",
 }
 
 APP_RULES = """

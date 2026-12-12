@@ -1,6 +1,6 @@
 {
  "generatedFrom": "frontend/src/config/entityFields.ts + constants.ts",
- "sourceHash": "301593531e471c60aa8098a86cbcadba76c3533571350158917d6a2b474775b4",
+ "sourceHash": "81fe7d8040de6a479ac81dacc00e791410053332ef8cb220525956fb778c3a9b",
  "sections": {
   "travel": {
    "label": "Podróż",
@@ -1932,6 +1932,1348 @@
      "label": "Edytowano",
      "kind": "text",
      "derived": true
+    }
+   ]
+  },
+  "plan": {
+   "label": "Brudnopis planu",
+   "fields": [
+    {
+     "key": "blocks",
+     "label": "Bloki",
+     "kind": "objectList",
+     "itemFields": [
+      {
+       "key": "id",
+       "label": "id",
+       "kind": "text"
+      },
+      {
+       "key": "type",
+       "label": "Rodzaj bloku",
+       "kind": "select",
+       "options": [
+        "text",
+        "callout",
+        "days",
+        "sheet",
+        "checklist",
+        "map",
+        "divider",
+        "image"
+       ]
+      },
+      {
+       "key": "title",
+       "label": "Tytuł",
+       "kind": "text"
+      },
+      {
+       "key": "md",
+       "label": "Treść",
+       "kind": "markdown"
+      },
+      {
+       "key": "tone",
+       "label": "Ton wyróżnienia",
+       "kind": "select",
+       "options": [
+        "info",
+        "tip",
+        "warn"
+       ]
+      },
+      {
+       "key": "rows",
+       "label": "Dni",
+       "kind": "objectList",
+       "itemFields": [
+        {
+         "key": "id",
+         "label": "id",
+         "kind": "text"
+        },
+        {
+         "key": "date",
+         "label": "Data",
+         "kind": "text"
+        },
+        {
+         "key": "time",
+         "label": "Godzina",
+         "kind": "text"
+        },
+        {
+         "key": "place",
+         "label": "Miejsce",
+         "kind": "text"
+        },
+        {
+         "key": "description",
+         "label": "Opis",
+         "kind": "textarea"
+        }
+       ]
+      },
+      {
+       "key": "items",
+       "label": "Lista kontrolna",
+       "kind": "objectList",
+       "itemFields": [
+        {
+         "key": "id",
+         "label": "id",
+         "kind": "text"
+        },
+        {
+         "key": "text",
+         "label": "Treść",
+         "kind": "text"
+        },
+        {
+         "key": "done",
+         "label": "Zrobione",
+         "kind": "checkbox"
+        },
+        {
+         "key": "due",
+         "label": "Termin",
+         "kind": "date"
+        }
+       ]
+      },
+      {
+       "key": "places",
+       "label": "Miejsca na mapie",
+       "kind": "objectList",
+       "itemFields": [
+        {
+         "key": "id",
+         "label": "id",
+         "kind": "text"
+        },
+        {
+         "key": "name",
+         "label": "Nazwa",
+         "kind": "text"
+        },
+        {
+         "key": "kind",
+         "label": "Rodzaj",
+         "kind": "select",
+         "options": [
+          "city",
+          "stay",
+          "sight",
+          "food",
+          "transit",
+          "other"
+         ]
+        },
+        {
+         "key": "lat",
+         "label": "Szerokość",
+         "kind": "number"
+        },
+        {
+         "key": "lon",
+         "label": "Długość",
+         "kind": "number"
+        },
+        {
+         "key": "date",
+         "label": "Data",
+         "kind": "text"
+        },
+        {
+         "key": "nights",
+         "label": "Noce",
+         "kind": "number"
+        },
+        {
+         "key": "address",
+         "label": "Adres",
+         "kind": "text"
+        },
+        {
+         "key": "note",
+         "label": "Notatka",
+         "kind": "textarea"
+        }
+       ]
+      },
+      {
+       "key": "legs",
+       "label": "Odcinki",
+       "kind": "objectList",
+       "itemFields": [
+        {
+         "key": "id",
+         "label": "id",
+         "kind": "text"
+        },
+        {
+         "key": "from",
+         "label": "Skąd (id miejsca)",
+         "kind": "text"
+        },
+        {
+         "key": "to",
+         "label": "Dokąd (id miejsca)",
+         "kind": "text"
+        },
+        {
+         "key": "date",
+         "label": "Data",
+         "kind": "text"
+        },
+        {
+         "key": "options",
+         "label": "Warianty transportu",
+         "kind": "objectList",
+         "itemFields": [
+          {
+           "key": "id",
+           "label": "id",
+           "kind": "text"
+          },
+          {
+           "key": "mode",
+           "label": "Środek transportu",
+           "kind": "select",
+           "options": [
+            "train",
+            "bus",
+            "car",
+            "flight",
+            "ferry",
+            "walk",
+            "bike",
+            "taxi",
+            "metro",
+            "other"
+           ]
+          },
+          {
+           "key": "operator",
+           "label": "Przewoźnik",
+           "kind": "text"
+          },
+          {
+           "key": "depart",
+           "label": "Odjazd",
+           "kind": "text"
+          },
+          {
+           "key": "arrive",
+           "label": "Przyjazd",
+           "kind": "text"
+          },
+          {
+           "key": "duration",
+           "label": "Czas trwania",
+           "kind": "text"
+          },
+          {
+           "key": "price",
+           "label": "Cena",
+           "kind": "number"
+          },
+          {
+           "key": "currency",
+           "label": "Waluta",
+           "kind": "currency",
+           "options": [
+            "PLN",
+            "EUR",
+            "USD",
+            "GBP",
+            "CHF",
+            "CZK",
+            "HUF",
+            "RON",
+            "NOK",
+            "SEK",
+            "DKK",
+            "JPY",
+            "CAD",
+            "AUD",
+            "TRY",
+            "UAH"
+           ]
+          },
+          {
+           "key": "priceBasis",
+           "label": "Cena za",
+           "kind": "select",
+           "options": [
+            "person",
+            "group"
+           ]
+          },
+          {
+           "key": "link",
+           "label": "Link",
+           "kind": "text"
+          },
+          {
+           "key": "note",
+           "label": "Notatka",
+           "kind": "textarea"
+          },
+          {
+           "key": "chosen",
+           "label": "Wybrany",
+           "kind": "checkbox"
+          },
+          {
+           "key": "estimated",
+           "label": "Cena szacunkowa",
+           "kind": "checkbox"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "key": "people",
+       "label": "Liczba osób",
+       "kind": "number"
+      },
+      {
+       "key": "currency",
+       "label": "Waluta",
+       "kind": "currency",
+       "options": [
+        "PLN",
+        "EUR",
+        "USD",
+        "GBP",
+        "CHF",
+        "CZK",
+        "HUF",
+        "RON",
+        "NOK",
+        "SEK",
+        "DKK",
+        "JPY",
+        "CAD",
+        "AUD",
+        "TRY",
+        "UAH"
+       ]
+      },
+      {
+       "key": "note",
+       "label": "Notatka",
+       "kind": "textarea"
+      },
+      {
+       "key": "layout",
+       "label": "Układ obrazów",
+       "kind": "select",
+       "options": [
+        "grid",
+        "wide",
+        "clip"
+       ]
+      },
+      {
+       "key": "sheet",
+       "label": "Tabela",
+       "kind": "json",
+       "derived": true
+      },
+      {
+       "key": "images",
+       "label": "Obrazy",
+       "kind": "json",
+       "derived": true
+      }
+     ]
+    }
+   ]
+  },
+  "planView": {
+   "label": "Plan: nagłówek i wskazówki",
+   "fields": [
+    {
+     "key": "party",
+     "label": "Uczestnicy",
+     "kind": "objectList",
+     "itemFields": [
+      {
+       "key": "name",
+       "label": "Imię",
+       "kind": "text"
+      },
+      {
+       "key": "age",
+       "label": "Wiek",
+       "kind": "number"
+      }
+     ]
+    },
+    {
+     "key": "overview.title",
+     "label": "Tytuł planu",
+     "kind": "text",
+     "group": "Wstęp"
+    },
+    {
+     "key": "overview.lede",
+     "label": "Wstęp",
+     "kind": "markdown",
+     "group": "Wstęp"
+    },
+    {
+     "key": "overview.highlights",
+     "label": "Najważniejsze punkty",
+     "kind": "tags",
+     "group": "Wstęp"
+    },
+    {
+     "key": "tips",
+     "label": "Wskazówki",
+     "kind": "objectList",
+     "itemFields": [
+      {
+       "key": "tone",
+       "label": "Ton",
+       "kind": "select",
+       "options": [
+        "info",
+        "tip",
+        "warn"
+       ]
+      },
+      {
+       "key": "text",
+       "label": "Treść",
+       "kind": "textarea"
+      }
+     ]
+    }
+   ]
+  },
+  "planDay": {
+   "label": "Plan: dzień",
+   "fields": [
+    {
+     "key": "date",
+     "label": "Data",
+     "kind": "date"
+    },
+    {
+     "key": "title",
+     "label": "Tytuł dnia",
+     "kind": "text"
+    },
+    {
+     "key": "base",
+     "label": "Baza (gdzie nocujemy)",
+     "kind": "text"
+    },
+    {
+     "key": "summary",
+     "label": "Opis dnia",
+     "kind": "markdown"
+    },
+    {
+     "key": "pace",
+     "label": "Tempo",
+     "kind": "text"
+    },
+    {
+     "key": "weatherNote",
+     "label": "Pogoda",
+     "kind": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Uwagi",
+     "kind": "tags"
+    }
+   ]
+  },
+  "planItem": {
+   "label": "Plan: punkt dnia",
+   "fields": [
+    {
+     "key": "date",
+     "label": "Dzień planu",
+     "kind": "date",
+     "group": "Podstawowe",
+     "hint": "przeniesienie punktu na inny dzień"
+    },
+    {
+     "key": "kind",
+     "label": "Rodzaj",
+     "kind": "select",
+     "group": "Podstawowe",
+     "options": [
+      "transport",
+      "flight",
+      "stay",
+      "sight",
+      "activity",
+      "free",
+      "note"
+     ]
+    },
+    {
+     "key": "title",
+     "label": "Tytuł",
+     "kind": "text",
+     "group": "Podstawowe"
+    },
+    {
+     "key": "time",
+     "label": "Od",
+     "kind": "time",
+     "group": "Podstawowe"
+    },
+    {
+     "key": "endTime",
+     "label": "Do",
+     "kind": "time",
+     "group": "Podstawowe"
+    },
+    {
+     "key": "status",
+     "label": "Stan",
+     "kind": "select",
+     "group": "Podstawowe",
+     "options": [
+      "planned",
+      "done",
+      "skipped"
+     ]
+    },
+    {
+     "key": "optional",
+     "label": "Opcjonalny",
+     "kind": "checkbox",
+     "group": "Podstawowe"
+    },
+    {
+     "key": "place.name",
+     "label": "Miejsce: nazwa",
+     "kind": "text",
+     "group": "Miejsce"
+    },
+    {
+     "key": "place.lat",
+     "label": "Miejsce: szerokość",
+     "kind": "number",
+     "group": "Miejsce"
+    },
+    {
+     "key": "place.lon",
+     "label": "Miejsce: długość",
+     "kind": "number",
+     "group": "Miejsce"
+    },
+    {
+     "key": "place.query",
+     "label": "Miejsce: zapytanie do mapy",
+     "kind": "text",
+     "group": "Miejsce"
+    },
+    {
+     "key": "from.name",
+     "label": "Skąd: nazwa",
+     "kind": "text",
+     "group": "Przejazd"
+    },
+    {
+     "key": "from.lat",
+     "label": "Skąd: szerokość",
+     "kind": "number",
+     "group": "Przejazd"
+    },
+    {
+     "key": "from.lon",
+     "label": "Skąd: długość",
+     "kind": "number",
+     "group": "Przejazd"
+    },
+    {
+     "key": "from.query",
+     "label": "Skąd: zapytanie do mapy",
+     "kind": "text",
+     "group": "Przejazd"
+    },
+    {
+     "key": "to.name",
+     "label": "Dokąd: nazwa",
+     "kind": "text",
+     "group": "Przejazd"
+    },
+    {
+     "key": "to.lat",
+     "label": "Dokąd: szerokość",
+     "kind": "number",
+     "group": "Przejazd"
+    },
+    {
+     "key": "to.lon",
+     "label": "Dokąd: długość",
+     "kind": "number",
+     "group": "Przejazd"
+    },
+    {
+     "key": "to.query",
+     "label": "Dokąd: zapytanie do mapy",
+     "kind": "text",
+     "group": "Przejazd"
+    },
+    {
+     "key": "mode",
+     "label": "Środek transportu",
+     "kind": "select",
+     "group": "Przejazd",
+     "options": [
+      "walk",
+      "train",
+      "bus",
+      "ferry",
+      "metro",
+      "tram",
+      "taxi",
+      "car",
+      "bike",
+      "flight",
+      "other"
+     ]
+    },
+    {
+     "key": "operator",
+     "label": "Przewoźnik",
+     "kind": "text",
+     "group": "Przejazd"
+    },
+    {
+     "key": "schedule",
+     "label": "Rozkład",
+     "kind": "text",
+     "group": "Przejazd"
+    },
+    {
+     "key": "duration",
+     "label": "Czas (min)",
+     "kind": "number",
+     "group": "Przejazd"
+    },
+    {
+     "key": "distanceKm",
+     "label": "Odległość (km)",
+     "kind": "number",
+     "group": "Przejazd"
+    },
+    {
+     "key": "price",
+     "label": "Cena",
+     "kind": "number",
+     "group": "Koszt"
+    },
+    {
+     "key": "priceTotal",
+     "label": "Cena łączna",
+     "kind": "number",
+     "group": "Koszt"
+    },
+    {
+     "key": "currency",
+     "label": "Waluta",
+     "kind": "currency",
+     "group": "Koszt",
+     "options": [
+      "PLN",
+      "EUR",
+      "USD",
+      "GBP",
+      "CHF",
+      "CZK",
+      "HUF",
+      "RON",
+      "NOK",
+      "SEK",
+      "DKK",
+      "JPY",
+      "CAD",
+      "AUD",
+      "TRY",
+      "UAH"
+     ]
+    },
+    {
+     "key": "priceBasis",
+     "label": "Cena za",
+     "kind": "select",
+     "group": "Koszt",
+     "options": [
+      "person",
+      "group"
+     ]
+    },
+    {
+     "key": "priceNote",
+     "label": "Uwagi o cenie",
+     "kind": "text",
+     "group": "Koszt"
+    },
+    {
+     "key": "booking.required",
+     "label": "Wymaga rezerwacji",
+     "kind": "checkbox",
+     "group": "Rezerwacja"
+    },
+    {
+     "key": "booking.ref",
+     "label": "Numer rezerwacji",
+     "kind": "text",
+     "group": "Rezerwacja"
+    },
+    {
+     "key": "booking.link",
+     "label": "Link do rezerwacji",
+     "kind": "text",
+     "group": "Rezerwacja"
+    },
+    {
+     "key": "booking.status",
+     "label": "Stan rezerwacji",
+     "kind": "select",
+     "group": "Rezerwacja",
+     "options": [
+      "todo",
+      "done"
+     ]
+    },
+    {
+     "key": "note",
+     "label": "Notatka",
+     "kind": "markdown",
+     "group": "Opis"
+    },
+    {
+     "key": "alternatives",
+     "label": "Alternatywy",
+     "kind": "tags",
+     "group": "Opis"
+    },
+    {
+     "key": "path",
+     "label": "Trasa",
+     "kind": "json",
+     "derived": true
+    },
+    {
+     "key": "source.kind",
+     "label": "Źródło: rodzaj",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "source.id",
+     "label": "Źródło: id",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "recordRef.kind",
+     "label": "Powiązany rekord: rodzaj",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "recordRef.id",
+     "label": "Powiązany rekord: id",
+     "kind": "text",
+     "derived": true
+    }
+   ]
+  },
+  "planBooking": {
+   "label": "Plan: do zarezerwowania",
+   "fields": [
+    {
+     "key": "title",
+     "label": "Co zarezerwować",
+     "kind": "text"
+    },
+    {
+     "key": "detail",
+     "label": "Szczegóły",
+     "kind": "textarea"
+    },
+    {
+     "key": "forDate",
+     "label": "Dzień wizyty",
+     "kind": "date"
+    },
+    {
+     "key": "buyDaysBefore",
+     "label": "Kupić dni przed wizytą",
+     "kind": "number",
+     "hint": "termin zakupu liczy serwer z dnia wizyty"
+    },
+    {
+     "key": "opensDaysBefore",
+     "label": "Sprzedaż otwiera się dni przed wizytą",
+     "kind": "number"
+    },
+    {
+     "key": "due",
+     "label": "Termin zakupu",
+     "kind": "date",
+     "hint": "tylko gdy nie ma dnia wizyty albo liczby dni"
+    },
+    {
+     "key": "opens",
+     "label": "Otwarcie sprzedaży",
+     "kind": "date",
+     "derived": true
+    },
+    {
+     "key": "status",
+     "label": "Stan",
+     "kind": "select",
+     "options": [
+      "todo",
+      "done"
+     ]
+    },
+    {
+     "key": "ref",
+     "label": "Numer rezerwacji",
+     "kind": "text"
+    },
+    {
+     "key": "link",
+     "label": "Link",
+     "kind": "text"
+    },
+    {
+     "key": "price",
+     "label": "Cena",
+     "kind": "number"
+    },
+    {
+     "key": "currency",
+     "label": "Waluta",
+     "kind": "currency",
+     "options": [
+      "PLN",
+      "EUR",
+      "USD",
+      "GBP",
+      "CHF",
+      "CZK",
+      "HUF",
+      "RON",
+      "NOK",
+      "SEK",
+      "DKK",
+      "JPY",
+      "CAD",
+      "AUD",
+      "TRY",
+      "UAH"
+     ]
+    },
+    {
+     "key": "itemId",
+     "label": "Punkt planu (id)",
+     "kind": "text"
+    },
+    {
+     "key": "source.kind",
+     "label": "Źródło: rodzaj",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "source.id",
+     "label": "Źródło: id",
+     "kind": "text",
+     "derived": true
+    }
+   ]
+  },
+  "document": {
+   "label": "Dokument",
+   "fields": [
+    {
+     "key": "name",
+     "label": "Nazwa",
+     "kind": "text"
+    },
+    {
+     "key": "kind",
+     "label": "Rodzaj",
+     "kind": "select",
+     "options": [
+      "passport",
+      "id",
+      "visa",
+      "driving",
+      "insurance",
+      "health",
+      "vaccination",
+      "other"
+     ]
+    },
+    {
+     "key": "status",
+     "label": "Stan",
+     "kind": "select",
+     "options": [
+      "have",
+      "needed"
+     ]
+    },
+    {
+     "key": "holder",
+     "label": "Właściciel",
+     "kind": "text"
+    },
+    {
+     "key": "number",
+     "label": "Numer",
+     "kind": "text",
+     "hint": "AI widzi tylko końcówkę; puste pole zostawia zapisany numer"
+    },
+    {
+     "key": "country",
+     "label": "Kraj",
+     "kind": "text"
+    },
+    {
+     "key": "issued",
+     "label": "Wydany",
+     "kind": "date"
+    },
+    {
+     "key": "expires",
+     "label": "Ważny do",
+     "kind": "date"
+    },
+    {
+     "key": "due",
+     "label": "Załatwić do",
+     "kind": "date"
+    },
+    {
+     "key": "shared",
+     "label": "Widoczny dla współpodróżnych",
+     "kind": "checkbox"
+    },
+    {
+     "key": "notes",
+     "label": "Notatki",
+     "kind": "textarea"
+    }
+   ]
+  },
+  "reminder": {
+   "label": "Przypomnienie",
+   "fields": [
+    {
+     "key": "status",
+     "label": "Stan",
+     "kind": "select",
+     "options": [
+      "open",
+      "done",
+      "dismissed",
+      "snoozed"
+     ]
+    },
+    {
+     "key": "until",
+     "label": "Odłożone do",
+     "kind": "datetime",
+     "hint": "tylko dla stanu snoozed"
+    },
+    {
+     "key": "title",
+     "label": "Tytuł",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "text",
+     "label": "Treść",
+     "kind": "text",
+     "derived": true
+    }
+   ]
+  },
+  "reminderSettings": {
+   "label": "Ustawienia przypomnień",
+   "fields": [
+    {
+     "key": "kinds.checkin.on",
+     "label": "Odprawa na lot: włączone",
+     "kind": "checkbox",
+     "group": "Rodzaje"
+    },
+    {
+     "key": "kinds.checkin.lead",
+     "label": "Odprawa na lot: godzin wcześniej",
+     "kind": "number",
+     "group": "Rodzaje"
+    },
+    {
+     "key": "kinds.departure.on",
+     "label": "Wylot, odjazd i prom: włączone",
+     "kind": "checkbox",
+     "group": "Rodzaje"
+    },
+    {
+     "key": "kinds.departure.lead",
+     "label": "Wylot, odjazd i prom: godzin wcześniej",
+     "kind": "number",
+     "group": "Rodzaje"
+    },
+    {
+     "key": "kinds.stay.on",
+     "label": "Zameldowanie w noclegu: włączone",
+     "kind": "checkbox",
+     "group": "Rodzaje"
+    },
+    {
+     "key": "kinds.stay.lead",
+     "label": "Zameldowanie w noclegu: godzin wcześniej",
+     "kind": "number",
+     "group": "Rodzaje"
+    },
+    {
+     "key": "kinds.lodging.on",
+     "label": "Noc bez noclegu: włączone",
+     "kind": "checkbox",
+     "group": "Rodzaje"
+    },
+    {
+     "key": "kinds.lodging.lead",
+     "label": "Noc bez noclegu: godzin wcześniej",
+     "kind": "number",
+     "group": "Rodzaje"
+    },
+    {
+     "key": "kinds.ticket.on",
+     "label": "Niekupiony bilet z planu: włączone",
+     "kind": "checkbox",
+     "group": "Rodzaje"
+    },
+    {
+     "key": "kinds.ticket.lead",
+     "label": "Niekupiony bilet z planu: godzin wcześniej",
+     "kind": "number",
+     "group": "Rodzaje"
+    },
+    {
+     "key": "kinds.payment.on",
+     "label": "Termin płatności: włączone",
+     "kind": "checkbox",
+     "group": "Rodzaje"
+    },
+    {
+     "key": "kinds.payment.lead",
+     "label": "Termin płatności: godzin wcześniej",
+     "kind": "number",
+     "group": "Rodzaje"
+    },
+    {
+     "key": "kinds.cancellation.on",
+     "label": "Koniec darmowego anulowania: włączone",
+     "kind": "checkbox",
+     "group": "Rodzaje"
+    },
+    {
+     "key": "kinds.cancellation.lead",
+     "label": "Koniec darmowego anulowania: godzin wcześniej",
+     "kind": "number",
+     "group": "Rodzaje"
+    },
+    {
+     "key": "kinds.document.on",
+     "label": "Ważność i załatwienie dokumentu: włączone",
+     "kind": "checkbox",
+     "group": "Rodzaje"
+    },
+    {
+     "key": "kinds.document.lead",
+     "label": "Ważność i załatwienie dokumentu: godzin wcześniej",
+     "kind": "number",
+     "group": "Rodzaje"
+    },
+    {
+     "key": "checkin",
+     "label": "Otwarcie odprawy według linii",
+     "kind": "objectList",
+     "group": "Odprawa",
+     "itemFields": [
+      {
+       "key": "airline",
+       "label": "Kod linii (IATA)",
+       "kind": "text"
+      },
+      {
+       "key": "hours",
+       "label": "Godzin przed odlotem",
+       "kind": "number"
+      }
+     ]
+    },
+    {
+     "key": "quiet.on",
+     "label": "Cisza nocna",
+     "kind": "checkbox",
+     "group": "Cisza nocna"
+    },
+    {
+     "key": "quiet.from",
+     "label": "Od",
+     "kind": "time",
+     "group": "Cisza nocna"
+    },
+    {
+     "key": "quiet.to",
+     "label": "Do",
+     "kind": "time",
+     "group": "Cisza nocna"
+    },
+    {
+     "key": "timezone",
+     "label": "Strefa czasowa",
+     "kind": "text",
+     "group": "Kanały"
+    },
+    {
+     "key": "email",
+     "label": "E-mail",
+     "kind": "checkbox",
+     "group": "Kanały"
+    },
+    {
+     "key": "phone",
+     "label": "Telefon",
+     "kind": "checkbox",
+     "group": "Kanały"
+    },
+    {
+     "key": "push",
+     "label": "Powiadomienia push",
+     "kind": "json",
+     "derived": true
+    }
+   ]
+  },
+  "poolItem": {
+   "label": "Zmiana do zatwierdzenia",
+   "fields": [
+    {
+     "key": "data",
+     "label": "Dane propozycji",
+     "kind": "json"
+    },
+    {
+     "key": "section",
+     "label": "Rodzaj rekordu",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "action",
+     "label": "Operacja",
+     "kind": "text",
+     "derived": true
+    },
+    {
+     "key": "title",
+     "label": "Tytuł",
+     "kind": "text",
+     "derived": true
+    }
+   ]
+  },
+  "libraryItem": {
+   "label": "Zdjęcie z biblioteki",
+   "fields": [
+    {
+     "key": "travelId",
+     "label": "Podróż (id)",
+     "kind": "text",
+     "hint": "puste: przypisanie według dat"
+    },
+    {
+     "key": "favorite",
+     "label": "Ulubione",
+     "kind": "checkbox"
+    },
+    {
+     "key": "hidden",
+     "label": "Ukryte",
+     "kind": "checkbox"
+    },
+    {
+     "key": "location",
+     "label": "Miejsce",
+     "kind": "text"
+    },
+    {
+     "key": "coordinates",
+     "label": "Współrzędne",
+     "kind": "coordinates"
+    }
+   ]
+  },
+  "recording": {
+   "label": "Rejestracja GPS",
+   "fields": [
+    {
+     "key": "name",
+     "label": "Nazwa",
+     "kind": "text"
+    },
+    {
+     "key": "travelId",
+     "label": "Podróż (id)",
+     "kind": "text"
+    },
+    {
+     "key": "status",
+     "label": "Stan",
+     "kind": "select",
+     "options": [
+      "recording",
+      "stopped",
+      "analyzed",
+      "applied"
+     ]
+    },
+    {
+     "key": "mode",
+     "label": "Tryb",
+     "kind": "text"
+    },
+    {
+     "key": "endedAt",
+     "label": "Koniec",
+     "kind": "datetime"
+    }
+   ]
+  },
+  "recordingNote": {
+   "label": "Notatka z rejestracji",
+   "fields": [
+    {
+     "key": "recordingId",
+     "label": "Rejestracja (id)",
+     "kind": "text"
+    },
+    {
+     "key": "text",
+     "label": "Treść",
+     "kind": "textarea"
+    },
+    {
+     "key": "t",
+     "label": "Czas (sekundy od 1970, UTC)",
+     "kind": "number"
+    },
+    {
+     "key": "lat",
+     "label": "Szerokość",
+     "kind": "number"
+    },
+    {
+     "key": "lon",
+     "label": "Długość",
+     "kind": "number"
+    },
+    {
+     "key": "kind",
+     "label": "Rodzaj",
+     "kind": "select",
+     "options": [
+      "voice",
+      "text"
+     ]
+    }
+   ]
+  },
+  "tripPlan": {
+   "label": "Wygenerowany plan wyjazdu",
+   "fields": [
+    {
+     "key": "meta.title",
+     "label": "Tytuł",
+     "kind": "text"
+    },
+    {
+     "key": "meta.startDate",
+     "label": "Data rozpoczęcia",
+     "kind": "date"
+    },
+    {
+     "key": "meta.endDate",
+     "label": "Data zakończenia",
+     "kind": "date"
+    },
+    {
+     "key": "itinerary",
+     "label": "Plan dni",
+     "kind": "json"
+    },
+    {
+     "key": "convertedTravelId",
+     "label": "Utworzona podróż",
+     "kind": "text",
+     "derived": true
+    }
+   ]
+  },
+  "instance": {
+   "label": "Ustawienia instancji",
+   "fields": [
+    {
+     "key": "currency",
+     "label": "Waluta główna",
+     "kind": "text",
+     "hint": "trzyliterowy kod, np. PLN"
+    },
+    {
+     "key": "timezone",
+     "label": "Strefa czasowa domu",
+     "kind": "text"
+    },
+    {
+     "key": "language",
+     "label": "Język",
+     "kind": "select",
+     "options": [
+      "pl",
+      "en"
+     ]
+    },
+    {
+     "key": "backupDaily",
+     "label": "Codzienna kopia zapasowa",
+     "kind": "checkbox"
+    },
+    {
+     "key": "backupKeep",
+     "label": "Ile kopii trzymać",
+     "kind": "number"
+    },
+    {
+     "key": "updateCheck",
+     "label": "Sprawdzanie aktualizacji",
+     "kind": "checkbox"
     }
    ]
   }

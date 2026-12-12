@@ -13,6 +13,7 @@ from starlette.concurrency import run_in_threadpool
 
 from ..config import USER_AGENT, settings
 from ..database import db
+from . import ai_app_sections
 from . import app_schema
 from . import editor_service
 from . import travel_summary_service
@@ -36,7 +37,9 @@ AI_IMAGE_RESIZE_THRESHOLD = 5 * 1024 * 1024  # 5 MB
 AI_IMAGE_MAX_PX = 2048
 MAX_TEXT_FILE_BYTES = 200_000
 _TIMEZONE_CACHE: dict[tuple[float, float], Optional[str]] = {}
-AI_SECTIONS = {"travel", "accommodation", "flight", "carTrip", "otherTransport", "timeline", "souvenir", "photo", "summary"}
+# The trip's records (handled below) plus everything else a person can change by hand (ai_app_sections).
+RECORD_SECTIONS = set(ai_app_sections.RECORD_SECTIONS)
+AI_SECTIONS = RECORD_SECTIONS | set(ai_app_sections.SECTIONS)
 AI_ACTIONS = {"create", "update", "delete"}
 
 SECTION_REQUIRED_FIELDS = {
@@ -115,7 +118,10 @@ def _safe_temp_path(user_id: int, session_id: str, filename: str) -> Path:
     return base / safe_name
 
 
-def _read_context(user_id: int, travel_id: Optional[str], mode: str) -> dict:
+def _read_context(user_id: int, travel_id: Optional[str], mode: str, is_admin: bool = False, full: bool = True) -> dict:
+    """What the model sees: the selected travel in full and, with ``full``, the whole
+    application's current data (every travel with its records, plan, reminders,
+    documents, pending changes, library, recordings, settings), read now."""
     ds = get_data_service(user_id)
     travels = ds.travels
     travel = ds.get_travel_by_id(travel_id) if travel_id else None
@@ -141,16 +147,11 @@ def _read_context(user_id: int, travel_id: Optional[str], mode: str) -> dict:
         selected_activities = [e for e in expense_items if e.get("kind") == "activity"]
         selected_souvenirs = [e for e in expense_items if e.get("kind") == "purchase"]
         selected_photos = ds.get_photos_by_travel_id(travel_id)
-    return {
-        "mode": mode,
-        "currentTravel": travel,
-        "currentTransport": selected_transport,
-        "currentActivities": selected_activities,
-        "currentSouvenirs": selected_souvenirs,
-        "currentPhotos": selected_photos,
-        "currentSummary": (travel or {}).get("summary"),
-        "computedMetrics": summary_metrics,
-        "knownTravels": [
+    if full:
+        state = ai_app_sections.app_state(user_id, travel_id, is_admin)
+        known = state.pop("travels")
+    else:
+        state, known = None, [
             {
                 "id": t.get("id"),
                 "name": t.get("name"),
@@ -160,8 +161,24 @@ def _read_context(user_id: int, travel_id: Optional[str], mode: str) -> dict:
                 "cities": visited_cities(t),
             }
             for t in travels
-        ],
+        ]
+    if travel is not None:
+        # shown in full under appState.currentPlan / currentPlanView
+        travel = {k: v for k, v in travel.items() if k not in ("plan", "planView", "planViewPrevious")}
+    context = {
+        "mode": mode,
+        "currentTravel": travel,
+        "currentTransport": selected_transport,
+        "currentActivities": selected_activities,
+        "currentSouvenirs": selected_souvenirs,
+        "currentPhotos": selected_photos,
+        "currentSummary": (travel or {}).get("summary"),
+        "computedMetrics": summary_metrics,
+        "knownTravels": known,
     }
+    if state is not None:
+        context["appState"] = state
+    return context
 
 
 def _schema_instruction(mode: str, apply_policy: str) -> str:
@@ -193,7 +210,7 @@ Return this exact JSON shape:
     {{
       "id": "stable short id (change_1, change_2, ...)",
       "enabled": true,
-      "section": "travel|accommodation|flight|carTrip|otherTransport|timeline|souvenir|photo",
+      "section": "{'|'.join(sorted(AI_SECTIONS))}",
       "action": "create|update|delete",
       "targetId": "existing object id for update/delete, otherwise null",
       "title": "krótki tytuł podglądu",
@@ -301,9 +318,17 @@ For edit mode:
 - For update data, include the changed fields plus any field you are enriching; omitted fields keep their current stored value.
 
 If auto mode is used, choose the most likely travelId from knownTravels based on dates, countries, or names mentioned.
+
+═══ CURRENT DATA — always refer to what exists ═══
+The database context below is read now. knownTravels lists every travel with the ids and key fields of its records
+(far-away travels may show only recordCounts); currentTravel/currentTransport/currentActivities/... hold the selected
+travel in full and appState holds the rest of the application (currentPlan, currentPlanView, reminders, documents,
+pendingChanges, library, recordings, tripPlans, settings). Use update/delete with the ids shown there; never invent an id
+and never create a record that already exists. A change to another travel than the selected one is not possible in
+one draft: say so in warnings.
 Dates must be ISO YYYY-MM-DD. Date-times as ISO strings (YYYY-MM-DDTHH:MM or YYYY-MM-DD HH:MM).
 
-""" + app_schema.app_context() + """
+""" + app_schema.app_context() + "\n\n" + ai_app_sections.describe() + """
 
 When the short contracts above and the FIELD CATALOGUE differ, the FIELD CATALOGUE wins (it is generated from
 the app's forms). Fields marked [server] are recomputed — send them only where the contracts above ask for them.
@@ -381,12 +406,18 @@ def _enrich_flight_data(data: dict) -> dict:
     return {k: v for k, v in result.items() if v is not None}
 
 
-def _before_for_change(user_id: int, travel_id: Optional[str], change: dict) -> Optional[dict]:
+def _before_for_change(user_id: int, travel_id: Optional[str], change: dict, is_admin: bool = False) -> Optional[dict]:
     if str(change.get("action", "create")).lower() not in {"update", "delete"}:
         return None
     section = change.get("section")
     data = dict(change.get("data") or {})
     target_id = _target_id(change, data)
+    extra = ai_app_sections.get(str(section))
+    if extra:
+        try:
+            return extra.before(ai_app_sections.Ctx(user_id, travel_id, is_admin), target_id, data)
+        except (ai_app_sections.SectionError, LookupError):
+            return None
     if section == "travel" and travel_id:
         return _get_travel_raw(user_id, travel_id)
     if section == "summary" and travel_id:
@@ -407,7 +438,7 @@ def _before_for_change(user_id: int, travel_id: Optional[str], change: dict) -> 
     return None
 
 
-async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], prompt: str, apply_policy: str, files: list, purposes: Optional[list] = None, incoming: Optional[dict] = None) -> dict:
+async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], prompt: str, apply_policy: str, files: list, purposes: Optional[list] = None, incoming: Optional[dict] = None, is_admin: bool = False) -> dict:
     """``incoming`` (``{instructions, context}``) is given when the text comes from
     outside, such as an e-mail, and the result goes to the pool of pending changes."""
     from .ai_providers import chat, resolve
@@ -424,7 +455,8 @@ async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], pro
             _schema_instruction(mode, apply_policy)
             + "\n\n" + NO_DASH_RULE
             + "\n\nDatabase context:\n"
-            + json.dumps({**_read_context(user_id, travel_id, mode), **(incoming["context"] if incoming else {})}, ensure_ascii=False)
+            # Messages from outside only ever become record proposals (pool), so they skip the rest of the app.
+            + json.dumps({**_read_context(user_id, travel_id, mode, is_admin, full=not incoming), **(incoming["context"] if incoming else {})}, ensure_ascii=False, default=str)
             + "\n\n" + (incoming["instructions"] if incoming else "User prompt:\n")
             + (prompt or "")
         ),
@@ -554,7 +586,7 @@ async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], pro
               "a w razie potrzeby podziel polecenie na mniejsze części.")
         )
     for change in draft["changes"]:
-        before = _before_for_change(user_id, draft.get("travelId"), change)
+        before = _before_for_change(user_id, draft.get("travelId"), change, is_admin)
         if before:
             change["before"] = before
         # canonical option values and keys before the user reviews the draft (see app_schema)
@@ -630,7 +662,7 @@ async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], pro
                     "notes": f"Trasa zaimportowana z {item['filename']}",
                 },
             })
-    draft["validation"] = validate_ai_draft(user_id, draft)
+    draft["validation"] = validate_ai_draft(user_id, draft, is_admin=is_admin)
     return draft
 
 
@@ -840,7 +872,12 @@ def _upload_route_files_for_change(user_id: int, draft: dict, change: dict, tran
     return attached
 
 
-def validate_ai_draft(user_id: int, draft: dict, accepted_change_ids: Optional[list[str]] = None) -> dict:
+def _needs_travel(change: dict) -> bool:
+    extra = ai_app_sections.get(str(change.get("section")))
+    return extra is None or extra.scope == "travel"
+
+
+def validate_ai_draft(user_id: int, draft: dict, accepted_change_ids: Optional[list[str]] = None, is_admin: bool = False) -> dict:
     """Preflight the complete operation so invalid AI output cannot partially edit the database."""
     errors: list[str] = []
     warnings: list[str] = []
@@ -874,6 +911,36 @@ def validate_ai_draft(user_id: int, draft: dict, accepted_change_ids: Optional[l
         if not isinstance(data, dict):
             errors.append(f"{change_id}: dane zmiany muszą być obiektem.")
             continue
+        extra = ai_app_sections.get(section)
+        if extra:
+            if action not in extra.actions:
+                errors.append(f"{change_id}: {section} pozwala tylko na: {', '.join(extra.actions)}.")
+                continue
+            if extra.admin_only and not is_admin:
+                errors.append(f"{change_id}: tę zmianę może zatwierdzić tylko administrator.")
+                continue
+            if extra.scope == "travel" and not travel_id:
+                errors.append(f"{change_id}: ta zmiana wymaga istniejącej podróży.")
+                continue
+            target_id = _target_id(change, data)
+            if action != "create" and not target_id and not extra.single:
+                errors.append(f"{change_id}: operacja {action} wymaga targetId.")
+                continue
+            ctx = ai_app_sections.Ctx(user_id, str(travel_id) if travel_id else None, is_admin)
+            if action in {"update", "delete"} and _before_for_change(user_id, travel_id, change, is_admin) is None:
+                errors.append(f"{change_id}: wskazany rekord nie istnieje albo nie należy do użytkownika.")
+                continue
+            if action == "create":
+                missing = [f for f in extra.required if _is_empty(data.get(f))]
+                if missing:
+                    errors.append(f"{change_id}: brakuje pól: {', '.join(missing)}.")
+                    continue
+            if extra.check:
+                try:
+                    extra.check(ctx, action, target_id, data)
+                except ai_app_sections.SectionError as exc:
+                    errors.append(f"{change_id}: {exc}")
+            continue
         missing_attachment_ids = set(map(str, change.get("attachmentIds") or [])) - known_attachments
         claimed_attachments.update(map(str, change.get("attachmentIds") or []))
         if missing_attachment_ids:
@@ -889,7 +956,8 @@ def validate_ai_draft(user_id: int, draft: dict, accepted_change_ids: Optional[l
         if action in {"update", "delete"} and before is None:
             errors.append(f"{change_id}: wskazany rekord nie istnieje albo nie należy do użytkownika.")
 
-    if not travel_id and not any(c.get("section") == "travel" and c.get("id") in accepted and str(c.get("action", "create")).lower() == "create" for c in changes):
+    needs_travel = any(c.get("id") in accepted and _needs_travel(c) for c in changes)
+    if needs_travel and not travel_id and not any(c.get("section") == "travel" and c.get("id") in accepted and str(c.get("action", "create")).lower() == "create" for c in changes):
         errors.append("Brak podróży docelowej lub zmiany tworzącej podróż.")
     unclaimed = [
         a.get("filename") for a in draft.get("attachments", [])
@@ -900,8 +968,8 @@ def validate_ai_draft(user_id: int, draft: dict, accepted_change_ids: Optional[l
     return {"valid": not errors, "errors": errors, "warnings": warnings}
 
 
-def apply_ai_draft(user_id: int, draft: dict, accepted_change_ids: list[str], apply_policy: str = "empty_only") -> dict:
-    validation = validate_ai_draft(user_id, draft, accepted_change_ids)
+def apply_ai_draft(user_id: int, draft: dict, accepted_change_ids: list[str], apply_policy: str = "empty_only", is_admin: bool = False) -> dict:
+    validation = validate_ai_draft(user_id, draft, accepted_change_ids, is_admin=is_admin)
     if not validation["valid"]:
         raise ValueError(t("Nie można zapisać zmian: {reasons}", reasons=" ".join(validation["errors"])))
     accepted = set(accepted_change_ids)
@@ -909,7 +977,7 @@ def apply_ai_draft(user_id: int, draft: dict, accepted_change_ids: list[str], ap
     travel_id = draft.get("travelId")
     applied = []
 
-    if not travel_id:
+    if not travel_id and any(_needs_travel(c) for c in changes):
         travel_change = next((c for c in changes if c.get("section") == "travel"), None)
         if not travel_change:
             raise ValueError("No travel selected or proposed")
@@ -920,6 +988,14 @@ def apply_ai_draft(user_id: int, draft: dict, accepted_change_ids: list[str], ap
     for change in changes:
         section = change.get("section")
         action = (change.get("action") or "create").lower()
+        extra = ai_app_sections.get(str(section))
+        if extra:
+            data = dict(change.get("data") or {})
+            if action != "delete":
+                data, _ = app_schema.normalize_record(str(section), data)
+            extra.apply(ai_app_sections.Ctx(user_id, travel_id, is_admin), action, _target_id(change, data), data)
+            applied.append({"id": change.get("id"), "section": section, "action": action})
+            continue
         data = dict(change.get("data") or {}) if action == "delete" else _attach_to_data(user_id, travel_id, draft, change)
         if action != "delete":
             # the user may have edited values in the review form — canonicalise once more

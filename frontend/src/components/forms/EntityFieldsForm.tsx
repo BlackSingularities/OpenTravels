@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Plus, Trash2, Undo2, X } from 'lucide-react'
 import type { FieldDef } from '../../config/entityFields'
 import { visibleFieldsFor, transportTypeOptionLabel } from '../../config/entityFields'
@@ -156,6 +156,9 @@ function EntityField({ def, root, value, before, hasBefore, onChange, onRevert, 
       case 'objectList':
         return <ObjectList def={def} root={root} value={value} onChange={onChange} travelId={travelId} />
 
+      case 'json':
+        return <JsonField label={def.label} value={value} onChange={onChange} />
+
       default: {
         const inputType = def.kind === 'date' ? 'date'
           : def.kind === 'time' ? 'time'
@@ -189,6 +192,33 @@ function EntityField({ def, root, value, before, hasBefore, onChange, onRevert, 
           </button>
         </div>
       )}
+    </div>
+  )
+}
+
+/** Free-form JSON: kept as typed until it parses, then handed back as a value. */
+function JsonField({ label, value, onChange }: { label: string; value: unknown; onChange: (next: unknown) => void }) {
+  const [draft, setDraft] = useState(() => JSON.stringify(value ?? null, null, 2))
+  const [bad, setBad] = useState(false)
+  return (
+    <div className="field">
+      <label>{label}</label>
+      <textarea
+        rows={8}
+        spellCheck={false}
+        style={{ fontFamily: 'monospace', fontSize: '0.78rem' }}
+        value={draft}
+        onChange={e => {
+          setDraft(e.target.value)
+          try {
+            onChange(JSON.parse(e.target.value))
+            setBad(false)
+          } catch {
+            setBad(true)
+          }
+        }}
+      />
+      {bad && <span className="field-hint">{t('Niepoprawny JSON, zmiana nie została zapisana')}</span>}
     </div>
   )
 }

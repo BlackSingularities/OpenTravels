@@ -36,6 +36,8 @@ export type FieldKind =
   | 'photos'
   | 'attachments'
   | 'objectList'
+  /** Free-form JSON (a pending change's data, whose shape depends on its own section). */
+  | 'json'
 
 export interface FieldDef {
   /** Dot path into the entity, e.g. `from.airport`. */
@@ -73,6 +75,20 @@ export type EntitySection =
   | 'souvenir'
   | 'photo'
   | 'summary'
+  | 'plan'
+  | 'planView'
+  | 'planDay'
+  | 'planItem'
+  | 'planBooking'
+  | 'document'
+  | 'reminder'
+  | 'reminderSettings'
+  | 'poolItem'
+  | 'libraryItem'
+  | 'recording'
+  | 'recordingNote'
+  | 'tripPlan'
+  | 'instance'
 
 export const SECTION_LABELS: Record<EntitySection, string> = {
   travel: t('Podróż'),
@@ -84,6 +100,20 @@ export const SECTION_LABELS: Record<EntitySection, string> = {
   souvenir: t('Zakup'),
   photo: t('Zdjęcie'),
   summary: t('Podsumowanie'),
+  plan: t('Brudnopis planu'),
+  planView: t('Plan: nagłówek i wskazówki'),
+  planDay: t('Plan: dzień'),
+  planItem: t('Plan: punkt dnia'),
+  planBooking: t('Plan: do zarezerwowania'),
+  document: t('Dokument'),
+  reminder: t('Przypomnienie'),
+  reminderSettings: t('Ustawienia przypomnień'),
+  poolItem: t('Zmiana do zatwierdzenia'),
+  libraryItem: t('Zdjęcie z biblioteki'),
+  recording: t('Rejestracja GPS'),
+  recordingNote: t('Notatka z rejestracji'),
+  tripPlan: t('Wygenerowany plan wyjazdu'),
+  instance: t('Ustawienia instancji'),
 }
 
 const CHECK_IN_TYPES = ['Recepcja', 'Samodzielne', 'Skrytka na klucz', 'Keypad', 'Inne']
@@ -506,6 +536,340 @@ const summaryFields: FieldDef[] = [
   { key: 'editedAt', label: t('Edytowano'), kind: 'text', derived: true },
 ]
 
+// ── everything else a person can change by hand ─────────────────────────────
+// The option lists below mirror the backend's validators (plan_view_service,
+// travel_plan_service, document_service, reminder_service, instance);
+// backend/tests/test_ai_app_knowledge.py fails when they drift apart.
+
+const PLAN_BLOCK_TYPES = ['text', 'callout', 'days', 'sheet', 'checklist', 'map', 'divider', 'image']
+const PLAN_TONES = ['info', 'tip', 'warn']
+const PLAN_PLACE_KINDS = ['city', 'stay', 'sight', 'food', 'transit', 'other']
+const PLAN_LEG_MODES = ['train', 'bus', 'car', 'flight', 'ferry', 'walk', 'bike', 'taxi', 'metro', 'other']
+const PLAN_ITEM_KINDS = ['transport', 'flight', 'stay', 'sight', 'activity', 'free', 'note']
+const PLAN_ITEM_MODES = ['walk', 'train', 'bus', 'ferry', 'metro', 'tram', 'taxi', 'car', 'bike', 'flight', 'other']
+const PLAN_ITEM_STATUSES = ['planned', 'done', 'skipped']
+const PRICE_BASES = ['person', 'group']
+const BOOKING_STATUSES = ['todo', 'done']
+const DOCUMENT_KINDS = ['passport', 'id', 'visa', 'driving', 'insurance', 'health', 'vaccination', 'other']
+const DOCUMENT_STATUSES = ['have', 'needed']
+const REMINDER_STATUSES = ['open', 'done', 'dismissed', 'snoozed']
+const REMINDER_KIND_LABELS: Record<string, string> = {
+  checkin: t('Odprawa na lot'),
+  departure: t('Wylot, odjazd i prom'),
+  stay: t('Zameldowanie w noclegu'),
+  lodging: t('Noc bez noclegu'),
+  ticket: t('Niekupiony bilet z planu'),
+  payment: t('Termin płatności'),
+  cancellation: t('Koniec darmowego anulowania'),
+  document: t('Ważność i załatwienie dokumentu'),
+}
+const RECORDING_STATUSES = ['recording', 'stopped', 'analyzed', 'applied']
+const INSTANCE_LANGUAGES = ['pl', 'en']
+
+const pointFields = (prefix: string, label: string, group?: string): FieldDef[] => [
+  { key: `${prefix}.name`, label: `${label}: ${t('nazwa')}`, kind: 'text', group },
+  { key: `${prefix}.lat`, label: `${label}: ${t('szerokość')}`, kind: 'number', group },
+  { key: `${prefix}.lon`, label: `${label}: ${t('długość')}`, kind: 'number', group },
+  { key: `${prefix}.query`, label: `${label}: ${t('zapytanie do mapy')}`, kind: 'text', group },
+]
+
+const sourceRefFields = (key: string, label: string): FieldDef[] => [
+  { key: `${key}.kind`, label: `${label}: ${t('rodzaj')}`, kind: 'text', derived: true },
+  { key: `${key}.id`, label: `${label}: id`, kind: 'text', derived: true },
+]
+
+/** `travels.data.plan`: the scratchpad (brudnopis) of free blocks. */
+const planFields: FieldDef[] = [
+  {
+    key: 'blocks',
+    label: t('Bloki'),
+    kind: 'objectList',
+    itemTitleKey: 'title',
+    addLabel: t('+ Dodaj blok'),
+    itemFields: [
+      { key: 'id', label: 'id', kind: 'text' },
+      { key: 'type', label: t('Rodzaj bloku'), kind: 'select', options: PLAN_BLOCK_TYPES },
+      { key: 'title', label: t('Tytuł'), kind: 'text' },
+      { key: 'md', label: t('Treść'), kind: 'markdown', rows: 6 },
+      { key: 'tone', label: t('Ton wyróżnienia'), kind: 'select', options: PLAN_TONES },
+      {
+        key: 'rows',
+        label: t('Dni'),
+        kind: 'objectList',
+        itemTitleKey: 'date',
+        addLabel: t('+ Dodaj dzień'),
+        itemFields: [
+          { key: 'id', label: 'id', kind: 'text' },
+          { key: 'date', label: t('Data'), kind: 'text' },
+          { key: 'time', label: t('Godzina'), kind: 'text' },
+          { key: 'place', label: t('Miejsce'), kind: 'text' },
+          { key: 'description', label: t('Opis'), kind: 'textarea', rows: 3 },
+        ],
+      },
+      {
+        key: 'items',
+        label: t('Lista kontrolna'),
+        kind: 'objectList',
+        itemTitleKey: 'text',
+        addLabel: t('+ Dodaj punkt'),
+        itemFields: [
+          { key: 'id', label: 'id', kind: 'text' },
+          { key: 'text', label: t('Treść'), kind: 'text' },
+          { key: 'done', label: t('Zrobione'), kind: 'checkbox' },
+          { key: 'due', label: t('Termin'), kind: 'date' },
+        ],
+      },
+      {
+        key: 'places',
+        label: t('Miejsca na mapie'),
+        kind: 'objectList',
+        itemTitleKey: 'name',
+        addLabel: t('+ Dodaj miejsce'),
+        itemFields: [
+          { key: 'id', label: 'id', kind: 'text' },
+          { key: 'name', label: t('Nazwa'), kind: 'text' },
+          { key: 'kind', label: t('Rodzaj'), kind: 'select', options: PLAN_PLACE_KINDS },
+          { key: 'lat', label: t('Szerokość'), kind: 'number' },
+          { key: 'lon', label: t('Długość'), kind: 'number' },
+          { key: 'date', label: t('Data'), kind: 'text' },
+          { key: 'nights', label: t('Noce'), kind: 'number' },
+          { key: 'address', label: t('Adres'), kind: 'text' },
+          { key: 'note', label: t('Notatka'), kind: 'textarea', rows: 2 },
+        ],
+      },
+      {
+        key: 'legs',
+        label: t('Odcinki'),
+        kind: 'objectList',
+        itemTitleKey: 'id',
+        addLabel: t('+ Dodaj odcinek'),
+        itemFields: [
+          { key: 'id', label: 'id', kind: 'text' },
+          { key: 'from', label: t('Skąd (id miejsca)'), kind: 'text' },
+          { key: 'to', label: t('Dokąd (id miejsca)'), kind: 'text' },
+          { key: 'date', label: t('Data'), kind: 'text' },
+          {
+            key: 'options',
+            label: t('Warianty transportu'),
+            kind: 'objectList',
+            itemTitleKey: 'operator',
+            addLabel: t('+ Dodaj wariant'),
+            itemFields: [
+              { key: 'id', label: 'id', kind: 'text' },
+              { key: 'mode', label: t('Środek transportu'), kind: 'select', options: PLAN_LEG_MODES },
+              { key: 'operator', label: t('Przewoźnik'), kind: 'text' },
+              { key: 'depart', label: t('Odjazd'), kind: 'text' },
+              { key: 'arrive', label: t('Przyjazd'), kind: 'text' },
+              { key: 'duration', label: t('Czas trwania'), kind: 'text' },
+              { key: 'price', label: t('Cena'), kind: 'number' },
+              { key: 'currency', label: t('Waluta'), kind: 'currency', options: CURRENCIES },
+              { key: 'priceBasis', label: t('Cena za'), kind: 'select', options: PRICE_BASES },
+              { key: 'link', label: t('Link'), kind: 'text' },
+              { key: 'note', label: t('Notatka'), kind: 'textarea', rows: 2 },
+              { key: 'chosen', label: t('Wybrany'), kind: 'checkbox' },
+              { key: 'estimated', label: t('Cena szacunkowa'), kind: 'checkbox' },
+            ],
+          },
+        ],
+      },
+      { key: 'people', label: t('Liczba osób'), kind: 'number' },
+      { key: 'currency', label: t('Waluta'), kind: 'currency', options: CURRENCIES },
+      { key: 'note', label: t('Notatka'), kind: 'textarea', rows: 2 },
+      { key: 'layout', label: t('Układ obrazów'), kind: 'select', options: ['grid', 'wide', 'clip'] },
+      // Pasted tables and images are edited in the plan editor; a block sent with
+      // only its id keeps them untouched.
+      { key: 'sheet', label: t('Tabela'), kind: 'json', derived: true },
+      { key: 'images', label: t('Obrazy'), kind: 'json', derived: true },
+    ],
+  },
+]
+
+/** `travels.data.planView`: party, overview and tips (days and bookings have their own sections). */
+const planViewFields: FieldDef[] = [
+  {
+    key: 'party',
+    label: t('Uczestnicy'),
+    kind: 'objectList',
+    itemTitleKey: 'name',
+    addLabel: t('+ Dodaj osobę'),
+    itemFields: [
+      { key: 'name', label: t('Imię'), kind: 'text' },
+      { key: 'age', label: t('Wiek'), kind: 'number' },
+    ],
+  },
+  { key: 'overview.title', label: t('Tytuł planu'), kind: 'text', group: t('Wstęp') },
+  { key: 'overview.lede', label: t('Wstęp'), kind: 'markdown', group: t('Wstęp'), rows: 4 },
+  { key: 'overview.highlights', label: t('Najważniejsze punkty'), kind: 'tags', group: t('Wstęp') },
+  {
+    key: 'tips',
+    label: t('Wskazówki'),
+    kind: 'objectList',
+    itemTitleKey: 'text',
+    addLabel: t('+ Dodaj wskazówkę'),
+    itemFields: [
+      { key: 'tone', label: t('Ton'), kind: 'select', options: PLAN_TONES },
+      { key: 'text', label: t('Treść'), kind: 'textarea', rows: 2 },
+    ],
+  },
+]
+
+/** One day module of the plan; its items are `planItem` changes. */
+const planDayFields: FieldDef[] = [
+  { key: 'date', label: t('Data'), kind: 'date' },
+  { key: 'title', label: t('Tytuł dnia'), kind: 'text' },
+  { key: 'base', label: t('Baza (gdzie nocujemy)'), kind: 'text' },
+  { key: 'summary', label: t('Opis dnia'), kind: 'markdown', rows: 3 },
+  { key: 'pace', label: t('Tempo'), kind: 'text' },
+  { key: 'weatherNote', label: t('Pogoda'), kind: 'text' },
+  { key: 'notes', label: t('Uwagi'), kind: 'tags' },
+]
+
+const planItemFields: FieldDef[] = [
+  { key: 'date', label: t('Dzień planu'), kind: 'date', group: t('Podstawowe'), placeholder: t('przeniesienie punktu na inny dzień') },
+  { key: 'kind', label: t('Rodzaj'), kind: 'select', options: PLAN_ITEM_KINDS, group: t('Podstawowe') },
+  { key: 'title', label: t('Tytuł'), kind: 'text', group: t('Podstawowe') },
+  { key: 'time', label: t('Od'), kind: 'time', group: t('Podstawowe') },
+  { key: 'endTime', label: t('Do'), kind: 'time', group: t('Podstawowe') },
+  { key: 'status', label: t('Stan'), kind: 'select', options: PLAN_ITEM_STATUSES, group: t('Podstawowe') },
+  { key: 'optional', label: t('Opcjonalny'), kind: 'checkbox', group: t('Podstawowe') },
+  ...pointFields('place', t('Miejsce'), t('Miejsce')),
+  ...pointFields('from', t('Skąd'), t('Przejazd')),
+  ...pointFields('to', t('Dokąd'), t('Przejazd')),
+  { key: 'mode', label: t('Środek transportu'), kind: 'select', options: PLAN_ITEM_MODES, group: t('Przejazd') },
+  { key: 'operator', label: t('Przewoźnik'), kind: 'text', group: t('Przejazd') },
+  { key: 'schedule', label: t('Rozkład'), kind: 'text', group: t('Przejazd') },
+  { key: 'duration', label: t('Czas (min)'), kind: 'number', group: t('Przejazd') },
+  { key: 'distanceKm', label: t('Odległość (km)'), kind: 'number', group: t('Przejazd') },
+  { key: 'price', label: t('Cena'), kind: 'number', group: t('Koszt') },
+  { key: 'priceTotal', label: t('Cena łączna'), kind: 'number', group: t('Koszt') },
+  { key: 'currency', label: t('Waluta'), kind: 'currency', options: CURRENCIES, group: t('Koszt') },
+  { key: 'priceBasis', label: t('Cena za'), kind: 'select', options: PRICE_BASES, group: t('Koszt') },
+  { key: 'priceNote', label: t('Uwagi o cenie'), kind: 'text', group: t('Koszt') },
+  { key: 'booking.required', label: t('Wymaga rezerwacji'), kind: 'checkbox', group: t('Rezerwacja') },
+  { key: 'booking.ref', label: t('Numer rezerwacji'), kind: 'text', group: t('Rezerwacja') },
+  { key: 'booking.link', label: t('Link do rezerwacji'), kind: 'text', group: t('Rezerwacja') },
+  { key: 'booking.status', label: t('Stan rezerwacji'), kind: 'select', options: BOOKING_STATUSES, group: t('Rezerwacja') },
+  { key: 'note', label: t('Notatka'), kind: 'markdown', group: t('Opis'), rows: 3 },
+  { key: 'alternatives', label: t('Alternatywy'), kind: 'tags', group: t('Opis') },
+  { key: 'path', label: t('Trasa'), kind: 'json', derived: true },
+  ...sourceRefFields('source', t('Źródło')),
+  ...sourceRefFields('recordRef', t('Powiązany rekord')),
+]
+
+const planBookingFields: FieldDef[] = [
+  { key: 'title', label: t('Co zarezerwować'), kind: 'text' },
+  { key: 'detail', label: t('Szczegóły'), kind: 'textarea', rows: 2 },
+  { key: 'forDate', label: t('Dzień wizyty'), kind: 'date' },
+  { key: 'buyDaysBefore', label: t('Kupić dni przed wizytą'), kind: 'number', placeholder: t('termin zakupu liczy serwer z dnia wizyty') },
+  { key: 'opensDaysBefore', label: t('Sprzedaż otwiera się dni przed wizytą'), kind: 'number' },
+  { key: 'due', label: t('Termin zakupu'), kind: 'date', placeholder: t('tylko gdy nie ma dnia wizyty albo liczby dni') },
+  { key: 'opens', label: t('Otwarcie sprzedaży'), kind: 'date', derived: true },
+  { key: 'status', label: t('Stan'), kind: 'select', options: BOOKING_STATUSES },
+  { key: 'ref', label: t('Numer rezerwacji'), kind: 'text' },
+  { key: 'link', label: t('Link'), kind: 'text' },
+  { key: 'price', label: t('Cena'), kind: 'number' },
+  { key: 'currency', label: t('Waluta'), kind: 'currency', options: CURRENCIES },
+  { key: 'itemId', label: t('Punkt planu (id)'), kind: 'text' },
+  ...sourceRefFields('source', t('Źródło')),
+]
+
+const documentFields: FieldDef[] = [
+  { key: 'name', label: t('Nazwa'), kind: 'text' },
+  { key: 'kind', label: t('Rodzaj'), kind: 'select', options: DOCUMENT_KINDS },
+  { key: 'status', label: t('Stan'), kind: 'select', options: DOCUMENT_STATUSES },
+  { key: 'holder', label: t('Właściciel'), kind: 'text' },
+  { key: 'number', label: t('Numer'), kind: 'text', placeholder: t('AI widzi tylko końcówkę; puste pole zostawia zapisany numer') },
+  { key: 'country', label: t('Kraj'), kind: 'text' },
+  { key: 'issued', label: t('Wydany'), kind: 'date' },
+  { key: 'expires', label: t('Ważny do'), kind: 'date' },
+  { key: 'due', label: t('Załatwić do'), kind: 'date' },
+  { key: 'shared', label: t('Widoczny dla współpodróżnych'), kind: 'checkbox' },
+  { key: 'notes', label: t('Notatki'), kind: 'textarea', rows: 3 },
+]
+
+const reminderFields: FieldDef[] = [
+  { key: 'status', label: t('Stan'), kind: 'select', options: REMINDER_STATUSES },
+  { key: 'until', label: t('Odłożone do'), kind: 'datetime', placeholder: t('tylko dla stanu snoozed') },
+  { key: 'title', label: t('Tytuł'), kind: 'text', derived: true },
+  { key: 'text', label: t('Treść'), kind: 'text', derived: true },
+]
+
+const reminderSettingsFields: FieldDef[] = [
+  ...Object.entries(REMINDER_KIND_LABELS).flatMap(([kind, label]): FieldDef[] => [
+    { key: `kinds.${kind}.on`, label: `${label}: ${t('włączone')}`, kind: 'checkbox', group: t('Rodzaje') },
+    { key: `kinds.${kind}.lead`, label: `${label}: ${t('godzin wcześniej')}`, kind: 'number', group: t('Rodzaje') },
+  ]),
+  {
+    key: 'checkin',
+    label: t('Otwarcie odprawy według linii'),
+    kind: 'objectList',
+    group: t('Odprawa'),
+    itemTitleKey: 'airline',
+    addLabel: t('+ Dodaj linię'),
+    itemFields: [
+      { key: 'airline', label: t('Kod linii (IATA)'), kind: 'text' },
+      { key: 'hours', label: t('Godzin przed odlotem'), kind: 'number' },
+    ],
+  },
+  { key: 'quiet.on', label: t('Cisza nocna'), kind: 'checkbox', group: t('Cisza nocna') },
+  { key: 'quiet.from', label: t('Od'), kind: 'time', group: t('Cisza nocna') },
+  { key: 'quiet.to', label: t('Do'), kind: 'time', group: t('Cisza nocna') },
+  { key: 'timezone', label: t('Strefa czasowa'), kind: 'text', group: t('Kanały') },
+  { key: 'email', label: t('E-mail'), kind: 'checkbox', group: t('Kanały') },
+  { key: 'phone', label: t('Telefon'), kind: 'checkbox', group: t('Kanały') },
+  // Push addresses carry tokens: changed only on the settings page.
+  { key: 'push', label: t('Powiadomienia push'), kind: 'json', derived: true },
+]
+
+const poolItemFields: FieldDef[] = [
+  { key: 'data', label: t('Dane propozycji'), kind: 'json' },
+  { key: 'section', label: t('Rodzaj rekordu'), kind: 'text', derived: true },
+  { key: 'action', label: t('Operacja'), kind: 'text', derived: true },
+  { key: 'title', label: t('Tytuł'), kind: 'text', derived: true },
+]
+
+const libraryItemFields: FieldDef[] = [
+  { key: 'travelId', label: t('Podróż (id)'), kind: 'text', placeholder: t('puste: przypisanie według dat') },
+  { key: 'favorite', label: t('Ulubione'), kind: 'checkbox' },
+  { key: 'hidden', label: t('Ukryte'), kind: 'checkbox' },
+  { key: 'location', label: t('Miejsce'), kind: 'text' },
+  { key: 'coordinates', label: t('Współrzędne'), kind: 'coordinates' },
+]
+
+const recordingFields: FieldDef[] = [
+  { key: 'name', label: t('Nazwa'), kind: 'text' },
+  { key: 'travelId', label: t('Podróż (id)'), kind: 'text' },
+  { key: 'status', label: t('Stan'), kind: 'select', options: RECORDING_STATUSES },
+  { key: 'mode', label: t('Tryb'), kind: 'text' },
+  { key: 'endedAt', label: t('Koniec'), kind: 'datetime' },
+]
+
+const recordingNoteFields: FieldDef[] = [
+  { key: 'recordingId', label: t('Rejestracja (id)'), kind: 'text' },
+  { key: 'text', label: t('Treść'), kind: 'textarea', rows: 3 },
+  { key: 't', label: t('Czas (sekundy od 1970, UTC)'), kind: 'number' },
+  { key: 'lat', label: t('Szerokość'), kind: 'number' },
+  { key: 'lon', label: t('Długość'), kind: 'number' },
+  { key: 'kind', label: t('Rodzaj'), kind: 'select', options: ['voice', 'text'] },
+]
+
+const tripPlanFields: FieldDef[] = [
+  { key: 'meta.title', label: t('Tytuł'), kind: 'text' },
+  { key: 'meta.startDate', label: t('Data rozpoczęcia'), kind: 'date' },
+  { key: 'meta.endDate', label: t('Data zakończenia'), kind: 'date' },
+  { key: 'itinerary', label: t('Plan dni'), kind: 'json' },
+  { key: 'convertedTravelId', label: t('Utworzona podróż'), kind: 'text', derived: true },
+]
+
+const instanceFields: FieldDef[] = [
+  { key: 'currency', label: t('Waluta główna'), kind: 'text', placeholder: t('trzyliterowy kod, np. PLN') },
+  { key: 'timezone', label: t('Strefa czasowa domu'), kind: 'text' },
+  { key: 'language', label: t('Język'), kind: 'select', options: INSTANCE_LANGUAGES },
+  { key: 'backupDaily', label: t('Codzienna kopia zapasowa'), kind: 'checkbox' },
+  { key: 'backupKeep', label: t('Ile kopii trzymać'), kind: 'number' },
+  { key: 'updateCheck', label: t('Sprawdzanie aktualizacji'), kind: 'checkbox' },
+]
+
 export const SECTION_FIELDS: Record<EntitySection, FieldDef[]> = {
   travel: travelFields,
   accommodation: accommodationFields,
@@ -516,6 +880,20 @@ export const SECTION_FIELDS: Record<EntitySection, FieldDef[]> = {
   souvenir: souvenirFields,
   photo: photoFields,
   summary: summaryFields,
+  plan: planFields,
+  planView: planViewFields,
+  planDay: planDayFields,
+  planItem: planItemFields,
+  planBooking: planBookingFields,
+  document: documentFields,
+  reminder: reminderFields,
+  reminderSettings: reminderSettingsFields,
+  poolItem: poolItemFields,
+  libraryItem: libraryItemFields,
+  recording: recordingFields,
+  recordingNote: recordingNoteFields,
+  tripPlan: tripPlanFields,
+  instance: instanceFields,
 }
 
 export function isEntitySection(section: string): section is EntitySection {

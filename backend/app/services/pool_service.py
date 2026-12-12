@@ -75,7 +75,8 @@ def _proposal(change: dict, pool: str, joins: bool) -> Optional[dict]:
     action = str(change.get("action") or "create").lower()
     if section == "summary":
         action = "create" if is_new(pool) else "update"
-    if section not in editor.AI_SECTIONS or action not in editor.AI_ACTIONS:
+    # Only the trip's records wait in the pool; the rest of the app is changed directly.
+    if section not in editor.RECORD_SECTIONS or action not in editor.AI_ACTIONS:
         return None
     if section == "travel" and (action == "delete" or (action == "create") == joins):
         return None

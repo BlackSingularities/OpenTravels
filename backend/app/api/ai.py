@@ -62,7 +62,8 @@ async def draft_ai_editor(
     except Exception:
         purposes = []
     try:
-        return await svc.create_ai_draft(get_effective_user_id(current_user.id), mode, travel_id, prompt, apply_policy, files, purposes)
+        return await svc.create_ai_draft(get_effective_user_id(current_user.id), mode, travel_id, prompt, apply_policy, files, purposes,
+                                         is_admin=bool(current_user.is_admin))
     except ValueError as exc:
         raise HTTPException(400, str(exc))
     except Exception as exc:
@@ -72,7 +73,8 @@ async def draft_ai_editor(
 @router.post("/editor/apply")
 async def apply_ai_editor(body: ApplyBody, current_user: User = Depends(get_current_user)):
     try:
-        return svc.apply_ai_draft(get_effective_user_id(current_user.id), body.draft, body.acceptedChangeIds, body.applyPolicy)
+        return svc.apply_ai_draft(get_effective_user_id(current_user.id), body.draft, body.acceptedChangeIds, body.applyPolicy,
+                                  is_admin=bool(current_user.is_admin))
     except ValueError as exc:
         raise HTTPException(400, str(exc))
     except Exception as exc:
@@ -85,5 +87,6 @@ async def validate_ai_editor(body: ValidateBody, current_user: User = Depends(ge
         get_effective_user_id(current_user.id),
         body.draft,
         body.acceptedChangeIds or None,
+        is_admin=bool(current_user.is_admin),
     )
     return {**result, "errors": i18n.localize(result.get("errors", [])), "warnings": i18n.localize(result.get("warnings", []))}

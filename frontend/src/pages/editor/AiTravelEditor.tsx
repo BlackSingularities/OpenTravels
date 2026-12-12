@@ -12,7 +12,7 @@ import EntityFieldsForm from '../../components/forms/EntityFieldsForm'
 import ChangeDiff from '../../features/changes/ChangeDiff'
 import { changesApi } from '../../api/changes'
 import { t } from '../../i18n'
-import { visibleFieldsFor } from '../../config/entityFields'
+import { SECTION_LABELS, isEntitySection, visibleFieldsFor } from '../../config/entityFields'
 import { pluralize } from '../../utils/formatters'
 import { isImageFile } from '../../utils/fileType'
 
@@ -42,6 +42,8 @@ const sectionLabels: Record<string, string> = {
   photo: t('Zdjęcia'),
   summary: t('Podsumowanie'),
 }
+
+const RECORD_SECTIONS = new Set(['travel', 'accommodation', 'flight', 'carTrip', 'otherTransport', 'timeline', 'souvenir', 'photo', 'summary'])
 
 const actionLabels: Record<string, string> = {
   create: t('Utwórz'),
@@ -345,7 +347,11 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
     try {
       await changesApi.keepDraft({ ...draft, travelId: draft.travelId ?? (mode === 'create' ? null : selectedTravelId || null) }, Array.from(selected))
       await qc.invalidateQueries({ queryKey: ['changes'] })
-      setMessage(t('Zmiany czekają na stronie „Do zatwierdzenia”.'))
+      // Only the trip's records wait on that page; plan, documents and settings are applied here.
+      const skipped = draft.changes.filter(c => selected.has(c.id) && !RECORD_SECTIONS.has(c.section)).length
+      setMessage(skipped
+        ? t('Zmiany rekordów czekają na stronie „Do zatwierdzenia”. Pozostałych ({n}) nie da się odłożyć, zastosuj je od razu.', { n: skipped })
+        : t('Zmiany czekają na stronie „Do zatwierdzenia”.'))
       setDraft(null)
       setFiles([])
       setPrompt('')
@@ -603,7 +609,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
           <div className="ai-preview-groups">
             {Object.entries(grouped).map(([section, changes]) => (
               <div key={section} className="ai-change-group">
-                <h4>{sectionLabels[section] ?? section} <span>{changes.length}</span></h4>
+                <h4>{sectionLabels[section] ?? (isEntitySection(section) ? SECTION_LABELS[section] : section)} <span>{changes.length}</span></h4>
                 {changes.map(change => (
                   <div
                     key={change.id}
