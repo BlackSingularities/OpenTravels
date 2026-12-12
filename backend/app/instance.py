@@ -31,6 +31,7 @@ DEFAULTS: dict[str, str] = {
     "timezone": "Europe/Warsaw",
     "backup_daily": "1",
     "backup_keep": "14",
+    "update_check": "1",
 }
 
 _lock = Lock()

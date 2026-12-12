@@ -274,6 +274,7 @@
   .adm-form-actions { display: flex; gap: var(--s-2); flex-wrap: wrap; padding-top: var(--s-4); box-shadow: inset 0 1px 0 var(--rule-soft); }
   .adm-notice { display: flex; align-items: center; gap: 8px; margin: 0; padding: 9px 12px; border-radius: var(--r-md); font-size: var(--fs-sm); }
   .adm-notice--ok { background: var(--ok-soft); color: var(--ok); }
+  .adm-notice--warn { background: var(--warn-soft); color: var(--warn); }
   .adm-notice--bad { background: var(--bad-soft); color: var(--bad); }
 
   .adm-models { display: grid; gap: var(--s-2); }

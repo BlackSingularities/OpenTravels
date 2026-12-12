@@ -59,6 +59,12 @@
   .pairing-code { display: block; margin-bottom: var(--s-2); font-size: 1.5rem; font-weight: 700; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; white-space: nowrap; }
   @media (max-width: 480px) { .pairing { grid-template-columns: 1fr; } .pairing-qr { max-width: 220px; } }
   .account-card h3 { margin: var(--s-6) 0 var(--s-2); font-size: var(--fs-md); }
+  .about-links { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+  .update-notes h3 { display: flex; align-items: baseline; gap: var(--s-2); margin: 0 0 4px; font-size: var(--fs-md); }
+  .update-notes small { font-size: var(--fs-xs); font-weight: 400; color: var(--ink-3); }
+  .update-notes p { margin: 0; font-size: var(--fs-sm); line-height: 1.55; color: var(--ink-2); white-space: pre-line; }
+  .update-manual { font-size: var(--fs-sm); color: var(--ink-2); }
+  .update-manual pre { margin: var(--s-2) 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--surface-2); font-size: var(--fs-xs); overflow-x: auto; }
   .transfer-check { display: flex; align-items: center; gap: var(--s-2); font-size: var(--fs-sm); }
   .transfer-check input, .transfer-list input { flex: none; width: 16px; height: 16px; accent-color: var(--copper); }
   .transfer-list { max-height: 360px; margin: 0; padding: 0; border: 1px solid var(--rule); border-radius: var(--r-md); list-style: none; overflow-y: auto; }

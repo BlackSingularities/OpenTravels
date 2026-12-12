@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { authApi } from '../api/auth'
 import { errorText } from '../features/instance/options'
+import AboutCard from '../features/about/AboutCard'
 import PhonesCard from '../features/devices/PhonesCard'
 import ImmichCard from '../features/immich/ImmichCard'
 import MailboxCard from '../features/mailbox/MailboxCard'
@@ -58,6 +59,7 @@ export default function AccountPage() {
       {inbox && <MailboxCard />}
       {library && !isAdmin && <ImmichCard />}
       <TransferCard />
+      <AboutCard />
     </div>
   )
 }

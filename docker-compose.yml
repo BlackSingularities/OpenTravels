@@ -3,7 +3,7 @@
 services:
   app:
     build: .
-    image: opentravels:local
+    image: ${APP_IMAGE:-ghcr.io/blacksingularities/opentravels}:${APP_VERSION:-latest}
     container_name: ${CONTAINER_NAME:-opentravels}
     restart: unless-stopped
     ports:
@@ -22,3 +22,18 @@ services:
       - ${DATA_DIR:-./storage}:/data
       # Photo library, read-only. Point PHOTOS_DIR at a folder or a mounted NAS share.
       - ${PHOTOS_DIR:-./photos}:/library:ro
+
+  # Optional: lets the administrator update with one button. It controls Docker, which
+  # means full control of this server, so it starts only when you ask for it:
+  # COMPOSE_PROFILES=updater in .env. Details: docs/updates.md.
+  updater:
+    profiles: [updater]
+    build: updater
+    image: ${APP_IMAGE:-ghcr.io/blacksingularities/opentravels}-updater:latest
+    restart: unless-stopped
+    network_mode: none
+    working_dir: ${PWD:-/project}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${PWD:-.}:${PWD:-/project}
+      - ${DATA_DIR:-./storage}:/data

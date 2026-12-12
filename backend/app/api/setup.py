@@ -37,6 +37,7 @@ class InstanceBody(BaseModel):
     timezone: Optional[str] = None
     backupDaily: Optional[bool] = None
     backupKeep: Optional[int] = None
+    updateCheck: Optional[bool] = None
 
 
 def _settings_view() -> dict:
@@ -45,6 +46,7 @@ def _settings_view() -> dict:
         "baseUrl": instance.base_url(),
         "backupDaily": instance.flag("backup_daily"),
         "backupKeep": int(instance.get("backup_keep")),
+        "updateCheck": instance.flag("update_check"),
         "setupDone": instance.flag("setup_done"),
     }
 
@@ -111,7 +113,7 @@ async def get_instance(_: User = Depends(get_admin_user)):
 @router.put("/api/settings/instance")
 async def update_instance(body: InstanceBody, _: User = Depends(get_admin_user)):
     changes = body.model_dump(exclude_none=True)
-    for external, internal in (("baseUrl", "base_url"), ("backupDaily", "backup_daily"), ("backupKeep", "backup_keep")):
+    for external, internal in (("baseUrl", "base_url"), ("backupDaily", "backup_daily"), ("backupKeep", "backup_keep"), ("updateCheck", "update_check")):
         if external in changes:
             changes[internal] = changes.pop(external)
     previous_zone = instance.home_timezone()

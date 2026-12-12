@@ -27,6 +27,7 @@ export interface InstanceSettings {
   timezone: string
   backupDaily: boolean
   backupKeep: number
+  updateCheck: boolean
   setupDone: boolean
 }
 

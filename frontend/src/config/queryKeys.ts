@@ -9,6 +9,7 @@ export const queryKeys = {
     count: () => ['changes', 'count'] as const,
   },
   modules: () => ['modules'] as const,
+  update: () => ['update'] as const,
   travels: {
     all: (filters?: object) => ['travels', filters] as const,
     meta: () => ['travels', 'meta'] as const,

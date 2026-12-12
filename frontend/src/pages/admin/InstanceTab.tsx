@@ -5,6 +5,7 @@ import { queryKeys } from '../../config/queryKeys'
 import ChoiceCards from '../../features/instance/ChoiceCards'
 import ModuleSwitches from '../../features/instance/ModuleSwitches'
 import { ACCESS, MODES, TIMEZONES, errorText } from '../../features/instance/options'
+import UpdatePanel from '../../features/updates/UpdatePanel'
 import { setLang, t, type Lang } from '../../i18n'
 import AdminPanel, { AdminEmpty, AdminLoading } from './AdminPanel'
 import { fmtBytes, fmtDateTimeShort } from './adminData'
@@ -19,6 +20,7 @@ export default function InstanceTab() {
         <ModuleSwitches />
       </AdminPanel>
       {data ? <ServerSettings initial={data} /> : <AdminLoading />}
+      <UpdatePanel />
       {data && <BackupPanel settings={data} />}
     </div>
   )

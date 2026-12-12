@@ -9,6 +9,7 @@ import { useTopBarSlot } from '../hooks/useTopBarSlot'
 import { withBase } from '../config/env'
 import BarStats from '../components/ui/BarStats'
 import { useQuery } from '@tanstack/react-query'
+import { updatesApi } from '../api/updates'
 import { instanceApi } from '../api/instance'
 import { queryKeys } from '../config/queryKeys'
 import { useInstance } from '../hooks/useInstance'
@@ -66,6 +67,7 @@ function AdminConsole() {
   const ping = usePing()
   const { data: instance } = useInstance()
   const { data: modules = [] } = useQuery({ queryKey: queryKeys.modules(), queryFn: instanceApi.modules })
+  const { data: update } = useQuery({ queryKey: queryKeys.update(), queryFn: updatesApi.state })
   const unfinished = modules.filter(m => m.enabled && !m.ready).length
   const slot = useTopBarSlot()
   const { data: users = [] } = useAdminUsers()
@@ -86,7 +88,7 @@ function AdminConsole() {
     { id: 'library', label: 'Biblioteka', icon: FolderTree, hidden: !instance?.modules?.library },
     { id: 'system', label: 'System', icon: Gauge, meta: ping.ms !== null ? `${ping.ms} ms` : ping.state === 'error' ? 'błąd' : undefined },
     { id: 'integrations', label: 'Integracje', icon: Link2, alert: unfinished, hidden: !modules.some(m => (m.id === 'ai' || m.id === 'mail') && m.enabled) },
-    { id: 'instance', label: 'Moduły i serwer', icon: Settings },
+    { id: 'instance', label: 'Moduły i serwer', icon: Settings, alert: update?.newer.length ? 1 : 0 },
   ]
   const nav = all.filter(item => !item.hidden)
   const tab: AdminTab = nav.find(item => item.id === params.get('tab'))?.id ?? 'overview'
