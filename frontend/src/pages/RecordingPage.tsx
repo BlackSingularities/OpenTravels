@@ -18,9 +18,8 @@ import { confirm } from '../components/ui/confirm'
 import RecordingMap from './recorder/RecordingMap'
 import {
   ENTITY_LABEL, ENTITY_SECTION, MATCH_ACTION, MOVE_ENTITIES, STATUS_LABEL,
-  dayLabel, fmtEpoch, fmtMinutes, hhmm, itemTitle, modeColor, placeLabel, recordingSpan,
+  dayLabel, fmtEpoch, fmtMinutes, hhmm, itemTitle, modeColor, placeLabel, recordingSpan, errorText,
 } from './recorder/recorderFormat'
-import { errorText } from './RecorderPage'
 import type { DraftItem, ProposalEntity, Recording, RecordingNote } from '../types/recorder'
 import { locale, t, tn } from '../i18n'
 
@@ -171,7 +170,7 @@ export default function RecordingPage() {
   })
   const remove = useMutation({
     mutationFn: () => recorderApi.remove(recordingId),
-    onSuccess: () => { invalidate(); navigate('/recorder') },
+    onSuccess: () => { invalidate(); navigate('/assistant?panel=threads') },
   })
   const noteEdit = useMutation({
     mutationFn: ({ id, text }: { id: string; text: string | null }) =>
@@ -196,7 +195,7 @@ export default function RecordingPage() {
 
   return (
     <div className="page-container recording-page">
-      <Link to="/recorder" className="rec-back"><ArrowLeft size={15} /> {t('Wszystkie nagrania')}</Link>
+      <Link to="/assistant?panel=threads" className="rec-back"><ArrowLeft size={15} /> {t('Asystent')}</Link>
 
       <header className="rec-head">
         <div className="rec-head-main">

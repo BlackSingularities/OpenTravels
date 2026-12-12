@@ -95,6 +95,8 @@ export const tourAdapter: AxiosAdapter = async (config) => {
   } else {
     const all = await fixtures()
     data = all.get(path) ?? all.get(bare) ?? [...all.entries()].find(([k]) => k.split('?')[0] === bare)?.[1]
+    // The Assistant's conversations are the visitor's own: the tour starts with none.
+    if (data === undefined && bare === '/api/assistant/threads') data = []
     if (data === undefined) {
       if (import.meta.env.DEV) console.warn('[tour] no recorded answer for', path)
       const response = { data: { detail: 'Not Found' }, status: 404, statusText: 'Not Found', headers: {}, config, request: {} } as AxiosResponse

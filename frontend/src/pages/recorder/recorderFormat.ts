@@ -92,3 +92,8 @@ export function itemTitle(it: DraftItem): string {
 
 /** Which proposal entities a movement may be switched between in the review. */
 export const MOVE_ENTITIES: ProposalEntity[] = ['otherTransport', 'carTrip', 'flight']
+
+export function errorText(e: unknown): string {
+  const err = e as { response?: { data?: { detail?: string } }; message?: string }
+  return err?.response?.data?.detail || err?.message || t('Coś poszło nie tak')
+}

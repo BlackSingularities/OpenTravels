@@ -4,6 +4,10 @@ export const queryKeys = {
   instanceSettings: () => ['admin', 'instance'] as const,
   devices: () => ['devices'] as const,
   mailbox: () => ['mailbox'] as const,
+  assistant: {
+    threads: () => ['assistant', 'threads'] as const,
+    thread: (id: string) => ['assistant', 'thread', id] as const,
+  },
   changes: {
     list: () => ['changes', 'list'] as const,
     count: () => ['changes', 'count'] as const,

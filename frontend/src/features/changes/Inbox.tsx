@@ -1,22 +1,22 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { FileText, Mail, Pencil, Sparkles, Undo2 } from '../components/icons/symbols'
-import { changesApi, type ChangePool, type ChangeSource, type PendingChange } from '../api/changes'
-import { travelsApi } from '../api/travels'
-import EntityFieldsForm from '../components/forms/EntityFieldsForm'
-import { confirm } from '../components/ui/confirm'
-import EmptyState from '../components/ui/EmptyState'
-import OperationAlert from '../components/ui/OperationAlert'
-import { fieldLabel, SECTION_LABELS, visibleFieldsFor, type EntitySection } from '../config/entityFields'
-import { queryKeys } from '../config/queryKeys'
-import ChangeDiff from '../features/changes/ChangeDiff'
-import { errorText } from '../features/instance/options'
-import { useModule } from '../hooks/useInstance'
-import { t, tn } from '../i18n'
-import type { TravelSummary } from '../types'
-import { formatDateRange } from '../utils/formatters'
-import { fmtDateTimeShort } from './admin/adminData'
+import { FileText, Mail, Pencil, Sparkles, Undo2 } from '../../components/icons/symbols'
+import { changesApi, type ChangePool, type ChangeSource, type PendingChange } from '../../api/changes'
+import { travelsApi } from '../../api/travels'
+import EntityFieldsForm from '../../components/forms/EntityFieldsForm'
+import { confirm } from '../../components/ui/confirm'
+import EmptyState from '../../components/ui/EmptyState'
+import OperationAlert from '../../components/ui/OperationAlert'
+import { fieldLabel, SECTION_LABELS, visibleFieldsFor, type EntitySection } from '../../config/entityFields'
+import { queryKeys } from '../../config/queryKeys'
+import ChangeDiff from './ChangeDiff'
+import { errorText } from '../instance/options'
+import { useModule } from '../../hooks/useInstance'
+import { t, tn } from '../../i18n'
+import type { TravelSummary } from '../../types'
+import { formatDateRange } from '../../utils/formatters'
+import { fmtDateTimeShort } from '../../pages/admin/adminData'
 
 const ACTIONS = { create: t('Dodanie'), update: t('Zmiana'), delete: t('Anulowanie') }
 
@@ -141,7 +141,7 @@ function Pool({ pool, travels, onDone, onError }: {
           <div className="changes-source" key={source.id}>
             <div className="changes-source-head">
               <Icon size={15} />
-              <strong>{source.title || t('Edytor AI')}</strong>
+              <strong>{source.title || t('Asystent')}</strong>
               <small>{[source.sender, fmtDateTimeShort(source.receivedAt)].filter(Boolean).join(', ')}</small>
             </div>
             {source.warnings.length > 0 && <p className="change-note">{source.warnings.join(' ')}</p>}
@@ -167,13 +167,27 @@ function Pool({ pool, travels, onDone, onError }: {
   )
 }
 
-/** Proposals from messages and the AI editor; nothing here is saved until accepted. */
-export default function ChangesPage() {
+export type InboxFilter = 'all' | 'new' | string
+
+/** Proposals from the Assistant and forwarded e-mails; nothing here is saved until accepted.
+ *  ``filter``: every pool, only trips that do not exist yet ("new") or one trip's id. */
+export default function Inbox({ filter, onFilter, focus }: {
+  filter: InboxFilter
+  onFilter: (next: InboxFilter) => void
+  /** A pool to bring into view (picked from the chat). */
+  focus?: string | null
+}) {
   const qc = useQueryClient()
   const inbox = useModule('inbox')
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
   const { data, isLoading } = useQuery({ queryKey: queryKeys.changes.list(), queryFn: changesApi.list })
   const { data: travels = [] } = useQuery<TravelSummary[]>({ queryKey: queryKeys.travels.all(), queryFn: () => travelsApi.list() })
+  const listRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!focus || !data) return
+    listRef.current?.querySelector(`[data-pool="${CSS.escape(focus)}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  }, [focus, data])
 
   const done = (text?: string) => {
     setResult(text ? { ok: true, text } : null)
@@ -187,18 +201,35 @@ export default function ChangesPage() {
   const undo = useMutation({ mutationFn: changesApi.undo, onSuccess: () => done(t('Operacja cofnięta. Propozycje wróciły na listę.')), onError: failed })
 
   if (isLoading || !data) return <div className="changes-page"><div className="skeleton" style={{ height: 240 }} /></div>
+  const pools = data.pools.filter(p => filter === 'all' || (filter === 'new' ? !p.travel : p.id === filter))
+  const history = data.history.filter(b => filter === 'all' || b.travelId === filter)
+  const count = (p: ChangePool) => p.items.length
   return (
-    <div className="changes-page">
+    <div className="changes-page" ref={listRef}>
+      <label className="changes-filter">
+        <span>{t('Pokaż')}</span>
+        <select className="field-select" value={filter} onChange={e => onFilter(e.target.value)}>
+          <option value="all">{t('Wszystkie podróże')} ({data.pools.reduce((n, p) => n + count(p), 0)})</option>
+          {data.pools.some(p => !p.travel) && (
+            <option value="new">{t('Nieprzypisane')} ({data.pools.filter(p => !p.travel).reduce((n, p) => n + count(p), 0)})</option>
+          )}
+          {travels.filter(x => x.id === filter || data.pools.some(p => p.id === x.id)).map(x => (
+            <option key={x.id} value={x.id}>{x.name} ({data.pools.find(p => p.id === x.id)?.items.length ?? 0})</option>
+          ))}
+        </select>
+      </label>
       {result && <OperationAlert tone={result.ok ? 'success' : 'danger'} message={result.text} onClose={() => setResult(null)} />}
-      {data.pools.map(pool => <Pool key={pool.id} pool={pool} travels={travels} onDone={done} onError={failed} />)}
-      {!data.pools.length && (
-        <EmptyState title={t('Nic nie czeka na zatwierdzenie')} description={inbox ? t('Trafiają tu zmiany z maili oraz odłożone w edytorze AI.') : t('Trafiają tu zmiany odłożone w edytorze AI.')} />
+      {pools.map(pool => <div key={pool.id} data-pool={pool.id}><Pool pool={pool} travels={travels} onDone={done} onError={failed} /></div>)}
+      {!pools.length && (
+        <EmptyState title={t('Nic nie czeka na zatwierdzenie')} description={inbox
+          ? t('Trafiają tu propozycje Asystenta i zmiany z przesłanych maili.')
+          : t('Trafiają tu propozycje Asystenta.')} />
       )}
-      {data.history.length > 0 && (
+      {history.length > 0 && (
         <section className="changes-history">
           <h2>{t('Ostatnio zatwierdzone')}</h2>
           <ul className="device-list">
-            {data.history.map(b => (
+            {history.map(b => (
               <li key={b.id}>
                 <span>
                   <strong>{b.title}{b.count > 1 && ` ${t('i {n} więcej', { n: b.count - 1 })}`}</strong>

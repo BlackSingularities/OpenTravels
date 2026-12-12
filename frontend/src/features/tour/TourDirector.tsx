@@ -63,7 +63,7 @@ const CHAPTERS: Chapter[] = [
   {
     title: t('AI i pula zmian'),
     run: async c => {
-      await c.go('/changes')
+      await c.go('/assistant?panel=inbox')
       c.say(t('AI czyta mail i załączniki. Zmiany czekają w puli, nic nie trafia do podróży bez Twojej zgody.'))
       await c.wait(3200)
       await c.scroll(420)
@@ -108,7 +108,7 @@ const CHAPTERS: Chapter[] = [
   {
     title: t('Po podróży'),
     run: async c => {
-      await c.go('/recorder/tour-rec')
+      await c.go('/assistant/recordings/tour-rec')
       c.say(t('Rejestrator w telefonie zapisuje cały dzień. Z punktów GPS powstają przejazdy, wizyty i postoje.'))
       await c.wait(3600)
       await c.scroll(480)

@@ -122,7 +122,7 @@ export default function MailboxCard() {
                 <small>{fmtDateTimeShort(m.receivedAt)}, {outcome(m)}</small>
               </span>
               {m.status === 'failed' && <button type="button" className="btn-quiet" disabled={retry.isPending || data.checking} onClick={() => retry.mutate(m.id)}>{t('Ponów')}</button>}
-              {m.items > 0 && <Link className="btn-quiet" to="/changes">{t('Przejrzyj')}</Link>}
+              {m.items > 0 && <Link className="btn-quiet" to="/assistant?panel=inbox">{t('Przejrzyj')}</Link>}
             </li>
           ))}
         </ul>

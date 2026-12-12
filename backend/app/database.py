@@ -284,6 +284,19 @@ CREATE TABLE IF NOT EXISTS change_batches (
     undone_at TEXT
 );
 
+-- Conversations with the Assistant (services/assistant_service.py): the JSON blob
+-- holds the messages, each with what it proposed and what became of it.
+CREATE TABLE IF NOT EXISTS assistant_threads (
+    id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    title TEXT NOT NULL DEFAULT '',
+    travel_id TEXT,
+    data TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
+);
+CREATE INDEX IF NOT EXISTS idx_assistant_threads_user ON assistant_threads (user_id, updated_at);
+
 -- Mailboxes with forwarded bookings (services/mailbox_service.py), one per account.
 CREATE TABLE IF NOT EXISTS mailboxes (
     user_id INTEGER PRIMARY KEY REFERENCES users(id),

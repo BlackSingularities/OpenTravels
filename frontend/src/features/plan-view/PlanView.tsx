@@ -2,9 +2,11 @@ import { useModule } from '../../hooks/useInstance'
 import { useStoredToggle } from '../../hooks/useStoredToggle'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link, useNavigate } from 'react-router-dom'
+import { askAssistant } from '../assistant/askAssistant'
 import {
   AlertTriangle, ArrowRight, Bed, CalendarDays, Check, CheckCircle2, Clock, ExternalLink, Info,
-  Landmark, Lightbulb, LoaderCircle, Minus, Pencil, RefreshCw, Sparkles, Ticket, Undo2, Ban, Users, Wallet, X, Route, Plus, EyeOff, Map as MapIcon,
+  Landmark, Lightbulb, LoaderCircle, Minus, Pencil, Sparkles, Ticket, Ban, Users, Wallet, X, Route, Plus, EyeOff, Map as MapIcon,
 } from '../../components/icons/symbols'
 import { Bike, Bus, Car, CarTaxiFront, Footprints, Plane, Ship, Metro, Train, TramFront, OtherTransport } from '../../components/icons/vehicleIcons'
 import { planViewApi } from '../../api/planView'
@@ -16,7 +18,6 @@ import { queryKeys } from '../../config/queryKeys'
 import { mediaUrl } from '../../config/env'
 import { useEntityModal } from '../../stores/entityModalStore'
 import MarkdownText from '../../components/ui/MarkdownText'
-import { confirm } from '../../components/ui/confirm'
 import type { PlanViewDoc, PvBooking, PvDay, PvFacts, PvItem, PvMode } from './types'
 import {
   MODE_LABEL, bookedCosts, budget, itemMode, itemTotal, km, longDate, minutes, money, progress, routeStrip, shortDate, weekday,
@@ -37,6 +38,7 @@ export default function PlanView({ travelId, editable = false, onOpenScratchpad 
   travelId: string; editable?: boolean; onOpenScratchpad?: () => void
 }) {
   const qc = useQueryClient()
+  const navigate = useNavigate()
   const hasAi = useModule('ai')
   const { data, isLoading, isError } = useQuery({ queryKey: queryKeys.travels.planView(travelId), queryFn: () => planViewApi.get(travelId) })
   const [busy, setBusy] = useState<Busy>(null)
@@ -52,12 +54,6 @@ export default function PlanView({ travelId, editable = false, onOpenScratchpad 
     qc.invalidateQueries({ queryKey: queryKeys.travels.expenseItems(travelId) })
   }, [qc, travelId])
 
-  const run = async (scope: string, label: string) => {
-    setBusy(label); setError('')
-    try { setView(await planViewApi.generate(travelId, scope)); qc.invalidateQueries({ queryKey: queryKeys.travels.planView(travelId) }) }
-    catch (e: any) { setError(e?.response?.data?.detail || t('Generowanie się nie udało. Sprawdź ustawienia AI i spróbuj ponownie.')) }
-    finally { setBusy(null) }
-  }
   const save = async (view: PlanViewDoc) => {
     setView(view)
     try { setView(await planViewApi.save(travelId, view)) } catch { setError(t('Nie udało się zapisać zmiany. Odśwież stronę.')) }
@@ -88,12 +84,8 @@ export default function PlanView({ travelId, editable = false, onOpenScratchpad 
   if (isError || !facts) return <p role="alert" className="tpv-error">{t('Nie udało się wczytać planu. Odśwież stronę.')}</p>
 
   const toolbar = editable && <div className="tpv-toolbar" role="toolbar" aria-label={t('Plan — generowanie')}>
-    {hasAi && <button type="button" className="btn-primary" disabled={!!busy} onClick={async () => {
-      if (view && !await confirm(t('Wszystkie dni, przegląd i rezerwacje powstaną od nowa z brudnopisu i danych podróży. Odhaczone punkty zostaną. Poprzednią wersję przywrócisz przyciskiem „Cofnij”.'), { title: t('Wygenerować cały plan od nowa?'), confirmLabel: t('Generuj') })) return
-      run('all', t('Generuję cały plan — każdy dzień osobno, to potrwa 1–3 minuty…'))
-    }}>{busy?.startsWith(t('Generuję cały')) ? <LoaderCircle size={15} className="tpv-spin" /> : <Sparkles size={15} />}{view ? t('Wygeneruj od nowa') : t('Wygeneruj plan z brudnopisu')}</button>}
-    {hasAi && view && <button type="button" className="btn-secondary" disabled={!!busy} onClick={() => run('frame', t('Odświeżam przegląd, rezerwacje i wskazówki…'))}><RefreshCw size={15} />{t('Przegląd i rezerwacje')}</button>}
-    {hasAi && view && <button type="button" className="btn-secondary" disabled={!!busy} onClick={async () => { setBusy(t('Przywracam…')); try { setView(await planViewApi.undo(travelId)) } catch { setError(t('Nie ma wcześniejszej wersji do przywrócenia.')) } finally { setBusy(null) } }}><Undo2 size={15} />{t('Cofnij generowanie')}</button>}
+    {hasAi && <Link className="btn-primary" to={askAssistant(travelId, view ? t('Ułóż plan tej podróży od nowa z brudnopisu i rezerwacji') : t('Ułóż plan tej podróży dzień po dniu z brudnopisu i rezerwacji'))}>
+      <Sparkles size={15} />{view ? t('Zmień plan z Asystentem') : t('Ułóż plan z Asystentem')}</Link>}
     <button type="button" className="btn-secondary" onClick={() => setPartyOpen(o => !o)} aria-expanded={partyOpen}><Users size={15} />{t('Skład:')} {people} {tn(people, 'osoba', 'osoby', 'osób')}</button>
     {onOpenScratchpad && <button type="button" className="btn-secondary tpv-toolbar-end" onClick={onOpenScratchpad}><Pencil size={15} />{t('Brudnopis')}</button>}
   </div>
@@ -114,8 +106,7 @@ export default function PlanView({ travelId, editable = false, onOpenScratchpad 
       <div className="tpv-empty">
         <CalendarDays size={28} />
         <h2>{t('Plan jeszcze nie powstał')}</h2>
-        <p>{hasAi ? t('Brudnopis to miejsce na wszystko: wklejone rozkłady, zrzuty map, notatki „może”. Z niego i z lotów, noclegów oraz składu ekipy AI ułoży plan dzień po dniu — z mapą, czasami przejazdów, cenami i listą rezerwacji.') : t('Trasę, rozpiskę dni i listę rzeczy do załatwienia zapiszesz w brudnopisie.')}</p>
-        {!editable && <a className="btn-primary" href={`${window.location.pathname.replace(/\/travel\/([^/]+).*/, '/travel/$1/edit')}?tab=plan`}><Pencil size={14} />{t('Otwórz plan w edytorze')}</a>}
+        <p>{hasAi ? t('Brudnopis to miejsce na wszystko: wklejone rozkłady, zrzuty map, notatki „może”. Z niego i z lotów, noclegów oraz składu ekipy Asystent ułoży plan dzień po dniu — z mapą, czasami przejazdów, cenami i listą rezerwacji.') : t('Trasę, rozpiskę dni i listę rzeczy do załatwienia zapiszesz w brudnopisie.')}</p>
       </div>
     </section>
   }
@@ -136,8 +127,7 @@ export default function PlanView({ travelId, editable = false, onOpenScratchpad 
         <span className="jr-spine" aria-hidden="true" />
         {days.map(d => <DayModule key={d.date} day={d} index={dayIndex(facts.travel.start, d.date)} country={country}
           weather={weatherByDate.get(d.date)} people={people} tickets={data!.tickets}
-          editable={editable && hasAi} busy={!!busy}
-          onRegenerate={() => run(`day:${d.date}`, t('Układam od nowa {date}…', { date: shortDate(d.date) }))}
+          onRegenerate={editable && hasAi ? () => navigate(askAssistant(travelId, t('Ułóż od nowa dzień {date} w planie tej podróży', { date: d.date }))) : undefined}
           onDone={async it => { setBusy(t('Zapisuję w podróży…')); try { setView((await planViewApi.execute(travelId, it.id)).view) } catch { setError(t('Nie udało się przenieść punktu do danych podróży.')) } finally { setBusy(null) } }}
           onEdit={it => setExecuting(it)}
           onStatus={async (it, s) => { try { setView(await planViewApi.setStatus(travelId, it.id, s)) } catch { setError(t('Nie udało się zmienić statusu.')) } }}
@@ -176,10 +166,10 @@ const KIND_CAT: Record<string, string> = { stay: 'stay', sight: 'activity', acti
 
 /* ── one day ───────────────────────────────────────────────────────────── */
 
-function DayModule({ day, index, country, weather, people, tickets, editable, busy, onRegenerate, onDone, onEdit, onStatus, travelId }: {
+function DayModule({ day, index, country, weather, people, tickets, onRegenerate, onDone, onEdit, onStatus, travelId }: {
   day: PvDay; index: number; country?: string; weather?: WeatherDay
-  people: number; tickets: Record<string, string[]>; editable: boolean; busy: boolean; travelId: string
-  onRegenerate: () => void; onDone: (it: PvItem) => void; onEdit: (it: PvItem) => void; onStatus: (it: PvItem, s: 'planned' | 'done' | 'skipped') => void
+  people: number; tickets: Record<string, string[]>; travelId: string
+  onRegenerate?: () => void; onDone: (it: PvItem) => void; onEdit: (it: PvItem) => void; onStatus: (it: PvItem, s: 'planned' | 'done' | 'skipped') => void
 }) {
   const strip = useMemo(() => routeStrip(day), [day])
   const dayCost = new Map<string, number>()
@@ -223,7 +213,7 @@ function DayModule({ day, index, country, weather, people, tickets, editable, bu
     <div className="jr-day-body">
       <header className="tpv-jday-head">
         <h2>{day.title}</h2>
-        {editable && <button type="button" className="btn-secondary tpv-day-regen" disabled={busy} onClick={onRegenerate} title={t('Ułóż ten dzień od nowa z brudnopisu (odhaczone punkty zostają)')}><RefreshCw size={14} />{t('Ułóż dzień')}</button>}
+        {onRegenerate && <button type="button" className="btn-secondary tpv-day-regen" onClick={onRegenerate} title={t('Poproś Asystenta o ułożenie tego dnia od nowa (odhaczone punkty zostają)')}><Sparkles size={14} />{t('Ułóż dzień')}</button>}
       </header>
       {day.summary && <p className="tpv-day-summary">{day.summary}</p>}
 

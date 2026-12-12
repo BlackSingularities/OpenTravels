@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTopBarSlot } from '../hooks/useTopBarSlot'
-import { useParams, useNavigate, useLocation, Link } from 'react-router-dom'
+import { useParams, useNavigate, useLocation, Link, Navigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { travelsApi } from '../api/travels'
 import { queryKeys } from '../config/queryKeys'
@@ -35,6 +35,16 @@ const TABS: Array<{ id: string; label: string; icon: AppIconName }> = [
 ]
 
 const VALID_TABS = new Set(TABS.map(entry => entry.id))
+
+const META = new Set(['generatedAt', 'generatedBy', 'editedAt', 'coverage', 'sources'])
+function emptyTabs(travel: Travel): Set<string> {
+  const out = new Set<string>()
+  const view = (travel as { planView?: { modules?: { days?: unknown[] } } }).planView
+  if (!view?.modules?.days?.length) out.add('plan')
+  const summary = ((travel as { summary?: Record<string, unknown> }).summary ?? {})
+  if (!Object.entries(summary).some(([k, v]) => !META.has(k) && v != null && v !== '' && !(Array.isArray(v) && !v.length))) out.add('summary')
+  return out
+}
 
 /** What the day windows at the top of each tab hold (Przegląd places its own below the trip summary). */
 const DAY_WINDOWS: Record<string, DayWindowMode> = {
@@ -140,7 +150,7 @@ function Manifest({ travel, travelId, variant = 'panel', actions }: { travel: Tr
   )
 }
 
-function Tabs({ active, onSelect }: { active: string; onSelect: (id: string) => void }) {
+function Tabs({ active, onSelect, hidden }: { active: string; onSelect: (id: string) => void; hidden: Set<string> }) {
   const listRef = useRef<HTMLDivElement>(null)
   const [indicator, setIndicator] = useState<{ x: number; w: number } | null>(null)
 
@@ -162,7 +172,7 @@ function Tabs({ active, onSelect }: { active: string; onSelect: (id: string) => 
   return (
     <div className="travel-detail-tabs">
       <div className="travel-tabs" role="tablist" ref={listRef}>
-        {TABS.map(tab => (
+        {TABS.filter(tab => !hidden.has(tab.id)).map(tab => (
           <button
             key={tab.id}
             data-tab={tab.id}
@@ -255,6 +265,10 @@ export default function TravelDetailPage() {
 
   if (!travel) return null
 
+  // The Plan and the summary come from the Assistant; until they exist their tabs stay out of the way.
+  const hidden = emptyTabs(travel)
+  if (hidden.has(activeTab)) return <Navigate to={`/travel/${travelId}/overview`} replace />
+
   const actions = (
     <>
       <Link to={`/journey/${travelId}`} className={inBar ? 'icon-btn' : 'btn-secondary'} title={t('Prezentacja na osi czasu')}>
@@ -277,11 +291,11 @@ export default function TravelDetailPage() {
               <div className="td-head-actions">{actions}</div>
             </div>
           )}
-        <Tabs active={activeTab} onSelect={setActiveTab} />
+        <Tabs active={activeTab} onSelect={setActiveTab} hidden={hidden} />
         {waiting > 0 && (
           <p className="changes-banner">
             <span>{t('Na zatwierdzenie czeka')}: {waiting} {tn(waiting, 'zmiana', 'zmiany', 'zmian')}</span>
-            <Link to="/changes" className="btn-quiet">{t('Przejrzyj')}</Link>
+            <Link to={`/assistant?panel=inbox&inbox=${travelId}&travel=${travelId}`} className="btn-quiet">{t('Przejrzyj')}</Link>
           </p>
         )}
       </div>

@@ -42,11 +42,6 @@ class Target(BaseModel):
     travelId: str
 
 
-class DraftBody(BaseModel):
-    draft: dict[str, Any]
-    changeIds: list[str]
-
-
 @router.get("")
 def overview(uid: int = Depends(_uid)):
     return pool.overview(uid)
@@ -55,15 +50,6 @@ def overview(uid: int = Depends(_uid)):
 @router.get("/count")
 def count(uid: int = Depends(_uid)):
     return pool.counts(uid)
-
-
-@router.post("/draft")
-def keep_draft(body: DraftBody, uid: int = Depends(_uid)):
-    """Set a draft of the AI editor aside instead of saving it now."""
-    changes = [c for c in body.draft.get("changes") or [] if isinstance(c, dict) and c.get("id") in body.changeIds]
-    if not changes:
-        raise HTTPException(400, "Nie wybrano żadnej zmiany")
-    return _run(pool.store, uid, {**body.draft, "changes": changes}, kind="editor", title=str(body.draft.get("summary") or ""))
 
 
 @router.patch("/items/{item_id}")

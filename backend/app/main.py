@@ -44,6 +44,7 @@ from .api.legacy_android import router as legacy_android_router
 from .api.app_release import router as app_release_router
 from .api.devices import router as devices_router
 from .api.pool import router as pool_router
+from .api.assistant import router as assistant_router
 from .api.mailbox import router as mailbox_router
 from .api.reminders import router as reminders_router
 from .api.documents import router as documents_router
@@ -201,6 +202,7 @@ app.include_router(legacy_android_router)
 app.include_router(app_release_router)
 app.include_router(devices_router)
 app.include_router(pool_router)
+app.include_router(assistant_router)
 app.include_router(mailbox_router)
 app.include_router(reminders_router)
 app.include_router(documents_router)

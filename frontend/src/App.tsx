@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation, useParams } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useAuthStore } from './stores/authStore'
 import AppLayout from './components/layout/AppLayout'
@@ -31,17 +31,15 @@ const CountriesPage = lazy(() => import('./pages/CountriesPage'))
 const TravelEditorPage = lazy(() => import('./pages/TravelEditorPage'))
 const EditorIndexPage = lazy(() => import('./pages/EditorIndexPage'))
 const BulkEditorPage = lazy(() => import('./pages/BulkEditorPage'))
-const AiEditorPage = lazy(() => import('./pages/AiEditorPage'))
+const AssistantPage = lazy(() => import('./pages/AssistantPage'))
 const PhotoEditorPage = lazy(() => import('./pages/PhotoEditorPage'))
 const PlannerPage = lazy(() => import('./pages/PlannerPage'))
-const RecorderPage = lazy(() => import('./pages/RecorderPage'))
 const RecordingPage = lazy(() => import('./pages/RecordingPage'))
 const PlanViewPage = lazy(() => import('./pages/PlanViewPage'))
 const JourneyPage = lazy(() => import('./pages/JourneyPage'))
 const TourDirector = lazy(() => import('./features/tour/TourDirector'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 const SetupPage = lazy(() => import('./pages/SetupPage'))
-const ChangesPage = lazy(() => import('./pages/ChangesPage'))
 const RemindersPage = lazy(() => import('./pages/RemindersPage'))
 const DocumentsPage = lazy(() => import('./pages/DocumentsPage'))
 const PairPage = lazy(() => import('./pages/PairPage'))
@@ -53,6 +51,17 @@ const DevTools = lazy(() =>
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 5 * 60 * 1000, retry: 1 } },
 })
+
+/** Old addresses keep working: the query string (?travel=…) goes along. */
+function KeepQuery({ to }: { to: string }) {
+  const { search } = useLocation()
+  return <Navigate to={`${to}${search}`} replace />
+}
+
+function RecordingRedirect() {
+  const { recordingId } = useParams()
+  return <Navigate to={`/assistant/recordings/${recordingId}`} replace />
+}
 
 function LoadingSpinner() {
   return (
@@ -147,14 +156,17 @@ export default function App() {
                   <Route path="editor/bulk" element={<BulkEditorPage />} />
                   <Route path="editor/photos" element={<PhotoEditorPage />} />
                   <Route element={<ModuleGate module="ai" />}>
-                    <Route path="editor/ai" element={<AiEditorPage />} />
-                    <Route path="changes" element={<ChangesPage />} />
+                    <Route path="editor/ai" element={<KeepQuery to="/assistant" />} />
+                    <Route path="changes" element={<Navigate to="/assistant?panel=inbox" replace />} />
                     <Route path="planner" element={<PlannerPage />} />
                     <Route path="planner/:planId" element={<PlanViewPage />} />
+                    <Route path="assistant" element={<AssistantPage />} />
+                    <Route path="assistant/:threadId" element={<AssistantPage />} />
                   </Route>
                   <Route element={<ModuleGate module="recorder" />}>
-                    <Route path="recorder" element={<RecorderPage />} />
-                    <Route path="recorder/:recordingId" element={<RecordingPage />} />
+                    <Route path="assistant/recordings/:recordingId" element={<RecordingPage />} />
+                    <Route path="recorder" element={<Navigate to="/assistant?panel=threads" replace />} />
+                    <Route path="recorder/:recordingId" element={<RecordingRedirect />} />
                   </Route>
                   <Route element={<ModuleGate module="reminders" />}><Route path="reminders" element={<RemindersPage />} /></Route>
                   <Route element={<ModuleGate module="documents" />}><Route path="documents" element={<DocumentsPage />} /></Route>

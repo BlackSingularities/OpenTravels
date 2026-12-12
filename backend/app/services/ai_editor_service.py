@@ -438,9 +438,11 @@ def _before_for_change(user_id: int, travel_id: Optional[str], change: dict, is_
     return None
 
 
-async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], prompt: str, apply_policy: str, files: list, purposes: Optional[list] = None, incoming: Optional[dict] = None, is_admin: bool = False) -> dict:
+async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], prompt: str, apply_policy: str, files: list, purposes: Optional[list] = None, incoming: Optional[dict] = None, is_admin: bool = False, assistant: Optional[dict] = None) -> dict:
     """``incoming`` (``{instructions, context}``) is given when the text comes from
-    outside, such as an e-mail, and the result goes to the pool of pending changes."""
+    outside, such as an e-mail, and the result goes to the pool of pending changes.
+    ``assistant`` (``{rules, context, history}``) is given by the Assistant's chat: the
+    model also answers in ``reply`` and may ask for ``tasks`` (see assistant_service)."""
     from .ai_providers import chat, resolve
     from .text_style import NO_DASH_RULE
 
@@ -456,8 +458,10 @@ async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], pro
             + "\n\n" + NO_DASH_RULE
             + "\n\nDatabase context:\n"
             # Messages from outside only ever become record proposals (pool), so they skip the rest of the app.
-            + json.dumps({**_read_context(user_id, travel_id, mode, is_admin, full=not incoming), **(incoming["context"] if incoming else {})}, ensure_ascii=False, default=str)
-            + "\n\n" + (incoming["instructions"] if incoming else "User prompt:\n")
+            + json.dumps({**_read_context(user_id, travel_id, mode, is_admin, full=not incoming), **(incoming["context"] if incoming else {}),
+                          **((assistant or {}).get("context") or {})}, ensure_ascii=False, default=str)
+            + ("\n\n" + assistant["rules"] + "\n\nConversation so far (oldest first):\n" + (assistant.get("history") or "(this is the first message)") if assistant else "")
+            + "\n\n" + (incoming["instructions"] if incoming else ("The person's new message:\n" if assistant else "User prompt:\n"))
             + (prompt or "")
         ),
     }]
@@ -565,7 +569,7 @@ async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], pro
     # Takes up to minutes; the server keeps answering others meanwhile.
     response = await run_in_threadpool(chat, provider, payload)
     from .ai_usage_service import record_usage, response_cost
-    record_usage(user_id, response_cost(response), "mail" if incoming else "ai_editor_draft", {"model": model, "provider": provider["id"]})
+    record_usage(user_id, response_cost(response), "mail" if incoming else ("assistant" if assistant else "ai_editor_draft"), {"model": model, "provider": provider["id"]})
     choice = (response.get("choices") or [{}])[0]
     message = choice.get("message", {}).get("content") or "{}"
     draft = _extract_json(message)
@@ -575,6 +579,10 @@ async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], pro
     draft.setdefault("confidence", 0)
     draft.setdefault("changes", [])
     draft.setdefault("warnings", [])
+    if not isinstance(draft.get("reply"), str):
+        draft["reply"] = ""
+    if not isinstance(draft.get("tasks"), list):
+        draft["tasks"] = []
     if not isinstance(draft.get("changes"), list):
         draft["changes"] = []
     draft["changes"] = [c for c in draft["changes"] if isinstance(c, dict)]

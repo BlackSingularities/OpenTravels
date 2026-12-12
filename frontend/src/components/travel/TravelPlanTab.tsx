@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { CalendarDays, Pencil } from '../icons/symbols'
 import PlanDocument from '../../features/plan/PlanDocument'
 import PlanView from '../../features/plan-view/PlanView'
@@ -12,17 +11,14 @@ type Page = 'plan' | 'scratch'
  * - „Brudnopis” — the block document where everything goes in (text, pasted tables, images, clippings).
  *   It lives only in the travel editor.
  * - „Plan” — the visualisation AI builds from the scratchpad and the trip's real records.
- *   Read in the travel view (with ticking items off into real data), generated in the editor.
+ *   Read in the travel view (with ticking items off into real data); only the Assistant generates it.
  */
 export default function TravelPlanTab({ travelId, editable = false }: { travelId: string; editable?: boolean }) {
   const key = `travel-plan-page:${travelId}`
   const [page, setPage] = useState<Page>(() => (sessionStorage.getItem(key) as Page) || 'plan')
   const go = (p: Page) => { setPage(p); try { sessionStorage.setItem(key, p) } catch { /* ignore */ } }
 
-  if (!editable) return <>
-    <PlanView key={travelId} travelId={travelId} />
-    <p className="tpv-edit-link"><Link to={`/travel/${travelId}/edit?tab=plan`}><Pencil size={14} />{t('Brudnopis i generowanie planu')}</Link></p>
-  </>
+  if (!editable) return <PlanView key={travelId} travelId={travelId} />
 
   return <div className="tpv-workspace">
     <div className="segmented tpv-pages" role="tablist" aria-label={t('Plan podróży')}>
@@ -31,7 +27,7 @@ export default function TravelPlanTab({ travelId, editable = false }: { travelId
     </div>
     {page === 'scratch'
       ? <>
-        <p className="tpv-scratch-hint">{t('Wrzucaj tu wszystko: notatki, wklejone rozkłady i tabele, zrzuty map, bilety, linki. Na stronie „Plan” AI ułoży z tego — oraz z lotów, noclegów i składu ekipy — plan dzień po dniu.')}</p>
+        <p className="tpv-scratch-hint">{t('Wrzucaj tu wszystko: notatki, wklejone rozkłady i tabele, zrzuty map, bilety, linki. Asystent ułoży z tego — oraz z lotów, noclegów i składu ekipy — plan dzień po dniu.')}</p>
         <PlanDocument key={travelId} travelId={travelId} editable />
       </>
       : <PlanView key={travelId} travelId={travelId} editable />}

@@ -16,7 +16,6 @@ const PAGE_TITLES: Array<[string, string, string?]> = [
   ['/statistics/airports', t('Statystyki transportu'), t('Analiza')],
   ['/statistics', t('Statystyki ogólne'), t('Analiza')],
   ['/editor/photos', t('Edytor zdjęć'), t('Ustawienia i edycja')],
-  ['/editor/ai', 'Edytor AI', t('Ustawienia i edycja')],
   ['/editor/bulk', t('Edytor zbiorczy'), t('Ustawienia i edycja')],
   ['/editor', t('Edytor podróży'), t('Ustawienia i edycja')],
   ['/travel/new', t('Nowa podróż'), t('Ustawienia i edycja')],
@@ -34,7 +33,8 @@ const PAGE_TITLES: Array<[string, string, string?]> = [
   ['/planner', t('Generator planów'), t('Plany')],
   ['/reminders', t('Przypomnienia'), t('Plany')],
   ['/documents', t('Dokumenty'), t('Plany')],
-  ['/changes', t('Do zatwierdzenia'), t('Plany')],
+  ['/assistant/recordings', t('Nagranie'), t('Asystent')],
+  ['/assistant', t('Asystent')],
 ]
 
 type Layout = 'grid' | 'table'

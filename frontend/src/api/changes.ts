@@ -1,5 +1,4 @@
 import client from './client'
-import type { AiDraft } from './ai'
 
 export interface PendingChange {
   id: string
@@ -23,7 +22,7 @@ export interface PendingChange {
 
 export interface ChangeSource {
   id: string
-  kind: 'mail' | 'editor'
+  kind: 'mail' | 'editor' | 'assistant'
   title: string
   sender: string
   receivedAt: string
@@ -53,8 +52,6 @@ export interface ChangeBatch {
 export const changesApi = {
   list: () => client.get('/pool').then(r => r.data as { pools: ChangePool[]; history: ChangeBatch[] }),
   count: () => client.get('/pool/count').then(r => r.data as { total: number; pools: Record<string, number> }),
-  keepDraft: (draft: AiDraft, changeIds: string[]) =>
-    client.post('/pool/draft', { draft, changeIds }).then(r => r.data as { items: number }),
   edit: (id: string, data: Record<string, unknown>) => client.patch(`/pool/items/${id}`, { data }),
   apply: (pool: string, items: PendingChange[]) =>
     client.post(`/pool/${pool}/apply`, { items: Object.fromEntries(items.map(i => [i.id, i.revision])) })

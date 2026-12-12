@@ -186,8 +186,8 @@ def test_ticket_goes_to_the_booking_and_joins_existing_ones(trip, client, admin_
 def test_edit_and_counts_over_http(trip, client, admin_token):
     travel_id, flight_id = trip
     headers = {"Authorization": f"Bearer {admin_token}"}
-    body = {"draft": draft(travel_id, update(flight_id, flight(flight_id), departureTime="2031-05-01T12:00")), "changeIds": ["c0"]}
-    assert client.post("/api/pool/draft", headers=headers, json=body).json()["items"] == 1
+    stored = pool.store(UID, draft(travel_id, update(flight_id, flight(flight_id), departureTime="2031-05-01T12:00")), kind="assistant", title="x")
+    assert stored["items"] == 1 and len(stored["itemIds"]) == 1
     assert client.get("/api/pool/count", headers=headers).json()["pools"][travel_id] == 1
     item = pool_of(travel_id)["items"][0]
     r = client.patch(f"/api/pool/items/{item['id']}", headers=headers, json={"data": {**item["before"], "departureTime": "2031-05-01T11:00", "notes": "nowe"}})

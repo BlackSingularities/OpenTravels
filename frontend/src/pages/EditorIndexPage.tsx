@@ -275,10 +275,10 @@ export default function EditorIndexPage() {
               <Eye size={12} /> {t('Podgląd')}
             </Link>
             {hasAi && <button
-              onClick={() => navigate(`/editor/ai?travel=${selected.id}`)}
+              onClick={() => navigate(`/assistant?travel=${selected.id}`)}
               style={{ display: 'block', width: '100%', textAlign: 'center', fontSize: '0.75rem', padding: '0.4rem', borderRadius: 6, background: 'var(--bg-secondary)', color: 'var(--text-secondary)', border: '1px solid var(--border-color)', cursor: 'pointer' }}
             >
-              <Bot size={12} /> {t('Edytor AI')}
+              <Bot size={12} /> {t('Asystent')}
             </button>}
             <Link
               to="/editor/bulk"

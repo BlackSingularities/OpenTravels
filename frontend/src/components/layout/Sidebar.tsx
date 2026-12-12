@@ -23,7 +23,6 @@ const NAV_GROUPS: { title: string; items: NavEntry[] }[] = [
     items: [
       { to: '/dashboard', icon: 'dashboard', label: t('Pulpit'), end: true },
       { to: '/journey', icon: 'route', label: t('Oś czasu') },
-      { to: '/recorder', icon: 'recorder', label: t('Rejestrator'), module: 'recorder' },
       { to: '/map', icon: 'map', label: t('Mapa świata') },
       { to: '/gallery', icon: 'gallery', label: t('Galeria') },
     ],
@@ -197,6 +196,11 @@ export default function Sidebar() {
         <TravelJump onNavigate={closeOnMobile} />
 
         <nav className="sidebar-nav">
+          {modules?.ai && (
+            <div className="nav-section nav-section--assistant">
+              <NavItem entry={{ to: '/assistant', icon: 'ai', label: t('Asystent') }} count={pending.total} onClick={closeOnMobile} />
+            </div>
+          )}
           {NAV_GROUPS.map(group => (
             <div className="nav-section" key={group.title}>
               <div className="nav-section-title">{group.title}</div>
@@ -234,7 +238,6 @@ export default function Sidebar() {
             {modules?.reminders && <NavItem entry={{ to: '/reminders', icon: 'clock', label: t('Przypomnienia') }} count={reminders?.due} onClick={closeOnMobile} />}
             {modules?.documents && <NavItem entry={{ to: '/documents', icon: 'folder', label: t('Dokumenty') }} onClick={closeOnMobile} />}
             {modules?.ai && <NavItem entry={{ to: '/planner', icon: 'planner', label: t('Generator planów') }} onClick={closeOnMobile} />}
-            {modules?.ai && <NavItem entry={{ to: '/changes', icon: 'check', label: t('Do zatwierdzenia') }} count={pending.total} onClick={closeOnMobile} />}
           </div>
         </nav>
 
@@ -256,11 +259,6 @@ export default function Sidebar() {
                 <NavLink to="/editor" end className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`} onClick={closeOnMobile}>
                   <span>{t('Edytor podróży')}</span>
                 </NavLink>
-                {modules?.ai && (
-                  <NavLink to="/editor/ai" className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`} onClick={closeOnMobile}>
-                    <span>{t('Edytor AI')}</span>
-                  </NavLink>
-                )}
                 <NavLink to="/editor/bulk" className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`} onClick={closeOnMobile}>
                   <span>{t('Edytor zbiorczy')}</span>
                 </NavLink>

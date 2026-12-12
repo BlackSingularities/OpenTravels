@@ -7,8 +7,6 @@ export const planViewApi = {
   save: (travelId: string, view: PlanViewDoc): Promise<PlanViewDoc> =>
     client.put(`/editor/travels/${travelId}/plan-view`, view).then(r => r.data),
   /** scope: all | frame | day:RRRR-MM-DD — saves the result and keeps the previous version for undo. */
-  generate: (travelId: string, scope: string): Promise<PlanViewDoc> =>
-    client.post(`/editor/travels/${travelId}/plan-view/generate`, { scope }, { timeout: 420000 }).then(r => r.data),
   undo: (travelId: string): Promise<PlanViewDoc> => client.post(`/editor/travels/${travelId}/plan-view/undo`).then(r => r.data),
   draft: (travelId: string, itemId: string): Promise<{ kind: 'otherTransport' | 'activity' | null; record: Record<string, unknown> }> =>
     client.post(`/editor/travels/${travelId}/plan-view/items/${itemId}/execute`, { dryRun: true }).then(r => r.data),

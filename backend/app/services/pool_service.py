@@ -106,7 +106,7 @@ def store(user_id: int, draft: dict, *, kind: str, title: str, sender: str = "",
     if not joins:
         pool = NEW_PREFIX + uuid.uuid4().hex[:12]
     source_id = uuid.uuid4().hex[:16]
-    count = 0
+    ids: list[str] = []
     with db() as conn:
         conn.execute(
             "INSERT INTO change_sources (id, user_id, pool, kind, title, sender, received_at, data) VALUES (?,?,?,?,?,?,?,?)",
@@ -121,10 +121,11 @@ def store(user_id: int, draft: dict, *, kind: str, title: str, sender: str = "",
                 continue
             for old_id in change.get("replaces") or []:
                 _take_over(conn, user_id, pool, str(old_id), item)
+            item_id = uuid.uuid4().hex[:16]
             conn.execute("INSERT INTO change_items (id, user_id, pool, source_id, data) VALUES (?,?,?,?,?)",
-                         (uuid.uuid4().hex[:16], user_id, pool, source_id, json.dumps(item, ensure_ascii=False)))
-            count += 1
-    return {"sourceId": source_id, "pool": pool, "items": count}
+                         (item_id, user_id, pool, source_id, json.dumps(item, ensure_ascii=False)))
+            ids.append(item_id)
+    return {"sourceId": source_id, "pool": pool, "items": len(ids), "itemIds": ids}
 
 
 def _take_over(conn, user_id: int, pool: str, old_id: str, item: dict) -> None:

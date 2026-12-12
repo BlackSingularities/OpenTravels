@@ -1,3 +1,4 @@
+import { askAssistant } from '../assistant/askAssistant'
 import { useModule } from '../../hooks/useInstance'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -19,7 +20,6 @@ import RichText from './RichText'
 import { CalloutBlock, ChecklistBlock, DaysBlock, SheetBlock } from './blocks/SimpleBlocks'
 import MapBlock from './blocks/MapBlock'
 import { ImageBlock, uploadPlanImages } from './blocks/ImageBlock'
-import AiBlockDialog, { type AiKind } from './AiBlockDialog'
 import { BLOCK_LABEL, blockId, newBlock, outline, planToBlocks } from './planModel'
 import { clearSlash, currentStyle, format, onActiveEditorChange, splitAtSlash, toggleTaskList } from './ribbonTarget'
 import '../../styles/pages/travel-plan.css'
@@ -50,7 +50,6 @@ export default function PlanDocument({ travelId, editable = false }: { travelId:
   const [restored, setRestored] = useState(false)
   const [activeId, setActiveId] = useState<string | null>(null)
   const [paste, setPaste] = useState<{ payload?: PastePayload; after?: string | null; replace?: string } | null>(null)
-  const [ai, setAi] = useState<{ kind: AiKind; after?: string | null } | null>(null)
   const [slash, setSlash] = useState<{ rect: DOMRect; blockId: string } | null>(null)
   const history = useRef<{ past: PlanBlock[][]; future: PlanBlock[][]; lastPush: number }>({ past: [], future: [], lastPush: 0 })
   const draftKey = `travel-plan-draft-v2:${travelId}`
@@ -174,20 +173,19 @@ export default function PlanDocument({ travelId, editable = false }: { travelId:
   }
 
   /* ── slash menu: split the text block at the "/" line ── */
-  const pickFromSlash = (choice: PlanBlockType | 'paste' | `ai-${AiKind}`) => {
+  const pickFromSlash = (choice: PlanBlockType | 'paste') => {
     if (!slash) return
     const parts = splitAtSlash()
     const id = slash.blockId
     setSlash(null)
     const before = parts?.before ?? ''; const after = parts?.after ?? ''
-    const created = choice === 'paste' || choice.startsWith('ai-') ? null : newBlock(choice as PlanBlockType, people)
+    const created = choice === 'paste' ? null : newBlock(choice as PlanBlockType, people)
     const pieces: PlanBlock[] = []
     pieces.push({ id, type: 'text', md: before })
     if (created) pieces.push(created)
     if (after.trim()) pieces.push({ id: blockId(), type: 'text', md: after })
     update(prev => { const i = prev.findIndex(b => b.id === id); return i < 0 ? prev : [...prev.slice(0, i), ...pieces, ...prev.slice(i + 1)] })
     if (choice === 'paste') setPaste({ after: id })
-    else if (choice.startsWith('ai-')) setAi({ kind: choice.slice(3) as AiKind, after: id })
     else if (created) setActiveId(created.id)
   }
 
@@ -230,7 +228,8 @@ export default function PlanDocument({ travelId, editable = false }: { travelId:
   return <section className={`travel-plan plan-doc${editable ? ' is-editing' : ''}`} aria-label={t('Plan podróży')}>
     {editable && <Ribbon state={state} savedAt={savedAt} onSave={save} onUndo={undo} onRedo={redo}
       canUndo={history.current.past.length > 0} canRedo={history.current.future.length > 0}
-      onInsert={entry => insert(entry)} onPaste={() => setPaste({ after: activeId })} onAi={hasAi ? k => setAi({ kind: k, after: activeId }) : undefined} />}
+      onInsert={entry => insert(entry)} onPaste={() => setPaste({ after: activeId })}
+      assistantHref={hasAi ? askAssistant(travelId, t('Uporządkuj brudnopis planu tej podróży: ')) : undefined} />}
 
     <div className="plan-doc-layout">
       <article className="plan-page">
@@ -242,8 +241,7 @@ export default function PlanDocument({ travelId, editable = false }: { travelId:
         {restored && <p className="plan-restored" role="status">{t('Przywrócono niezapisane zmiany z tej karty przeglądarki. Zapiszą się same za chwilę.')}</p>}
 
         {visible.length === 0 && (editable
-          ? <Starter onPick={kinds => { const made = kinds.map(k => newBlock(k, people)); update(made); setActiveId(made[0].id) }}
-              onAi={hasAi ? k => setAi({ kind: k, after: null }) : undefined} onPaste={() => setPaste({ after: null })} />
+          ? <Starter onPick={kinds => { const made = kinds.map(k => newBlock(k, people)); update(made); setActiveId(made[0].id) }} onPaste={() => setPaste({ after: null })} />
           : <div className="plan-empty-read"><MapIcon size={26} /><h2>{t('Plan jest jeszcze pusty')}</h2><p>{t('Zapisz tu trasę, rozpiskę dni i listę rzeczy do załatwienia przed wyjazdem.')}</p>
             <Link className="btn-primary" to={`/travel/${travelId}/edit?tab=plan`}><Pencil size={14} />{t('Zacznij planować')}</Link></div>)}
 
@@ -280,7 +278,6 @@ export default function PlanDocument({ travelId, editable = false }: { travelId:
         if (days.length) toDays(days, paste.after)
         setPaste(null)
       }} />}
-    {ai && <AiBlockDialog kind={ai.kind} travelId={travelId} blocks={blocks} onClose={() => setAi(null)} onResult={b => { insertAfter(ai.after, b); setAi(null) }} />}
   </section>
 }
 
@@ -325,8 +322,8 @@ function Inserter({ onInsert, onBefore, first, last }: { onInsert: (entry: PlanB
   </div>
 }
 
-function SlashMenu({ rect, onPick, onClose }: { rect: DOMRect; onPick: (c: PlanBlockType | 'paste' | `ai-${AiKind}`) => void; onClose: () => void }) {
-  const options: Array<{ id: PlanBlockType | 'paste' | `ai-${AiKind}`; label: string; hint: string; icon: typeof Type }> = [
+function SlashMenu({ rect, onPick, onClose }: { rect: DOMRect; onPick: (c: PlanBlockType | 'paste') => void; onClose: () => void }) {
+  const options: Array<{ id: PlanBlockType | 'paste'; label: string; hint: string; icon: typeof Type }> = [
     { id: 'image', label: t('Obrazy i wycinki'), hint: t('zrzuty map, rozkłady, bilety'), icon: ImagePlus },
     { id: 'map', label: t('Mapka wyjazdu'), hint: t('miejsca i przejazdy z cenami'), icon: MapIcon },
     { id: 'days', label: t('Rozpiska dni'), hint: t('plan dzień po dniu'), icon: CalendarDays },
@@ -335,8 +332,6 @@ function SlashMenu({ rect, onPick, onClose }: { rect: DOMRect; onPick: (c: PlanB
     { id: 'callout', label: t('Ramka'), hint: t('wskazówka albo ostrzeżenie'), icon: Lightbulb },
     { id: 'divider', label: t('Separator'), hint: t('linia oddzielająca'), icon: Minus },
     { id: 'paste', label: t('Wklej plan z arkusza'), hint: t('Excel, Google Sheets, terminarz'), icon: ClipboardPaste },
-    { id: 'ai-map', label: t('Mapka z opisu (AI)'), hint: t('z tekstu powstaje trasa'), icon: Sparkles },
-    { id: 'ai-days', label: t('Rozpiska z tekstu (AI)'), hint: t('porządkuje notatki po dniach'), icon: Sparkles },
   ]
   const [i, setI] = useState(0)
   useEffect(() => {
@@ -359,15 +354,11 @@ function SlashMenu({ rect, onPick, onClose }: { rect: DOMRect; onPick: (c: PlanB
   </div>
 }
 
-function Starter({ onPick, onAi, onPaste }: { onPick: (k: PlanBlockType[]) => void; onAi?: (k: AiKind) => void; onPaste: () => void }) {
+function Starter({ onPick, onPaste }: { onPick: (k: PlanBlockType[]) => void; onPaste: () => void }) {
   return <div className="plan-starter">
     <h2>{t('Od czego zaczynamy?')}</h2>
     <div className="plan-starter-grid">
       <button type="button" onClick={() => onPick(['text', 'map', 'days', 'checklist'])}><MapIcon size={20} /><b>{t('Pełny plan wyjazdu')}</b><span>{t('Wstęp, mapka trasy, rozpiska dni i lista przygotowań — do wypełnienia.')}</span></button>
-      {onAi && <>
-        <button type="button" onClick={() => onAi('map')}><Sparkles size={20} /><b>{t('Mapka z opisu')}</b><span>{t('Opisz trasę i przejazdy, a mapka z cenami powstanie sama.')}</span></button>
-        <button type="button" onClick={() => onAi('days')}><Sparkles size={20} /><b>{t('Rozpiska z notatek')}</b><span>{t('Wklej luźny tekst lub maila — zostanie ułożony po dniach.')}</span></button>
-      </>}
       <button type="button" onClick={onPaste}><ClipboardPaste size={20} /><b>{t('Wklej z arkusza')}</b><span>{t('Plan z Excela lub Google Sheets razem z kolorami.')}</span></button>
       <button type="button" onClick={() => onPick(['text'])}><Type size={20} /><b>{t('Pusta strona')}</b><span>{t('Pisz jak w edytorze tekstu; „/” wstawia kartę.')}</span></button>
     </div>
@@ -376,9 +367,9 @@ function Starter({ onPick, onAi, onPaste }: { onPick: (k: PlanBlockType[]) => vo
 
 /* ── ribbon ───────────────────────────────────────────────────────────── */
 
-function Ribbon({ state, savedAt, onSave, onUndo, onRedo, canUndo, canRedo, onInsert, onPaste, onAi }: {
+function Ribbon({ state, savedAt, onSave, onUndo, onRedo, canUndo, canRedo, onInsert, onPaste, assistantHref }: {
   state: SaveState; savedAt: Date | null; onSave: () => void; onUndo: () => void; onRedo: () => void; canUndo: boolean; canRedo: boolean
-  onInsert: (entry: PlanBlockType) => void; onPaste: () => void; onAi?: (k: AiKind) => void
+  onInsert: (entry: PlanBlockType) => void; onPaste: () => void; assistantHref?: string
 }) {
   const [style, setStyle] = useState<ReturnType<typeof currentStyle>>(null)
   useEffect(() => {
@@ -422,8 +413,7 @@ function Ribbon({ state, savedAt, onSave, onUndo, onRedo, canUndo, canRedo, onIn
       {b(t('Wklej plan z arkusza (albo Ctrl+V poza tekstem)'), <ClipboardPaste size={16} />, onPaste, { label: t('Wklej') })}
     </div>
     <div className="plan-rb-group is-ai" aria-label="AI">
-      {onAi && b(t('Mapka wyjazdu z opisu (AI)'), <Sparkles size={16} />, () => onAi('map'), { label: t('Mapka z AI') })}
-      {onAi && b(t('Rozpiska dni z tekstu (AI)'), <Sparkles size={16} />, () => onAi('days'), { label: t('Dni z AI') })}
+      {assistantHref && <Link className="plan-rb has-label" to={assistantHref} title={t('Poproś Asystenta o mapkę, rozpiskę dni albo uporządkowanie notatek')}><Sparkles size={16} /><span>{t('Asystent')}</span></Link>}
     </div>
     <div className={`plan-rb-status is-${state}`} role="status">
       {state === 'saving' ? <LoaderCircle size={14} className="plan-spin-icon" /> : state === 'error' ? <CloudOff size={14} /> : state === 'saved' ? <Check size={14} /> : null}
