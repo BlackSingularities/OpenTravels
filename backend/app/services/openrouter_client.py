@@ -53,7 +53,7 @@ def chat_completion(payload: dict, api_key: str, base: str = OPENROUTER_API) -> 
         affordable = int(match.group(1)) if match else None
         if not affordable or affordable < MIN_USABLE_MAX_TOKENS or affordable >= payload["max_tokens"]:
             raise RuntimeError(
-                "Za mało środków na koncie OpenRouter, aby wygenerować podgląd — to nie kwestia ilości "
+                "Za mało środków na koncie OpenRouter, aby wygenerować podgląd. To nie kwestia ilości "
                 "danych, tylko limitu kredytów. Doładuj konto na https://openrouter.ai/settings/credits."
             ) from exc
         retry_payload = {**payload, "max_tokens": affordable - 200}

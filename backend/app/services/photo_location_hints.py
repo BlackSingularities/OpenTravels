@@ -27,6 +27,7 @@ from .. import modules
 from ..instance import home_timezone
 from ..database import db
 from .derived_fields import _as_coord, _tz_for
+from ..i18n import t
 
 # how far from the photo's moment a record still counts as a hint
 WINDOW = timedelta(hours=6)
@@ -259,9 +260,10 @@ def _transport_hints(ds, moment: datetime) -> List[Dict[str, Any]]:
             frac = (moment - dep).total_seconds() / max(1.0, (arr - dep).total_seconds())
             track = (_load_flight_gps(rec) if kind == "flight" else _load_transport_gps(rec)) or []
             pos = _along(track, frac) if len(track) >= 2 else (_great_circle(fc, tc, frac) if kind == "flight" else _along([fc, tc], frac))
-            what = "w samolocie" if kind == "flight" else "w drodze"
+            what = t("w samolocie") if kind == "flight" else t("w drodze")
             h = _hint(kind, title, pos, moment, moment, tz=ftz,
-                      detail=f"{what} — {round(frac * 100)}% trasy" + (" (wg śladu GPX)" if len(track) >= 2 else " (szacunek po linii)"),
+                      detail=t("{what}, {pct}% trasy (wg śladu GPX)" if len(track) >= 2 else "{what}, {pct}% trasy (szacunek po linii)",
+                             what=what, pct=round(frac * 100)),
                       travel_id=travel_id, ref=ref, score=0.9 if len(track) >= 2 else 0.75, span=span)
             if h:
                 out.append(h)
@@ -387,8 +389,8 @@ def _photo_hints(user_id: int, ds, moment: datetime, exclude: set) -> List[Dict[
         place_tz = _tz_for(c) or tz
         d = (at - moment).total_seconds() / 60
         manual = p.get("gpsSource") == "manual"
-        h = _hint("photo", p.get("location") or p.get("filename") or "Zdjęcie", c, at, moment, tz=place_tz,
-                  detail=("lokalizacja ustawiona ręcznie" if manual else "GPS z pliku") + f" · {p.get('filename') or ''}",
+        h = _hint("photo", p.get("location") or p.get("filename") or t("Zdjęcie"), c, at, moment, tz=place_tz,
+                  detail=t("lokalizacja ustawiona ręcznie · {file}" if manual else "GPS z pliku · {file}", file=p.get("filename") or ""),
                   travel_id=p.get("travelId"), ref=p.get("id"),
                   score=(0.55 if manual else 0.7) * _closeness(d, 45) + 0.2)
         if h:

@@ -5,6 +5,9 @@ from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from typing import Optional
 
+from html import escape
+
+from ..i18n import current, t
 from .user_service import get_smtp_settings
 
 logger = logging.getLogger(__name__)
@@ -21,46 +24,49 @@ def _smtp_config() -> Optional[dict]:
 
 
 def _html_email(title: str, heading: str, body_html: str, btn_text: str, btn_url: str) -> str:
+    url = escape(btn_url, quote=True)
+    lang = current()
     return f"""<!DOCTYPE html>
-<html lang="pl">
+<html lang="{lang}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{escape(title)}</title>
 <style>
-  body {{ margin:0; padding:0; background:#f4f6fb; font-family: -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; }}
-  .wrap {{ max-width:560px; margin:40px auto; background:#fff; border-radius:16px; overflow:hidden; box-shadow:0 4px 24px rgba(0,0,0,.08); }}
-  .header {{ background:linear-gradient(135deg,#6d28d9,#4f46e5); padding:36px 40px 28px; text-align:center; }}
-  .header h1 {{ margin:0; color:#fff; font-size:1.6rem; font-weight:700; }}
-  .header p {{ margin:6px 0 0; color:rgba(255,255,255,.75); font-size:.9rem; }}
-  .body {{ padding:36px 40px; }}
-  .body h2 {{ margin:0 0 12px; font-size:1.2rem; color:#1e1b4b; }}
-  .body p {{ margin:0 0 20px; color:#4b5563; line-height:1.6; }}
-  .btn {{ display:inline-block; background:linear-gradient(135deg,#6d28d9,#4f46e5); color:#fff!important;
-         text-decoration:none; padding:14px 32px; border-radius:10px; font-weight:600; font-size:1rem; }}
-  .footer {{ padding:20px 40px 28px; text-align:center; color:#9ca3af; font-size:.8rem; }}
-  .divider {{ height:1px; background:#e5e7eb; margin:28px 0; }}
+  body {{ margin:0; padding:0; background:#f3f1ec; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; }}
+  .wrap {{ max-width:560px; margin:40px auto; background:#fff; border-radius:14px; overflow:hidden; border:1px solid #e4e0d6; }}
+  .header {{ background:#14233c; padding:28px 40px 22px; text-align:center; }}
+  .header h1 {{ margin:0; color:#fff; font-size:1.45rem; font-weight:700; letter-spacing:.01em; }}
+  .header p {{ margin:6px 0 0; color:#d9a77c; font-size:.88rem; }}
+  .body {{ padding:32px 40px; }}
+  .body h2 {{ margin:0 0 12px; font-size:1.15rem; color:#14233c; }}
+  .body p {{ margin:0 0 18px; color:#46506a; line-height:1.6; }}
+  .btn {{ display:inline-block; background:#b5622f; color:#fff!important; text-decoration:none;
+         padding:13px 30px; border-radius:10px; font-weight:600; font-size:1rem; }}
+  .footer {{ padding:18px 40px 26px; text-align:center; color:#8d93a3; font-size:.8rem; }}
+  .divider {{ height:1px; background:#e4e0d6; margin:26px 0; }}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="header">
-    <h1>Travels 2.0</h1>
-    <p>Twój pamiętnik podróżnika</p>
+    <h1>OpenTravels</h1>
+    <p>{t("Twój dziennik podróży")}</p>
   </div>
   <div class="body">
     <h2>{heading}</h2>
     {body_html}
-    <div style="text-align:center;margin:28px 0">
-      <a class="btn" href="{btn_url}">{btn_text}</a>
+    <div style="text-align:center;margin:26px 0">
+      <a class="btn" href="{url}">{escape(btn_text)}</a>
     </div>
     <div class="divider"></div>
-    <p style="font-size:.8rem;color:#9ca3af">
-      Jeśli przycisk nie działa, skopiuj ten link do przeglądarki:<br>
-      <a href="{btn_url}" style="color:#6d28d9;word-break:break-all">{btn_url}</a>
+    <p style="font-size:.8rem;color:#8d93a3">
+      {t("Jeśli przycisk nie działa, skopiuj ten link do przeglądarki:")}<br>
+      <a href="{url}" style="color:#b5622f;word-break:break-all">{escape(btn_url)}</a>
     </p>
   </div>
   <div class="footer">
-    Travels 2.0 &bull; Ten email został wygenerowany automatycznie.
+    OpenTravels &bull; {t("Ten e-mail został wygenerowany automatycznie.")}
   </div>
 </div>
 </body>
@@ -74,16 +80,14 @@ def smtp_configured() -> bool:
 def send_activation_email(to_email: str, username: str, activation_url: str) -> tuple[bool, Optional[str]]:
     cfg = _smtp_config()
     if not cfg:
-        return False, "SMTP nie jest skonfigurowane"
-    subject = "Aktywuj swoje konto — Travels 2.0"
+        return False, t("SMTP nie jest skonfigurowane")
+    subject = t("Aktywuj swoje konto w OpenTravels")
     body = _html_email(
         title=subject,
-        heading=f"Cześć, {username}!",
-        body_html=f"""<p>Twoje konto w <strong>Travels 2.0</strong> zostało zatwierdzone
-przez administratora. Kliknij przycisk poniżej, aby aktywować konto i zacząć
-zapisywać swoje przygody!</p>
-<p>Link jest ważny przez <strong>72 godziny</strong>.</p>""",
-        btn_text="Aktywuj konto",
+        heading=t("Cześć, {name}!", name=escape(username)),
+        body_html="<p>" + t("Administrator zatwierdził Twoje konto w OpenTravels. Kliknij przycisk poniżej, aby je aktywować.") + "</p>"
+        + "<p>" + t("Link jest ważny przez 72 godziny.") + "</p>",
+        btn_text=t("Aktywuj konto"),
         btn_url=activation_url,
     )
     return _send_detailed(cfg, to_email, subject, body)
@@ -92,16 +96,14 @@ zapisywać swoje przygody!</p>
 def send_password_reset_email(to_email: str, username: str, reset_url: str) -> tuple[bool, Optional[str]]:
     cfg = _smtp_config()
     if not cfg:
-        return False, "SMTP nie jest skonfigurowane"
-    subject = "Ustaw nowe hasło — Travels 2.0"
+        return False, t("SMTP nie jest skonfigurowane")
+    subject = t("Ustaw nowe hasło w OpenTravels")
     body = _html_email(
         title=subject,
-        heading=f"Cześć, {username}!",
-        body_html="""<p>Otrzymaliśmy prośbę o ustawienie nowego hasła do Twojego konta
-w <strong>Travels 2.0</strong>. Kliknij przycisk poniżej i wpisz nowe hasło.</p>
-<p>Link jest ważny przez <strong>24 godziny</strong> i działa tylko raz. Jeśli to nie Ty
-prosiłeś o zmianę — zignoruj tę wiadomość, hasło pozostanie bez zmian.</p>""",
-        btn_text="Ustaw nowe hasło",
+        heading=t("Cześć, {name}!", name=escape(username)),
+        body_html="<p>" + t("Otrzymaliśmy prośbę o ustawienie nowego hasła do Twojego konta w OpenTravels. Kliknij przycisk poniżej i wpisz nowe hasło.") + "</p>"
+        + "<p>" + t("Link jest ważny przez 24 godziny i działa tylko raz. Jeśli to nie Ty prosisz o zmianę, zignoruj tę wiadomość, a hasło pozostanie bez zmian.") + "</p>",
+        btn_text=t("Ustaw nowe hasło"),
         btn_url=reset_url,
     )
     return _send_detailed(cfg, to_email, subject, body)
@@ -111,14 +113,13 @@ def send_registration_notification(admin_email: str, username: str, user_email: 
     cfg = _smtp_config()
     if not cfg:
         return False
-    subject = f"Nowa rejestracja: {username} — Travels 2.0"
+    subject = t("Nowa rejestracja w OpenTravels: {name}", name=username)
     body = _html_email(
         title=subject,
-        heading="Nowe konto czeka na zatwierdzenie",
-        body_html=f"""<p>Użytkownik <strong>{username}</strong> ({user_email}) zarejestrował się
-w Travels 2.0 i czeka na zatwierdzenie przez administratora.</p>
-<p>Kliknij poniżej, aby przejść do panelu admina.</p>""",
-        btn_text="Panel admina",
+        heading=t("Nowe konto czeka na zatwierdzenie"),
+        body_html="<p>" + t("Użytkownik {name} ({email}) założył konto i czeka na zatwierdzenie przez administratora.",
+                             name=f"<strong>{escape(username)}</strong>", email=escape(user_email)) + "</p>",
+        btn_text=t("Panel administratora"),
         btn_url=f"{_admin_url()}/admin",
     )
     return _send(cfg, admin_email, subject, body)
@@ -128,7 +129,7 @@ def send(to: str, subject: str, heading: str, body_html: str, btn_text: str, btn
     """Any message in the common layout. None when sent, otherwise the reason."""
     cfg = _smtp_config()
     if not cfg:
-        return "Wysyłka poczty nie jest skonfigurowana"
+        return t("Wysyłka poczty nie jest skonfigurowana")
     ok, why = _send_detailed(cfg, to, subject, _html_email(subject, heading, body_html, btn_text, btn_url))
     return None if ok else why
 

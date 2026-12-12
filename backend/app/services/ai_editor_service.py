@@ -28,6 +28,7 @@ from .openrouter_client import (
     setting_float as _setting_float,
 )
 from .user_service import get_ai_settings
+from ..i18n import t
 
 
 MAX_AI_FILE_BYTES = 100 * 1024 * 1024
@@ -549,8 +550,8 @@ async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], pro
         draft["warnings"] = []
     if truncated:
         draft["warnings"].append(
-            "Odpowiedź AI była długa i mogła zostać skrócona — sprawdź, czy wszystkie pozycje są kompletne, "
-            "a w razie potrzeby podziel polecenie na mniejsze części."
+            t("Odpowiedź AI była długa i mogła zostać skrócona. Sprawdź, czy wszystkie pozycje są kompletne, "
+              "a w razie potrzeby podziel polecenie na mniejsze części.")
         )
     for change in draft["changes"]:
         before = _before_for_change(user_id, draft.get("travelId"), change)
@@ -600,7 +601,7 @@ async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], pro
                 "section": "photo",
                 "action": "create",
                 "targetId": None,
-                "title": f"Dodaj zdjęcie {item['filename']}",
+                "title": t("Dodaj zdjęcie {name}", name=item["filename"]),
                 "reason": "Plik oznaczono jako zdjęcie do galerii.",
                 "attachmentIds": [item["id"]],
                 "data": {"description": Path(item["filename"]).stem},
@@ -615,7 +616,7 @@ async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], pro
                 "section": "otherTransport",
                 "action": "create",
                 "targetId": None,
-                "title": f"Dodaj trasę GPX {item['filename']}",
+                "title": t("Dodaj trasę GPX {name}", name=item["filename"]),
                 "reason": "Plik GPX nie został przypisany przez model, więc utworzono bezpieczną propozycję trasy.",
                 "attachmentIds": [item["id"]],
                 "data": {
@@ -902,7 +903,7 @@ def validate_ai_draft(user_id: int, draft: dict, accepted_change_ids: Optional[l
 def apply_ai_draft(user_id: int, draft: dict, accepted_change_ids: list[str], apply_policy: str = "empty_only") -> dict:
     validation = validate_ai_draft(user_id, draft, accepted_change_ids)
     if not validation["valid"]:
-        raise ValueError("Nie można zapisać zmian: " + " ".join(validation["errors"]))
+        raise ValueError(t("Nie można zapisać zmian: {reasons}", reasons=" ".join(validation["errors"])))
     accepted = set(accepted_change_ids)
     changes = [c for c in draft.get("changes", []) if c.get("id") in accepted]
     travel_id = draft.get("travelId")

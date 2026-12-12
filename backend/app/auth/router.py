@@ -21,6 +21,7 @@ from .. import instance
 from ..services import invite_service
 from ..services.email_service import send_registration_notification, send_password_reset_email
 from starlette.concurrency import run_in_threadpool
+from ..i18n import t
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -80,8 +81,8 @@ async def register(request: Request, body: RegisterRequest, bg: BackgroundTasks)
 
     return {
         "status": "pending",
-        "message": "Konto zostało założone. Poczekaj na zatwierdzenie przez administratora. "
-                   "Po zatwierdzeniu otrzymasz link aktywacyjny.",
+        "message": t("Konto zostało założone. Poczekaj na zatwierdzenie przez administratora. "
+                      "Po zatwierdzeniu otrzymasz link aktywacyjny."),
     }
 
 
@@ -118,8 +119,8 @@ async def forgot_password(request: Request, body: ForgotPasswordRequest):
         await run_in_threadpool(send_password_reset_email, user.email, user.username, url)
     return {
         "status": "ok",
-        "message": "Jeśli konto istnieje, wysłaliśmy na jego adres link do ustawienia nowego hasła. "
-                   "Nie dotarł? Administrator może wygenerować link ręcznie.",
+        "message": t("Jeśli konto istnieje, wysłaliśmy na jego adres link do ustawienia nowego hasła. "
+                      "Nie dotarł? Administrator może wygenerować link ręcznie."),
     }
 
 

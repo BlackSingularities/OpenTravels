@@ -149,9 +149,30 @@ def _anthropic_headers(p: dict) -> dict:
 
 # ── chat ────────────────────────────────────────────────────────────────────
 
+ENGLISH_OUTPUT = (
+    "Language: write every text meant for the reader (titles, descriptions, notes, summaries, tips, warnings) "
+    "in English, even where the instructions above say Polish. Keep JSON keys, ids, dates and the listed "
+    "enum values exactly as specified."
+)
+
+
+def _with_language(payload: dict) -> dict:
+    """Prompts are written in Polish; an English installation or request gets English text back."""
+    from ..i18n import current
+    if current() != "en":
+        return payload
+    messages = list(payload.get("messages") or [])
+    first = next((i for i, m in enumerate(messages) if m.get("role") == "system" and isinstance(m.get("content"), str)), None)
+    if first is None:
+        messages.insert(0, {"role": "system", "content": ENGLISH_OUTPUT})
+    else:
+        messages[first] = {**messages[first], "content": messages[first]["content"] + "\n\n" + ENGLISH_OUTPUT}
+    return {**payload, "messages": messages}
+
+
 def chat(p: dict, payload: dict) -> dict:
     """Send an OpenAI-style payload to provider ``p`` (from ``resolve``)."""
-    payload = {**payload, "model": payload.get("model") or p["model"]}
+    payload = _with_language({**payload, "model": payload.get("model") or p["model"]})
     if payload.get("temperature") is None and p.get("temperature") is not None:
         payload["temperature"] = p["temperature"]
     if p["kind"] == "anthropic":

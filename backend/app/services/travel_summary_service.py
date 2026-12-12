@@ -423,7 +423,7 @@ def generate_summary(user_id: int, travel_id: str, scope: str = "all", city: Opt
         raise ValueError("Nie znaleziono podróży")
     if not metrics.get("cities"):
         raise ValueError(
-            "Podróż nie ma żadnych miast — uzupełnij odwiedzone miasta, noclegi lub aktywności, "
+            "Podróż nie ma żadnych miast. Uzupełnij odwiedzone miasta, noclegi lub aktywności, "
             "a potem wygeneruj podsumowanie."
         )
 

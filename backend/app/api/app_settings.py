@@ -6,6 +6,7 @@ from ..dependencies import get_admin_user
 from ..services.user_service import User, get_smtp_settings, save_smtp_settings, get_ai_settings, save_ai_settings
 from ..services.ai_editor_service import list_openrouter_models
 from ..services.ai_providers import PROVIDERS, base_setting, key_setting, list_models, providers_overview
+from ..i18n import t
 
 router = APIRouter(prefix="/api/settings", tags=["settings"])
 
@@ -59,10 +60,10 @@ async def test_smtp(_: User = Depends(get_admin_user)):
     from ..services.email_service import _smtp_config, _send
     cfg = _smtp_config()
     if not cfg:
-        return {"success": False, "error": "SMTP nie skonfigurowane"}
+        return {"success": False, "error": t("SMTP nie skonfigurowane")}
     test_to = cfg.get("smtp_admin_email") or cfg.get("smtp_user")
-    ok = _send(cfg, test_to, "Test SMTP — Travels 2.0",
-               "<p>Konfiguracja SMTP działa poprawnie.</p>")
+    ok = _send(cfg, test_to, t("Test SMTP w OpenTravels"),
+               "<p>" + t("Konfiguracja SMTP działa poprawnie.") + "</p>")
     return {"success": ok, "to": test_to}
 
 

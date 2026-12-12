@@ -179,9 +179,9 @@ def _signals(profile: dict) -> list[str]:
         out.append(f"Typowy wyjazd trwa około {pace['avgTripDays']:.0f} dni.")
     if pace["activitiesPerDay"]:
         if pace["activitiesPerDay"] >= 2:
-            out.append(f"Intensywne tempo — średnio {pl(pace['activitiesPerDay'], 2)} zaplanowanych punktów dziennie.")
+            out.append(f"Intensywne tempo, średnio {pl(pace['activitiesPerDay'], 2)} zaplanowanych punktów dziennie.")
         elif pace["activitiesPerDay"] < 1:
-            out.append(f"Spokojne tempo — średnio {pl(pace['activitiesPerDay'], 2)} punktu dziennie.")
+            out.append(f"Spokojne tempo, średnio {pl(pace['activitiesPerDay'], 2)} punktu dziennie.")
     if budget["avgPerDayPln"]:
         out.append(f"Średni koszt dnia: {budget['avgPerDayPln']:.0f} PLN.")
     for entry in budget["categoryShare"][:2]:

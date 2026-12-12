@@ -48,7 +48,7 @@ def _friendly_error(detail: str) -> str:
                 "(np. samochód poza drogą albo pociąg z dala od torów). Przesuń współrzędne bliżej "
                 "drogi/torów albo dodaj punkt pośredni, klikając mapę.")
     if "not mapped" in d or "datafile" in d or "no data" in d:
-        return ("Silnik tras nie ma danych dla tego obszaru — pobierz segmenty tego regionu "
+        return ("Silnik tras nie ma danych dla tego obszaru. Pobierz segmenty tego regionu "
                 "na serwerze BRouter (pliki .rd5).")
     return f"Silnik tras zwrócił błąd: {detail[:200]}"
 

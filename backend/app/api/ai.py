@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
+from .. import i18n
 from ..dependencies import get_current_user
 from ..services.user_service import User, get_effective_user_id
 from ..services import ai_editor_service as svc
@@ -80,8 +81,9 @@ async def apply_ai_editor(body: ApplyBody, current_user: User = Depends(get_curr
 
 @router.post("/editor/validate")
 async def validate_ai_editor(body: ValidateBody, current_user: User = Depends(get_current_user)):
-    return svc.validate_ai_draft(
+    result = svc.validate_ai_draft(
         get_effective_user_id(current_user.id),
         body.draft,
         body.acceptedChangeIds or None,
     )
+    return {**result, "errors": i18n.localize(result.get("errors", [])), "warnings": i18n.localize(result.get("warnings", []))}

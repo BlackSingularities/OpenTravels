@@ -29,6 +29,7 @@ from .. import instance, modules
 from ..database import db
 from . import ai_editor_service, pool_service
 from .user_service import _decrypt_setting, _encrypt_setting, _now_iso, get_effective_user_id
+from ..i18n import t
 
 logger = logging.getLogger(__name__)
 
@@ -198,7 +199,7 @@ def outlook_start(user_id: int, client_id: str) -> dict:
         raise MailboxError("Identyfikator aplikacji ma postać xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx")
     answer = _ms("devicecode", client_id=client_id, scope=MS_SCOPE)
     if "device_code" not in answer:
-        raise MailboxError("Microsoft odrzucił identyfikator aplikacji: " + str(answer.get("error_description", "")).split("\n")[0][:200])
+        raise MailboxError(t("Microsoft odrzucił identyfikator aplikacji: {why}", why=str(answer.get("error_description", "")).split("\n")[0][:200]))
     _device_codes[user_id] = (client_id, answer["device_code"])
     return {"code": answer["user_code"], "url": answer["verification_uri"], "interval": answer.get("interval", 5)}
 
