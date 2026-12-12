@@ -173,7 +173,7 @@ export default function RegistryList<T>(p: RegistryListProps<T>) {
           <div className="reg-range">
             {p.ranges!.flatMap(r => (['from', 'to'] as const).map(end => (
               <label key={`${r.key}:${end}`}>
-                <span>{r.label} {end === 'from' ? 'od' : 'do'}</span>
+                <span>{r.label} {end === 'from' ? t('od') : t('do')}</span>
                 <input type={r.kind} min={r.kind === 'number' ? 0 : undefined} value={range[`${r.key}:${end}`] ?? ''}
                   placeholder={r.kind === 'number' ? (end === 'from' ? '0' : '∞') : undefined}
                   onChange={e => setRange(v => ({ ...v, [`${r.key}:${end}`]: e.target.value }))} />

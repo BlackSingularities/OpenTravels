@@ -69,7 +69,7 @@ export default function OverviewTab({ go, ping }: { go: (entry: AdminTab) => voi
     })
     if (ping.state === 'slow' || ping.state === 'error') items.push({
       key: 'ping', icon: Gauge, tone: ping.state === 'error' ? 'bad' : 'warn', tab: 'system', action: t('System'),
-      text: ping.state === 'error' ? 'API nie odpowiada na sondę gotowości' : `API odpowiada wolno (${ping.ms} ms)`,
+      text: ping.state === 'error' ? t('API nie odpowiada na sondę gotowości') : t('API odpowiada wolno ({ms} ms)', { ms: ping.ms ?? 0 }),
     })
     return items
   }, [users, system, ping, instance])

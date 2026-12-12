@@ -26,7 +26,7 @@ import {
 } from './buildJourney'
 import { ActivityCard, ArrivalRow, CarStrip, CheckoutRow, FlightPass, PurchaseReceipt, RideTicket, StayCard, formatMinutes, km } from './tickets'
 import QueuedImage from '../../components/ui/QueuedImage'
-import { locale, t } from '../../i18n'
+import { locale, t, tn } from '../../i18n'
 
 /** Recorded GPS tracks keyed like journey item ids: flight-<id>, ride-<id>, car-<id>. */
 type GpsIndex = Map<string, LatLng[]>
@@ -321,8 +321,8 @@ const Hero = memo(function Hero({ travel, journey }: { travel: Travel; journey: 
       <div className="jr-facts">
         <FactGroup icon="calendar" title={t('Czas')}>
           <div className="jr-fact-big">
-            <Figure value={days} label={days === 1 ? t('dzień') : 'dni'} />
-            <Figure value={timer.nights} label={timer.nights === 1 ? 'noc' : 'nocy'} />
+            <Figure value={days} label={tn(days, 'dzień', 'dni', 'dni')} />
+            <Figure value={timer.nights} label={tn(timer.nights, 'noc', 'noce', 'nocy')} />
           </div>
           <FactRows rows={[
             [stays > 0, t('Miasta z noclegiem'), String(stays)],
@@ -541,7 +541,7 @@ const DayRail = memo(function DayRail({ day, until }: { day: JourneyDay; until?:
         <div className="jr-rail-head is-outside">
           <span className="jr-rail-outside">{day.index < 1 ? t('Przed podróżą') : t('Po podróży')}</span>
           {day.index < 1 && (
-            <span className="jr-rail-label num">{1 - day.index} {1 - day.index === 1 ? t('dzień') : 'dni'} {t('przed wyjazdem')}</span>
+            <span className="jr-rail-label num">{1 - day.index} {tn(1 - day.index, 'dzień', 'dni', 'dni')} {t('przed wyjazdem')}</span>
           )}
         </div>
       )}

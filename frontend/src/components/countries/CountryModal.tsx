@@ -3,7 +3,7 @@ import { Globe, Calendar, Building2 } from 'lucide-react'
 import { Plane } from '../icons/vehicleIcons'
 import AppModal from '../ui/AppModal'
 import type { TravelSummary } from '../../types'
-import { t } from '../../i18n'
+import { t, tn } from '../../i18n'
 
 /** One visited country, aggregated from the travels list. */
 export interface CountryData {
@@ -37,11 +37,11 @@ export function CountryModal({ country, onClose }: { country: CountryData; onClo
             <div className="expense-modal-grid">
               <div className="expense-modal-field">
                 <div className="expense-modal-field-label"><Plane size={12} />{t('Liczba wizyt')}</div>
-                <div className="expense-modal-field-value">{country.visits} {country.visits === 1 ? 'wizyta' : 'wizyt'}</div>
+                <div className="expense-modal-field-value">{country.visits} {tn(country.visits, 'wizyta', 'wizyty', 'wizyt')}</div>
               </div>
               <div className="expense-modal-field">
                 <div className="expense-modal-field-label"><Calendar size={12} />{t('Łączne dni')}</div>
-                <div className="expense-modal-field-value">{country.totalDays} {country.totalDays === 1 ? t('dzień') : 'dni'}</div>
+                <div className="expense-modal-field-value">{country.totalDays} {tn(country.totalDays, 'dzień', 'dni', 'dni')}</div>
               </div>
               {country.citiesCount > 0 && (
                 <div className="expense-modal-field">

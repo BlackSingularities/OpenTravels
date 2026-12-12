@@ -23,7 +23,7 @@ import AiBlockDialog, { type AiKind } from './AiBlockDialog'
 import { BLOCK_LABEL, blockId, newBlock, outline, planToBlocks } from './planModel'
 import { clearSlash, currentStyle, format, onActiveEditorChange, splitAtSlash, toggleTaskList } from './ribbonTarget'
 import '../../styles/pages/travel-plan.css'
-import { locale, t } from '../../i18n'
+import { locale, t, tn } from '../../i18n'
 
 const ICON: Record<PlanBlockType, typeof Type> = {
   text: Type, callout: Lightbulb, days: CalendarDays, sheet: Table2, checklist: ListTodo, map: MapIcon, divider: Minus, image: ImagePlus,
@@ -236,7 +236,7 @@ export default function PlanDocument({ travelId, editable = false }: { travelId:
       <article className="plan-page">
         <header className="plan-page-head">
           <h1>{travel.name}</h1>
-          <p>{fmtRange(travel)}{travel.participants?.length ? `, ${travel.participants.length} ${travel.participants.length === 1 ? 'osoba' : travel.participants.length < 5 ? 'osoby' : t('osób')}` : ''}</p>
+          <p>{fmtRange(travel)}{travel.participants?.length ? `, ${travel.participants.length} ${tn(travel.participants.length, 'osoba', 'osoby', 'osób')}` : ''}</p>
           {!editable && <Link className="btn-secondary plan-edit-link" to={`/travel/${travelId}/edit?tab=plan`}><Pencil size={14} />{t('Edytuj w edytorze')}</Link>}
         </header>
         {restored && <p className="plan-restored" role="status">{t('Przywrócono niezapisane zmiany z tej karty przeglądarki. Zapiszą się same za chwilę.')}</p>}

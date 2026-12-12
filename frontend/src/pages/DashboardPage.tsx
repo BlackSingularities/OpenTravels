@@ -16,28 +16,16 @@ import { useCountUp } from '../hooks/useCountUp'
 import { useTopBarSlot } from '../hooks/useTopBarSlot'
 import BarStats from '../components/ui/BarStats'
 import type { AppIconName } from '../components/icons/AppIcon'
-import { locale, t } from '../i18n'
+import { locale, t, tn } from '../i18n'
 
 function CountUp({ value }: { value: number }) {
   const v = useCountUp(value)
   return <>{Math.round(v).toLocaleString(locale)}</>
 }
 
-function pluralizeDni(n: number) {
-  if (n === 1) return t('dzień')
-  if (n >= 2 && n <= 4) return 'dni'
-  return 'dni'
-}
-function pluralizeWizyt(n: number) {
-  if (n === 1) return 'wizyta'
-  if (n >= 2 && n <= 4) return 'wizyty'
-  return 'wizyt'
-}
-function pluralizePodrozy(n: number) {
-  if (n === 1) return t('podróż')
-  if (n >= 2 && n <= 4) return t('podróże')
-  return t('podróży')
-}
+const pluralizeDni = (n: number) => tn(n, 'dzień', 'dni', 'dni')
+const pluralizeWizyt = (n: number) => tn(n, 'wizyta', 'wizyty', 'wizyt')
+const pluralizePodrozy = (n: number) => tn(n, 'podróż', 'podróże', 'podróży')
 
 export default function DashboardPage() {
   // wide screens: the summary figures replace the page title in the app top bar
@@ -157,7 +145,7 @@ export default function DashboardPage() {
                     <h4>{t(cont.name)}</h4>
                     <div className="continent-stats">
                       <span className="stat-highlight"><strong>{cont.totalDays}</strong> {pluralizeDni(cont.totalDays)}</span>
-                      <span>{cont.countriesCount} {cont.countriesCount === 1 ? 'kraj' : cont.countriesCount < 5 ? 'kraje' : t('krajów')}</span>
+                      <span>{cont.countriesCount} {tn(cont.countriesCount, 'kraj', 'kraje', 'krajów')}</span>
                       <span>{cont.travels} {pluralizePodrozy(cont.travels)}</span>
                       <span>{Math.round(cont.totalExpenses).toLocaleString(locale)} PLN</span>
                     </div>

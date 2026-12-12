@@ -19,7 +19,7 @@ import { getLinkedTransports, type LinkedTransportRef } from '../../utils/linked
 import { isImageFile } from '../../utils/fileType'
 import FileDropArea from '../../components/ui/FileDropArea'
 import { EdAdd, EdBadge, EdChips, EdDays, EdEmpty, EdLoading, EdRow, EdStep, fmtMoney, sumPln, useEdToast } from '../../features/editor-kit/EditorKit'
-import { t } from '../../i18n'
+import { t, tn } from '../../i18n'
 
 interface StepExpensesProps {
   travelId: string
@@ -448,7 +448,7 @@ export default function StepExpenses({ travelId, tripStart }: StepExpensesProps)
             ]}
             badges={<>
               {linked.length > 0 && <EdBadge tone="info" title={linked.map(l => l.label).filter(Boolean).join(', ') || t('Powiązany transport')}>
-                <Link2 size={11} />{linked.length === 1 ? 'przejazd' : t('{linked} przejazdy', { linked: linked.length })}{item.sharedCost ? ` ${t('· wspólny koszt')}` : ''}</EdBadge>}
+                <Link2 size={11} />{linked.length} {tn(linked.length, 'przejazd', 'przejazdy', 'przejazdów')}{item.sharedCost ? ` ${t('· wspólny koszt')}` : ''}</EdBadge>}
               {photos > 0 && <EdBadge title={t('Podpięte zdjęcia')}><ImagePlus size={11} />{photos}</EdBadge>}
             </>}
             price={item.price ? fmtMoney(Number(item.price), item.currency || 'PLN') : undefined}

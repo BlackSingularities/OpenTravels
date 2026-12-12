@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Trash2, AlertTriangle } from 'lucide-react'
 import { adminApi } from '../../api/auth'
-import { t } from '../../i18n'
+import { t, tn } from '../../i18n'
 
 const CONFIRM_WORD = t('USUŃ')
 
@@ -42,9 +42,7 @@ export default function GalleryDangerZone() {
       <div className="admin-media-orphan-row">
         <AlertTriangle size={15} className="admin-media-orphan-icon" />
         <span>
-          {t('Galeria zawiera')} <strong>{count}</strong> {count === 1 ? t('zdjęcie') : t('zdjęć')}. Wyczyszczenie usuwa je
-          wszystkie (używane i nieużywane) razem z plikami — nie da się cofnąć. Okładki podróży, zdjęcia noclegów
-          i pamiątek zostają nietknięte, bo są zapisane osobno.
+          {t('Galeria zawiera')} <strong>{count}</strong> {tn(count, 'zdjęcie', 'zdjęcia', 'zdjęć')}. {t('Wyczyszczenie usuwa je wszystkie (używane i nieużywane) razem z plikami — nie da się cofnąć. Okładki podróży, zdjęcia noclegów i pamiątek zostają nietknięte, bo są zapisane osobno.')}
         </span>
         {!open && (
           <button className="btn-admin-action btn-admin-action--red" onClick={() => setOpen(true)} disabled={count === 0}>

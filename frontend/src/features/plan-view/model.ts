@@ -1,5 +1,5 @@
 import type { PlanViewDoc, PvDay, PvFacts, PvItem, PvMode, PvPoint } from './types'
-import { locale, t } from '../../i18n'
+import { locale, t, tn } from '../../i18n'
 
 export const MODE_LABEL: Record<PvMode, string> = {
   walk: t('Pieszo'), train: t('Pociąg'), bus: t('Autobus'), ferry: t('Prom'), metro: t('Metro'), tram: t('Tramwaj'),
@@ -135,4 +135,4 @@ export function progress(view: PlanViewDoc) {
   return { done, all }
 }
 
-export const ageLabel = (age?: number) => age == null ? '' : age === 1 ? '1 rok' : age % 10 >= 2 && age % 10 <= 4 && (age % 100 < 10 || age % 100 >= 20) ? `${age} lata` : `${age} lat`
+export const ageLabel = (age?: number) => age == null ? '' : `${age} ${tn(age, 'rok', 'lata', 'lat')}`

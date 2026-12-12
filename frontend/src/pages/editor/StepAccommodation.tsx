@@ -14,7 +14,7 @@ import { accommodationNights, effectiveCheckIn, effectiveCheckOut } from '../../
 import { EdAdd, EdBadge, EdDays, EdEmpty, EdLoading, EdRow, EdStep, fmtMoney, fmtShortDate, fmtTime, sumPln, useEdToast } from '../../features/editor-kit/EditorKit'
 import FileDropArea from '../../components/ui/FileDropArea'
 import BookingFields, { bookingForm, bookingPayload, type BookingForm } from '../../components/forms/BookingFields'
-import { t } from '../../i18n'
+import { t, tn } from '../../i18n'
 
 interface StepAccommodationProps {
   travelId: string
@@ -322,7 +322,7 @@ export default function StepAccommodation({ travelId, onDataChange, tripStart }:
               item.provider,
             ]}
             badges={<>
-              {n > 0 && <EdBadge>{n} {n === 1 ? 'noc' : n < 5 ? 'noce' : 'nocy'}</EdBadge>}
+              {n > 0 && <EdBadge>{n} {tn(n, 'noc', 'noce', 'nocy')}</EdBadge>}
               {actual && <EdBadge tone="info" title={t('Wpisane rzeczywiste zameldowanie lub wymeldowanie')}>{t('rzeczywiste')}</EdBadge>}
             </>}
             price={item.price ? fmtMoney(Number(item.price), item.currency || 'PLN') : undefined}

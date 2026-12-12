@@ -14,7 +14,7 @@ import Note, { factIcon, parseNote } from '../../components/ui/StructuredNote'
 import RouteMap, { greatCircle, toLatLng, type LatLng } from './RouteMap'
 import type { Photo } from '../../types'
 import QueuedImage from '../../components/ui/QueuedImage'
-import { locale, t } from '../../i18n'
+import { locale, t, tn } from '../../i18n'
 
 // ── shared bits ─────────────────────────────────────────────────────────────
 
@@ -388,7 +388,7 @@ export function StayCard({ item, onOpenPhoto, onOpen }: { item: Extract<JourneyI
       {pin && <RouteMap layers={[]} pins={[{ at: pin, color: '#2c64a8' }]} className="jr-ticket-map" />}
       <CostStub cost={stay.cost} label={t('Pobyt')}>
         {stay.perNightPln != null && stay.nights > 1 && (
-          <span className="jr-stub-split num">{formatCurrency(Math.round(stay.perNightPln))} / noc</span>
+          <span className="jr-stub-split num">{formatCurrency(Math.round(stay.perNightPln))} {t('/ noc')}</span>
         )}
       </CostStub>
     </article>
@@ -403,7 +403,7 @@ export function CheckoutRow({ item }: { item: Extract<JourneyItem, { kind: 'chec
       <AppIcon name="logout" size={15} />
       <span>{t('Wymeldowanie')}</span>
       <strong>{item.stay.acc.name}</strong>
-      <span className="jr-slim-meta">{item.stay.nights} {item.stay.nights === 1 ? 'noc' : item.stay.nights < 5 ? 'noce' : 'nocy'}</span>
+      <span className="jr-slim-meta">{item.stay.nights} {tn(item.stay.nights, 'noc', 'noce', 'nocy')}</span>
     </div>
   )
 }

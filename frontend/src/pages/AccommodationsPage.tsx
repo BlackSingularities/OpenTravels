@@ -88,7 +88,7 @@ function StayTile({ row, onOpen }: { row: StayRow; onOpen: () => void }) {
         {acc.price ? (
           <span className="reg-price num">
             {formatPriceWithPln(acc.price, acc.currency || 'PLN', acc.pricePln)}
-            {row.perNight && <small>{formatCurrency(row.perNight)} / noc</small>}
+            {row.perNight && <small>{formatCurrency(row.perNight)} {t('/ noc')}</small>}
           </span>
         ) : null}
       </span>

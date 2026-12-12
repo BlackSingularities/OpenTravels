@@ -22,7 +22,7 @@ import type { Photo } from '../../types'
 import QueuedImage from '../../components/ui/QueuedImage'
 import { purchaseCategoryIcon } from '../../config/purchaseIcons'
 import { JourneyHero } from '../../features/journey/JourneyView'
-import { t } from '../../i18n'
+import { t, tn } from '../../i18n'
 
 interface Props { travel: any; travelId: string; onOpenPhotos?: () => void; onPickDay?: (date: string) => void }
 
@@ -136,7 +136,7 @@ function AccommodationCard({ acc }: { acc: any }) {
   const provider = acc.provider || acc.usługodawca
 
   const amenities = [
-    acc.beds      && `${acc.beds} ${acc.beds === 1 ? t('łóżko') : acc.beds < 5 ? t('łóżka') : t('łóżek')}`,
+    acc.beds      && `${acc.beds} ${tn(acc.beds, 'łóżko', 'łóżka', 'łóżek')}`,
     acc.kitchen   && t('Kuchnia'),
     acc.wifi      && 'WiFi',
     acc.airConditioning && t('Klimatyzacja'),
@@ -268,7 +268,7 @@ function AccommodationCard({ acc }: { acc: any }) {
             <div className="accommodation-price-value">{formatPriceWithPln(acc.price, acc.currency, acc.pricePln)}</div>
             {perNight !== null && (
               <div className="accommodation-price-per-night">
-                {formatPriceWithPln(perNight, acc.currency, acc.pricePln && nights ? acc.pricePln / nights : undefined)} / noc
+                {formatPriceWithPln(perNight, acc.currency, acc.pricePln && nights ? acc.pricePln / nights : undefined)} {t('/ noc')}
               </div>
             )}
           </div>
@@ -679,7 +679,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos, onPickDay 
                         </div>
                         <div className="transport-type-info">
                           <div className="transport-type-name">{cfg.label}</div>
-                          <div className="transport-type-count">{items.length} {items.length === 1 ? 'przejazd' : 'przejazdy'}</div>
+                          <div className="transport-type-count">{items.length} {tn(items.length, 'przejazd', 'przejazdy', 'przejazdów')}</div>
                         </div>
                       </div>
                       <div className="transport-type-stats">
@@ -756,7 +756,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos, onPickDay 
                   <div className="souvenir-category-name">
                     {type.charAt(0).toUpperCase() + type.slice(1)}
                   </div>
-                  <div className="souvenir-category-count">{count} szt.</div>
+                  <div className="souvenir-category-count">{count} {t('szt.')}</div>
                   <div className="souvenir-category-value">{formatCurrency(total)}</div>
                 </div>
               )

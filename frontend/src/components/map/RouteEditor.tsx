@@ -310,7 +310,7 @@ export default function RouteEditor({
     if (!gpx) return
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([gpx], { type: 'application/gpx+xml' }))
-    a.download = `${(title || 'trasa').replace(/[^\p{L}\p{N}_-]+/gu, '_')}.gpx`
+    a.download = `${(title || t('trasa')).replace(/[^\p{L}\p{N}_-]+/gu, '_')}.gpx`
     a.click()
     URL.revokeObjectURL(a.href)
   }
@@ -517,8 +517,7 @@ export default function RouteEditor({
                   <span>{t('Kontekst podróży na mapie')}</span>
                 </label>
                 <div className="gs-sub">
-                  {contextLines.length} {t('innych tras ·')} {shownPins.filter(p => p.kind === 'stay').length} {t('noclegów ·')} {shownPins.filter(p => p.kind === 'activity').length} {t('aktywności ·')} {shownPins.filter(p => p.kind === 'photo').length} {t('zdjęć')}{date ? ` z ${date}` : ''}.
-                  Kliknij punkt kontekstu, aby poprowadzić przez niego trasę.
+                  {contextLines.length} {t('innych tras ·')} {shownPins.filter(p => p.kind === 'stay').length} {t('noclegów ·')} {shownPins.filter(p => p.kind === 'activity').length} {t('aktywności ·')} {shownPins.filter(p => p.kind === 'photo').length} {t('zdjęć')}{date ? ` z ${date}` : ''}. {t('Kliknij punkt kontekstu, aby poprowadzić przez niego trasę.')}
                 </div>
               </section>
             )}

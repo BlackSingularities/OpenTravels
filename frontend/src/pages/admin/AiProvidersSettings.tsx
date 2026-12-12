@@ -109,7 +109,7 @@ export default function AiProvidersSettings() {
 
   return (
     <AdminPanel
-      title="Modele AI"
+      title={t('Modele AI')}
       aside={ai && <span className={`adm-status adm-status--${mainReady ? 'green' : 'red'}`}>{mainReady ? `${byId[slots!.main.provider]?.label}` : 'nieskonfigurowane'}</span>}
     >
       {isLoading || !slots ? <AdminLoading /> : (
@@ -165,7 +165,7 @@ export default function AiProvidersSettings() {
             const s = slots[slot]
             return (
               <fieldset key={slot} className="adm-ai-slot">
-                <legend>{slot === 'main' ? 'Model główny' : 'Model rejestratora GPS'}</legend>
+                <legend>{slot === 'main' ? t('Model główny') : 'Model rejestratora GPS'}</legend>
                 <p className="adm-hint">
                   {slot === 'main'
                     ? t('Edytor AI, podsumowania podróży i generator planów. Edytor czyta zdjęcia i bilety — wybierz model z wejściem obrazów.')
@@ -213,7 +213,7 @@ export default function AiProvidersSettings() {
                   placeholder={t('Filtruj {list} modeli {label} — wybór trafi do: {x}', { list: list.length, label: byId[pickProvider]?.label ?? '', x: pickFor === 'main' ? t('model główny') : 'rejestrator' })}
                   aria-label={t('Filtruj modele')} />
               </label>
-              <div className="adm-model-list" role="listbox" aria-label="Modele">
+              <div className="adm-model-list" role="listbox" aria-label={t('Modele')}>
                 {filtered.slice(0, 200).map(m => (
                   <button key={m.id} type="button" role="option" aria-selected={slots[pickFor].model === m.id}
                     className="adm-model" onClick={() => setSlot(pickFor, { model: m.id, ...(pickFor === 'recorder' && !slots.recorder.provider ? { provider: pickProvider } : {}) })}>

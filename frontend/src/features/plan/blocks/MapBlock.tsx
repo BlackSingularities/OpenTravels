@@ -9,7 +9,7 @@ import type { PlanBlock, PlanLegOption, PlanMapLeg, PlanMapPlace, PlanTransportM
 import { planId } from '../../../components/travel/plan/planImport'
 import TripMap from './TripMap'
 import { KIND_LABEL, KINDS, MODE_LABEL, MODES, mapTotals, money, optionCost, pickedOption, shortPl } from '../planModel'
-import { t } from '../../../i18n'
+import { t, tn } from '../../../i18n'
 
 type MapBlockT = Extract<PlanBlock, { type: 'map' }>
 
@@ -50,7 +50,7 @@ export default function MapBlock({ block, editable, onChange }: { block: MapBloc
       </div>
       <label className="plan-people"><Users size={14} />
         {editable ? <input type="number" min={1} max={500} value={block.people} onChange={e => set({ people: Math.max(1, Math.min(500, +e.target.value || 1)) })} aria-label={t('Liczba osób')} /> : <b>{block.people}</b>}
-        <span>{block.people === 1 ? 'osoba' : block.people < 5 ? 'osoby' : t('osób')}</span>
+        <span>{tn(block.people, 'osoba', 'osoby', 'osób')}</span>
       </label>
       {editable && <label className="plan-people"><span>{t('Waluta')}</span><input className="is-cur" value={block.currency} maxLength={8} onChange={e => set({ currency: e.target.value.toUpperCase() })} aria-label={t('Domyślna waluta')} /></label>}
     </div>
@@ -71,7 +71,7 @@ export default function MapBlock({ block, editable, onChange }: { block: MapBloc
               <input className="plan-stop-name" value={p.name} placeholder={t('Nazwa miejsca')} onChange={e => setPlace(p.id, { name: e.target.value })} aria-label={t('Nazwa miejsca {i}', { i: i + 1 })} />
               <select value={p.kind} onChange={e => setPlace(p.id, { kind: e.target.value as PlanMapPlace['kind'] })} aria-label={t('Rodzaj miejsca')}>{KINDS.map(k => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}</select>
               <input type="date" value={p.date ?? ''} onChange={e => setPlace(p.id, { date: e.target.value || undefined })} aria-label={t('Data')} />
-              <label className="plan-inline is-nights"><Moon size={13} /><input type="number" min={0} max={365} value={p.nights ?? ''} placeholder="noce" onChange={e => setPlace(p.id, { nights: e.target.value === '' ? undefined : Math.max(0, +e.target.value) })} aria-label={t('Liczba nocy')} /></label>
+              <label className="plan-inline is-nights"><Moon size={13} /><input type="number" min={0} max={365} value={p.nights ?? ''} placeholder={t('noce')} onChange={e => setPlace(p.id, { nights: e.target.value === '' ? undefined : Math.max(0, +e.target.value) })} aria-label={t('Liczba nocy')} /></label>
               <span className="plan-stop-tools">
                 <button type="button" className="icon-btn" aria-label={t('Wyżej')} disabled={i === 0} onClick={() => movePlace(i, -1)}><ArrowUp size={14} /></button>
                 <button type="button" className="icon-btn" aria-label={t('Niżej')} disabled={i === block.places.length - 1} onClick={() => movePlace(i, 1)}><ArrowDown size={14} /></button>
@@ -79,7 +79,7 @@ export default function MapBlock({ block, editable, onChange }: { block: MapBloc
               </span>
             </div> : <div className="plan-stop-title">
               <b>{p.name || t('Bez nazwy')}</b>
-              <span className="plan-stop-meta">{[KIND_LABEL[p.kind], p.date && shortPl(p.date), p.nights ? `${p.nights} ${p.nights === 1 ? 'noc' : p.nights < 5 ? 'noce' : 'nocy'}` : ''].filter(Boolean).join(', ')}</span>
+              <span className="plan-stop-meta">{[KIND_LABEL[p.kind], p.date && shortPl(p.date), p.nights ? `${p.nights} ${tn(p.nights, 'noc', 'noce', 'nocy')}` : ''].filter(Boolean).join(', ')}</span>
             </div>}
           </div>
           {editable ? <input className="plan-stop-note" value={p.note ?? ''} placeholder={t('Notatka: adres, co zobaczyć, gdzie zaparkować…')} onChange={e => setPlace(p.id, { note: e.target.value || undefined })} aria-label={t('Notatka do miejsca')} />
@@ -95,10 +95,10 @@ export default function MapBlock({ block, editable, onChange }: { block: MapBloc
     {block.legs.length > 0 && <footer className="plan-mapcard-total">
       <span>{t('Przejazdy razem')}</span>
       {totals.length ? totals.map(tItem => <span key={tItem.currency} className="plan-total-figure">
-        <b>{money(tItem.total, tItem.currency)}</b><small>{t('za')} {block.people} {block.people === 1 ? t('osobę') : block.people < 5 ? 'osoby' : t('osób')}</small>
+        <b>{money(tItem.total, tItem.currency)}</b><small>{t('za')} {block.people} {tn(block.people, 'osobę', 'osoby', 'osób')}</small>
         {block.people > 1 && <><b>{money(tItem.perPerson, tItem.currency)}</b><small>{t('na osobę')}</small></>}
       </span>) : <span className="plan-total-figure"><small>{t('brak cen')}</small></span>}
-      {missing > 0 && <small className="plan-total-note">{missing} {missing === 1 ? 'przejazd' : 'przejazdy'} {t('bez ceny')}</small>}
+      {missing > 0 && <small className="plan-total-note">{missing} {tn(missing, 'przejazd', 'przejazdy', 'przejazdów')} {t('bez ceny')}</small>}
     </footer>}
   </div>
 }
@@ -133,7 +133,7 @@ function LegCard({ leg, block, editable, onChange, onRemove }: { leg: PlanMapLeg
             <input className="is-time" value={o.arrive ?? ''} placeholder={t('przyj.')} onChange={e => setOpt(o.id, { arrive: e.target.value || undefined })} aria-label={t('Przyjazd')} />
             <input className="is-dur" value={o.duration ?? ''} placeholder={t('czas, np. 2 h 10 min')} onChange={e => setOpt(o.id, { duration: e.target.value || undefined })} aria-label={t('Czas przejazdu')} />
             <span className="plan-price-edit">
-              <input type="number" min={0} step="0.01" value={o.price ?? ''} placeholder="cena" onChange={e => setOpt(o.id, { price: e.target.value === '' ? undefined : Math.max(0, +e.target.value), estimated: undefined })} aria-label={t('Cena')} />
+              <input type="number" min={0} step="0.01" value={o.price ?? ''} placeholder={t('cena')} onChange={e => setOpt(o.id, { price: e.target.value === '' ? undefined : Math.max(0, +e.target.value), estimated: undefined })} aria-label={t('Cena')} />
               <input className="is-cur" value={o.currency ?? ''} placeholder={block.currency} maxLength={8} onChange={e => setOpt(o.id, { currency: e.target.value.toUpperCase() || undefined })} aria-label={t('Waluta')} />
               <span className="plan-seg-mini" role="group" aria-label={t('Cena za')}>
                 <button type="button" aria-pressed={o.priceBasis === 'person'} onClick={() => setOpt(o.id, { priceBasis: 'person' })}>{t('za osobę')}</button>

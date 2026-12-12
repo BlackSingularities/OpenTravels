@@ -319,7 +319,7 @@ export default function PhotoInfoPanel({
           <Field label={t('Wyświetlany podgląd')} value={displayed ? `${displayed.w} × ${displayed.h} px` : undefined} hint={t('oryginał nie jest obsługiwany przez przeglądarkę')} wide />
         </div>
         {exif && !exif.available && !exifLoading && (
-          <p className="pv-empty">{t('Plik jest teraz niedostępny')}{isLibrary ? ` ${t('— sprawdź, czy udział NAS jest podmontowany')}` : ''}. Pokazuję dane zapisane w aplikacji.</p>
+          <p className="pv-empty">{t('Plik jest teraz niedostępny')}{isLibrary ? ` ${t('— sprawdź, czy udział NAS jest podmontowany')}` : ''}. {t('Pokazuję dane zapisane w aplikacji.')}</p>
         )}
       </Section>
 

@@ -5,7 +5,7 @@ import { formatDateRange } from '../../utils/formatters'
 import { getFlagEmoji } from '../../utils/countryFlags'
 import { TRANSPORT_CONFIG } from '../../config/constants'
 import AppIcon, { type AppIconName } from '../icons/AppIcon'
-import { locale, t } from '../../i18n'
+import { locale, t, tn } from '../../i18n'
 
 const TravelMiniMap = lazy(() => import('./TravelMiniMap'))
 
@@ -97,7 +97,7 @@ export default function TravelCard({ travel, expensePln }: TravelCardProps) {
               <AppIcon name="calendar" size={14} />
               <span>{dateRange || t('Termin do ustalenia')}</span>
               <span className="travel-card-meta-dot" />
-              <strong>{days} {days === 1 ? t('dzień') : 'dni'}</strong>
+              <strong>{days} {tn(days, 'dzień', 'dni', 'dni')}</strong>
             </div>
           </div>
         </div>

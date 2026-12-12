@@ -12,7 +12,7 @@ import { accommodationNights, effectiveCheckIn, effectiveCheckOut } from '../../
 import ImageWithFallback from '../ui/ImageWithFallback'
 import StructuredNote from '../ui/StructuredNote'
 import { bookingRows } from '../forms/BookingFields'
-import { t } from '../../i18n'
+import { t, tn } from '../../i18n'
 
 export function accommodationAddress(acc: any): string {
   return acc.address || [acc.city, acc.country].filter(Boolean).join(', ')
@@ -177,7 +177,7 @@ export function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => 
                 {field(t('Zameldowanie'), formatDateWithTime(effectiveCheckIn(acc)), <LogIn size={12} />)}
                 {field(t('Wymeldowanie'), formatDateWithTime(effectiveCheckOut(acc)), <LogOut size={12} />)}
                 {field(t('Noce'), nights > 0 ? pluralize(nights, 'noc', 'noce', 'nocy') : null, <Moon size={12} />)}
-                {field(t('Łóżka'), acc.beds ? `${acc.beds} ${acc.beds === 1 ? t('łóżko') : t('łóżka')}` : null, <Bed size={12} />)}
+                {field(t('Łóżka'), acc.beds ? `${acc.beds} ${tn(acc.beds, 'łóżko', 'łóżka', 'łóżek')}` : null, <Bed size={12} />)}
                 {field(t('Piętro'), acc.floor != null && acc.floor !== '' ? (Number(acc.floor) === 0 ? t('Parter') : t('Piętro {floor}', { floor: acc.floor })) : null, <Building2 size={12} />)}
                 {field(t('Usługodawca'), acc.provider, <Hotel size={12} />)}
                 {bookingRows(acc, acc.currency).map(([label, value]) => <Fragment key={label}>{field(label, value)}</Fragment>)}

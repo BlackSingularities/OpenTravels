@@ -13,7 +13,7 @@ import PlanPasteDialog, { type PastePayload } from './PlanPasteDialog'
 import PlanTextView, { highlight, linkify } from './PlanTextView'
 import { daysFromTable, daysFromText, detectDateOrder, gridToCsv, gridToTsv, planId, readableInk, toIsoDate, transposeGrid } from './planImport'
 import { confirm } from '../../ui/confirm'
-import { t } from '../../../i18n'
+import { t, tn } from '../../../i18n'
 
 interface Props {
   sheets: PlanSheet[]
@@ -334,7 +334,7 @@ function SheetGrid({ cells, view, query, editable, fallbackYear, onCells }: {
     <button type="button" className="plan-tb-btn" aria-pressed={active} title={title} aria-label={title} disabled={disabled} onClick={onClick}>{body}</button>
 
   return <>
-    {q && <div className="plan-formula"><span className="plan-hits">{hits} {hits === 1 ? 'trafienie' : t('trafień')}</span></div>}
+    {q && <div className="plan-formula"><span className="plan-hits">{hits} {tn(hits, 'trafienie', 'trafienia', 'trafień')}</span></div>}
     {editable && sel && anchor && selCell && !selCell.x && createPortal(<div className="plan-cell-toolbar" role="toolbar" aria-label={t('Formatowanie komórki {c}{r}', { c: colName(sel.c), r: sel.r + 1 })}
       style={anchor.top > 96 ? { top: anchor.top - 6, left: anchor.left, transform: 'translateY(-100%)' } : { top: anchor.bottom + 6, left: anchor.left }}
       onMouseDown={e => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault() }}>

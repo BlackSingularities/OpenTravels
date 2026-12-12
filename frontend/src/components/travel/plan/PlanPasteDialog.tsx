@@ -3,7 +3,7 @@ import { ClipboardPaste, Table2, FileText, Palette, Link2, Image as ImageIcon, C
 import AppModal from '../../ui/AppModal'
 import type { PlanSheet, TravelPlan } from '../../../types'
 import { analyzePaste, daysFromTable, daysFromText, readableInk, sheetFromAnalysis, shortDate, trimGrid, type PasteAnalysis } from './planImport'
-import { t } from '../../../i18n'
+import { t, tn } from '../../../i18n'
 
 export interface PastePayload { html: string; text: string }
 
@@ -92,8 +92,8 @@ export default function PlanPasteDialog({ initial, replacing, fallbackYear, onCl
         <span className="plan-chip plan-chip--accent">{analysis.kind === 'table' ? <Table2 size={14} /> : <FileText size={14} />}{SOURCE_LABEL[analysis.source]}</span>
         {analysis.kind === 'table' ? <span className="plan-chip"><Rows3 size={14} />{s!.rows} × {s!.cols} · {s!.filled} {t('wypełnionych')}</span> : <span className="plan-chip"><Rows3 size={14} />{s!.rows} {t('linii')}</span>}
         {!!s!.colored && <span className="plan-chip"><Palette size={14} />{s!.colored} {t('kolorowych')}</span>}
-        {!!s!.links && <span className="plan-chip"><Link2 size={14} />{s!.links} {s!.links === 1 ? 'link' : t('linków')}</span>}
-        {!!s!.images && <span className="plan-chip"><ImageIcon size={14} />{s!.images} {s!.images === 1 ? 'obraz' : t('obrazów')}</span>}
+        {!!s!.links && <span className="plan-chip"><Link2 size={14} />{s!.links} {tn(s!.links, 'link', 'linki', 'linków')}</span>}
+        {!!s!.images && <span className="plan-chip"><ImageIcon size={14} />{s!.images} {tn(s!.images, 'obraz', 'obrazy', 'obrazów')}</span>}
         {!!s!.droppedImages && <span className="plan-chip" title={t('Excel kopiuje obrazki jako pliki tymczasowe na dysku — przeglądarka nie ma do nich dostępu. Wstaw je potem ręcznie w komórce.')}><ImageIcon size={14} />{s!.droppedImages} {t('obrazów pominiętych')}</span>}
         {!!(analysis.kind === 'table' ? s!.dateCells : s!.dateLines) && <span className="plan-chip"><CalendarDays size={14} />{analysis.kind === 'table' ? s!.dateCells : s!.dateLines} {t('dat')}</span>}
         {!!s!.refs && <span className="plan-chip"><Sparkles size={14} />{s!.refs} {t('odnośników')}</span>}
@@ -112,7 +112,7 @@ export default function PlanPasteDialog({ initial, replacing, fallbackYear, onCl
             {!!s!.colored && <label className="plan-check"><input type="checkbox" checked={colors} onChange={e => setColors(e.target.checked)} />{t('Zachowaj kolory arkusza')}</label>}
             <label className="plan-check"><input type="checkbox" checked={dropEmpty} onChange={e => setDropEmpty(e.target.checked)} />{t('Usuń puste wiersze i kolumny')}</label>
           </>}
-          {days.length > 0 && !replacing && <label className="plan-check plan-check--accent"><input type="checkbox" checked={toDays} onChange={e => setToDays(e.target.checked)} />{t('Dodaj też')} {days.length} {days.length === 1 ? t('dzień') : 'dni'} {t('do rozpiski (')}{shortDate(days[0].date)} – {shortDate(days[days.length - 1].date)}{analysis.dateOrder === 'md' ? t(', daty miesiąc.dzień') : ''})</label>}
+          {days.length > 0 && !replacing && <label className="plan-check plan-check--accent"><input type="checkbox" checked={toDays} onChange={e => setToDays(e.target.checked)} />{t('Dodaj też')} {days.length} {tn(days.length, 'dzień', 'dni', 'dni')} {t('do rozpiski (')}{shortDate(days[0].date)} – {shortDate(days[days.length - 1].date)}{analysis.dateOrder === 'md' ? t(', daty miesiąc.dzień') : ''})</label>}
         </div>
       </div>
 

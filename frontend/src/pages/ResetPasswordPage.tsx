@@ -86,7 +86,7 @@ export default function ResetPasswordPage() {
               <h2>{t('Nie pamiętasz hasła?')}</h2>
               <p>{t('Podaj email albo nazwę użytkownika — wyślemy link do ustawienia nowego hasła.')}</p>
               <input className="input" type="text" value={email} onChange={e => setEmail(e.target.value)}
-                placeholder="adres@email.pl" autoComplete="email" autoFocus />
+                placeholder="name@example.com" autoComplete="email" autoFocus />
               {formError && <p className="reset-form-error">{formError}</p>}
               <button className="btn btn-primary status-card-action" disabled={busy}>
                 {busy ? t('Wysyłanie…') : t('Wyślij link')}
@@ -108,7 +108,7 @@ export default function ResetPasswordPage() {
             <form className="reset-form" onSubmit={submitPassword}>
               <span className="status-card-icon"><KeyRound size={26} /></span>
               <h2>{t('Nowe hasło')}</h2>
-              <p>{t('Konto')} <strong>{username}</strong>. Po zmianie wszystkie inne sesje zostaną wylogowane.</p>
+              <p>{t('Konto')} <strong>{username}</strong>. {t('Po zmianie wszystkie inne sesje zostaną wylogowane.')}</p>
               <div className="reset-form-pass">
                 <input className="input" type={show ? 'text' : 'password'} value={password}
                   onChange={e => setPassword(e.target.value)} placeholder={t('Nowe hasło (min. 6 znaków)')}

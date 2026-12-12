@@ -22,7 +22,7 @@ import {
 } from './recorder/recorderFormat'
 import { errorText } from './RecorderPage'
 import type { DraftItem, ProposalEntity, Recording, RecordingNote } from '../types/recorder'
-import { locale, t } from '../i18n'
+import { locale, t, tn } from '../i18n'
 
 type Edit = { accepted: boolean; data?: Record<string, unknown>; entity?: ProposalEntity }
 
@@ -454,7 +454,7 @@ function ItemRow({
     sub.push(`${it.distanceKm?.toLocaleString(locale)} km`, t('śr. {avgKmh} km/h', { avgKmh: it.avgKmh }))
     sub.push(`${TRANSPORT_TYPE_LABELS[it.mode ?? 'other'] ?? it.mode}${it.modeConfidence !== undefined && it.modeConfidence < 0.6 ? ` ${t('(niepewne)')}` : ''}${it.aiMode ? ' · AI' : ''}`)
   } else if (it.kind === 'stay' && it.groupLead && it.groupNights) {
-    sub.push(`${it.groupNights} ${it.groupNights === 1 ? 'noc' : it.groupNights < 5 ? 'noce' : 'nocy'}`)
+    sub.push(`${it.groupNights} ${tn(it.groupNights, 'noc', 'noce', 'nocy')}`)
   }
 
   return (
@@ -471,7 +471,7 @@ function ItemRow({
           <span>{KIND_LABEL[it.kind]} · {sub.join(' · ')}</span>
           {it.match && (
             <span className="rec-match"><Link2 size={12} /> {ENTITY_LABEL[it.match.entity]}: {MATCH_ACTION[it.match.action]}
-              {it.match.action === 'update' && Object.keys(it.match.changes).length > 0 && ` (${Object.keys(it.match.changes).map(k => ({ actualCheckIn: 'rzeczywiste zameldowanie', actualCheckOut: 'wymeldowanie', coordinates: t('współrzędne'), time: 'godzina' } as Record<string, string>)[k] ?? k).join(', ')})`}
+              {it.match.action === 'update' && Object.keys(it.match.changes).length > 0 && ` (${Object.keys(it.match.changes).map(k => ({ actualCheckIn: t('rzeczywiste zameldowanie'), actualCheckOut: t('wymeldowanie'), coordinates: t('współrzędne'), time: t('godzina') } as Record<string, string>)[k] ?? k).join(', ')})`}
             </span>
           )}
           {it.aiNote && <span className="rec-ai-note"><Sparkles size={12} /> {it.aiNote}</span>}

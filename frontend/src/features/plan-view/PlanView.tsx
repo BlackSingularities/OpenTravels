@@ -23,7 +23,7 @@ import {
 } from './model'
 import PlanViewMap from './PlanViewMap'
 import ExecuteDialog from './ExecuteDialog'
-import { locale, t } from '../../i18n'
+import { locale, t, tn } from '../../i18n'
 
 const MODE_ICON: Record<PvMode, typeof Train> = {
   walk: Footprints, train: Train, metro: Metro, tram: TramFront, bus: Bus, taxi: CarTaxiFront, car: Car,
@@ -94,7 +94,7 @@ export default function PlanView({ travelId, editable = false, onOpenScratchpad 
     }}>{busy?.startsWith(t('Generuję cały')) ? <LoaderCircle size={15} className="tpv-spin" /> : <Sparkles size={15} />}{view ? t('Wygeneruj od nowa') : t('Wygeneruj plan z brudnopisu')}</button>}
     {hasAi && view && <button type="button" className="btn-secondary" disabled={!!busy} onClick={() => run('frame', t('Odświeżam przegląd, rezerwacje i wskazówki…'))}><RefreshCw size={15} />{t('Przegląd i rezerwacje')}</button>}
     {hasAi && view && <button type="button" className="btn-secondary" disabled={!!busy} onClick={async () => { setBusy(t('Przywracam…')); try { setView(await planViewApi.undo(travelId)) } catch { setError(t('Nie ma wcześniejszej wersji do przywrócenia.')) } finally { setBusy(null) } }}><Undo2 size={15} />{t('Cofnij generowanie')}</button>}
-    <button type="button" className="btn-secondary" onClick={() => setPartyOpen(o => !o)} aria-expanded={partyOpen}><Users size={15} />{t('Skład:')} {people} {people === 1 ? 'osoba' : people < 5 ? 'osoby' : t('osób')}</button>
+    <button type="button" className="btn-secondary" onClick={() => setPartyOpen(o => !o)} aria-expanded={partyOpen}><Users size={15} />{t('Skład:')} {people} {tn(people, 'osoba', 'osoby', 'osób')}</button>
     {onOpenScratchpad && <button type="button" className="btn-secondary tpv-toolbar-end" onClick={onOpenScratchpad}><Pencil size={15} />{t('Brudnopis')}</button>}
   </div>
 
@@ -128,7 +128,7 @@ export default function PlanView({ travelId, editable = false, onOpenScratchpad 
     {toolbar}{status}{party}
     <p className="tpv-progress">
       <span><b>{prog.done}</b> z {prog.all} {t('punktów planu wykonane')}</span>
-      <span>{facts.people} {facts.people === 1 ? 'osoba' : facts.people < 5 ? 'osoby' : t('osób')}: {facts.party.map(p => p.age != null && p.age < 18 ? `${p.name} (${p.age})` : p.name).join(', ')}</span>
+      <span>{facts.people} {tn(facts.people, 'osoba', 'osoby', 'osób')}: {facts.party.map(p => p.age != null && p.age < 18 ? `${p.name} (${p.age})` : p.name).join(', ')}</span>
     </p>
 
     <div className="tpv-grid">
@@ -137,7 +137,7 @@ export default function PlanView({ travelId, editable = false, onOpenScratchpad 
         {days.map(d => <DayModule key={d.date} day={d} index={dayIndex(facts.travel.start, d.date)} country={country}
           weather={weatherByDate.get(d.date)} people={people} tickets={data!.tickets}
           editable={editable && hasAi} busy={!!busy}
-          onRegenerate={() => run(`day:${d.date}`, `Układam od nowa ${shortDate(d.date)}…`)}
+          onRegenerate={() => run(`day:${d.date}`, t('Układam od nowa {date}…', { date: shortDate(d.date) }))}
           onDone={async it => { setBusy(t('Zapisuję w podróży…')); try { setView((await planViewApi.execute(travelId, it.id)).view) } catch { setError(t('Nie udało się przenieść punktu do danych podróży.')) } finally { setBusy(null) } }}
           onEdit={it => setExecuting(it)}
           onStatus={async (it, s) => { try { setView(await planViewApi.setStatus(travelId, it.id, s)) } catch { setError(t('Nie udało się zmienić statusu.')) } }}
@@ -161,7 +161,7 @@ export default function PlanView({ travelId, editable = false, onOpenScratchpad 
         </div>
       </aside>
     </div>
-    {view.generatedAt && <p className="tpv-foot">{t('Plan ułożony')} {new Date(view.generatedAt).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })}{view.model ? ` · ${view.model}` : ''}. Ceny i rozkłady to stan z planowania — sprawdź je przed wyjazdem.</p>}
+    {view.generatedAt && <p className="tpv-foot">{t('Plan ułożony')} {new Date(view.generatedAt).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })}{view.model ? ` · ${view.model}` : ''}. {t('Ceny i rozkłady to stan z planowania — sprawdź je przed wyjazdem.')}</p>}
     {executing && <ExecuteDialog travelId={travelId} item={executing} onClose={() => setExecuting(null)} onDone={v => { setView(v); setExecuting(null) }} />}
   </section>
 }
@@ -214,8 +214,8 @@ function DayModule({ day, index, country, weather, people, tickets, editable, bu
         {moveMin > 0 && <span className="num">{minutes(moveMin)} {t('w drodze')}</span>}
       </p>}
       <ul className="jr-rail-counts">
-        {moves > 0 && <li><Route size={13} /> {moves} {moves === 1 ? 'przejazd' : moves < 5 ? 'przejazdy' : t('przejazdów')}</li>}
-        {sights > 0 && <li><Landmark size={13} /> {sights} {sights === 1 ? 'punkt zwiedzania' : 'punkty zwiedzania'}</li>}
+        {moves > 0 && <li><Route size={13} /> {moves} {tn(moves, 'przejazd', 'przejazdy', 'przejazdów')}</li>}
+        {sights > 0 && <li><Landmark size={13} /> {sights} {tn(sights, 'punkt zwiedzania', 'punkty zwiedzania', 'punktów zwiedzania')}</li>}
         {done > 0 && <li><Check size={13} /> {done} {t('wykonane')}</li>}
       </ul>
     </aside>
@@ -373,7 +373,7 @@ function BudgetCard({ view, facts, people }: { view: PlanViewDoc; facts: PvFacts
   const booked = bookedCosts(facts)
   if (!b.rows.length && !booked.length) return null
   return <section className="tpv-card" aria-labelledby="tpv-budget">
-    <header><h2 id="tpv-budget"><Wallet size={16} />{t('Budżet')}</h2><span className="tpv-muted">{people} {people === 1 ? 'osoba' : people < 5 ? 'osoby' : t('osób')}</span></header>
+    <header><h2 id="tpv-budget"><Wallet size={16} />{t('Budżet')}</h2><span className="tpv-muted">{people} {tn(people, 'osoba', 'osoby', 'osób')}</span></header>
     <table className="tpv-budget">
       <tbody>
         {booked.map(r => <tr key={`b-${r.currency}`}><th>{t('Już zarezerwowane')}</th><td>{money(r.total, r.currency)}</td></tr>)}
@@ -381,7 +381,7 @@ function BudgetCard({ view, facts, people }: { view: PlanViewDoc; facts: PvFacts
         {b.rows.map(r => <tr key={`p-${r.currency}`} className="is-pp"><th>{t('Na osobę')}</th><td>{money(r.planned / Math.max(1, people), r.currency)}</td></tr>)}
       </tbody>
     </table>
-    {b.unknown > 0 && <p className="tpv-muted">{b.unknown} {b.unknown === 1 ? 'przejazd' : 'przejazdy'} {t('bez ceny w planie.')}</p>}
+    {b.unknown > 0 && <p className="tpv-muted">{b.unknown} {tn(b.unknown, 'przejazd', 'przejazdy', 'przejazdów')} {t('bez ceny w planie.')}</p>}
   </section>
 }
 
