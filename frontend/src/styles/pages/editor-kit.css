@@ -51,7 +51,6 @@
   .ed-days { display: grid; gap: var(--s-4); }
   .ed-day { display: grid; gap: 6px; }
   .ed-day-head { margin: 0; display: flex; align-items: baseline; gap: 10px; padding-top: 8px; border-top: 1px solid var(--rule-soft); font-size: var(--fs-sm); font-weight: 700; color: var(--ink); }
-  .ed-day-head span::first-letter { text-transform: uppercase; }
   .ed-day-head small { font-size: var(--fs-xs); font-weight: 600; color: var(--copper-ink); background: var(--copper-soft); padding: 1px 8px; border-radius: 999px; }
 
   /* Row */

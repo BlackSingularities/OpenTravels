@@ -288,7 +288,6 @@
   .jr-day.is-outside .jr-node { box-shadow: inset 0 0 0 2px var(--copper-line); }
   .jr-rail-date { display: grid; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); line-height: 1.35; }
   .jr-rail-date span { font-weight: 500; color: var(--ink-3); }
-  .jr-rail-date span::first-letter { text-transform: uppercase; }
   .jr-rail-place { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-md); font-weight: 700; font-stretch: var(--stretch-wide); }
   .jr-rail-place .country-flag { width: 18px; height: 13px; }
   .jr-rail-weather { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--ink-2); flex-wrap: wrap; justify-content: flex-end; }
@@ -1822,4 +1821,9 @@
   .jr-cal-day.is-tinted.is-first, .jr-cal-day.is-tinted.is-last { color: #fff; }
 
   @media (prefers-reduced-motion: reduce) { .jr-span-stay { animation: none; } }
+}
+
+@layer pages {
+  /* the travel's „Dzień po dniu” tab uses the Plan tab's rail so both start at the same place */
+  @media (min-width: 861px) { .travel-detail-view .jr:not(:has(.jr-hero)) .jr-feed { --rail-w: 168px; --gap: 52px; } }
 }
