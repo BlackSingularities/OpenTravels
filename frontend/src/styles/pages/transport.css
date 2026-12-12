@@ -11,9 +11,10 @@
   .tp-tile.is-untimed .tp-place { font-size: var(--fs-md); font-weight: 750; font-stretch: var(--stretch-wide); }
   .tp-sub { font-size: var(--fs-2xs); font-weight: 600; letter-spacing: 0.04em; color: var(--ink-3); }
 
-  .tp-line { position: relative; display: grid; justify-items: center; align-content: start; gap: 4px; padding-top: 6px; }
+  .tp-line { position: relative; display: grid; justify-items: center; align-content: start; gap: 0; padding-top: 0; }
+  /* the icon rides above the line, the duration sits under it */
   .tp-line-track {
-    position: absolute; left: 0; right: 0; top: 18px;
+    position: absolute; left: 0; right: 0; top: 37px;
     height: 2px; border-radius: 2px;
     background: color-mix(in srgb, var(--tone) 45%, transparent);
   }
@@ -30,8 +31,6 @@
     width: 26px; height: 26px; border-radius: 50%;
     background: var(--tone); color: #fff;
     box-shadow: 0 0 0 4px var(--surface);
-    transition: transform var(--t-base) var(--ease-out);
   }
-  .tp-tile:hover .tp-line-badge { transform: translateX(10px); }
-  .tp-line-dur { font-size: var(--fs-2xs); font-weight: 650; color: var(--ink-2); white-space: nowrap; }
+  .tp-line-dur { margin-top: 12px; font-size: var(--fs-2xs); font-weight: 650; color: var(--ink-2); white-space: nowrap; }
 }
