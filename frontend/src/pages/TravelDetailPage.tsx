@@ -5,6 +5,8 @@ import { useParams, useNavigate, useLocation, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { travelsApi } from '../api/travels'
 import { queryKeys } from '../config/queryKeys'
+import { usePendingChanges } from '../hooks/usePendingChanges'
+import { t, tn } from '../i18n'
 import { formatCurrency, formatDate, formatDistance, pluralize } from '../utils/formatters'
 import { getTransportIcon } from '../utils/transportIcons'
 import { TRANSPORT_CONFIG } from '../config/constants'
@@ -187,6 +189,7 @@ export default function TravelDetailPage() {
   // wide screens: manifest moves into the app top bar (TopBar renders #topbar-slot)
   const slot = useTopBarSlot()
   const inBar = !!slot
+  const waiting = usePendingChanges().pools[travelId ?? ''] ?? 0
 
   const setActiveTab = (id: string) => navigate(`/travel/${travelId}/${id}`, { replace: true })
   const location = useLocation()
@@ -275,6 +278,12 @@ export default function TravelDetailPage() {
             </div>
           )}
         <Tabs active={activeTab} onSelect={setActiveTab} />
+        {waiting > 0 && (
+          <p className="changes-banner">
+            <span>{t('Na zatwierdzenie czeka')}: {waiting} {tn(waiting, 'zmiana', 'zmiany', 'zmian')}</span>
+            <Link to="/changes" className="btn-quiet">{t('Przejrzyj')}</Link>
+          </p>
+        )}
       </div>
 
       <div className="tab-content-area" key={activeTab}>

@@ -9,6 +9,8 @@ from typing import Any, Optional
 from urllib import parse, request
 from zoneinfo import ZoneInfo
 
+from starlette.concurrency import run_in_threadpool
+
 from ..config import settings
 from ..database import db
 from . import app_schema
@@ -382,7 +384,9 @@ def _before_for_change(user_id: int, travel_id: Optional[str], change: dict) -> 
     return None
 
 
-async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], prompt: str, apply_policy: str, files: list, purposes: Optional[list] = None) -> dict:
+async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], prompt: str, apply_policy: str, files: list, purposes: Optional[list] = None, incoming: Optional[dict] = None) -> dict:
+    """``incoming`` (``{instructions, context}``) is given when the text comes from
+    outside, such as an e-mail, and the result goes to the pool of pending changes."""
     from .ai_providers import chat, resolve
     from .text_style import NO_DASH_RULE
 
@@ -397,8 +401,8 @@ async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], pro
             _schema_instruction(mode, apply_policy)
             + "\n\n" + NO_DASH_RULE
             + "\n\nDatabase context:\n"
-            + json.dumps(_read_context(user_id, travel_id, mode), ensure_ascii=False)
-            + "\n\nUser prompt:\n"
+            + json.dumps({**_read_context(user_id, travel_id, mode), **(incoming["context"] if incoming else {})}, ensure_ascii=False)
+            + "\n\n" + (incoming["instructions"] if incoming else "User prompt:\n")
             + (prompt or "")
         ),
     }]
@@ -503,9 +507,10 @@ async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], pro
         ],
         "plugins": [{"id": "file-parser", "pdf": {"engine": "mistral-ocr"}}],
     }
-    response = chat(provider, payload)
+    # Takes up to minutes; the server keeps answering others meanwhile.
+    response = await run_in_threadpool(chat, provider, payload)
     from .ai_usage_service import record_usage, response_cost
-    record_usage(user_id, response_cost(response), "ai_editor_draft", {"model": model, "provider": provider["id"]})
+    record_usage(user_id, response_cost(response), "mail" if incoming else "ai_editor_draft", {"model": model, "provider": provider["id"]})
     choice = (response.get("choices") or [{}])[0]
     message = choice.get("message", {}).get("content") or "{}"
     draft = _extract_json(message)
@@ -607,14 +612,15 @@ async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], pro
 
 
 def _load_temp_attachment(user_id: int, draft: dict, attachment_id: str) -> Optional[dict]:
-    manifest_items = draft.get("attachments", [])
-    session_id = draft.get("sessionId")
-    if session_id:
-        manifest_path = settings.data_path / "assets" / "ai_uploads" / "tmp" / str(user_id) / session_id / "manifest.json"
+    manifest_items = []
+    for session_id in draft.get("sessionIds") or [draft.get("sessionId")]:
+        if not session_id:
+            continue
+        manifest_path = settings.data_path / "assets" / "ai_uploads" / "tmp" / str(user_id) / Path(session_id).name / "manifest.json"
         try:
-            manifest_items = json.loads(manifest_path.read_text(encoding="utf-8"))
-        except Exception:
-            pass
+            manifest_items += json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
 
     for item in manifest_items:
         if item.get("id") != attachment_id:
@@ -743,6 +749,11 @@ def _attach_to_data(user_id: int, travel_id: str, draft: dict, change: dict) -> 
     attachments = [_load_temp_attachment(user_id, draft, aid) for aid in all_ids]
     attachments = [a for a in attachments if a]
     section = change.get("section")
+    if attachments and str(change.get("action")).lower() == "update":
+        # New files join the ones the record already has.
+        current = _before_for_change(user_id, travel_id, change) or {}
+        for key in ("ticketUrls", "photos", "attachments"):
+            data[key] = data.get(key) or current.get(key)
 
     if section in ("flight", "carTrip", "otherTransport") and attachments:
         ticket_atts = [
@@ -988,11 +999,6 @@ def apply_ai_draft(user_id: int, draft: dict, accepted_change_ids: list[str], ap
             if action == "delete":
                 if not item_id:
                     raise ValueError("Missing targetId for photo delete")
-                photo = editor_service.get_photo(user_id, item_id)
-                if photo:
-                    url = photo.get("url") or photo.get("imagePath")
-                    if url:
-                        editor_service.delete_image(url)
                 editor_service.delete_photo(user_id, item_id)
             elif action == "update":
                 if not item_id:
@@ -1017,6 +1023,6 @@ def apply_ai_draft(user_id: int, draft: dict, accepted_change_ids: list[str], ap
 
     session_id = draft.get("sessionId")
     if session_id:
-        tmp = settings.data_path / "assets" / "ai_uploads" / "tmp" / str(user_id) / session_id
+        tmp = settings.data_path / "assets" / "ai_uploads" / "tmp" / str(user_id) / Path(session_id).name
         shutil.rmtree(tmp, ignore_errors=True)
     return {"ok": True, "travelId": travel_id, "applied": applied}

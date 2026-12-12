@@ -9,6 +9,7 @@ import { queryKeys } from '../../config/queryKeys'
 import CountryFlag from '../ui/CountryFlag'
 import AppIcon, { type AppIconName } from '../icons/AppIcon'
 import type { TravelSummary } from '../../types'
+import { t } from '../../i18n'
 
 const PAGE_TITLES: Array<[string, string, string?]> = [
   ['/statistics/transport', 'Statystyki transportu', 'Analiza'],
@@ -31,6 +32,7 @@ const PAGE_TITLES: Array<[string, string, string?]> = [
   ['/expenses', 'Wydatki', 'Rejestr'],
   ['/countries', 'Kraje', 'Rejestr'],
   ['/planner', 'Generator planów', 'Plany'],
+  ['/changes', t('Do zatwierdzenia'), 'Plany'],
 ]
 
 type Layout = 'grid' | 'table'

@@ -367,7 +367,7 @@
   .ai-change-delete .ai-change-title-row b { background: color-mix(in srgb, var(--bad) 12%, transparent); color: var(--bad); }
   .ai-diff-grid { display: grid !important; gap: var(--spacing-xs) !important; margin-top: var(--spacing-2xs); }
   .ai-diff-row { display: grid !important; grid-template-columns: minmax(110px, 0.7fr) minmax(90px, 1fr) auto minmax(90px, 1fr); align-items: center; gap: var(--spacing-sm) !important; padding: var(--spacing-2xs) var(--spacing-sm); border-radius: 7px; background: var(--bg-secondary); font-size: 0.73rem; }
-  .ai-diff-key { color: var(--text-tertiary); font-family: monospace; }
+  .ai-diff-key { color: var(--text-tertiary); }
   .ai-diff-before { color: var(--bad); text-decoration: line-through; overflow-wrap: anywhere; }
   .ai-diff-arrow { color: var(--text-tertiary); }
   .ai-diff-after { color: var(--ok); font-weight: 600; overflow-wrap: anywhere; }

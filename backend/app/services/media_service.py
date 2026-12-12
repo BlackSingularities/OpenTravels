@@ -63,8 +63,11 @@ def _collect_referenced_paths() -> set:
 
     conn = get_connection()
     try:
-        for table in _TABLES:
-            for row in conn.execute(f"SELECT data FROM {table}").fetchall():
+        queries = [f"SELECT data FROM {table}" for table in _TABLES]
+        # Undoing an accepted change may bring these files back.
+        queries.append("SELECT undo AS data FROM change_batches WHERE undo IS NOT NULL")
+        for query in queries:
+            for row in conn.execute(query).fetchall():
                 try:
                     walk(json.loads(row["data"]))
                 except (TypeError, json.JSONDecodeError):

@@ -43,6 +43,7 @@ from .api.setup import router as setup_router
 from .api.legacy_android import router as legacy_android_router
 from .api.app_release import router as app_release_router
 from .api.devices import router as devices_router
+from .api.pool import router as pool_router
 from .api.recorder import router as recorder_router
 from .api.library import router as library_router
 
@@ -187,6 +188,7 @@ app.include_router(setup_router)
 app.include_router(legacy_android_router)
 app.include_router(app_release_router)
 app.include_router(devices_router)
+app.include_router(pool_router)
 app.include_router(recorder_router)
 app.include_router(library_router)
 
@@ -257,12 +259,13 @@ _MEDIA_CLEANUP_INTERVAL_SECONDS = 12 * 60 * 60
 
 
 async def _media_cleanup_loop() -> None:
-    from .services import media_service
+    from .services import media_service, pool_service
     # Give the app a few minutes to finish booting/serving initial traffic
     # before the first sweep, rather than competing with startup migrations.
     await asyncio.sleep(300)
     while True:
         try:
+            pool_service.purge()
             result = media_service.run_scheduled_cleanup()
             logger.info(
                 "Scheduled media cleanup: removed %d unused file(s), %d orphan thumbnail(s)",

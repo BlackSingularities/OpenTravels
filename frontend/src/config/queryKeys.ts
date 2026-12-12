@@ -3,6 +3,10 @@ export const queryKeys = {
   instance: (token: string | null) => ['instance', token] as const,
   instanceSettings: () => ['admin', 'instance'] as const,
   devices: () => ['devices'] as const,
+  changes: {
+    list: () => ['changes', 'list'] as const,
+    count: () => ['changes', 'count'] as const,
+  },
   modules: () => ['modules'] as const,
   travels: {
     all: (filters?: object) => ['travels', filters] as const,

@@ -9,7 +9,10 @@ import { travelsApi } from '../../api/travels'
 import type { TravelSummary } from '../../types'
 import OperationAlert from '../../components/ui/OperationAlert'
 import EntityFieldsForm from '../../components/forms/EntityFieldsForm'
-import { fieldLabel, visibleFieldsFor } from '../../config/entityFields'
+import ChangeDiff from '../../features/changes/ChangeDiff'
+import { changesApi } from '../../api/changes'
+import { t } from '../../i18n'
+import { visibleFieldsFor } from '../../config/entityFields'
 import { pluralize } from '../../utils/formatters'
 import { isImageFile } from '../../utils/fileType'
 
@@ -86,57 +89,6 @@ interface FileEntry {
   file: File
   purpose: string
   gpxTransportType?: string
-}
-
-function flattenData(data: Record<string, unknown>, prefix = ''): Array<{ key: string; value: unknown }> {
-  const rows: Array<{ key: string; value: unknown }> = []
-  for (const [key, value] of Object.entries(data || {})) {
-    const path = prefix ? `${prefix}.${key}` : key
-    if (value && typeof value === 'object' && !Array.isArray(value)) {
-      rows.push(...flattenData(value as Record<string, unknown>, path))
-    } else {
-      rows.push({ key: path, value })
-    }
-  }
-  return rows
-}
-
-function valueAtPath(data: Record<string, unknown> | null | undefined, path: string): unknown {
-  return path.split('.').reduce<unknown>((current, key) => (
-    current && typeof current === 'object' ? (current as Record<string, unknown>)[key] : undefined
-  ), data)
-}
-
-function displayValue(value: unknown) {
-  if (value === undefined || value === null || value === '') return '—'
-  if (Array.isArray(value)) {
-    if (!value.length) return '—'
-    return value.map(item => typeof item === 'object' ? JSON.stringify(item) : String(item)).join(', ')
-  }
-  if (typeof value === 'boolean') return value ? 'Tak' : 'Nie'
-  if (typeof value === 'object') return JSON.stringify(value)
-  return String(value)
-}
-
-function AiChangeDiff({ change }: { change: AiChange }) {
-  const rows = flattenData(change.data).filter(row => row.key !== 'id')
-  if (!rows.length) return <div className="ai-diff-empty">Brak pól danych</div>
-  return (
-    <div className="ai-diff-grid">
-      {rows.map(row => {
-        const before = valueAtPath(change.before, row.key)
-        const changed = change.action === 'update' && displayValue(before) !== displayValue(row.value)
-        return (
-          <div className="ai-diff-row" key={row.key}>
-            <span className="ai-diff-key" title={row.key}>{fieldLabel(row.key, change.section)}</span>
-            {changed && <span className="ai-diff-before">{displayValue(before)}</span>}
-            {changed && <span className="ai-diff-arrow">→</span>}
-            <span className="ai-diff-after">{displayValue(row.value)}</span>
-          </div>
-        )
-      })}
-    </div>
-  )
 }
 
 /** Sections the field schema covers — everything else keeps only the JSON escape hatch. */
@@ -381,6 +333,25 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
       setError(err?.response?.data?.detail || err?.message || 'Nie udało się zapisać zmian.')
     } finally {
       setValidating(false)
+      setApplying(false)
+    }
+  }
+
+  /** Leave the chosen proposals for later, on the page with pending changes. */
+  const keepForLater = async () => {
+    if (!draft) return
+    setApplying(true)
+    setError(null)
+    try {
+      await changesApi.keepDraft({ ...draft, travelId: draft.travelId ?? (mode === 'create' ? null : selectedTravelId || null) }, Array.from(selected))
+      await qc.invalidateQueries({ queryKey: ['changes'] })
+      setMessage(t('Zmiany czekają na stronie „Do zatwierdzenia”.'))
+      setDraft(null)
+      setFiles([])
+      setPrompt('')
+    } catch (err: any) {
+      setError(err?.response?.data?.detail || err?.message)
+    } finally {
       setApplying(false)
     }
   }
@@ -657,7 +628,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
                           <b>{actionLabels[(change.action || 'create').toLowerCase()] ?? 'Utwórz'}</b>
                         </span>
                         {change.reason && <em>{change.reason}</em>}
-                        <AiChangeDiff change={change} />
+                        <ChangeDiff change={change} />
                         {!!draft.attachments?.length && (
                           <div className="ai-change-attachments">
                             <small>Pliki przypisane do tej zmiany</small>
@@ -757,6 +728,9 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
             <button type="button" className="btn-primary" onClick={applyDraft} disabled={applying || selectedCount === 0}>
               {applying ? <RefreshCw size={16} className="spin-icon" /> : <CheckCircle size={16} />}
               {validating ? 'Sprawdzanie...' : applying ? 'Zapisywanie...' : `Sprawdź i zastosuj (${selectedCount})`}
+            </button>
+            <button type="button" className="btn-secondary" onClick={keepForLater} disabled={applying || selectedCount === 0}>
+              {t('Odłóż do zatwierdzenia')}
             </button>
             <button type="button" className="btn-secondary" onClick={() => setDraft(null)} disabled={applying}>
               Odrzuć

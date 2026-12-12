@@ -235,6 +235,42 @@ CREATE TABLE IF NOT EXISTS pairing_codes (
     expires_at TEXT NOT NULL
 );
 
+-- Proposed changes waiting for approval (services/pool_service.py). `pool` is a
+-- travel id, or "new-…" for a trip that does not exist yet.
+CREATE TABLE IF NOT EXISTS change_sources (
+    id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    pool TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    title TEXT NOT NULL,
+    sender TEXT NOT NULL DEFAULT '',
+    received_at TEXT NOT NULL,
+    data TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
+);
+CREATE TABLE IF NOT EXISTS change_items (
+    id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    pool TEXT NOT NULL,
+    source_id TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    data TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_change_items_pool ON change_items (user_id, status, pool);
+
+-- Accepted operations with what they changed, so they can be undone.
+CREATE TABLE IF NOT EXISTS change_batches (
+    id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    travel_id TEXT NOT NULL,
+    pool TEXT NOT NULL,
+    title TEXT NOT NULL,
+    items TEXT NOT NULL,
+    undo TEXT,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+    undone_at TEXT
+);
+
 -- DataService filters every flat table by user_id (and often travel_id) on
 -- every request; the composite PK (id, user_id) has user_id as a trailing
 -- column so it can't serve those lookups. Without these, every query is a

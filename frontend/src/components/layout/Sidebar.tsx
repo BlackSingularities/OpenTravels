@@ -6,6 +6,8 @@ import { useAuthStore } from '../../stores/authStore'
 import { MAP_PROVIDERS, type MapProviderKey } from '../../config/mapProviders'
 import type { ModuleId } from '../../api/instance'
 import { useInstance } from '../../hooks/useInstance'
+import { usePendingChanges } from '../../hooks/usePendingChanges'
+import { t } from '../../i18n'
 import { travelsApi } from '../../api/travels'
 import { queryKeys } from '../../config/queryKeys'
 import type { TravelSummary } from '../../types'
@@ -202,7 +204,7 @@ function TravelJump({ onNavigate }: { onNavigate: () => void }) {
   )
 }
 
-function NavItem({ entry, onClick }: { entry: NavEntry; onClick: () => void }) {
+function NavItem({ entry, count, onClick }: { entry: NavEntry; count?: number; onClick: () => void }) {
   return (
     <NavLink
       to={entry.to}
@@ -213,6 +215,7 @@ function NavItem({ entry, onClick }: { entry: NavEntry; onClick: () => void }) {
     >
       <AppIcon name={entry.icon} size={18} />
       <span className="nav-item-label">{entry.label}</span>
+      {!!count && <span className="nav-item-count">{count}</span>}
     </NavLink>
   )
 }
@@ -222,6 +225,7 @@ export default function Sidebar() {
   const { isAdmin, username } = useAuthStore()
   const [settingsOpen, setSettingsOpen] = useState(false)
   const modules = useInstance().data?.modules
+  const pending = usePendingChanges()
   const location = useLocation()
   const statsOnRoute = location.pathname.startsWith('/statistics')
   const toolsOnRoute = ['/admin', '/editor'].some(r => location.pathname.startsWith(r))
@@ -287,6 +291,7 @@ export default function Sidebar() {
               </div>
             </div>
             {modules?.ai && <NavItem entry={{ to: '/planner', icon: 'planner', label: 'Generator planów' }} onClick={closeOnMobile} />}
+            {modules?.ai && <NavItem entry={{ to: '/changes', icon: 'check', label: t('Do zatwierdzenia') }} count={pending.total} onClick={closeOnMobile} />}
           </div>
         </nav>
 

@@ -38,6 +38,7 @@ const PlanViewPage = lazy(() => import('./pages/PlanViewPage'))
 const JourneyPage = lazy(() => import('./pages/JourneyPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 const SetupPage = lazy(() => import('./pages/SetupPage'))
+const ChangesPage = lazy(() => import('./pages/ChangesPage'))
 const PairPage = lazy(() => import('./pages/PairPage'))
 const AccountPage = lazy(() => import('./pages/AccountPage'))
 const DevTools = lazy(() =>
@@ -139,6 +140,7 @@ export default function App() {
                   <Route path="editor/photos" element={<PhotoEditorPage />} />
                   <Route element={<ModuleGate module="ai" />}>
                     <Route path="editor/ai" element={<AiEditorPage />} />
+                    <Route path="changes" element={<ChangesPage />} />
                     <Route path="planner" element={<PlannerPage />} />
                     <Route path="planner/:planId" element={<PlanViewPage />} />
                   </Route>

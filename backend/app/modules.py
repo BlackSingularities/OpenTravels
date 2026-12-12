@@ -55,6 +55,7 @@ MODULES: tuple[Module, ...] = (
         routes=(
             r"/api/ai(/.*)?",
             r"/api/planner(/.*)?",
+            r"/api/pool(/.*)?",
             r"/api/editor/travels/[^/]+/plan/ai/[^/]+",
             r"/api/editor/travels/[^/]+/plan-view/generate",
             r"/api/editor/travels/[^/]+/summary/generate",
