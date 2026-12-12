@@ -157,7 +157,7 @@ export default function StepBasicInfo({ travelId, initialData, onSaved }: StepBa
 
   return (
     <EdStep title={travelId ? 'Podstawowe informacje' : 'Nowa podróż'}
-      lead={travelId ? 'Nazwa, daty, kraje i uczestnicy. Daty wyznaczają dni na osi podróży i w każdym kroku edytora.' : 'Zacznij od nazwy i dat. Po zapisaniu odblokują się noclegi, transport, wydatki, zdjęcia i plan.'}>
+      lead={travelId ? 'Nazwa, daty, kraje i uczestnicy. Daty wyznaczają dni na osi czasu i w każdym kroku edytora.' : 'Zacznij od nazwy i dat. Po zapisaniu odblokują się noclegi, transport, wydatki, zdjęcia i plan.'}>
       <form className="editor-form" onSubmit={handleSubmit}>
         <div className="field">
           <label>Nazwa podróży *</label>

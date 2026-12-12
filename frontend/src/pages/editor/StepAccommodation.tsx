@@ -287,7 +287,7 @@ export default function StepAccommodation({ travelId, onDataChange, tripStart }:
 
   return (
     <EdStep title="Noclegi"
-      lead="Gdzie spaliście, od kiedy do kiedy i za ile. Jeśli zameldowanie wyszło inaczej niż w rezerwacji, wpisz rzeczywiste godziny — liczba nocy i oś podróży wezmą je pod uwagę."
+      lead="Gdzie spaliście, od kiedy do kiedy i za ile. Jeśli zameldowanie wyszło inaczej niż w rezerwacji, wpisz rzeczywiste godziny — liczba nocy i oś czasu wezmą je pod uwagę."
       figures={items.length ? [
         { label: 'Noclegi', value: items.length },
         { label: 'Nocy', value: nights || '—' },

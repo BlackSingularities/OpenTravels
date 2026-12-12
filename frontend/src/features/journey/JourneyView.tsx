@@ -1,3 +1,4 @@
+import { useStoredToggle } from '../../hooks/useStoredToggle'
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { travelsApi } from '../../api/travels'
@@ -308,28 +309,8 @@ const Hero = memo(function Hero({ travel, journey }: { travel: Travel; journey: 
   const t = journey.totals
   const stays = new Set(journey.route.filter(r => r.kind === 'stay').map(r => r.city)).size
   const colors = useCityColors(journey)
-  const [collapsed, setCollapsed] = useState(() => {
-    try { return localStorage.getItem('jr-hero-collapsed') === '1' } catch { return false }
-  })
-  const toggle = () => setCollapsed(v => {
-    try { localStorage.setItem('jr-hero-collapsed', v ? '0' : '1') } catch { /* ignore */ }
-    return !v
-  })
   return (
-    <header className={`jr-hero${collapsed ? ' is-collapsed' : ''}`}>
-      <button type="button" className="jr-hero-toggle" onClick={toggle} aria-expanded={!collapsed}
-        title={collapsed ? 'Rozwiń podsumowanie' : 'Zwiń podsumowanie'}>
-        <AppIcon name={collapsed ? 'chevron-down' : 'chevron-up'} size={16} />
-        <span>{collapsed ? 'Rozwiń' : 'Zwiń'}</span>
-      </button>
-      {collapsed ? (
-        <div className="jr-hero-mini">
-          <span>{days} {days === 1 ? 'dzień' : 'dni'} · {t.nights} {t.nights === 1 ? 'noc' : 'nocy'}</span>
-          {t.distanceKm > 0 && <span>{km(t.distanceKm)}</span>}
-          {t.costPln > 0 && <span>{plnShort(t.costPln)}</span>}
-          {t.photos > 0 && <span>{t.photos} zdjęć</span>}
-        </div>
-      ) : (<>
+    <header className="jr-hero">
       <div className="jr-hero-head">
         <div className="jr-hero-intro">
           {travel.description && <div className="jr-hero-lead"><MarkdownText text={travel.description} /></div>}
@@ -385,7 +366,7 @@ const Hero = memo(function Hero({ travel, journey }: { travel: Travel; journey: 
       </div>
 
       <CostBar journey={journey} />
-      </>)}
+      
     </header>
   )
 })
@@ -707,8 +688,10 @@ function dayMapData(day: JourneyDay, gps: GpsIndex, onOpenPhoto?: (id: string, i
   return { layers, pins, any: layers.length + pins.length > 0, ids: new Set([...layers.map(l => l.id), ...pins.map(p => p.id)]) }
 }
 
-const Day = memo(function Day({ day, until, merged, photosById, gps, onOpen, onOpenPhoto, onOpenImage }: {
+const Day = memo(function Day({ day, until, merged, photosById, gps, onOpen, onOpenPhoto, onOpenImage, noMap = false }: {
   day: JourneyDay
+  /** the travel tab shows one pinned map beside the feed instead of a map per day */
+  noMap?: boolean
   /** last day of a run of identical empty days shown as one */
   until?: JourneyDay
   merged?: string[]
@@ -722,7 +705,8 @@ const Day = memo(function Day({ day, until, merged, photosById, gps, onOpen, onO
   const map = useMemo(() => dayMapData(day, gps, onOpenPhoto), [day, gps, onOpenPhoto])
   // hovering / focusing an item highlights it on the day map
   const [hoverId, setHoverId] = useState<string | null>(null)
-  const hasAside = map.any || day.photos.length > 0
+  const showMap = map.any && !noMap
+  const hasAside = showMap || day.photos.length > 0
   return (
     <section className={`jr-day${day.inRange ? '' : ' is-outside'}${empty && !day.night ? ' is-empty' : ''}${hasAside ? ' has-aside' : ''}`} id={`day-${day.date}`} data-date={day.date} aria-label={formatDate(day.date, 'EEEE, d MMMM yyyy')}>
       <span className="jr-node" aria-hidden="true" />
@@ -765,7 +749,7 @@ const Day = memo(function Day({ day, until, merged, photosById, gps, onOpen, onO
       </div>
       {hasAside && (
         <aside className="jr-day-aside" aria-label="Mapa i zdjęcia dnia">
-        {map.any && (
+        {showMap && (
           <figure className="jr-daymap">
             <figcaption className="jr-daymap-legend">
                 {map.layers.length > 0 && <i style={{ '--c': 'var(--cat-transport)' } as React.CSSProperties}>trasy</i>}
@@ -783,6 +767,39 @@ const Day = memo(function Day({ day, until, merged, photosById, gps, onOpen, onO
     </section>
   )
 })
+
+// ── one pinned map beside the feed (travel tab) ─────────────────────────────
+
+function SideMap({ journey, active, gps, open, onToggle, onOpenPhoto }: {
+  journey: Journey; active: string | null; gps: GpsIndex; open: boolean; onToggle: () => void; onOpenPhoto: (id: string, ids: string[]) => void
+}) {
+  const day = journey.days.find(d => d.date === active) ?? journey.days.find(d => d.items.length > 0) ?? journey.days[0]
+  const map = useMemo(() => (day ? dayMapData(day, gps, onOpenPhoto) : null), [day, gps, onOpenPhoto])
+  return (
+    <aside className="jr-side" aria-label="Mapa dnia">
+      <div className="jr-side-sticky">
+        <div className="jr-side-head">
+          {open && day && <span>{formatDate(day.date, 'EEEE, d MMMM')}</span>}
+          <button type="button" className="jr-side-toggle" onClick={onToggle} aria-expanded={open} title={open ? 'Ukryj mapę' : 'Pokaż mapę'}>
+            <AppIcon name={open ? 'eye-off' : 'map'} size={14} />{open ? 'Ukryj mapę' : 'Mapa'}
+          </button>
+        </div>
+        {open && (map?.any ? (
+          <figure className="jr-daymap">
+            <figcaption className="jr-daymap-legend">
+              {map.layers.length > 0 && <i style={{ '--c': 'var(--cat-transport)' } as React.CSSProperties}>trasy</i>}
+              {map.pins.some(p => p.color === PIN.stay) && <i style={{ '--c': PIN.stay } as React.CSSProperties}>nocleg</i>}
+              {map.pins.some(p => p.color === PIN.activity || p.color === PIN.food) && <i style={{ '--c': PIN.activity } as React.CSSProperties}>aktywności</i>}
+              {map.pins.some(p => p.color === PIN.shopping) && <i style={{ '--c': PIN.shopping } as React.CSSProperties}>zakupy</i>}
+              {map.pins.some(p => p.image) && <i style={{ '--c': 'var(--ink-4)' } as React.CSSProperties}>zdjęcia</i>}
+            </figcaption>
+            <RouteMap layers={map.layers} pins={map.pins} className="jr-daymap-map" />
+          </figure>
+        ) : <p className="jr-side-empty">Ten dzień nie ma nic do pokazania na mapie.</p>)}
+      </div>
+    </aside>
+  )
+}
 
 // ── closing receipt ─────────────────────────────────────────────────────────
 
@@ -879,8 +896,9 @@ export function JourneyHero({ travelId }: { travelId: string }) {
   return <div className="jr jr--hero-only"><Hero travel={travelQ.data} journey={journey} /></div>
 }
 
-/** `hero={false}` leaves the trip summary out — a travel's Dzień po dniu tab shows it in Przegląd instead. */
-export default function JourneyView({ travelId, variant = 'full', hero = true, dayNav = true }: { travelId: string; variant?: 'full' | 'stream'; hero?: boolean; dayNav?: boolean }) {
+/** `hero={false}` leaves the trip summary out — a travel's Oś czasu tab shows it in Przegląd instead. */
+export default function JourneyView({ travelId, variant = 'full', hero = true, dayNav = true, sideMap = false }: { travelId: string; variant?: 'full' | 'stream'; hero?: boolean; dayNav?: boolean; sideMap?: boolean }) {
+  const [mapOpen, toggleMap] = useStoredToggle('jr-side-map')
   const openLightbox = useUIStore(s => s.openLightbox)
   const [image, setImage] = useState<string | null>(null)
   const openEntity = useEntityModal(st => st.openEntity)
@@ -1002,7 +1020,8 @@ export default function JourneyView({ travelId, variant = 'full', hero = true, d
           description="Dodaj loty, noclegi, aktywności lub zdjęcia w edytorze — pojawią się tu dzień po dniu."
         />
       ) : (
-        <div className="jr-feed" ref={feedRef}>
+        <div className={sideMap ? `jr-cols${mapOpen ? '' : ' is-map-hidden'}` : 'jr-cols-off'}>
+        <div className={`jr-feed${sideMap ? ' is-sidemap' : ''}`} ref={feedRef}>
           <span className="jr-spine" aria-hidden="true"><span ref={fillRef} className="jr-spine-fill" /></span>
           {groupEmptyDays(journey.days).map(({ day, until, merged }) => (
             <Day
@@ -1015,8 +1034,11 @@ export default function JourneyView({ travelId, variant = 'full', hero = true, d
               onOpen={openItem}
               onOpenPhoto={openLightbox}
               onOpenImage={setImage}
+              noMap={sideMap}
             />
           ))}
+        </div>
+        {sideMap && <SideMap journey={journey} active={active} gps={gps} open={mapOpen} onToggle={toggleMap} onOpenPhoto={openLightbox} />}
         </div>
       )}
 

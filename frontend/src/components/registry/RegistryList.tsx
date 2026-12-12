@@ -23,6 +23,8 @@ export interface RegistryListProps<T> {
   items: T[]
   isLoading?: boolean
   itemKey: (item: T) => string
+  /** DOM id of an item's tile/row, so a page can scroll to it */
+  domId?: (item: T) => string | undefined
   /** YYYY-MM-DD used for month groups. */
   dateOf: (item: T) => string
   searchText: (item: T) => string
@@ -198,7 +200,7 @@ export default function RegistryList<T>(p: RegistryListProps<T>) {
             <thead><tr>{p.columns.map(c => <th key={c.label} className={c.num ? 'is-num' : undefined}>{c.label}</th>)}</tr></thead>
             <tbody>
               {filtered.map(item => (
-                <tr key={p.itemKey(item)} onClick={() => p.onOpen(item)}>
+                <tr key={p.itemKey(item)} id={p.domId?.(item)} onClick={() => p.onOpen(item)}>
                   {p.columns.map(c => <td key={c.label} className={c.num ? 'num is-num' : undefined}>{c.cell(item)}</td>)}
                 </tr>
               ))}
@@ -215,7 +217,7 @@ export default function RegistryList<T>(p: RegistryListProps<T>) {
               </header>
             )}
             <div className="reg-grid" style={{ '--tile-min': `${p.tileMin ?? 320}px` } as React.CSSProperties}>
-              {g.items.map(item => <div key={p.itemKey(item)} className="reg-cell">{p.tile(item)}</div>)}
+              {g.items.map(item => <div key={p.itemKey(item)} id={p.domId?.(item)} className="reg-cell">{p.tile(item)}</div>)}
             </div>
           </section>
         ))

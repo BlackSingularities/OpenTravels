@@ -1,9 +1,10 @@
+import { useStoredToggle } from '../../hooks/useStoredToggle'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AlertTriangle, Bed, Bike, Bus, CalendarDays, Car, CarTaxiFront, Check, CheckCircle2, Clock, ExternalLink, Footprints, Info,
   Landmark, Lightbulb, LoaderCircle, Minus, Pencil, Plane, RefreshCw, Ship, Sparkles, Ticket, TrainFront, Train, TramFront,
-  Undo2, Ban, Users, Wallet, X, Route, Plus,
+  Undo2, Ban, Users, Wallet, X, Route, Plus, EyeOff, Map as MapIcon,
 } from 'lucide-react'
 import { planViewApi } from '../../api/planView'
 import { weatherApi } from '../../api/index'
@@ -43,6 +44,7 @@ export default function PlanView({ travelId, editable = false, onOpenScratchpad 
   const [activeDate, setActiveDate] = useState<string | undefined>()
   const [executing, setExecuting] = useState<PvItem | null>(null)
   const [partyOpen, setPartyOpen] = useState(false)
+  const [mapOpen, toggleMap] = useStoredToggle('tpv-side-map')
 
   const setView = useCallback((view: PlanViewDoc) => {
     qc.setQueryData(queryKeys.travels.planView(travelId), (old: typeof data) => old ? { ...old, view, facts: { ...old.facts, party: view.party.length ? view.party : old.facts.party, people: view.party.length || old.facts.people } } : old)
@@ -141,9 +143,18 @@ export default function PlanView({ travelId, editable = false, onOpenScratchpad 
           onStatus={async (it, s) => { try { setView(await planViewApi.setStatus(travelId, it.id, s)) } catch { setError('Nie udało się zmienić statusu.') } }}
           travelId={travelId} />)}
       </div>
-      <aside className="tpv-side">
+      <aside className={`tpv-side${mapOpen ? '' : ' is-map-hidden'}`}>
+        {/* only the map stays pinned; bookings, budget and tips scroll under it */}
+        <div className="tpv-side-map">
+          <div className="jr-side-head">
+            {mapOpen && activeDate && <span>{weekday(activeDate)}, {longDate(activeDate)}</span>}
+            <button type="button" className="jr-side-toggle" onClick={toggleMap} aria-expanded={mapOpen} title={mapOpen ? 'Ukryj mapę' : 'Pokaż mapę'}>
+              {mapOpen ? <EyeOff size={14} /> : <MapIcon size={14} />}{mapOpen ? 'Ukryj mapę' : 'Mapa'}
+            </button>
+          </div>
+          {mapOpen && <PlanViewMap days={days} activeDate={activeDate} onPick={id => { const el = document.getElementById(`tpv-item-${id}`); el?.scrollIntoView({ behavior: 'smooth', block: 'center' }); el?.classList.add('is-flash'); window.setTimeout(() => el?.classList.remove('is-flash'), 1400) }} />}
+        </div>
         <div className="tpv-side-sticky">
-          <PlanViewMap days={days} activeDate={activeDate} onPick={id => { const el = document.getElementById(`tpv-item-${id}`); el?.scrollIntoView({ behavior: 'smooth', block: 'center' }); el?.classList.add('is-flash'); window.setTimeout(() => el?.classList.remove('is-flash'), 1400) }} />
           <Bookings view={view} canWrite={canWrite} onToggle={b => save({ ...view, modules: { ...view.modules, bookings: { ...view.modules.bookings!, items: view.modules.bookings!.items.map(x => x.id === b.id ? { ...x, status: x.status === 'done' ? 'todo' : 'done' } : x) } } })} />
           <BudgetCard view={view} facts={facts} people={people} />
           <Tips view={view} />

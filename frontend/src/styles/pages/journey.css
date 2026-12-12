@@ -32,9 +32,7 @@
     position: relative;
     padding: clamp(22px, 4vw, 48px);
     border-radius: var(--r-xl);
-    background:
-      repeating-radial-gradient(ellipse at 108% -12%, transparent 0 30px, color-mix(in srgb, var(--teal) 7%, transparent) 30px 31px),
-      var(--surface);
+    background: var(--surface);
     box-shadow: 0 0 0 1px var(--rule), var(--e-1);
     overflow: hidden;
   }
@@ -1826,4 +1824,35 @@
 @layer pages {
   /* the travel's „Dzień po dniu” tab uses the Plan tab's rail so both start at the same place */
   @media (min-width: 861px) { .travel-detail-view .jr:not(:has(.jr-hero)) .jr-feed { --rail-w: 168px; --gap: 52px; } }
+}
+
+@layer pages {
+  /* ── travel tab: feed + one pinned map column (shared head/toggle with the Plan tab) ── */
+  .jr-cols { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 25vw, 380px); gap: var(--s-6); align-items: start; }
+  .jr-cols.is-map-hidden { grid-template-columns: minmax(0, 1fr) auto; }
+  .jr-side { min-width: 0; align-self: stretch; }
+  .jr-side-sticky { position: sticky; top: 64px; z-index: 5; display: grid; gap: 6px; padding-top: 12px; }
+  .jr-side .jr-daymap { margin: 0; }
+  .jr-side .jr-daymap-map { height: clamp(300px, 46vh, 520px); }
+  .jr-side-empty { margin: 0; padding: var(--s-6) var(--s-4); border-radius: var(--r-lg); background: var(--surface-2); font-size: var(--fs-sm); color: var(--ink-3); text-align: center; }
+  .jr-side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; font-size: var(--fs-xs); font-weight: 650; color: var(--ink-2); }
+  .jr-side-head span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .jr-side-toggle {
+    display: inline-flex; align-items: center; gap: 5px; margin-left: auto; flex: none;
+    height: 26px; padding: 0 10px; border-radius: var(--r-pill);
+    border: 1px solid var(--rule); background: var(--surface); color: var(--ink-2);
+    font: inherit; font-size: var(--fs-2xs); font-weight: 650; cursor: pointer;
+  }
+  .jr-side-toggle:hover { border-color: var(--rule-strong); color: var(--ink); }
+  .jr-side-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  /* with the map beside it, a day's photos stay under its events */
+  .jr-feed.is-sidemap .jr-day.has-aside { grid-template-columns: var(--rail-w) minmax(0, 1fr); }
+  .jr-feed.is-sidemap .jr-day.has-aside .jr-day-aside { grid-column: 2; grid-row: auto; position: static; }
+  .jr-feed.is-sidemap .jr-day-aside .jr-photos { margin-left: 64px; }
+  @media (max-width: 1100px) {
+    .jr-cols, .jr-cols.is-map-hidden { grid-template-columns: minmax(0, 1fr); }
+    .jr-side { order: -1; }
+    .jr-side-sticky { position: static; padding-top: 0; }
+  }
+  @media (max-width: 860px) { .jr-feed.is-sidemap .jr-day-aside .jr-photos { margin-left: 0; } }
 }

@@ -8,14 +8,17 @@ import { EXPENSE_CATEGORIES } from '../../config/constants'
 import { CreditCard, TrendingUp, Hash } from 'lucide-react'
 import EmptyState from '../../components/ui/EmptyState'
 
-interface Props { travelId: string }
+interface Props { travelId: string; day?: string | null }
 
-export default function ExpensesTab({ travelId }: Props) {
+export default function ExpensesTab({ travelId, day = null }: Props) {
   const { expensesLayout } = useUIStore()
-  const { data: expenses = [], isLoading } = useQuery({
+  const { data: all = [], isLoading } = useQuery({
     queryKey: queryKeys.travels.expenses(travelId),
     queryFn: () => travelsApi.expenses(travelId),
   })
+
+  // a day window picked above narrows everything below to that day
+  const expenses = day ? all.filter((e: any) => (e.date ?? '').slice(0, 10) === day) : all
 
   if (isLoading) return (
     <div className="info-section" style={{ height: 260, animation: 'pulse 2s infinite' }} />
@@ -163,7 +166,7 @@ export default function ExpensesTab({ travelId }: Props) {
                   const catCfg = EXPENSE_CATEGORIES[e.category]
                   const color = catCfg?.color ?? '#718096'
                   return (
-                    <tr key={e.id ?? i}>
+                    <tr key={e.id ?? i} id={e.id ? `rec-${e.id}` : undefined}>
                       <td style={{ fontWeight: 500 }}>{e.name}</td>
                       <td>
                         {catCfg && (
@@ -190,7 +193,7 @@ export default function ExpensesTab({ travelId }: Props) {
               const catCfg = EXPENSE_CATEGORIES[e.category]
               const color = catCfg?.color ?? '#718096'
               return (
-                <div key={e.id ?? i} className="transport-card">
+                <div key={e.id ?? i} id={e.id ? `rec-${e.id}` : undefined} className="transport-card">
                   <div className="transport-card-header" style={{ '--tone': color } as React.CSSProperties}>
                     <div className="transport-card-icon">
                       <CreditCard size={15} />

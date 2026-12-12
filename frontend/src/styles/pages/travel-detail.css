@@ -415,22 +415,10 @@
     .trip-calendar-outer:not(.is-all) .trip-calendar-grid-enhanced { flex-direction: row; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: var(--s-2); }
     .trip-calendar-outer:not(.is-all) .trip-calendar-day-enhanced { flex: 0 0 76%; width: auto; }
   }
-  /* ── compact windows: one header line, tight rows, thin scrollbars ── */
+  /* ── compact windows: tight rows, thin scrollbars (header keeps its original layout) ── */
   .trip-calendar-grid-enhanced { gap: 8px; scrollbar-width: thin; }
   .trip-calendar-day-enhanced { padding: 8px 8px 6px; min-height: 0; }
   .trip-calendar-outer.is-all .trip-calendar-day-enhanced { min-height: 132px; }
-  .trip-calendar-day-header-enhanced {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 2px 6px;
-    padding-bottom: 6px; margin-bottom: 6px;
-  }
-  .trip-calendar-day-date-info { gap: 4px; }
-  .trip-calendar-day-number { font-size: var(--fs-2xl); }
-  .trip-calendar-day-meta-row { justify-content: flex-end; gap: 6px; }
-  .trip-calendar-day-meta-row:has(.trip-calendar-day-weather-placeholder) .trip-calendar-day-weather-placeholder { display: none; }
-  .trip-calendar-day-location, .trip-calendar-day-additional-cities { grid-column: 1 / -1; }
-  .trip-calendar-day-location { font-size: var(--fs-xs); }
   .trip-calendar-day-timeline {
     gap: 2px; max-height: 150px; padding-right: 0;
     scrollbar-width: thin;
@@ -440,8 +428,16 @@
   .trip-calendar-day-timeline::-webkit-scrollbar-thumb, .trip-calendar-grid-enhanced::-webkit-scrollbar-thumb { background: var(--rule-strong); border-radius: 4px; }
   .transport-badge, .activity-item { gap: 5px; padding: 3px 6px; border-radius: var(--r-xs); }
   .timeline-time { padding: 0 3px; font-size: 10px; box-shadow: none; background: color-mix(in srgb, var(--surface) 70%, transparent); }
-  .country-flag-small { width: 16px; height: 12px; }
-  .trip-calendar-day-weather .weather-icon { width: 20px; height: 20px; }
+
+  /* ── windows as a day filter (Zdjęcia, Transport, Wydatki) ── */
+  .trip-calendar-day-enhanced.is-selected { box-shadow: 0 0 0 2px var(--copper), var(--e-2); }
+  .transport-badge.is-link, .activity-item.is-link { cursor: pointer; }
+  .transport-badge.is-link:hover, .activity-item.is-link:hover { box-shadow: 0 0 0 1px var(--rule-strong); }
+  .td-day-filter { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin: 0 0 var(--s-3); font-size: var(--fs-sm); font-weight: 650; color: var(--ink); }
+  .td-day-filter button { padding: 3px 10px; border-radius: var(--r-pill); border: 1px solid var(--rule); background: var(--surface); font: inherit; font-size: var(--fs-xs); font-weight: 600; color: var(--link); cursor: pointer; }
+  .td-day-filter button:hover { border-color: var(--rule-strong); }
+  /* a record reached from a window flashes once */
+  .reg-cell.is-flash > *, .transport-card.is-flash, tr.is-flash td, .photo-masonry-item.is-flash { outline: 3px solid var(--copper); outline-offset: 2px; transition: outline-color var(--t-med); }
 
   /* ── day bar pinned to the top once the windows scroll away ── */
   .tdw-mini-wrap { position: sticky; top: 0; z-index: 40; height: 0; }

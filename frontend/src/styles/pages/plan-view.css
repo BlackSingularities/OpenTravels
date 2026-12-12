@@ -51,7 +51,10 @@
   .tpv-grid { display: grid; grid-template-columns: minmax(0, 1fr) var(--tpv-side-w); gap: var(--s-6); align-items: start; }
   .tpv-days { display: flex; flex-direction: column; gap: var(--s-5); min-width: 0; }
   .tpv-side { min-width: 0; align-self: stretch; }
-  .tpv-side-sticky { position: sticky; top: 76px; display: flex; flex-direction: column; gap: var(--s-4); max-height: calc(100vh - var(--topbar-height) - 92px); overflow-y: auto; scrollbar-width: thin; padding-bottom: 4px; }
+  .tpv-side { display: flex; flex-direction: column; gap: var(--s-4); }
+  /* the map is the only pinned part; the cards below scroll up under it */
+  .tpv-side-map { position: sticky; top: 64px; z-index: 5; display: grid; gap: 6px; padding: 12px 0 8px; background: var(--paper); }
+  .tpv-side-sticky { display: flex; flex-direction: column; gap: var(--s-4); }
 
   /* ── days: the same spine as „Dzień po dniu”, the side column stays ── */
   .tpv-progress { margin: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; font-size: var(--fs-sm); color: var(--ink-3); }
@@ -252,7 +255,7 @@
   @media (max-width: 1100px) {
     .tpv-grid { grid-template-columns: minmax(0, 1fr); }
     .tpv-side { order: -1; }
-    .tpv-side-sticky { position: static; max-height: none; overflow: visible; }
+    .tpv-side-map { position: static; padding-top: 0; }
   }
   @media (max-width: 620px) {
     .tpv-jday-head { flex-direction: column; }
@@ -265,7 +268,7 @@
   @media print {
     .tpv-toolbar, .tpv-exec, .tpv-pages, .tpv-day-regen, .tpv-edit-link { display: none !important; }
     .tpv-grid { grid-template-columns: 1fr; }
-    .tpv-side-sticky { position: static; max-height: none; }
+    .tpv-side-map { display: none; }
     .tpv-jday { break-inside: avoid-page; }
   }
 }

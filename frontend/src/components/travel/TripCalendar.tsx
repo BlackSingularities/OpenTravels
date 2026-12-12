@@ -22,7 +22,7 @@ import QueuedImage from '../ui/QueuedImage'
  * The strip of day windows shown at the top of every travel tab. The window is
  * always the same (weekday, date, weather, flags, city); what it holds depends
  * on the tab:
- *   all       — transports, activities, purchases, photos (Przegląd, Dzień po dniu, Podsumowanie)
+ *   all       — transports, activities, purchases, photos (Przegląd, Oś czasu, Podsumowanie)
  *   plan      — only the items of the generated plan, plus the weather when it is known
  *   transport — only transports
  *   expenses  — only costs, with the day's total
@@ -105,8 +105,12 @@ interface Props {
   travelId: string
   photos?: Photo[]
   mode?: DayWindowMode
-  /** clicking a window — e.g. scroll the tab to that day */
+  /** clicking a window — e.g. scroll the tab to that day, or filter it to that day */
   onPick?: (date: string) => void
+  /** the day the tab is filtered to (window drawn as selected) */
+  selected?: string | null
+  /** clicking an entry or a photo inside a window: go to that record in the tab */
+  onItem?: (id: string, date: string) => void
 }
 
 const byTime = (a: DayItem, b: DayItem) => {
@@ -194,7 +198,7 @@ function useDayInView(dates: string[], enabled: boolean) {
   return active
 }
 
-export default function TripCalendar({ travel, travelId, photos: photosProp, mode = 'all', onPick }: Props) {
+export default function TripCalendar({ travel, travelId, photos: photosProp, mode = 'all', onPick, selected, onItem }: Props) {
   const openLightbox = useUIStore(s => s.openLightbox)
   const outerRef = useRef<HTMLDivElement>(null)
   const scrolledPast = useScrolledPast(outerRef)
@@ -324,7 +328,7 @@ export default function TripCalendar({ travel, travelId, photos: photosProp, mod
       const amount = e.amountPln ?? 0
       costByDate[dateKey] = (costByDate[dateKey] ?? 0) + amount
       push(itemsByDate, dateKey, {
-        type: 'cost', icon: COST_ICON[e.category ?? ''] ?? '', category: e.category,
+        id: e.id, type: 'cost', icon: COST_ICON[e.category ?? ''] ?? '', category: e.category,
         name: e.name ?? '', amount: formatCurrency(amount, 'PLN'), value: amount, time: -1, timeLabel: '',
       })
     }
@@ -466,6 +470,7 @@ export default function TripCalendar({ travel, travelId, photos: photosProp, mod
                 className={[
                   'trip-calendar-day-enhanced',
                   onPick ? 'is-pickable' : '',
+                  selected === dateKey ? 'is-selected' : '',
                   items.some(i => i.type === 'activity' || i.type === 'purchase') ? 'has-activity' : '',
                   accs.length > 0 ? 'has-accommodation' : '',
                   items.some(i => i.type === 'transport') ? 'has-transport' : '',
@@ -517,7 +522,8 @@ export default function TripCalendar({ travel, travelId, photos: photosProp, mod
                           const TransportIcon = getTransportIcon(item.icon)
                           const label = item.name ?? `${item.from} → ${item.to}`
                           return (
-                            <div key={i} className={`transport-badge ${item.colorClass ?? ''}${item.done ? ' is-done' : ''}`} title={label}>
+                            <div key={i} className={`transport-badge ${item.colorClass ?? ''}${item.done ? ' is-done' : ''}${onItem && item.id ? ' is-link' : ''}`} title={label}
+                              {...(onItem && item.id ? { onClick: (ev: React.MouseEvent) => { ev.stopPropagation(); onItem(item.id!, dateKey) } } : {})}>
                               {timeStr && <span className="timeline-time">{timeStr}</span>}
                               <span className="transport-icon-emoji"><TransportIcon size={14} /></span>
                               <span>{label}</span>
@@ -527,7 +533,8 @@ export default function TripCalendar({ travel, travelId, photos: photosProp, mod
                         if (item.type === 'cost' || item.type === 'plan') {
                           const Icon = item.icon ? null : getActivityIcon(item.category)
                           return (
-                            <div key={i} className={`activity-item is-${item.type}${item.done ? ' is-done' : ''}`} title={item.name}>
+                            <div key={i} className={`activity-item is-${item.type}${item.done ? ' is-done' : ''}${onItem && item.id ? ' is-link' : ''}`} title={item.name}
+                              {...(onItem && item.id ? { onClick: (ev: React.MouseEvent) => { ev.stopPropagation(); onItem(item.id!, dateKey) } } : {})}>
                               {timeStr && <span className="timeline-time">{timeStr}</span>}
                               <span className="activity-icon-emoji">
                                 {Icon ? <Icon size={14} /> : <AppIcon name={item.icon as never} size={14} />}
@@ -574,7 +581,7 @@ export default function TripCalendar({ travel, travelId, photos: photosProp, mod
                               src={imgUrl(p.thumbnailPath ?? p.imagePath) ?? undefined}
                               alt={p.description ?? p.location ?? ''}
                               className="calendar-photo-thumbnail"
-                              onClick={e => { e.stopPropagation(); openLightbox(p.id, allPhotoIds) }}
+                              onClick={e => { e.stopPropagation(); if (onItem) onItem(p.id, dateKey); else openLightbox(p.id, allPhotoIds) }}
                             />
                           ))}
                           {dayPhotos.length > photoCap && (

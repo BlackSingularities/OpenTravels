@@ -23,14 +23,14 @@ import type { Travel } from '../types'
 const JourneyView = lazy(() => import('../features/journey/JourneyView'))
 
 const TABS: Array<{ id: string; label: string; icon: AppIconName }> = [
-  { id: 'plan', label: 'Plan', icon: 'file' },
   { id: 'overview', label: 'Przegląd', icon: 'dashboard' },
-  { id: 'journey', label: 'Dzień po dniu', icon: 'route' },
-  { id: 'summary', label: 'Podsumowanie', icon: 'file' },
+  { id: 'plan', label: 'Plan', icon: 'file' },
+  { id: 'map', label: 'Mapa', icon: 'map' },
+  { id: 'journey', label: 'Oś czasu', icon: 'route' },
   { id: 'photos', label: 'Zdjęcia', icon: 'camera' },
   { id: 'transport', label: 'Transport', icon: 'plane' },
   { id: 'expenses', label: 'Wydatki', icon: 'wallet' },
-  { id: 'map', label: 'Mapa', icon: 'map' },
+  { id: 'summary', label: 'Podsumowanie', icon: 'file' },
 ]
 
 const VALID_TABS = new Set(TABS.map(t => t.id))
@@ -39,6 +39,9 @@ const VALID_TABS = new Set(TABS.map(t => t.id))
 const DAY_WINDOWS: Record<string, DayWindowMode> = {
   plan: 'plan', journey: 'all', summary: 'all', photos: 'photos', transport: 'transport', expenses: 'expenses', map: 'all',
 }
+
+/** Tabs whose day windows filter the list below instead of scrolling to a day. */
+const FILTER_TABS = new Set(['photos', 'transport', 'expenses'])
 
 const dayEl = (date: string) => document.getElementById(`day-${date}`) ?? document.getElementById(`tpv-day-${date}`)
 
@@ -190,8 +193,28 @@ export default function TravelDetailPage() {
   const setActiveTab = (id: string) => navigate(`/travel/${travelId}/${id}`, { replace: true })
   const location = useLocation()
 
-  /** A day window: tabs laid out day by day scroll to it, the others open it in „Dzień po dniu”. */
+  // tabs that list records: a day window filters them to that day, an entry in it scrolls to the record
+  const filters = FILTER_TABS.has(activeTab)
+  const [dayFilter, setDayFilter] = useState<string | null>(null)
+  useEffect(() => { setDayFilter(null) }, [activeTab, travelId])
+  const focusRecord = (id: string, date: string) => {
+    setDayFilter(date)
+    let tries = 0
+    const timer = window.setInterval(() => {
+      const el = document.getElementById(`rec-${id}`)
+      if (el || ++tries > 30) {
+        window.clearInterval(timer)
+        if (!el) return
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        el.classList.add('is-flash')
+        window.setTimeout(() => el.classList.remove('is-flash'), 1600)
+      }
+    }, 80)
+  }
+
+  /** A day window: tabs laid out day by day scroll to it, the others open it in „Oś czasu”. */
   const pickDay = (date: string) => {
+    if (filters) { setDayFilter(d => (d === date ? null : date)); return }
     const el = dayEl(date)
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
     else navigate(`/travel/${travelId}/journey#day-${date}`, { replace: true })
@@ -233,7 +256,7 @@ export default function TravelDetailPage() {
 
   const actions = (
     <>
-      <Link to={`/journey/${travelId}`} className={inBar ? 'icon-btn' : 'btn-secondary'} title="Prezentacja na osi podróży">
+      <Link to={`/journey/${travelId}`} className={inBar ? 'icon-btn' : 'btn-secondary'} title="Prezentacja na osi czasu">
         <AppIcon name="route" size={15} />{!inBar && ' Prezentacja'}
       </Link>
       {!isDemo && (
@@ -265,19 +288,27 @@ export default function TravelDetailPage() {
             travelId={travelId!}
             mode={DAY_WINDOWS[activeTab]}
             onPick={pickDay}
+            selected={filters ? dayFilter : undefined}
+            onItem={filters ? focusRecord : undefined}
           />
+        )}
+        {filters && dayFilter && (
+          <p className="td-day-filter">
+            Tylko {formatDate(dayFilter, 'EEEE, d MMMM')}
+            <button type="button" onClick={() => setDayFilter(null)}>Pokaż wszystkie dni</button>
+          </p>
         )}
         {activeTab === 'plan' && <TravelPlanTab key={travelId} travelId={travelId!} />}
         {activeTab === 'overview' && <OverviewTab travel={travel} travelId={travelId!} onOpenPhotos={() => setActiveTab('photos')} onPickDay={pickDay} />}
         {activeTab === 'journey' && (
           <Suspense fallback={<div className="skeleton" style={{ height: 420 }} />}>
-            <JourneyView travelId={travelId!} hero={false} dayNav={false} />
+            <JourneyView travelId={travelId!} hero={false} dayNav={false} sideMap />
           </Suspense>
         )}
         {activeTab === 'summary' && <SummaryTab travel={travel} travelId={travelId!} />}
-        {activeTab === 'photos' && <PhotosTab travelId={travelId!} />}
-        {activeTab === 'transport' && <TransportTab travelId={travelId!} />}
-        {activeTab === 'expenses' && <ExpensesTab travelId={travelId!} />}
+        {activeTab === 'photos' && <PhotosTab travelId={travelId!} day={dayFilter} />}
+        {activeTab === 'transport' && <TransportTab travelId={travelId!} day={dayFilter} />}
+        {activeTab === 'expenses' && <ExpensesTab travelId={travelId!} day={dayFilter} />}
         {activeTab === 'map' && <MapTab travelId={travelId!} />}
       </div>
     </div>

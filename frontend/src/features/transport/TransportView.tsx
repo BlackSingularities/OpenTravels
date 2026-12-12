@@ -124,6 +124,7 @@ export default function TransportView({ legs, isLoading, travels, statsSlot, chr
       items={legs}
       isLoading={isLoading}
       itemKey={l => l.id}
+      domId={l => ((l.record as { id?: string } | undefined)?.id ? `rec-${(l.record as { id?: string }).id}` : undefined)}
       dateOf={l => l.date}
       searchText={l => [l.from, l.to, l.fromSub, l.toSub, l.carrier, l.number, travelName(l) ?? ''].join(' ')}
       searchPlaceholder="Miasto, przewoźnik, numer…"

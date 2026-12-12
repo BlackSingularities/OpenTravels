@@ -80,6 +80,7 @@ export default function PhotoMasonryGrid({
             {column.map(photo => (
               <button
                 key={photo.id}
+                id={`rec-${photo.id}`}
                 className="photo-masonry-item"
                 type="button"
                 // the tile has its final height before the image arrives, so
