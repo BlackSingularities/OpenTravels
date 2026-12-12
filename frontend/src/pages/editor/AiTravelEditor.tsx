@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   CheckCircle, Clipboard, Camera, ChevronDown, ChevronUp, FileText, FileUp, Loader2, Pencil, RefreshCw,
   Sparkles, Trash2, Wand2, Paperclip
-} from 'lucide-react'
+} from '../../components/icons/symbols'
 import { aiApi, type AiApplyPolicy, type AiChange, type AiDraft, type AiMode } from '../../api/ai'
 import { travelsApi } from '../../api/travels'
 import type { TravelSummary } from '../../types'

@@ -4,7 +4,7 @@ import {
   AArrowDown, AArrowUp, ClipboardPaste, Table2, FileText, Search, Maximize, Minimize, Copy, Download, Pencil, Trash2, CopyPlus,
   ArrowLeftRight, Merge, Palette, WrapText, Rows3, Columns3, CalendarPlus, ChevronLeft, ChevronRight, Plus, X, Replace,
   Bold, Italic, Underline, Strikethrough, AlignLeft, AlignCenter, AlignRight, PaintBucket, Baseline, Link2, RemoveFormatting, ChevronDown, Check,
-} from 'lucide-react'
+} from '../../icons/symbols'
 import MarkdownText from '../../ui/MarkdownText'
 import { MdToolbar } from './MarkdownField'
 import { mdShortcut } from './mdEdit'

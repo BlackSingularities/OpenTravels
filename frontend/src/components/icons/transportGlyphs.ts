@@ -1,4 +1,6 @@
-export interface VehicleLayer { d: string; fill?: string; stroke?: string; strokeWidth?: number; detail?: boolean; step?: "left" | "right" }
+import nightArtwork from "./nightVehicles.json" with { type: "json" }
+
+export interface VehicleLayer { d: string; fill?: string; stroke?: string; strokeWidth?: number; detail?: boolean; opacity?: number; step?: "left" | "right" }
 
 const navy = '#273A50'
 const tireInk = '#2B3E52'
@@ -22,6 +24,8 @@ export const vehicleDarkTones: Record<string, string> = {
   '#577995': '#ACCAF0',
   '#639BBA': '#8BBBD6',
   '#7794AE': '#A3BAD4',
+  '#2C7D91': '#6ED9E9',
+  '#A46D31': '#FFBE74',
   '#665D88': '#B1A2DA',
   '#4E819E': '#326183',
   '#267280': '#357C88',
@@ -65,11 +69,13 @@ const rails = [
 
 export const transportGlyphs = {
   plane: [
-    shell('M20.7 3.2c1.3-.3 1.6.7 1.4 1.7-.2 1.1-.9 2-1.8 3l-3.1 3.1 1.9 6.8-1.4 1.4-3.3-5.4-2.8 2.8.2 3.6-1.3 1.2-1.8-3.7-3.8-1.7 1.3-1.3 3.5.2 2.8-2.8-5.4-3.3 1.4-1.4 6.9 1.9 3-3.1c.9-1 1.8-1.7 2.9-2Z', '#ECF6FC'),
-    fill('m11.6 16.6 8.7-8.7 1.2-2.2-1 1-10.9 10.9.9 1.8Z', '#89B6D7'),
-    line('m19 5.7 1.2 1.2', '#29739D', 1.4),
-    detailLine('m17 8-2.5 2.5', '#55A9C7', 1.1),
-    fill('m7.1 8.8 1.4-1.4 2 .55-1.2 1.95Zm9.7 9.2 1.45-1.3.85 1.1-1.4 1.4Z', '#EB7863'),
+    shell('M3.3 11.6h8.2l-2.7-5.8h2.4l5.5 5.8H20c1.2 0 2.45.65 2.9 1.65.45 1-.7 1.85-1.95 1.85H15l-4.1 3.8H8.65l1.8-3.8H4.4c-.9 0-1.45-.4-1.8-1.15L1.3 8.8H3l2.2 2.8Z', '#F3F9FF', '#294A68', .95),
+    fill('M2.65 10l.9.06 1.25 1.96-1.48.32Z', '#437BA9'),
+    fill('M4 13.95h18.1c-.32.44-.76.6-1.43.6h-5.9l-3.95 3.8H9.55l1.8-3.8H4.65Z', '#77A8D0'),
+    fill('M9.6 6.4h1.35l4.8 5-2.7-.13Z', '#77A8D0'),
+    shell('M12.2 15.1h2.6c.8 0 1.15.35 1.15.95s-.35 1-1.15 1h-2.6Z', '#C9E2F4', '#294A68', .66),
+    line('M19.1 12.6h1.55l.85.51', '#245274', 1),
+    line('M6.6 12.85h.5m1.5 0h.5m1.5 0h.5m1.5 0h.5m1.5 0h.5m1.5 0h.5', '#245274', .84),
   ],
   car: sedan('#51A9B2', '#267280'),
   taxi: sedan('#FFCF52', '#CB8D25', true),
@@ -180,13 +186,44 @@ export const transportGlyphs = {
 
 export type TransportGlyphName = keyof typeof transportGlyphs
 
+type NightLayer = [string, string | null, string | null, number, number, VehicleLayer['step'] | null]
+
+export const vehicleNightArtwork: Partial<Record<TransportGlyphName, VehicleLayer[]>> = Object.fromEntries(
+  Object.entries(nightArtwork).map(([name, layers]) => [
+    name,
+    (layers as NightLayer[]).map(([d, fill, stroke, strokeWidth, opacity, step]) => (
+      { d, fill: fill ?? undefined, stroke: stroke ?? undefined, strokeWidth, opacity, step: step ?? undefined }
+    )),
+  ]),
+)
+
+vehicleNightArtwork.plane = [
+  ...transportGlyphs.plane.map(layer => ({
+    ...layer,
+    fill: layer.fill === '#F3F9FF' ? '#D8ECFF' : layer.fill,
+    stroke: layer.stroke === '#294A68' ? '#89B6D7' : layer.stroke,
+  })),
+  { ...fill('M20.2 14.15l2.9-.5.7.63-.9.73Z', '#FFD98E'), opacity: .30 },
+  fill(circle(21.65, 14.1, .61), '#FFF0AE'),
+  fill(circle(3.1, 10.1, .43), '#FF8A96'),
+  fill(circle(10.24, 18.06, .48), '#9BE8BB'),
+]
+
+
 export function isTransportGlyph(name: string): name is TransportGlyphName {
   return Object.hasOwn(transportGlyphs, name)
 }
 
 export function transportGlyphMarkup(name: TransportGlyphName, compact = false): string {
-  return transportGlyphs[name].filter(layer => !compact || !layer.detail).map(({ d, fill, stroke, strokeWidth }) =>
-    '<path d="' + d + '"' + (fill ? ' fill="' + fill + '"' : '') +
-    (stroke ? ' stroke="' + stroke + '" stroke-width="' + vehicleStrokeWidth(strokeWidth, compact) + '"' : '') + '/>'
-  ).join('')
+  const paint = (layers: VehicleLayer[]) => layers.filter(layer => !compact || !layer.detail)
+    .map(({ d, fill, stroke, strokeWidth, opacity }) =>
+      '<path d="' + d + '" fill="' + (fill ?? 'none') + '" stroke="' + (stroke ?? 'none') + '"' +
+      (stroke ? ' stroke-width="' + vehicleStrokeWidth(strokeWidth, compact) + '"' : '') +
+      (opacity === undefined ? '' : ' opacity="' + opacity + '"') + '/>',
+    ).join('')
+  const day = paint(transportGlyphs[name])
+  const night = vehicleNightArtwork[name]
+  return night
+    ? '<g class="map-icon-day">' + day + '</g><g class="map-icon-night">' + paint(night) + '</g>'
+    : day
 }

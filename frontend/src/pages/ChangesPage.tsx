@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { FileText, Mail, Pencil, Sparkles, Undo2 } from 'lucide-react'
+import { FileText, Mail, Pencil, Sparkles, Undo2 } from '../components/icons/symbols'
 import { changesApi, type ChangePool, type ChangeSource, type PendingChange } from '../api/changes'
 import { travelsApi } from '../api/travels'
 import EntityFieldsForm from '../components/forms/EntityFieldsForm'

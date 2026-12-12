@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Loader2, X } from 'lucide-react'
+import { Loader2, X } from '../icons/symbols'
 import { plannerApi } from '../../api/planner'
 import { travelsApi } from '../../api/travels'
 import { formatCurrency, formatDate, pluralize } from '../../utils/formatters'

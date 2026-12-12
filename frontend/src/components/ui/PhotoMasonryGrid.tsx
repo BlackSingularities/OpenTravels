@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Camera, HardDrive, MapPin, Play, ZoomIn } from 'lucide-react'
+import { Camera, HardDrive, MapPin, Play, ZoomIn } from '../icons/symbols'
 import { clsx } from 'clsx'
 import type { Photo } from '../../types'
 import { imgUrl } from '../../utils/imageUrl'

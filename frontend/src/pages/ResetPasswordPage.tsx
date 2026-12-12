@@ -3,7 +3,7 @@ import { useSearchParams, useNavigate, Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { authApi } from '../api/auth'
 import { useAuthStore } from '../stores/authStore'
-import { CheckCircle, XCircle, Loader, KeyRound, Mail, Eye, EyeOff } from 'lucide-react'
+import { CheckCircle, XCircle, Loader, KeyRound, Mail, Eye, EyeOff } from '../components/icons/symbols'
 import BrandLogo from '../components/brand/BrandLogo'
 import { t } from '../i18n'
 

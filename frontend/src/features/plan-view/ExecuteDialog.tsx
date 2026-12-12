@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, LoaderCircle } from 'lucide-react'
+import { Check, LoaderCircle } from '../../components/icons/symbols'
 import AppModal from '../../components/ui/AppModal'
 import EntityFieldsForm from '../../components/forms/EntityFieldsForm'
 import { planViewApi } from '../../api/planView'

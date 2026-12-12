@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Image as ImageIcon, MapPin, Pencil, Trash2 } from 'lucide-react'
+import { Image as ImageIcon, MapPin, Pencil, Trash2 } from '../../components/icons/symbols'
 import { editorApi } from '../../api/editor'
 import { EdStep } from '../../features/editor-kit/EditorKit'
 import type { OdwiedzoneMiasto, VisitedCity } from '../../types'

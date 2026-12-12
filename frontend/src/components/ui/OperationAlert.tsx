@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Info, X } from '../icons/symbols'
 import { t } from '../../i18n'
 
 export type OperationAlertTone = 'success' | 'danger' | 'info'

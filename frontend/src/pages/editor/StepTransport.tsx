@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link2, Route, Satellite, Search, Ticket, X } from 'lucide-react'
+import { Link2, Route, Satellite, Search, Ticket, X } from '../../components/icons/symbols'
 import { Car, Plane } from '../../components/icons/vehicleIcons'
 import { travelsApi } from '../../api/travels'
 import { queryKeys } from '../../config/queryKeys'

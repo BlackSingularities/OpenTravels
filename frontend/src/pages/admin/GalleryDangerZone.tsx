@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Trash2, AlertTriangle } from 'lucide-react'
+import { Trash2, AlertTriangle } from '../../components/icons/symbols'
 import { adminApi } from '../../api/auth'
 import { t, tn } from '../../i18n'
 

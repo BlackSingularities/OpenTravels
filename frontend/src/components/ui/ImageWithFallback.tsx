@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Image } from 'lucide-react'
+import { Image } from '../icons/symbols'
 import { clsx } from 'clsx'
 
 interface ImageWithFallbackProps {

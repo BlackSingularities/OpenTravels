@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Bed, Building2, CalendarDays, X } from 'lucide-react'
+import { Bed, Building2, CalendarDays, X } from '../../components/icons/symbols'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
 import { parseCoordInput } from '../../config/constants'

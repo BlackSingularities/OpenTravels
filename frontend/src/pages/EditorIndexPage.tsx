@@ -13,7 +13,7 @@ import StepTransport from './editor/StepTransport'
 import StepExpenses from './editor/StepExpenses'
 import StepPhotos from './editor/StepPhotos'
 import StepTravelSummary from './editor/StepTravelSummary'
-import { Backpack, Bed, BookOpen, Bot, Camera, Check, Clipboard, CreditCard, Eye, ImagePlus, Loader2, Plus, Table2, Trash2, type LucideIcon } from 'lucide-react'
+import { Backpack, Bed, BookOpen, Bot, Camera, Check, Clipboard, CreditCard, Eye, ImagePlus, Loader2, Plus, Table2, Trash2, type LucideIcon } from '../components/icons/symbols'
 import { Plane } from '../components/icons/vehicleIcons'
 import { t } from '../i18n'
 

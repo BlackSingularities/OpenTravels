@@ -2,7 +2,7 @@ import { Fragment, useMemo, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   CheckCircle, XCircle, ChevronDown, KeyRound, Link2, Unlink, Copy, Check,
-} from 'lucide-react'
+} from '../../components/icons/symbols'
 import { adminApi } from '../../api/auth'
 import { useInstance } from '../../hooks/useInstance'
 import AdminPanel, { AdminEmpty, AdminLoading } from './AdminPanel'

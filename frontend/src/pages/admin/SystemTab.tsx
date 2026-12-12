@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { RefreshCw } from 'lucide-react'
+import { RefreshCw } from '../../components/icons/symbols'
 import AdminPanel, { AdminEmpty, AdminLoading, Meter } from './AdminPanel'
 import {
   CACHE_SOURCE_LABEL, fmtAgo, fmtBytes, fmtDateTimeShort, fmtNum, fmtUptime, useAdminSystem,

@@ -4,7 +4,7 @@ import type L from 'leaflet'
 import { pinIcon } from '../map/mapVisuals'
 import { MAP_PROVIDERS, DEFAULT_MAP_PROVIDER } from '../../config/mapProviders'
 import client from '../../api/client'
-import { Map } from 'lucide-react'
+import { Map } from '../icons/symbols'
 import { t } from '../../i18n'
 
 const locationPin = pinIcon('pin', 'var(--copper)')

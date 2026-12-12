@@ -38,10 +38,7 @@
   .brand-lockup { display: inline-flex; align-items: center; gap: 11px; min-width: 0; color: var(--ink); }
   .brand-lockup__mark {
     width: 38px; height: 38px; flex: 0 0 38px;
-    border-radius: 50%;
-    transition: transform var(--t-slow) var(--ease-spring);
   }
-  .brand-lockup-link:hover .brand-lockup__mark { transform: rotate(-12deg) scale(1.05); }
   .brand-lockup__copy { display: grid; gap: 1px; min-width: 0; line-height: 1.1; }
   .brand-lockup__copy strong {
     font-size: 1.05rem; font-weight: 750; font-stretch: var(--stretch-wide);
@@ -58,7 +55,6 @@
     border-radius: 50%;
     background: var(--surface);
     box-shadow: 0 0 0 1px var(--rule), var(--e-2);
-    animation: brand-loading-pulse 1.4s var(--ease-inout) infinite;
   }
   .brand-loading-mark .brand-lockup__mark { width: 56px; height: 56px; flex-basis: 56px; }
 

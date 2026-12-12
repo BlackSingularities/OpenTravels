@@ -1,7 +1,7 @@
 import { useModule } from '../../hooks/useInstance'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { ImagePlus, Link2, X, Check, Ticket, ShoppingBag, Search, Users, Wallet } from 'lucide-react'
+import { ImagePlus, Link2, X, Check, Ticket, ShoppingBag, Search, Users, Wallet } from '../../components/icons/symbols'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
 import { CURRENCIES, ACTIVITY_CATEGORIES, PURCHASE_CATEGORIES, PAYMENT_METHODS, parseCoordInput, purchaseCategoryLabel } from '../../config/constants'

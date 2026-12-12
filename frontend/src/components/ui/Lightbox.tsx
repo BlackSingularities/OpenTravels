@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   X, ChevronLeft, ChevronRight, Info, Pencil, Download, ExternalLink, Maximize, Minimize,
   Plus, Minus, RotateCcw, Loader2, Video, Image as ImageIcon,
-} from 'lucide-react'
+} from '../icons/symbols'
 import { useUIStore } from '../../stores/uiStore'
 import { photosApi } from '../../api/index'
 import { travelsApi } from '../../api/travels'

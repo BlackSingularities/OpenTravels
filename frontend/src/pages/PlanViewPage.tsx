@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AlertTriangle, Backpack, Clock, Compass, Globe2, Loader2, MapPin, Printer,
   RefreshCw, Route, ShieldCheck, Sparkles, UtensilsCrossed, Wallet, Wand2,
-} from 'lucide-react'
+} from '../components/icons/symbols'
 import { ClimateIcon } from '../components/icons/WeatherIcon'
 import {
   Bar, CartesianGrid, Cell, ComposedChart, Legend, Line, Pie, PieChart,

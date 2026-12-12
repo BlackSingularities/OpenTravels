@@ -7,7 +7,7 @@ import L from 'leaflet'
 import {
   AlertTriangle, Check, CheckSquare, Eye, EyeOff, FolderTree, HardDrive, Info, Loader2, MapPin, MapPinOff, Play, Search, Star,
   Trash2, Upload, X, Luggage, Settings,
-} from 'lucide-react'
+} from '../../components/icons/symbols'
 import { photosApi } from '../../api/index'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'

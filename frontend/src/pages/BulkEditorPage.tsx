@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bed, Check, CreditCard, Loader2, RefreshCw, Save } from 'lucide-react'
+import { Bed, Check, CreditCard, Loader2, RefreshCw, Save } from '../components/icons/symbols'
 import { Car, Plane, Train } from '../components/icons/vehicleIcons'
 import { bulkApi } from '../api/bulk'
 import { t } from '../i18n'

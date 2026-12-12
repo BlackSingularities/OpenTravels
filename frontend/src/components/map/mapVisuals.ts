@@ -19,7 +19,7 @@ type MapIconName = keyof typeof MAP_ICON_GLYPHS
 
 function glyphSvg(name: MapIconName, size: number): string {
   if (isTransportGlyph(name)) {
-    const badge = '<rect width="24" height="24" rx="6" fill="#F2F9FF"/>'
+    const badge = '<rect class="map-vehicle-badge" width="24" height="24" rx="6" fill="#F2F9FF"/>'
     return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" color="#397796" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${badge}${airParticleMarkup(name)}${transportGlyphMarkup(name, size <= 16)}</svg>`
   }
   return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MAP_ICON_GLYPHS[name]}</svg>`

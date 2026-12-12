@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarDays, Pencil } from 'lucide-react'
+import { CalendarDays, Pencil } from '../icons/symbols'
 import PlanDocument from '../../features/plan/PlanDocument'
 import PlanView from '../../features/plan-view/PlanView'
 import { t } from '../../i18n'

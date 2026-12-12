@@ -6,7 +6,7 @@ type Particle = [number, number, number, number, number, number]
 interface VehicleCue { tracks?: Track[]; wheels?: Wheel[]; particles?: Particle[]; road?: boolean }
 
 export const vehicleCues: Record<string, VehicleCue> = {
-  "plane": {"particles": [[18.3, 1.3, 2, 17.6, 0, 0.92], [22.8, 5.2, 5.8, 22.2, 0.19, 1.01], [22.8, 10.1, 10.2, 22.7, 0.39, 0.83], [14.2, 1.2, 1.2, 14.2, 0.59, 0.8], [21.5, 2.2, 2.6, 21.1, 0.8, 1.02]]},
+  "plane": { particles: [[22, 7.4, 1.6, 7.4, 0, .63], [23, 18.9, 1.8, 18.9, .21, .71], [22.8, 4, 2.5, 4, .44, .48], [23.2, 20.8, 2.6, 20.8, .64, .5], [22.5, 9.1, 2.3, 9.1, .84, .51]] },
   "helicopter": {"tracks": [[11.7, 4.3, 5.2, 4.3], [14.2, 4.3, 20.7, 4.3]]},
   "bicycle": {"wheels": [[5, 16.4, 2.05], [19, 16.4, 2.05]], "road": true},
   "motorcycle": {"wheels": [[5.5, 17.3, 1.65], [18.9, 17.3, 1.65]], "road": true},

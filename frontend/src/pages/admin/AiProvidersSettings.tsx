@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CheckCircle, ExternalLink, RefreshCw, Search } from 'lucide-react'
+import { CheckCircle, ExternalLink, RefreshCw, Search } from '../../components/icons/symbols'
 import { adminApi } from '../../api/auth'
 import AdminPanel, { AdminLoading } from './AdminPanel'
 import { t } from '../../i18n'

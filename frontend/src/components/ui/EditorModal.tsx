@@ -1,5 +1,5 @@
 import { useEffect, type FormEvent, type ReactNode } from 'react'
-import { X } from 'lucide-react'
+import { X } from '../icons/symbols'
 import { t } from '../../i18n'
 
 interface EditorModalProps {

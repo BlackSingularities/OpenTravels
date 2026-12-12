@@ -1,9 +1,10 @@
 import { forwardRef, type CSSProperties, type SVGProps } from 'react'
-import { appIcons, type AppIconName } from './appIcons'
-import TransportIcon from './TransportIcon'
-import { isTransportGlyph } from './transportGlyphs'
+import type { AppIconName } from './appIcons'
+import { createInterfaceIcon } from './InterfaceIcon'
 
 export type { AppIconName } from './appIcons'
+
+const artworkIcons = new Map<string, ReturnType<typeof createInterfaceIcon>>()
 
 export interface AppIconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
   name: AppIconName
@@ -14,11 +15,11 @@ export interface AppIconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
 const AppIcon = forwardRef<SVGSVGElement, AppIconProps>(function AppIcon({ name, size = 20, title, style, color, ...props }, ref) {
   const label = { 'aria-hidden': title ? undefined : true, role: title ? 'img' : undefined, 'aria-label': title }
   const heading = title ? <title>{title}</title> : null
-  if (isTransportGlyph(name)) {
-    return <TransportIcon ref={ref} name={name} size={size} style={style} color={color} {...label} {...props}>{heading}</TransportIcon>
+  let Icon = artworkIcons.get(name)
+  if (!Icon) {
+    Icon = createInterfaceIcon(name)
+    artworkIcons.set(name, Icon)
   }
-
-  const Icon = Object.hasOwn(appIcons, name) ? appIcons[name] : appIcons.info
   return <Icon ref={ref} size={size} style={style} color={color} {...label} {...props}>{heading}</Icon>
 })
 

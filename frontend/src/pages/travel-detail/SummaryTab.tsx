@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import {
   BookOpen, CalendarDays, Coins, Compass, Globe2, Landmark,
   MapPin, Plus, Route, Sparkles, Users, UtensilsCrossed,
-} from 'lucide-react'
+} from '../../components/icons/symbols'
 import { Footprints } from '../../components/icons/vehicleIcons'
 import { ClimateIcon } from '../../components/icons/WeatherIcon'
 import {

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Plus, Trash2, Undo2, X } from 'lucide-react'
+import { Plus, Trash2, Undo2, X } from '../icons/symbols'
 import type { FieldDef } from '../../config/entityFields'
 import { visibleFieldsFor, transportTypeOptionLabel } from '../../config/entityFields'
 import TagInput from '../ui/TagInput'

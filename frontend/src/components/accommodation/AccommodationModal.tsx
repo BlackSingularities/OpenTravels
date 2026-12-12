@@ -4,7 +4,7 @@ import {
   AirVent, ArrowLeft, ArrowRight, Bed, Building2, Calculator,
   Hotel, LogIn, LogOut, MapPin, Moon, Trees, WashingMachine, Wifi,
   Utensils, X,
-} from 'lucide-react'
+} from '../icons/symbols'
 import { formatCurrency, formatPriceWithPln, pluralize } from '../../utils/formatters'
 import { getFlagEmoji } from '../../utils/countryFlags'
 import { imgUrl } from '../../utils/imageUrl'

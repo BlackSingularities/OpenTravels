@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { FileUp, Loader2, MapPinned, Mic, Radio, Smartphone } from 'lucide-react'
+import { FileUp, Loader2, MapPinned, Mic, Radio, Smartphone } from '../components/icons/symbols'
 import { recorderApi } from '../api/recorder'
 import { travelsApi } from '../api'
 import { queryKeys } from '../config/queryKeys'

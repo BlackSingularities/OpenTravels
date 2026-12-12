@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft, BedDouble, Camera, Check, ChevronDown, FileUp, Link2, Loader2,
   MapPin, Mic, Route, Sparkles, Trash2, Wand2,
-} from 'lucide-react'
+} from '../components/icons/symbols'
 import { Car, Footprints, Plane } from '../components/icons/vehicleIcons'
 import { recorderApi, type ApplyBody } from '../api/recorder'
 import { travelsApi } from '../api'

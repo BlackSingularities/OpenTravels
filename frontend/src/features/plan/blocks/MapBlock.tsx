@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import {
   Route, Plus, Trash2, Search, MapPin, Crosshair,
   ArrowDown, ArrowUp, ExternalLink, Users, X, Moon,
-} from 'lucide-react'
+} from '../../../components/icons/symbols'
 import { TrainFront, Bus, Car, Plane, Ship, Footprints, Bike, CarTaxiFront, Metro, OtherTransport } from '../../../components/icons/vehicleIcons'
 import client from '../../../api/client'
 import type { PlanBlock, PlanLegOption, PlanMapLeg, PlanMapPlace, PlanTransportMode } from '../../../types'

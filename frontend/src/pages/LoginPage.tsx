@@ -8,7 +8,7 @@ import { useAuthStore } from '../stores/authStore'
 import { useInstance } from '../hooks/useInstance'
 import { errorText } from '../features/instance/options'
 import { t } from '../i18n'
-import { Eye, EyeOff } from 'lucide-react'
+import { Eye, EyeOff } from '../components/icons/symbols'
 import BrandLogo from '../components/brand/BrandLogo'
 import { withBase } from '../config/env'
 

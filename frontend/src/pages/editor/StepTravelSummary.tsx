@@ -1,7 +1,7 @@
 import { useModule } from '../../hooks/useInstance'
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, RefreshCw, Save, Sparkles } from 'lucide-react'
+import { Loader2, RefreshCw, Save, Sparkles } from '../../components/icons/symbols'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
 import { queryKeys } from '../../config/queryKeys'

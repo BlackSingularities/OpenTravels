@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ImagePlus, LoaderCircle, Trash2 } from 'lucide-react'
+import { ImagePlus, LoaderCircle, Trash2 } from '../../../components/icons/symbols'
 import { editorApi } from '../../../api/editor'
 import { mediaUrl } from '../../../config/env'
 import type { PlanBlock } from '../../../types'

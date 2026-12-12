@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Sparkles, CalendarDays, Map as MapIcon } from 'lucide-react'
+import { Sparkles, CalendarDays, Map as MapIcon } from '../../components/icons/symbols'
 import AppModal from '../../components/ui/AppModal'
 import { editorApi } from '../../api/editor'
 import type { PlanBlock } from '../../types'

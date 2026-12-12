@@ -4,7 +4,7 @@ import { MapContainer, TileLayer, CircleMarker } from '../../lib/leaflet-react'
 import {
   Camera, Aperture, MapPin, Calendar, Tag, Users, Copy, Check, ExternalLink,
   HardDrive, Luggage, Info, BarChart3, Compass,
-} from 'lucide-react'
+} from '../icons/symbols'
 import type { Photo } from '../../types'
 import { useMapTiles } from '../../hooks/useMapTiles'
 import { parseCoordinates } from '../../utils/photoCoords'

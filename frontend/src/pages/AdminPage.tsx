@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   LayoutDashboard, Users, Globe, Bot, Images, Gauge, Link2, FolderTree, Settings,
-} from 'lucide-react'
+} from '../components/icons/symbols'
 import { useAuthStore } from '../stores/authStore'
 import { useTopBarSlot } from '../hooks/useTopBarSlot'
 import { withBase } from '../config/env'

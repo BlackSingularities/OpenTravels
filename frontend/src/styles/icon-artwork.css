@@ -1,0 +1,27 @@
+@layer components {
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.icon-motion-off) .brand-plane { animation: brand-flight 4.8s ease-in-out infinite; }
+    :root:not(.icon-motion-off) .brand-air { animation: brand-air 2.8s linear infinite; }
+    :root:not(.icon-motion-off) .brand-loading-mark { animation: brand-loading-pulse 1.4s var(--ease-inout) infinite; }
+  }
+
+  @keyframes brand-flight {
+    0%, 100% { transform: translateX(-6px); }
+    50% { transform: translateX(4px); }
+  }
+
+  @keyframes brand-air {
+    0% { transform: translateX(6px); opacity: 0; }
+    25%, 75% { opacity: .8; }
+    100% { transform: translateX(-16px); opacity: 0; }
+  }
+
+  .dark [data-interface-icon] [data-night-fill] { fill: var(--icon-night-fill); }
+  .dark [data-interface-icon] [data-night-stroke] { stroke: var(--icon-night-stroke); }
+  [data-vehicle] > .vehicle-night, .map-icon-night { display: none; }
+  .dark .map-icon-day { display: none; }
+  .dark .map-icon-night { display: inline; }
+  .dark .map-vehicle-badge { fill: #183143; }
+  .dark [data-has-night] > .vehicle-day { display: none; }
+  .dark [data-vehicle] > .vehicle-night { display: inline; }
+}

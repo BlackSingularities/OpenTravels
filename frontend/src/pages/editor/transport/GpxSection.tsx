@@ -7,7 +7,7 @@ import { MAP_PROVIDERS, DEFAULT_MAP_PROVIDER } from '../../../config/mapProvider
 import { withBase } from '../../../config/env'
 import RouteEditor from '../../../components/map/RouteEditor'
 import type { GpxStats } from '../../../types'
-import { ChevronDown, ChevronUp, Clock, Loader2, MapPin, Pencil, RefreshCw, Route, Ruler, Trash2, TrendingUp, Upload } from 'lucide-react'
+import { ChevronDown, ChevronUp, Clock, Loader2, MapPin, Pencil, RefreshCw, Route, Ruler, Trash2, TrendingUp, Upload } from '../../../components/icons/symbols'
 import { t } from '../../../i18n'
 
 // ── GPX map: parse .gpx URL → polyline ───────────────────────────────────────

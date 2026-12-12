@@ -5,7 +5,7 @@ import { mediaUrl } from '../../config/env'
 import {
   Trash2, Crop, RefreshCw, Search, ImageOff, HardDrive,
   CheckSquare, Square, AlertTriangle, X, Check, Upload, Images,
-} from 'lucide-react'
+} from '../../components/icons/symbols'
 import GalleryDangerZone from './GalleryDangerZone'
 import { locale, t } from '../../i18n'
 

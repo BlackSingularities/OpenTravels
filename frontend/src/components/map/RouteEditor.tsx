@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import {
   ArrowLeftRight, Camera, Download, FileUp, Link2, Loader2, Maximize2, PanelLeftOpen, Plus, Redo2, RefreshCw, Route,
   Save, Search, Trash2, Undo2, WandSparkles, X,
-} from 'lucide-react'
+} from '../icons/symbols'
 import { MAP_PROVIDERS, DEFAULT_MAP_PROVIDER } from '../../config/mapProviders'
 import { useUIStore } from '../../stores/uiStore'
 import { editorApi } from '../../api/editor'

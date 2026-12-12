@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronDown, Copy, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ChevronDown, Copy, Pencil, Plus, Trash2 } from '../../components/icons/symbols'
 import { locale, t } from '../../i18n'
 import { MAIN } from '../../config/currency'
 

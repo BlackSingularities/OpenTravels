@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CheckCircle, XCircle, Send } from 'lucide-react'
+import { CheckCircle, XCircle, Send } from '../../components/icons/symbols'
 import { adminApi } from '../../api/auth'
 import { instanceApi } from '../../api/instance'
 import { MAIL_PROVIDERS } from '../../config/mailProviders'

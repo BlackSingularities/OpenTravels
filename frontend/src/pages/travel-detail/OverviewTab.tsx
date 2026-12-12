@@ -8,7 +8,7 @@ import {
   Building2, MapPin, Camera, Wallet, Route, Gift, Calendar, Clock, Calculator,
   Trophy, ChevronLeft, ChevronRight,
   LogIn, LogOut, Ruler, X, Utensils, ShoppingBag, Bed, Store, CreditCard, type LucideIcon,
-} from 'lucide-react'
+} from '../../components/icons/symbols'
 import { Plane, Car, Train, Bus, Ship } from '../../components/icons/vehicleIcons'
 import ImageWithFallback from '../../components/ui/ImageWithFallback'
 import TripCalendar from '../../components/travel/TripCalendar'

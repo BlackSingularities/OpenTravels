@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { FolderTree, HardDrive, MapPin, RefreshCw, Trash2, Link2, AlertTriangle, Check, CircleStop, RotateCcw } from 'lucide-react'
+import { FolderTree, HardDrive, MapPin, RefreshCw, Trash2, Link2, AlertTriangle, Check, CircleStop, RotateCcw } from '../../components/icons/symbols'
 import { libraryApi, type LibraryBrowse, type LibraryFolder, type LibrarySchedule, type LibraryStatus } from '../../api/library'
 import { fmtNum } from './adminData'
 import AdminPanel, { AdminEmpty, AdminLoading, Meter } from './AdminPanel'

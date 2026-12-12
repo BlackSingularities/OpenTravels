@@ -1,4 +1,4 @@
-import { Bed, Dumbbell, Landmark, MapPin, Music2, ShoppingBag, Ticket, Trees, Utensils, type LucideIcon } from 'lucide-react'
+import { Bed, Dumbbell, Landmark, MapPin, Music2, ShoppingBag, Ticket, Trees, Utensils, type LucideIcon } from '../components/icons/symbols'
 
 const ACTIVITY_ICONS: Record<string, LucideIcon> = {
   muzeum: Landmark,

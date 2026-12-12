@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ClipboardPaste, Table2, FileText, Palette, Link2, Image as ImageIcon, CalendarDays, Rows3, Sparkles } from 'lucide-react'
+import { ClipboardPaste, Table2, FileText, Palette, Link2, Image as ImageIcon, CalendarDays, Rows3, Sparkles } from '../../icons/symbols'
 import AppModal from '../../ui/AppModal'
 import type { PlanSheet, TravelPlan } from '../../../types'
 import { analyzePaste, daysFromTable, daysFromText, readableInk, sheetFromAnalysis, shortDate, trimGrid, type PasteAnalysis } from './planImport'

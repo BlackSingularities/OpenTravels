@@ -7,7 +7,7 @@ import {
   Undo2, Redo2, Bold, Italic, Strikethrough, Link2, List, ListOrdered, ListChecks, RemoveFormatting, Type, Lightbulb, CalendarDays,
   Table2, ListTodo, Map as MapIcon, Minus, ClipboardPaste, Sparkles, Save, ArrowUp, ArrowDown, CopyPlus, Trash2, Plus, Pencil, Check,
   CloudOff, LoaderCircle, ImagePlus,
-} from 'lucide-react'
+} from '../../components/icons/symbols'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
 import { queryKeys } from '../../config/queryKeys'

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { MapContainer, TileLayer, Polyline, CircleMarker, Popup, useMap } from '../../lib/leaflet-react'
 import L from 'leaflet'
-import { X, Maximize2, Minimize2, FileText } from 'lucide-react'
+import { X, Maximize2, Minimize2, FileText } from '../icons/symbols'
 import { getTransportIcon } from '../../utils/transportIcons'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'

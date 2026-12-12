@@ -5,7 +5,7 @@ import {
   Landmark, Utensils, ShoppingBag, Trees, Building2, Music2, Dumbbell, Pin,
   Briefcase, Trash2, Link2, FileText,
   Magnet, Stamp, Trophy, Shirt, UtensilsCrossed, Diamond, Heart, Palette, Wine,
-} from 'lucide-react'
+} from '../icons/symbols'
 import { formatDate, formatPriceWithPln } from '../../utils/formatters'
 import { ATTRACTION_SUBCATEGORY_LABELS, purchaseCategoryLabel } from '../../config/constants'
 import { imgUrl, modelUrl } from '../../utils/imageUrl'

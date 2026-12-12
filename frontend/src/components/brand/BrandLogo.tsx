@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom'
-import AppIcon from '../icons/AppIcon'
-
+import PrzeleczMark from './PrzeleczMark'
 
 type BrandLogoProps = {
   compact?: boolean
@@ -13,7 +12,7 @@ type BrandLogoProps = {
 export default function BrandLogo({ compact = false, inverted = false, className = '', to, subtitle }: BrandLogoProps) {
   const content = (
     <span className={`brand-lockup${compact ? ' brand-lockup--compact' : ''}${inverted ? ' brand-lockup--inverted' : ''}${className ? ` ${className}` : ''}`}>
-      <AppIcon name="compass" className="brand-lockup__mark" size={compact ? 34 : 48} />
+      <PrzeleczMark className="brand-lockup__mark" size={compact ? 34 : 48} />
       {!compact && (
         <span className="brand-lockup__copy">
           <strong>OpenTravels</strong>

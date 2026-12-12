@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { BedDouble, Image as ImageIcon, Video, X } from 'lucide-react'
+import { BedDouble, Image as ImageIcon, Video, X } from '../icons/symbols'
 import { travelsApi } from '../../api/travels'
 import { queryKeys } from '../../config/queryKeys'
 import { effectiveCheckIn, effectiveCheckOut } from '../../utils/accommodation'

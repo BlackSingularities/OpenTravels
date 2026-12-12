@@ -5,7 +5,7 @@ import {
 import {
   UserPlus, UserCheck, KeyRound, LogIn, Sparkles, ShieldCheck,
   Clock, Mail, Gauge, CheckCircle2, ChevronRight,
-} from 'lucide-react'
+} from '../../components/icons/symbols'
 import AdminPanel, { AdminEmpty, AdminLoading } from './AdminPanel'
 import {
   aiOperationLabel, dayKey, fmtNum, fmtTime, fmtUsd, useAdminActivity, useAdminAiUsage,

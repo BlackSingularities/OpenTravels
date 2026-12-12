@@ -1,11 +1,21 @@
+import { forwardRef, type SVGProps } from 'react'
 import { getWeatherGlyph, weatherGlyphs } from './weatherGlyphs'
 
-export default function WeatherIcon({ code, size = 16, title }: { code?: string | null; size?: number; title?: string }) {
+interface WeatherIconProps extends SVGProps<SVGSVGElement> {
+  code?: string | null
+  title?: string
+  size?: number | string
+}
+
+const WeatherIcon = forwardRef<SVGSVGElement, WeatherIconProps>(function WeatherIcon(
+  { code, size = 16, title, className, children, ...props }, ref,
+) {
   const name = getWeatherGlyph(code)
   return (
     <svg
       key={name}
-      className="weather-symbol"
+      ref={ref}
+      className={className ? "weather-symbol " + className : "weather-symbol"}
       viewBox="0 0 32 32"
       width={size}
       height={size}
@@ -16,15 +26,19 @@ export default function WeatherIcon({ code, size = 16, title }: { code?: string 
       role={title ? 'img' : undefined}
       aria-label={title}
       aria-hidden={title ? undefined : true}
+      {...props}
     >
       {title && <title>{title}</title>}
+      {children}
       {weatherGlyphs[name].map(({ motion, phase = 0, ...paint }, i) => {
         const duration = motion === 'fall' ? 1.6 : motion === 'snow' ? 2.4 : 4.8
         return <path key={i} {...paint} className={motion ? 'weather-' + motion : undefined} style={phase ? { animationDelay: (-phase * duration) + 's' } : undefined} />
       })}
     </svg>
   )
-}
+})
+
+export default WeatherIcon
 
 export function ClimateIcon({ size }: { size?: number }) {
   return <WeatherIcon code="cloud-sun" size={size} />

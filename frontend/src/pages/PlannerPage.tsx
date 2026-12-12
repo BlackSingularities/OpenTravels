@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   CalendarDays, Compass, Loader2, MapPin, Sparkles, Trash2, Users, Wallet, Wand2,
-} from 'lucide-react'
+} from '../components/icons/symbols'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { plannerApi } from '../api/planner'
 import { queryKeys } from '../config/queryKeys'

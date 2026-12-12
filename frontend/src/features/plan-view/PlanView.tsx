@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AlertTriangle, ArrowRight, Bed, CalendarDays, Check, CheckCircle2, Clock, ExternalLink, Info,
   Landmark, Lightbulb, LoaderCircle, Minus, Pencil, RefreshCw, Sparkles, Ticket, Undo2, Ban, Users, Wallet, X, Route, Plus, EyeOff, Map as MapIcon,
-} from 'lucide-react'
+} from '../../components/icons/symbols'
 import { Bike, Bus, Car, CarTaxiFront, Footprints, Plane, Ship, Metro, Train, TramFront, OtherTransport } from '../../components/icons/vehicleIcons'
 import { planViewApi } from '../../api/planView'
 import { weatherApi } from '../../api/index'

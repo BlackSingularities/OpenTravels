@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CalendarDays, Clock, MapPin, Plus, Trash2, Check, Info, Lightbulb, TriangleAlert, ArrowUpDown } from 'lucide-react'
+import { CalendarDays, Clock, MapPin, Plus, Trash2, Check, Info, Lightbulb, TriangleAlert, ArrowUpDown } from '../../../components/icons/symbols'
 import MarkdownText from '../../../components/ui/MarkdownText'
 import MarkdownField from '../../../components/travel/plan/MarkdownField'
 import { SheetView } from '../../../components/travel/plan/PlanSheets'

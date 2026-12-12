@@ -1,4 +1,4 @@
-import { Loader2, MapPin } from 'lucide-react'
+import { Loader2, MapPin } from '../icons/symbols'
 import AppIcon, { type AppIconName } from '../icons/AppIcon'
 import type { LocationHint, LocationHintsResponse } from '../../types/locationHints'
 import { t } from '../../i18n'

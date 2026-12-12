@@ -1,8 +1,8 @@
 import {
   Stamp, Magnet, Mail, Star, Shirt, Utensils, Briefcase, Heart, Palette, KeyRound,
   Wine, Diamond, Gift, Package, BookOpen, ShoppingBag,
-} from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+} from '../components/icons/symbols'
+import type { LucideIcon } from '../components/icons/symbols'
 
 /**
  * Icon for a purchase category. Categories are free text in older records

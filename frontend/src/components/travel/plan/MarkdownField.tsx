@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Bold, Italic, Strikethrough, List, ListOrdered, ListChecks, Heading3, Link2, Code } from 'lucide-react'
+import { Bold, Italic, Strikethrough, List, ListOrdered, ListChecks, Heading3, Link2, Code } from '../../icons/symbols'
 import MarkdownText from '../../ui/MarkdownText'
 import { mdShortcut, runMd, type MdAction } from './mdEdit'
 import { t } from '../../../i18n'

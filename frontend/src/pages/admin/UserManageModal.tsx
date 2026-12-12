@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   CheckCircle, Copy, KeyRound, Mail, RefreshCw, Send, ShieldCheck, LogOut,
   Ban, Unlock, Trash2, UserCog, Wand2, XCircle, Link2, Eye, EyeOff,
-} from 'lucide-react'
+} from '../../components/icons/symbols'
 import AppModal from '../../components/ui/AppModal'
 import { adminApi } from '../../api/auth'
 import { useAuthStore } from '../../stores/authStore'

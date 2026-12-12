@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Images } from 'lucide-react'
+import { Images } from '../../components/icons/symbols'
 import { travelsApi } from '../../api/travels'
 import { queryKeys } from '../../config/queryKeys'
 import { useUIStore } from '../../stores/uiStore'
