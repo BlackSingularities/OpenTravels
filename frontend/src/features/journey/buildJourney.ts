@@ -438,14 +438,10 @@ export function buildJourney({ travel, flights, carTrips, other, expenseItems, p
       const origin = fromOf(inbound[0])
       if (origin && origin !== firstStay.acc.city) route.push({ city: origin, nights: 0, date: inbound[0].date, kind: 'origin' })
     }
-    stays.forEach((stay, i) => {
-      const prev = i === 0 ? null : stays[i - 1]
-      // A stay is usually reached by one long hop plus local transfers (airport
-      // bus, metro). The leg's mode is the longest movement in the window.
-      // Window: after the previous check-in (the leg that brought us there is not this one) up to this check-in.
-      const after = prev ? withTime(prev.checkIn, prev.checkInDate, '15:00') : '0000'
-      const until = withTime(stay.checkIn, stay.checkInDate, '23:59')
-      const leg = mainLeg(movers.filter(m => { const at = `${m.date}T${m.time ?? '12:00'}`; return at > after && at <= until }))
+    let lastDep = '0000'
+    const stamp = (m: (typeof movers)[number]) => `${m.date}T${m.time ?? '12:00'}`
+    const place = (v?: string) => (v ?? '').toLocaleLowerCase('pl-PL').trim()
+    stays.forEach(stay => {
       const last = route[route.length - 1]
       if (last && last.kind === 'stay' && last.city === stay.acc.city) {
         last.nights += stay.nights
@@ -453,6 +449,13 @@ export function buildJourney({ travel, flights, carTrips, other, expenseItems, p
         if (stay.checkOutDate) last.leave = withTime(stay.checkOut, stay.checkOutDate, '10:00')
         return
       }
+      // The hop that brings us here: after the previous hop left and before this stay's check-out
+      // (a plane may land after the nominal check-in). A movement into this city wins over day trips.
+      const leave = stay.checkOutDate ? withTime(stay.checkOut, stay.checkOutDate, '10:00') : '9999'
+      const win = movers.filter(m => stamp(m) > lastDep && stamp(m) < leave)
+      const into = win.filter(m => place(toOf(m)) === place(stay.acc.city))
+      const leg = mainLeg(into.length ? into : win)
+      if (leg) lastDep = stamp(leg)
       route.push({
         city: stay.acc.city || stay.acc.name, country: stay.acc.country, nights: stay.nights, date: stay.checkInDate, until: stay.checkOutDate || undefined,
         via: leg ? modeOf(leg) : undefined, viaKm: leg ? legKm(leg) || undefined : undefined, ...(leg ? legTimes(leg) : {}),
@@ -462,7 +465,7 @@ export function buildJourney({ travel, flights, carTrips, other, expenseItems, p
       })
     })
     const lastStay = stays[stays.length - 1]
-    const outbound = movers.filter(m => m.date >= (lastStay.checkOutDate || lastStay.checkInDate))
+    const outbound = movers.filter(m => m.date >= (lastStay.checkOutDate || lastStay.checkInDate) && `${m.date}T${m.time ?? '12:00'}` > lastDep)
     if (outbound.length) {
       const dest = toOf(outbound[outbound.length - 1])
       const main = mainLeg(outbound)
