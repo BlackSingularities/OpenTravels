@@ -14,8 +14,10 @@ or `Sony SLT a77II/2019/05 - Maj/12/[Developed]/…`.
 
 **When was it taken.** The capture time is EXIF `DateTimeOriginal` (it lives in
 the Exif sub-IFD — the top-level `DateTime` is when Camera Raw/Photoshop wrote
-the export, often weeks later, and is only a last resort). The camera clock is
-always Polish time, so `taken_at` is Europe/Warsaw wall time; `match_travels`
+the export, often weeks later, and is only a last resort). A frame without a GPS
+fix comes from a camera whose clock is always Polish time; a frame with a GPS
+fix in EXIF (phone, drone) keeps the local clock of that place and is converted
+to Polish time on scan — so `taken_at` is always Europe/Warsaw wall time; `match_travels`
 turns it into wall time at the place (`local_at` / `local_tz`): the zone of the
 frame's GPS fix, else of the trip's stay at that moment, else Polish time. The
 local day decides the trip and the day of the trip. A file without a capture
@@ -408,7 +410,7 @@ _scan_state: Dict[int, Dict[str, Any]] = {}
 
 # Bump when the indexing rules change: rows from an older revision are re-read
 # on the next scan even if the file itself did not change.
-INDEX_REV = 4  # 3: width/height corrected for EXIF rotation; 4: DateTimeOriginal from the Exif sub-IFD wins
+INDEX_REV = 5  # 3: width/height corrected for EXIF rotation; 4: DateTimeOriginal from the Exif sub-IFD wins; 5: GPS frames keep local time in EXIF
 
 
 def cancel_scan(user_id: int) -> Dict[str, Any]:
@@ -556,6 +558,10 @@ def _run_scan(user_id: int, folder_ids: Optional[List[str]], full: bool) -> None
                 # place's own day is worked out later by match_travels.
                 day, date_source = date_from_path(rel_parts, path.name)
                 exif_at = meta.get("taken_at")
+                if exif_at and meta.get("lat") is not None and meta.get("lon") is not None:
+                    # a device that knows where it is (phone, drone) also keeps
+                    # the local clock: its EXIF time is wall time at the fix
+                    exif_at = local_to_polish(exif_at, meta["lat"], meta["lon"])
                 if exif_at:
                     taken_at, date_source = exif_at, "exif"
                 elif day:
@@ -655,6 +661,21 @@ def _flush(batch: List[tuple]) -> None:
 
 
 # ── matching to travels ───────────────────────────────────────────────────────
+
+def local_to_polish(wall: str, lat: float, lon: float) -> str:
+    """EXIF wall time of a frame with a GPS fix (local at the fix) as Polish
+    wall time — what `taken_at` holds for every item. Unknown zone: unchanged."""
+    from zoneinfo import ZoneInfo
+    from .derived_fields import _tz_for
+    z = _zone_or_none(_tz_for([lat, lon]))
+    if not z:
+        return wall
+    try:
+        moment = datetime.strptime(wall[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=z)
+    except ValueError:
+        return wall
+    return moment.astimezone(ZoneInfo(CAMERA_TZ)).strftime("%Y-%m-%dT%H:%M:%S")
+
 
 DAY_ONLY_SOURCES = ("folder", "month", "filename", "path", "mtime")
 CAMERA_TZ = "Europe/Warsaw"

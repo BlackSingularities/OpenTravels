@@ -24,7 +24,7 @@ def test_users_stats_shape(client, admin_token):
 def test_system_reports_tables_and_storage(client, admin_token):
     data = client.get("/api/admin/system", headers=_h(admin_token)).json()
     assert "users" in data["database"]["tables"]
-    assert {s["key"] for s in data["storage"]} >= {"db", "uploads", "gpx"}
+    assert {s["key"] for s in data["storage"]} >= {"db", "photos", "tickets", "gpx"}
     assert data["app"]["uptimeSeconds"] >= 0
 
 

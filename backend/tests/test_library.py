@@ -481,3 +481,14 @@ def test_gps_zone_wins_over_the_stay(uid: int, tmp_path_factory, monkeypatch):
         pytest.skip("timezonefinder not installed")
     assert item["timezone"] == "Asia/Bangkok"
     assert item["date"] == "2025-07-30T00:04:00"
+
+
+def test_gps_frame_time_is_local_at_the_fix():
+    """A phone/drone frame keeps the local clock: Toronto 15:25 is 21:25 in Poland (summer)."""
+    from app.services.library_service import local_to_polish
+    from app.services.derived_fields import _tz_for
+    if not _tz_for([43.65, -79.38]):
+        pytest.skip("timezonefinder not installed")
+    assert local_to_polish("2026-07-16T15:25:00", 43.65, -79.38) == "2026-07-16T21:25:00"
+    # bad input stays as it was
+    assert local_to_polish("garbage", 43.65, -79.38) == "garbage"

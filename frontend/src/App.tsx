@@ -39,7 +39,6 @@ const JourneyPage = lazy(() => import('./pages/JourneyPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 const PublicTravelPage = lazy(() => import('./pages/PublicTravelPage'))
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'))
-const LandingPage = lazy(() => import('./pages/LandingPage'))
 const AccountPage = lazy(() => import('./pages/AccountPage'))
 const DevTools = lazy(() =>
   import('@tanstack/react-query-devtools').then(m => ({ default: m.ReactQueryDevtools }))
@@ -71,6 +70,12 @@ function PrivateRoute() {
       <Outlet />
     </AppLayout>
   )
+}
+
+/** No start page: a signed-in user lands on the dashboard, anyone else on the sign-in page. */
+function HomeRedirect() {
+  const { token, isDemo } = useAuthStore()
+  return <Navigate to={token && !isDemo ? '/dashboard' : '/login'} replace />
 }
 
 function DemoInit() {
@@ -122,7 +127,7 @@ export default function App() {
           <CookieConsent />
           <Suspense fallback={<LoadingSpinner />}>
             <Routes>
-              <Route index element={<LandingPage />} />
+              <Route index element={<HomeRedirect />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/activate" element={<ActivatePage />} />

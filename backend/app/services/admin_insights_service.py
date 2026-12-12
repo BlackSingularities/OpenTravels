@@ -284,6 +284,83 @@ def content_extras() -> dict[str, Any]:
 
 # ── system ──────────────────────────────────────────────────────────────────
 
+# What the files on disk are, by where they live and what they are. The first
+# matching rule wins; the order of STORAGE_AREAS is the order of the table.
+STORAGE_AREAS = (
+    ("photos", "Zdjęcia z podróży"),
+    ("stays", "Zdjęcia noclegów"),
+    ("souvenirs", "Pamiątki"),
+    ("tickets", "Bilety i dokumenty"),
+    ("timeline", "Załączniki osi czasu"),
+    ("thumbs", "Miniatury"),
+    ("gpx", "Ślady GPX"),
+    ("csv", "Loty i importy CSV"),
+    ("models3d", "Modele 3D"),
+    ("apk", "Aplikacja Android"),
+    ("other", "Pozostałe pliki"),
+)
+_DOC_EXTS = {".pdf", ".doc", ".docx", ".pkpass", ".eml", ".txt", ".html", ".htm"}
+
+
+def _area_of(rel: str, ext: str) -> str:
+    parts = rel.lower().split("/")
+    if ".thumbnails" in parts or "thumbnails" in parts:
+        return "thumbs"
+    if ext == ".gpx" or "gpx" in parts or "brouter" in parts:
+        return "gpx"
+    if ext == ".csv" or any(p.startswith("loty") or "fr24" in p for p in parts):
+        return "csv"
+    if ext in (".glb", ".gltf") or "models3d" in parts:
+        return "models3d"
+    if ext == ".apk" or "app_release" in parts:
+        return "apk"
+    if "tickets" in parts or "attachments" in parts or ext in _DOC_EXTS:
+        return "tickets"
+    if "souvenirs" in parts:
+        return "souvenirs"
+    if any(p.startswith("accom") for p in parts):
+        return "stays"
+    if "timeline" in parts:
+        return "timeline"
+    if "photos" in parts or "days" in parts or "travels" in parts:
+        return "photos"
+    return "other"
+
+
+def storage_areas() -> list[dict[str, Any]]:
+    """Every file the application keeps (uploads, media, tracks, imports, the
+    APK), sorted into areas by place and type. Code and the database are not
+    walked here; a file is counted once even when roots overlap."""
+    from ..api.app_release import _release_dir
+
+    roots = [settings.images_path, settings.data_path / "assets", settings.data_path / "data", _release_dir()]
+    sizes = {key: [0, 0] for key, _ in STORAGE_AREAS}
+    seen: set[str] = set()
+    db_files = {str(settings.db_path), f"{settings.db_path}-wal", f"{settings.db_path}-shm"}
+    for root in roots:
+        if not root.exists():
+            continue
+        for dirpath, _, names in os.walk(root):
+            for name in names:
+                full = os.path.join(dirpath, name)
+                real = os.path.realpath(full)
+                if real in seen or full in db_files or name.endswith((".db", ".db-wal", ".db-shm", ".pyc", ".py")):
+                    continue
+                seen.add(real)
+                try:
+                    size = os.path.getsize(full)
+                except OSError:
+                    continue
+                rel = os.path.relpath(full, root).replace(os.sep, "/")
+                if root == _release_dir():
+                    rel = f"app_release/{rel}"
+                area = sizes[_area_of(rel, os.path.splitext(name)[1].lower())]
+                area[0] += size
+                area[1] += 1
+    return [{"key": key, "label": label, "bytes": sizes[key][0], "files": sizes[key][1]}
+            for key, label in STORAGE_AREAS if sizes[key][1] or key in ("photos", "tickets", "gpx")]
+
+
 def _file_size(path: Path) -> int:
     try:
         return path.stat().st_size
@@ -314,20 +391,8 @@ def system_info() -> dict[str, Any]:
     query_ms = round((time.monotonic() - t0) * 1000, 1)
 
     ai_cfg = get_ai_settings(mask_secret=True)
-    images_total, images_files = _dir_size(settings.images_path)
-    uploads_total, uploads_files = _dir_size(settings.images_path / "uploads")
-    storage = [
-        {"key": "db", "label": "Baza SQLite", "bytes": _file_size(db_path) + _file_size(Path(f"{db_path}-wal")), "files": None},
-        {"key": "uploads", "label": "Zdjęcia użytkowników", "bytes": uploads_total, "files": uploads_files},
-        {"key": "images", "label": "Pozostałe obrazy", "bytes": images_total - uploads_total, "files": images_files - uploads_files},
-    ]
-    for key, label, path in (
-        ("gpx", "Ślady GPX", settings.data_path / "assets" / "gpx"),
-        ("models3d", "Modele 3D", settings.data_path / "assets" / "models3d"),
-        ("tickets", "Bilety", settings.data_path / "data" / "tickets"),
-    ):
-        size, files = _dir_size(path)
-        storage.append({"key": key, "label": label, "bytes": size, "files": files})
+    db_bytes = _file_size(db_path) + _file_size(Path(f"{db_path}-wal")) + _file_size(Path(f"{db_path}-shm"))
+    storage = [{"key": "db", "label": "Baza SQLite", "bytes": db_bytes, "files": None}] + storage_areas()
 
     try:
         usage = shutil.disk_usage(settings.data_path)

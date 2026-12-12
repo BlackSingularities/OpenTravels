@@ -70,9 +70,8 @@
     display: flex;
     flex-direction: column;
     color: var(--rail-ink);
-    background:
-      repeating-radial-gradient(circle at 115% 104%, transparent 0 22px, rgba(159, 177, 195, 0.05) 22px 23px),
-      linear-gradient(180deg, var(--rail) 0%, var(--rail-2) 100%);
+    /* one calm tone of the brand navy: no pattern, no gradient */
+    background: var(--rail);
     border-right: 1px solid var(--rail-rule);
     transition: width var(--t-slow) var(--ease-out), transform var(--t-slow) var(--ease-out);
   }
@@ -210,12 +209,7 @@
   .nav-item:hover svg { color: var(--rail-ink-2); }
   .nav-item.active { background: rgba(255, 255, 255, 0.085); color: #fff; }
   .nav-item.active svg { color: var(--copper); }
-  .nav-item.active::before {
-    content: '';
-    position: absolute; left: -12px; top: 8px; bottom: 8px;
-    width: 3px; border-radius: 0 3px 3px 0;
-    background: var(--copper);
-  }
+
   .nav-item-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .nav-item-badge {
     padding: 0 6px;
@@ -253,11 +247,7 @@
     margin-left: 19px;
     padding-left: 14px;
   }
-  .nav-subitems > div::before {
-    content: '';
-    position: absolute; left: 0; top: 4px; bottom: 14px;
-    border-left: 1.5px dashed rgba(159, 177, 195, 0.28);
-  }
+
   .nav-subitem {
     position: relative;
     display: flex;
@@ -375,7 +365,6 @@
     .app-layout.sidebar-collapsed .nav-section-title { height: 1px; padding: 0; margin: 0 14px 10px; background: var(--rail-rule); overflow: hidden; color: transparent; }
     .app-layout.sidebar-collapsed .sidebar-nav { padding-inline: 12px; overflow: visible; }
     .app-layout.sidebar-collapsed .nav-item { justify-content: center; padding: 0; gap: 0; height: 40px; }
-    .app-layout.sidebar-collapsed .nav-item.active::before { left: -12px; }
     .app-layout.sidebar-collapsed .travel-jump { margin-inline: 12px; }
     .app-layout.sidebar-collapsed .travel-jump input { padding-right: 0; color: transparent; cursor: pointer; }
     .app-layout.sidebar-collapsed .travel-jump input::placeholder { color: transparent; }

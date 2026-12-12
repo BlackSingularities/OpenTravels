@@ -36,8 +36,11 @@ export default function LibraryTab() {
     qc.invalidateQueries({ queryKey: ['map'] })
   }
 
+  // several folders in one go (e.g. every camera at once): added one after another
   const addFolder = useMutation({
-    mutationFn: ({ path, label }: { path: string; label: string }) => libraryApi.addFolder(path, label),
+    mutationFn: async (list: { path: string; label: string }[]) => {
+      for (const f of list) await libraryApi.addFolder(f.path, f.label)
+    },
     onSuccess: () => { setError(null); setPicker(false); invalidate() },
     onError: (e: any) => setError(e?.response?.data?.detail ?? 'Nie udało się dodać folderu'),
   })
@@ -151,14 +154,6 @@ export default function LibraryTab() {
             programów leżące obok nie trafią do podróży.
           </AdminEmpty>
         )}
-        <p className="adm-hint">
-          Wystarczy wskazać foldery aparatów — daty bierze się z Twojego układu folderów
-          (<code>2024 / 07 - Lipiec / 02</code>, także <code>31 Studniówka</code> i podfoldery
-          w rodzaju <code>[Developed]</code>), nie z metadanych pliku. Pliki w folderach bez daty
-          dostają ją z nazwy pliku, a dopiero w ostateczności z EXIF.
-          Skanowanie uruchamia się wyłącznie przyciskiem „Skanuj” (tylko nowe i zmienione pliki)
-          i można je w każdej chwili przerwać — to, co już odczytano, zostaje.
-        </p>
 
         {scanState?.running && (
           <div className="lib-progress">
@@ -219,7 +214,7 @@ export default function LibraryTab() {
       {picker && (
         <FolderPicker
           onClose={() => setPicker(false)}
-          onPick={(path, label) => addFolder.mutate({ path, label })}
+          onPick={list => addFolder.mutate(list)}
           busy={addFolder.isPending}
         />
       )}
@@ -273,10 +268,17 @@ function FolderRow({ folder, onToggle, onRemove }: {
 
 function FolderPicker({ onClose, onPick, busy }: {
   onClose: () => void
-  onPick: (path: string, label: string) => void
+  onPick: (list: { path: string; label: string }[]) => void
   busy: boolean
 }) {
   const [path, setPath] = useState<string | undefined>(undefined)
+  // ticked subfolders of the current folder: each becomes its own library folder
+  const [ticked, setTicked] = useState<Map<string, string>>(new Map())
+  const tick = (p: string, name: string) => setTicked(m => {
+    const next = new Map(m)
+    if (next.has(p)) next.delete(p); else next.set(p, name)
+    return next
+  })
   const [label, setLabel] = useState('')
   const touchedLabel = useRef(false)
 
@@ -294,8 +296,8 @@ function FolderPicker({ onClose, onPick, busy }: {
       <div className="lib-picker">
         <p className="adm-hint">
           Widoczne są tylko katalogi wewnątrz udziału podmontowanego dla aplikacji.
-          Wskaż pojedynczy aparat (zalecane) albo folder z aparatami — wtedy nazwa aparatu
-          bierze się z pierwszego podfolderu.
+          Zaznacz kilka folderów (np. każdy aparat), żeby dodać je naraz, albo wejdź do folderu
+          i dodaj go jako jeden.
         </p>
 
         <div className="lib-picker-path">
@@ -316,26 +318,35 @@ function FolderPicker({ onClose, onPick, busy }: {
           {isFetching && <li className="is-empty">Wczytywanie…</li>}
           {!isFetching && (data?.entries.length ?? 0) === 0 && <li className="is-empty">Brak podkatalogów</li>}
           {data?.entries.map(entry => (
-            <li key={entry.path}>
-              <button type="button" onClick={() => setPath(entry.path)}>
+            <li key={entry.path} className="lib-picker-row">
+              <input type="checkbox" checked={ticked.has(entry.path)} onChange={() => tick(entry.path, entry.name)}
+                aria-label={`Zaznacz folder ${entry.name}`} />
+              <button type="button" onClick={() => setPath(entry.path)} title="Otwórz folder">
                 <FolderTree size={14} /> {entry.name}
               </button>
             </li>
           ))}
         </ul>
 
-        <label className="field">
+        {ticked.size === 0 && (<label className="field">
           <span>Nazwa w aplikacji</span>
           <input value={label} onChange={e => { touchedLabel.current = true; setLabel(e.target.value) }}
             placeholder="np. Fotografia" />
-        </label>
+        </label>)}
 
         <div className="lib-picker-foot">
           <button type="button" className="btn-secondary" onClick={onClose}>Anuluj</button>
-          <button type="button" className="btn-primary" disabled={!current || busy}
-            onClick={() => current && onPick(current, label)}>
-            {busy ? 'Dodawanie…' : 'Dodaj ten folder'}
-          </button>
+          {ticked.size > 0 ? (
+            <button type="button" className="btn-primary" disabled={busy}
+              onClick={() => onPick([...ticked].map(([p, name]) => ({ path: p, label: name })))}>
+              {busy ? 'Dodawanie…' : `Dodaj zaznaczone (${ticked.size})`}
+            </button>
+          ) : (
+            <button type="button" className="btn-primary" disabled={!current || busy}
+              onClick={() => current && onPick([{ path: current, label }])}>
+              {busy ? 'Dodawanie…' : 'Dodaj ten folder'}
+            </button>
+          )}
         </div>
       </div>
     </AppModal>

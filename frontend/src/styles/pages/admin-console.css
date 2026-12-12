@@ -475,4 +475,6 @@
   .lib-picker-list button:hover { background: var(--surface-2); color: var(--ink); }
   .lib-picker-list svg { color: var(--copper); }
   .lib-picker-foot { display: flex; justify-content: flex-end; gap: 8px; }
+  .lib-picker-row { display: flex; align-items: center; gap: 4px; padding-left: 8px; }
+  .lib-picker-row input { flex: none; width: 16px; height: 16px; accent-color: var(--copper); }
 }

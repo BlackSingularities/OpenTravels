@@ -62,7 +62,7 @@ export default function TravelCard({ travel, expensePln }: TravelCardProps) {
       <div className="travel-card-map">
         {hasMap ? (
           <Suspense fallback={<div className="travel-card-map-fallback" />}>
-            <TravelMiniMap routes={routes} />
+            <TravelMiniMap routes={routes} fade />
           </Suspense>
         ) : (
           <div className="travel-card-map-fallback">

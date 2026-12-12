@@ -11,13 +11,18 @@ const TABLE_LABEL: Record<string, string> = {
   other_transports: 'Inne przejazdy', expenses: 'Wydatki i aktywności', souvenirs: 'Pamiątki',
   travel_plans: 'Plany podróży', share_tokens: 'Linki udostępniania', ai_usage: 'Operacje AI',
   external_cache: 'Cache zewnętrznych API', app_settings: 'Ustawienia aplikacji',
+  library_items: 'Zdjęcia z NAS', library_folders: 'Foldery NAS', recordings: 'Nagrania GPS', recording_points: 'Punkty nagrań GPS',
 }
 
 // Storage areas take the chart series order; the remainder of the disk is a neutral fill.
 const AREA_TONE: Record<string, string> = {
-  db: 'var(--navy-3)', uploads: 'var(--copper)', images: 'var(--teal)',
-  gpx: 'var(--info)', models3d: 'var(--cat-shopping)', tickets: 'var(--warn)',
+  db: 'var(--navy-3)', photos: 'var(--copper)', stays: 'var(--cat-stay)', souvenirs: 'var(--cat-activity)',
+  tickets: 'var(--cat-transport)', timeline: 'var(--cat-food)', thumbs: 'var(--teal)', gpx: 'var(--info)',
+  csv: 'var(--ink-3)', models3d: 'var(--cat-shopping)', apk: 'var(--navy-2, var(--ink-2))', other: 'var(--cat-other)',
 }
+
+/** Where this page is really served from — not the configured address, which goes stale after a move. */
+const appAddress = () => `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, '')}`
 
 export default function SystemTab({ ping }: { ping: Ping }) {
   const qc = useQueryClient()
@@ -118,7 +123,10 @@ export default function SystemTab({ ping }: { ping: Ping }) {
 
           <AdminPanel title="Środowisko">
             <dl className="adm-facts adm-facts--list">
-              <div><dt>Adres aplikacji</dt><dd className="adm-ellipsis">{s.app.baseUrl}</dd></div>
+              <div><dt>Adres aplikacji</dt><dd className="adm-ellipsis">{appAddress()}</dd></div>
+              {s.app.baseUrl && s.app.baseUrl.replace(/\/$/, '') !== appAddress() && (
+                <div><dt>Adres w linkach e-mail</dt><dd className="adm-ellipsis" title="APP_BASE_URL w konfiguracji serwera">{s.app.baseUrl}</dd></div>
+              )}
               <div><dt>Uruchomiono</dt><dd className="num">{fmtDateTimeShort(s.app.startedAt)}</dd></div>
               <div><dt>Python</dt><dd className="num">{s.runtime.python}</dd></div>
               <div><dt>SQLite</dt><dd className="num">{s.runtime.sqlite}</dd></div>
