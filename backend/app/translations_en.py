@@ -15,6 +15,7 @@ EN: dict[str, str] = {
     "Termin {when}.": "Due {when}.",
     "Termin {when}, {days} dni przed wizytą {visit}.": "Due {when}, {days} days before the visit on {visit}.",
     "Sprzedaż od {when}.": "On sale from {when}.",
+    "Termin {when}, dzień przed wizytą {visit}.": "Due {when}, the day before the visit on {visit}.",
     "Płatność: {name}": "Payment: {name}",
     "{amount} do zapłaty do {when}.": "{amount} to pay by {when}.",
     "Termin płatności {when}.": "Payment due {when}.",

@@ -329,7 +329,8 @@ def compute(user_id: int, now: Optional[datetime] = None) -> list[Reminder]:
             rule = t("Termin {when}.", when=_fmt(when))
             if b.get("forDate") and b.get("due") and b["due"] != b["forDate"]:
                 days = (date.fromisoformat(b["forDate"]) - date.fromisoformat(b["due"])).days
-                rule = t("Termin {when}, {days} dni przed wizytą {visit}.", when=_fmt(when), days=days, visit=_fmt(b["forDate"]))
+                rule = t("Termin {when}, dzień przed wizytą {visit}.", when=_fmt(when), visit=_fmt(b["forDate"])) if days == 1 \
+                    else t("Termin {when}, {days} dni przed wizytą {visit}.", when=_fmt(when), days=days, visit=_fmt(b["forDate"]))
             fire = None
             opens = _moment(b.get("opens"), clock="00:00")
             if opens and at:
