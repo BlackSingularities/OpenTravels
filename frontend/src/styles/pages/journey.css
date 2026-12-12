@@ -427,8 +427,8 @@
   .jr-pass-time { margin-top: 6px; font-size: var(--fs-lg); font-weight: 650; font-stretch: var(--stretch-narrow); }
   .jr-pass-time sup { margin-left: 2px; font-size: 0.62em; color: var(--copper-ink); font-weight: 700; }
   .jr-pass-path { position: relative; display: grid; justify-items: center; align-self: stretch; align-content: center; }
-  .jr-pass-path svg { width: 100%; height: 36px; overflow: visible; }
-  .jr-pass-path path { fill: none; stroke: var(--rule-strong); stroke-width: 1.5; stroke-dasharray: 2 3; vector-effect: non-scaling-stroke; }
+  .jr-pass-path svg:not(.jr-pass-plane *) { width: 100%; height: 36px; overflow: visible; }
+  .jr-pass-path path:not(.jr-pass-plane *) { fill: none; stroke: var(--rule-strong); stroke-width: 1.5; stroke-dasharray: 2 3; vector-effect: non-scaling-stroke; }
   .jr-pass-plane {
     position: absolute; top: 2px; left: 50%;
     display: grid; place-items: center;
@@ -1313,7 +1313,7 @@
   .jr-pass-route.is-ride .jr-pass-code { font-size: clamp(1.7rem, 2.8vw, 2.25rem); font-stretch: var(--stretch-narrow); letter-spacing: -0.01em; }
   .jr-pass-route.is-ride .jr-pass-code sup { margin-left: 2px; font-size: 0.5em; color: var(--copper-ink); font-weight: 700; }
   .jr-pass-place { margin-top: 4px; font-size: var(--fs-md); font-weight: 650; overflow-wrap: anywhere; }
-  .jr-pass-route.is-ride .jr-pass-path path { stroke: color-mix(in srgb, var(--tone) 45%, transparent); stroke-width: 2; stroke-dasharray: none; }
+  .jr-pass-route.is-ride .jr-pass-path path:not(.jr-pass-plane *) { stroke: color-mix(in srgb, var(--tone) 45%, transparent); stroke-width: 2; stroke-dasharray: none; }
   .jr-pass-route.is-ride .jr-pass-plane { top: 5px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--tone) 40%, transparent); }
   .jr-ride:hover .jr-pass-plane, .jr-car:hover .jr-pass-plane { transform: translateX(14px); }
   .jr-pass-route.is-ride .jr-pass-dur { margin-top: 2px; }
@@ -1398,24 +1398,25 @@
   /* ── pass / ride centre: route in the mode colour, a solid badge sitting
      exactly on the arc apex (flight) or on the line (ride) ─────────── */
   .jr-pass-path { gap: 4px; }
-  .jr-pass-path svg { height: 36px; }
-  .jr-pass-path path,
-  .jr-pass-route.is-ride .jr-pass-path path {
+  .jr-pass-path svg:not(.jr-pass-plane *) { height: 36px; }
+  .jr-pass-path path:not(.jr-pass-plane *),
+  .jr-pass-route.is-ride .jr-pass-path path:not(.jr-pass-plane *) {
     stroke: color-mix(in srgb, var(--tone) 55%, transparent);
     stroke-width: 1.75;
     stroke-linecap: round;
   }
-  .jr-pass .jr-pass-path path { stroke-dasharray: 1 4.5; stroke-width: 2.25; }
+  .jr-pass .jr-pass-path path:not(.jr-pass-plane *) { stroke-dasharray: 1 4.5; stroke-width: 2.25; }
+  /* the badge is a paper disc ringed in the trip's tone: the glyph keeps its own colours */
   .jr-pass-plane,
   .jr-pass-route.is-ride .jr-pass-plane {
-    width: 28px; height: 28px; margin-left: -14px;
-    background: var(--tone);
-    color: #fff;
-    box-shadow: 0 0 0 4px var(--surface), 0 2px 6px color-mix(in srgb, var(--tone) 35%, transparent);
+    width: 32px; height: 32px; margin-left: -16px;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 0 0 2px var(--tone), 0 0 0 5px var(--surface), 0 2px 6px color-mix(in srgb, var(--tone) 30%, transparent);
   }
   /* arc apex ≈ 12.6px down the 36px box; the straight line sits at 18px */
-  .jr-pass .jr-pass-plane { top: -1px; }
-  .jr-pass-route.is-ride .jr-pass-plane { top: 4px; }
+  .jr-pass .jr-pass-plane { top: -3px; }
+  .jr-pass-route.is-ride .jr-pass-plane { top: 2px; }
   .jr-pass .jr-pass-plane svg { transform: rotate(90deg); }
   .jr-pass:hover .jr-pass-plane { transform: translateX(14px); }
   .jr-pass-dur,
@@ -1447,16 +1448,9 @@
 
 @layer pages {
   /* the arc rule above targets the route svg only — keep the badge glyph its own size */
-  .jr-pass-path .jr-pass-plane svg { width: 16px; height: 16px; overflow: hidden; grid-area: auto; }
+  .jr-pass-path .jr-pass-plane svg { width: 22px; height: 22px; overflow: visible; grid-area: auto; }
 }
 @layer pages {
-  .jr-pass-path .jr-pass-plane svg path,
-  .jr-pass-path .jr-pass-plane svg rect,
-  .jr-pass-path .jr-pass-plane svg circle { stroke: currentColor; stroke-dasharray: none; stroke-width: 1.8; vector-effect: none; }
-  .jr-pass-path .jr-pass-plane svg [stroke="none"] { stroke: none; }
-  /* filled glyphs (the plane) — the route's fill:none must not reach them */
-  .jr-pass-path .jr-pass-plane svg [fill="currentColor"] { fill: currentColor; }
-
   /* facts panel: rows always filled, no grey hole when the count doesn't divide */
   .jr-facts { display: flex; flex-wrap: wrap; }
   .jr-fact { flex: 1 1 220px; }
@@ -1690,11 +1684,11 @@
 
   /* badge on the line: halo ring instead of a hard outline */
   .jr-path2 .jr-pass-plane {
-    width: 30px; height: 30px;
-    box-shadow: 0 0 0 4px var(--surface), 0 0 0 6px color-mix(in srgb, var(--tone) 16%, transparent), 0 3px 8px color-mix(in srgb, var(--tone) 35%, transparent);
+    width: 32px; height: 32px;
+    box-shadow: 0 0 0 2px var(--tone), 0 0 0 5px var(--surface), 0 3px 8px color-mix(in srgb, var(--tone) 30%, transparent);
   }
-  .jr-path2.is-air .jr-pass-plane { margin-top: -2.4px; }
-  .jr-path2:not(.is-air) .jr-pass-plane { margin-top: 3px; }
+  .jr-path2.is-air .jr-pass-plane { margin-top: -3.4px; }
+  .jr-path2:not(.is-air) .jr-pass-plane { margin-top: 2px; }
 
   /* duration · distance under the line */
   .jr-path2 .jr-pass-dur { margin-top: 2px; font-size: var(--fs-xs); font-weight: 650; color: var(--ink-2); letter-spacing: 0.01em; }

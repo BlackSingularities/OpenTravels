@@ -85,8 +85,8 @@ function SettingsPopover({ onClose }: { onClose: () => void }) {
           </div>
         </div>
 
-        <label className="icon-motion-toggle">
-          <span className="settings-popover-label">{t('Animacje ikon')}</span>
+        <label className="icon-motion-toggle" title={t('Wyłącza wszystkie animacje ikon. Przy systemowym ograniczeniu ruchu są wyłączone zawsze.')}>
+          <span className="settings-popover-label">{t('Animacje')}</span>
           <input type="checkbox" role="switch" checked={iconMotion} onChange={(event) => setIconMotion(event.currentTarget.checked)} />
         </label>
         <label className="settings-popover-row">
