@@ -115,6 +115,14 @@ const travelFields: FieldDef[] = [
   { key: 'tags', label: 'Tagi', kind: 'tags', derived: true },
 ]
 
+/** What the confirmation says besides the price; the reminders read these. */
+const bookingFields: FieldDef[] = [
+  { key: 'bookingRef', label: 'Numer rezerwacji', kind: 'text', group: 'Rezerwacja' },
+  { key: 'paymentDue', label: 'Termin płatności', kind: 'date', group: 'Rezerwacja' },
+  { key: 'amountDue', label: 'Kwota do zapłaty', kind: 'number', group: 'Rezerwacja' },
+  { key: 'freeCancelUntil', label: 'Darmowe anulowanie do', kind: 'datetime', group: 'Rezerwacja' },
+]
+
 const accommodationFields: FieldDef[] = [
   { key: 'name', label: 'Nazwa obiektu', kind: 'text', group: 'Podstawowe' },
   { key: 'city', label: 'Miasto', kind: 'text', group: 'Podstawowe' },
@@ -129,6 +137,7 @@ const accommodationFields: FieldDef[] = [
   { key: 'floor', label: 'Piętro', kind: 'text', group: 'Pobyt' },
   { key: 'price', label: 'Cena', kind: 'number', group: 'Koszt' },
   { key: 'currency', label: 'Waluta', kind: 'select', options: CURRENCIES, group: 'Koszt' },
+  ...bookingFields,
   { key: 'provider', label: 'Usługodawca', kind: 'text', group: 'Rezerwacja' },
   { key: 'offerlink', label: 'Link do oferty', kind: 'text', group: 'Rezerwacja' },
   { key: 'wifi', label: 'WiFi', kind: 'checkbox', group: 'Udogodnienia' },
@@ -165,6 +174,8 @@ const flightFields: FieldDef[] = [
   { key: 'class', label: 'Klasa', kind: 'select', options: FLIGHT_CLASSES, group: 'Lot' },
   { key: 'price', label: 'Cena', kind: 'number', group: 'Koszt' },
   { key: 'currency', label: 'Waluta', kind: 'select', options: CURRENCIES, group: 'Koszt' },
+  ...bookingFields,
+  { key: 'checkInOpens', label: 'Otwarcie odprawy', kind: 'datetime', group: 'Rezerwacja' },
   { key: 'notes', label: 'Notatki', kind: 'textarea', group: 'Dodatkowe', rows: 3 },
   { key: 'ticketUrls', label: 'Bilety', kind: 'attachments', group: 'Dodatkowe' },
   { key: 'from.timezone', label: 'Strefa czasowa wylotu', kind: 'text', derived: true },
@@ -195,6 +206,7 @@ const carTripFields: FieldDef[] = [
   { key: 'tripCurrency', label: 'Waluta przejazdu', kind: 'select', options: CURRENCIES, group: 'Koszt' },
   { key: 'fuelCost', label: 'Koszt paliwa', kind: 'number', group: 'Koszt' },
   { key: 'fuelCurrency', label: 'Waluta paliwa', kind: 'select', options: CURRENCIES, group: 'Koszt' },
+  ...bookingFields,
   { key: 'notes', label: 'Notatki', kind: 'textarea', group: 'Dodatkowe', rows: 3 },
   { key: 'ticketUrls', label: 'Dokumenty', kind: 'attachments', group: 'Dodatkowe' },
   { key: 'gpxUrl', label: 'Ślad GPX', kind: 'text', derived: true },
@@ -215,6 +227,7 @@ const otherTransportFields: FieldDef[] = [
   { key: 'distance', label: 'Dystans (km)', kind: 'number', group: 'Koszt' },
   { key: 'price', label: 'Cena', kind: 'number', group: 'Koszt' },
   { key: 'currency', label: 'Waluta', kind: 'select', options: CURRENCIES, group: 'Koszt' },
+  ...bookingFields,
   { key: 'notes', label: 'Notatki', kind: 'textarea', group: 'Dodatkowe', rows: 3 },
   { key: 'ticketUrls', label: 'Bilety', kind: 'attachments', group: 'Dodatkowe' },
   { key: 'timezone', label: 'Strefa czasowa', kind: 'text', derived: true },

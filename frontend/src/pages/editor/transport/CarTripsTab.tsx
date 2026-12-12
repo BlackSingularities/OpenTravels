@@ -11,6 +11,7 @@ import { confirm } from '../../../components/ui/confirm'
 import GpxSection from './GpxSection'
 import type { KindTabProps } from './kindTab'
 import type { GpxStats } from '../../../types'
+import BookingFields, { bookingForm, bookingPayload, type BookingForm } from '../../../components/forms/BookingFields'
 
 const CURRENCIES = ['PLN', 'EUR', 'USD', 'GBP', 'NOK', 'SEK', 'DKK', 'CZK', 'CHF', 'HUF', 'RON']
 
@@ -21,6 +22,7 @@ interface CarForm {
   vehicle: string; owner: string; driver: string
   fromCoordinates: string; toCoordinates: string
   distance: string; tripCost: string; tripCurrency: string; fuelCost: string; fuelCurrency: string; notes: string
+  booking: BookingForm
   ticketFiles: File[]
   existingTicketUrls: string[]
   gpxUrl?: string; gpxStats?: GpxStats
@@ -33,6 +35,7 @@ const emptyCar = (): CarForm => ({
   vehicle: '', owner: '', driver: '',
   fromCoordinates: '', toCoordinates: '',
   distance: '', tripCost: '', tripCurrency: 'EUR', fuelCost: '', fuelCurrency: 'PLN', notes: '',
+  booking: bookingForm(),
   ticketFiles: [], existingTicketUrls: [],
 })
 
@@ -73,6 +76,7 @@ export default function CarTripsTab({ travelId, ref, onToast }: KindTabProps<Car
       fuelCost: item.fuelCost != null ? String(item.fuelCost) : '',
       fuelCurrency: item.fuelCurrency ?? 'PLN',
       notes: item.notes ?? '',
+      booking: bookingForm(item),
       ticketFiles: [],
       existingTicketUrls: [...((item as any).ticketFile ?? []), ...((item as any).ticketUrls ?? [])],
       gpxUrl: item.gpxUrl,
@@ -123,6 +127,7 @@ export default function CarTripsTab({ travelId, ref, onToast }: KindTabProps<Car
       fuelCost: form.fuelCost ? parseFloat(form.fuelCost) : undefined,
       fuelCurrency: form.fuelCurrency,
       notes: form.notes,
+      ...bookingPayload(form.booking),
       ticketUrls,
       ...(form.gpxUrl ? { gpxUrl: form.gpxUrl, gpxStats: form.gpxStats } : {}),
     }
@@ -224,6 +229,7 @@ export default function CarTripsTab({ travelId, ref, onToast }: KindTabProps<Car
             <div className="field"><label>Koszt paliwa (opcjonalny)</label><input type="number" min="0" step="0.01" value={form.fuelCost} onChange={e => setF('fuelCost', e.target.value)} placeholder="0.00" /></div>
             <div className="field"><label>Waluta paliwa</label><select value={form.fuelCurrency} onChange={e => setF('fuelCurrency', e.target.value)}>{CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
           </div>
+          <BookingFields value={form.booking} onChange={v => setF('booking', v)} />
           <div className="editor-modal-section-label">Notatki i dokumenty</div>
           <div className="field"><label>Notatki</label><textarea value={form.notes} onChange={e => setF('notes', e.target.value)} rows={2} /></div>
           <TicketAttachmentsField

@@ -39,6 +39,8 @@ const JourneyPage = lazy(() => import('./pages/JourneyPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 const SetupPage = lazy(() => import('./pages/SetupPage'))
 const ChangesPage = lazy(() => import('./pages/ChangesPage'))
+const RemindersPage = lazy(() => import('./pages/RemindersPage'))
+const DocumentsPage = lazy(() => import('./pages/DocumentsPage'))
 const PairPage = lazy(() => import('./pages/PairPage'))
 const AccountPage = lazy(() => import('./pages/AccountPage'))
 const DevTools = lazy(() =>
@@ -148,6 +150,8 @@ export default function App() {
                     <Route path="recorder" element={<RecorderPage />} />
                     <Route path="recorder/:recordingId" element={<RecordingPage />} />
                   </Route>
+                  <Route element={<ModuleGate module="reminders" />}><Route path="reminders" element={<RemindersPage />} /></Route>
+                  <Route element={<ModuleGate module="documents" />}><Route path="documents" element={<DocumentsPage />} /></Route>
                   <Route path="account" element={<AccountPage />} />
                   <Route path="travel/new" element={<TravelEditorPage />} />
                   <Route path="travel/:travelId/edit" element={<TravelEditorPage />} />

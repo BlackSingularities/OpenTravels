@@ -292,6 +292,32 @@ CREATE TABLE IF NOT EXISTS mail_messages (
     UNIQUE (user_id, message_key)
 );
 
+-- Reminders are computed (services/reminder_service.py); only the settings, the
+-- person's decisions and what was already sent are stored.
+CREATE TABLE IF NOT EXISTS reminder_prefs (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id),
+    data TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS reminder_states (
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    id TEXT NOT NULL,
+    sig TEXT NOT NULL,
+    status TEXT NOT NULL,
+    snoozed_until TEXT,
+    sent TEXT NOT NULL DEFAULT '{}',
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, id)
+);
+
+-- Travel documents; `data` and `files` are encrypted (services/document_service.py).
+CREATE TABLE IF NOT EXISTS documents (
+    id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    shared INTEGER NOT NULL DEFAULT 0,
+    data TEXT NOT NULL,
+    files TEXT NOT NULL
+);
+
 -- DataService filters every flat table by user_id (and often travel_id) on
 -- every request; the composite PK (id, user_id) has user_id as a trailing
 -- column so it can't serve those lookups. Without these, every query is a

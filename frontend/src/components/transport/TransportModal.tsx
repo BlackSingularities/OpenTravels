@@ -11,6 +11,7 @@ import { mediaUrl } from '../../config/env'
 import { useMapTiles } from '../../hooks/useMapTiles'
 import StructuredNote from '../ui/StructuredNote'
 import AppIcon, { type AppIconName } from '../icons/AppIcon'
+import { bookingRows } from '../forms/BookingFields'
 
 // ── Transport icon ────────────────────────────────────────────────
 function TransportIcon({ type, size = 22 }: { type: string; size?: number }) {
@@ -414,6 +415,7 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
           <div className="expense-modal-section">
             <div className="expense-modal-grid">
               {renderFields()}
+              {bookingRows(item, item.currency ?? item.tripCurrency).map(([label, value]) => <ModalField key={label} label={label} value={value} />)}
             </div>
           </div>
 

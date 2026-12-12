@@ -124,6 +124,15 @@ w Travels 2.0 i czeka na zatwierdzenie przez administratora.</p>
     return _send(cfg, admin_email, subject, body)
 
 
+def send(to: str, subject: str, heading: str, body_html: str, btn_text: str, btn_url: str) -> Optional[str]:
+    """Any message in the common layout. None when sent, otherwise the reason."""
+    cfg = _smtp_config()
+    if not cfg:
+        return "Wysyłka poczty nie jest skonfigurowana"
+    ok, why = _send_detailed(cfg, to, subject, _html_email(subject, heading, body_html, btn_text, btn_url))
+    return None if ok else why
+
+
 def _admin_url() -> str:
     from .. import instance
     return instance.base_url()

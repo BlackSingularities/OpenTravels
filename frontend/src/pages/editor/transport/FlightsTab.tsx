@@ -11,6 +11,7 @@ import { confirm } from '../../../components/ui/confirm'
 import GpxSection from './GpxSection'
 import type { KindTabProps } from './kindTab'
 import type { GpxStats } from '../../../types'
+import BookingFields, { bookingForm, bookingPayload, type BookingForm } from '../../../components/forms/BookingFields'
 
 const CURRENCIES = ['PLN', 'EUR', 'USD', 'GBP', 'NOK', 'SEK', 'DKK', 'CZK', 'CHF', 'HUF', 'RON']
 const CLASSES = ['Economy', 'Premium Economy', 'Business', 'First']
@@ -22,6 +23,7 @@ interface FlightForm {
   flightNumber: string; callsign: string; airline: string; aircraft: string; registration: string
   seatNumber: string; flightClass: string
   price: string; currency: string; pricePln: string; notes: string
+  booking: BookingForm
   duration: string; distance: string
   ticketFiles: File[]
   existingTicketUrls: string[]
@@ -37,6 +39,7 @@ const emptyFlight = (): FlightForm => ({
   flightNumber: '', callsign: '', airline: '', aircraft: '', registration: '',
   seatNumber: '', flightClass: 'Economy',
   price: '', currency: 'EUR', pricePln: '', notes: '',
+  booking: bookingForm(),
   duration: '', distance: '',
   ticketFiles: [], existingTicketUrls: [],
 })
@@ -76,6 +79,7 @@ export default function FlightsTab({ travelId, ref, onToast }: KindTabProps<Flig
       seatNumber: item.seatNumber ?? '', flightClass: item.class ?? 'Economy',
       price: item.price != null ? String(item.price) : '', currency: item.currency ?? 'EUR',
       pricePln: item.pricePln != null ? String(item.pricePln) : '', notes: item.notes ?? '',
+      booking: bookingForm(item),
       duration: item.duration != null ? String(item.duration) : '',
       distance: item.distance != null ? String(item.distance) : '',
       ticketFiles: [],
@@ -150,6 +154,7 @@ export default function FlightsTab({ travelId, ref, onToast }: KindTabProps<Flig
       ...(form.duration ? { duration: parseInt(form.duration) } : {}),
       ...(form.distance ? { distance: parseFloat(form.distance) } : {}),
       notes: form.notes,
+      ...bookingPayload(form.booking, true),
       // Always send (even empty) so removing every ticket actually persists.
       ticketUrls,
       ...(form.gpxUrl ? { gpxUrl: form.gpxUrl, gpxStats: form.gpxStats } : {}),
@@ -300,6 +305,8 @@ export default function FlightsTab({ travelId, ref, onToast }: KindTabProps<Flig
           <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '-0.5rem 0 0' }}>
             Cena w PLN, dystans i czas trwania wyliczają się automatycznie (kurs waluty, trasa GPX/FR24, strefy czasowe).
           </p>
+
+          <BookingFields flight value={form.booking} onChange={v => setF('booking', v)} />
 
           <div className="editor-modal-section-label">Bilet i trasa GPX</div>
           <TicketAttachmentsField

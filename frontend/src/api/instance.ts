@@ -1,7 +1,7 @@
 import client from './client'
 import type { Lang } from '../i18n'
 
-export type ModuleId = 'ai' | 'mail' | 'inbox' | 'library' | 'photo_upload' | 'recorder' | 'mobile'
+export type ModuleId = 'ai' | 'mail' | 'inbox' | 'reminders' | 'documents' | 'library' | 'photo_upload' | 'recorder' | 'mobile'
 export type Mode = 'solo' | 'household' | 'independent'
 export type Access = 'lan' | 'vpn' | 'internet'
 

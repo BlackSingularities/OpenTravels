@@ -1,6 +1,6 @@
 {
  "generatedFrom": "frontend/src/config/entityFields.ts + constants.ts",
- "sourceHash": "5946b8bce6d2c5d4bcde5d9b93649d657908f2fc21c3da72b2aa92d55fcfa258",
+ "sourceHash": "64d653ee0dd51dbcabb896b65b3222664bd92f535050e8e545952c8dcb25cda1",
  "sections": {
   "travel": {
    "label": "Podróż",
@@ -187,6 +187,30 @@
       "HUF",
       "RON"
      ]
+    },
+    {
+     "key": "bookingRef",
+     "label": "Numer rezerwacji",
+     "kind": "text",
+     "group": "Rezerwacja"
+    },
+    {
+     "key": "paymentDue",
+     "label": "Termin płatności",
+     "kind": "date",
+     "group": "Rezerwacja"
+    },
+    {
+     "key": "amountDue",
+     "label": "Kwota do zapłaty",
+     "kind": "number",
+     "group": "Rezerwacja"
+    },
+    {
+     "key": "freeCancelUntil",
+     "label": "Darmowe anulowanie do",
+     "kind": "datetime",
+     "group": "Rezerwacja"
     },
     {
      "key": "provider",
@@ -413,6 +437,36 @@
      ]
     },
     {
+     "key": "bookingRef",
+     "label": "Numer rezerwacji",
+     "kind": "text",
+     "group": "Rezerwacja"
+    },
+    {
+     "key": "paymentDue",
+     "label": "Termin płatności",
+     "kind": "date",
+     "group": "Rezerwacja"
+    },
+    {
+     "key": "amountDue",
+     "label": "Kwota do zapłaty",
+     "kind": "number",
+     "group": "Rezerwacja"
+    },
+    {
+     "key": "freeCancelUntil",
+     "label": "Darmowe anulowanie do",
+     "kind": "datetime",
+     "group": "Rezerwacja"
+    },
+    {
+     "key": "checkInOpens",
+     "label": "Otwarcie odprawy",
+     "kind": "datetime",
+     "group": "Rezerwacja"
+    },
+    {
      "key": "notes",
      "label": "Notatki",
      "kind": "textarea",
@@ -606,6 +660,30 @@
      ]
     },
     {
+     "key": "bookingRef",
+     "label": "Numer rezerwacji",
+     "kind": "text",
+     "group": "Rezerwacja"
+    },
+    {
+     "key": "paymentDue",
+     "label": "Termin płatności",
+     "kind": "date",
+     "group": "Rezerwacja"
+    },
+    {
+     "key": "amountDue",
+     "label": "Kwota do zapłaty",
+     "kind": "number",
+     "group": "Rezerwacja"
+    },
+    {
+     "key": "freeCancelUntil",
+     "label": "Darmowe anulowanie do",
+     "kind": "datetime",
+     "group": "Rezerwacja"
+    },
+    {
      "key": "notes",
      "label": "Notatki",
      "kind": "textarea",
@@ -739,6 +817,30 @@
       "HUF",
       "RON"
      ]
+    },
+    {
+     "key": "bookingRef",
+     "label": "Numer rezerwacji",
+     "kind": "text",
+     "group": "Rezerwacja"
+    },
+    {
+     "key": "paymentDue",
+     "label": "Termin płatności",
+     "kind": "date",
+     "group": "Rezerwacja"
+    },
+    {
+     "key": "amountDue",
+     "label": "Kwota do zapłaty",
+     "kind": "number",
+     "group": "Rezerwacja"
+    },
+    {
+     "key": "freeCancelUntil",
+     "label": "Darmowe anulowanie do",
+     "kind": "datetime",
+     "group": "Rezerwacja"
     },
     {
      "key": "notes",

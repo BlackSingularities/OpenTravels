@@ -15,6 +15,7 @@ import {
   transportTypeLabel,
 } from '../../../config/constants'
 import { getTransportIcon } from '../../../utils/transportIcons'
+import BookingFields, { bookingForm, bookingPayload, type BookingForm } from '../../../components/forms/BookingFields'
 
 const CURRENCIES = ['PLN', 'EUR', 'USD', 'GBP', 'NOK', 'SEK', 'DKK', 'CZK', 'CHF', 'HUF', 'RON']
 // Canonical English slugs stored in the DB; Polish labels/icons come from constants.
@@ -43,6 +44,7 @@ interface OtherForm {
   arrivalDate: string; arrivalTime: string
   duration: string; distance: string; operator: string; price: string; currency: string; notes: string
   segmentsText: string
+  booking: BookingForm
   ticketFiles: File[]
   existingTicketUrls: string[]
   gpxUrl?: string; gpxStats?: GpxStats
@@ -54,6 +56,7 @@ const emptyOther = (type = 'train'): OtherForm => ({
   departureDate: '', departureTime: '',
   arrivalDate: '', arrivalTime: '',
   duration: '', distance: '', operator: '', price: '', currency: 'PLN', notes: '', segmentsText: '',
+  booking: bookingForm(),
   ticketFiles: [], existingTicketUrls: [],
 })
 
@@ -94,6 +97,7 @@ export default function OtherTransportTab({ travelId, ref, onToast }: KindTabPro
       operator: item.operator ?? '',
       price: item.price != null ? String(item.price) : '',
       currency: item.currency ?? 'PLN', notes: item.notes ?? '',
+      booking: bookingForm(item),
       segmentsText: Array.isArray((item as any).segments) ? (item as any).segments.map((s: any) => `${s.mode ?? 'other'} | ${s.from ?? ''} | ${s.to ?? ''}`).join('\n') : '',
       ticketFiles: [],
       existingTicketUrls: [...((item as any).ticketFile ?? []), ...((item as any).ticketUrls ?? [])],
@@ -155,6 +159,7 @@ export default function OtherTransportTab({ travelId, ref, onToast }: KindTabPro
       operator: form.operator,
       price: form.price ? parseFloat(form.price) : 0,
       currency: form.currency, notes: form.notes,
+      ...bookingPayload(form.booking),
       segments: form.segmentsText.split(/\r?\n/).map(line => {
         const [mode, from, to] = line.split('|').map(value => value.trim())
         return { mode: mode || 'other', from, to }
@@ -266,6 +271,7 @@ export default function OtherTransportTab({ travelId, ref, onToast }: KindTabPro
             <div className="field"><label>Waluta</label><select value={form.currency} onChange={e => setF('currency', e.target.value)}>{CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
             <div className="field"><label>Notatki</label><input type="text" value={form.notes} onChange={e => setF('notes', e.target.value)} /></div>
           </div>
+          <BookingFields value={form.booking} onChange={v => setF('booking', v)} />
           <TicketAttachmentsField
             existingUrls={form.existingTicketUrls}
             files={form.ticketFiles}

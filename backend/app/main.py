@@ -45,6 +45,8 @@ from .api.app_release import router as app_release_router
 from .api.devices import router as devices_router
 from .api.pool import router as pool_router
 from .api.mailbox import router as mailbox_router
+from .api.reminders import router as reminders_router
+from .api.documents import router as documents_router
 from .api.recorder import router as recorder_router
 from .api.library import router as library_router
 
@@ -191,6 +193,8 @@ app.include_router(app_release_router)
 app.include_router(devices_router)
 app.include_router(pool_router)
 app.include_router(mailbox_router)
+app.include_router(reminders_router)
+app.include_router(documents_router)
 app.include_router(recorder_router)
 app.include_router(library_router)
 
@@ -246,9 +250,10 @@ async def startup():
     except Exception as e:
         logger.warning("Currency conversion backfill warning: %s", e)
     asyncio.create_task(_media_cleanup_loop())
-    from .services import backup_service, mailbox_service
+    from .services import backup_service, mailbox_service, reminder_service
     asyncio.create_task(backup_service.loop())
     asyncio.create_task(mailbox_service.loop())
+    asyncio.create_task(reminder_service.loop())
     logger.info("Travels API started")
 
 

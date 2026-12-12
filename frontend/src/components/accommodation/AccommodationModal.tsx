@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   AirVent, ArrowLeft, ArrowRight, Bed, Building2, Calculator,
@@ -12,6 +12,7 @@ import { accommodationNights, effectiveCheckIn, effectiveCheckOut } from '../../
 import { withBase } from '../../config/env'
 import ImageWithFallback from '../ui/ImageWithFallback'
 import StructuredNote from '../ui/StructuredNote'
+import { bookingRows } from '../forms/BookingFields'
 
 const PROVIDER_LOGO: Record<string, string> = {
   airbnb: withBase('/icons/platforms/airbnb.svg'),
@@ -202,6 +203,7 @@ export function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => 
                 {field('Łóżka', acc.beds ? `${acc.beds} ${acc.beds === 1 ? 'łóżko' : 'łóżka'}` : null, <Bed size={12} />)}
                 {field('Piętro', acc.floor != null && acc.floor !== '' ? (Number(acc.floor) === 0 ? 'Parter' : `Piętro ${acc.floor}`) : null, <Building2 size={12} />)}
                 {field('Usługodawca', acc.provider, <Hotel size={12} />)}
+                {bookingRows(acc, acc.currency).map(([label, value]) => <Fragment key={label}>{field(label, value)}</Fragment>)}
                 {field('Koszt całkowity', acc.price ? formatPriceWithPln(acc.price, acc.currency || 'PLN', acc.pricePln) : null)}
                 {field('Cena za noc', pricePerNight ? `${formatCurrency(pricePerNight, 'PLN')}/noc` : null, <Calculator size={12} />)}
               </div>

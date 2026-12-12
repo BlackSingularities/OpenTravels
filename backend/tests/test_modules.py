@@ -11,6 +11,8 @@ from app.schema_migrations import MIGRATIONS, migrate
 PROBES = {
     "ai": ("GET", "/api/planner/plans"),
     "mail": ("POST", "/api/auth/forgot-password"),
+    "reminders": ("GET", "/api/reminders"),
+    "documents": ("GET", "/api/documents"),
     "inbox": ("GET", "/api/mailbox"),
     "library": ("GET", "/api/library/status"),
     "photo_upload": ("POST", "/api/editor/photos/upload"),

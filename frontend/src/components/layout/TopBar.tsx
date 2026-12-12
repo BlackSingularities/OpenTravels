@@ -32,6 +32,8 @@ const PAGE_TITLES: Array<[string, string, string?]> = [
   ['/expenses', 'Wydatki', 'Rejestr'],
   ['/countries', 'Kraje', 'Rejestr'],
   ['/planner', 'Generator planów', 'Plany'],
+  ['/reminders', t('Przypomnienia'), 'Plany'],
+  ['/documents', t('Dokumenty'), 'Plany'],
   ['/changes', t('Do zatwierdzenia'), 'Plany'],
 ]
 

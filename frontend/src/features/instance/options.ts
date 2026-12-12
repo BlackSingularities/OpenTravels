@@ -17,6 +17,8 @@ export const MODULES: { id: ModuleId; title: string; text: string; setup?: strin
   { id: 'photo_upload', title: t('Wgrywanie zdjęć'), text: t('Zdjęcia dodawane przez przeglądarkę lub telefon i przechowywane w aplikacji.') },
   { id: 'library', title: t('Biblioteka folderów'), text: t('Zdjęcia z folderów na dysku lub NAS. Aplikacja tylko je czyta, niczego nie zmienia.') },
   { id: 'recorder', title: t('Rejestrator GPS'), text: t('Trasy nagrane telefonem zamieniane na przejazdy i postoje.') },
+  { id: 'reminders', title: t('Przypomnienia'), text: t('Odprawa, wyjazdy, płatności, brakujące noclegi i bilety. Każdy wybiera, o czym i gdzie go powiadamiać.') },
+  { id: 'documents', title: t('Dokumenty'), text: t('Paszporty, wizy i ubezpieczenia ze skanami, zaszyfrowane na serwerze.') },
   { id: 'mobile', title: t('Aplikacja na telefon'), text: t('Pobieranie i aktualizacja aplikacji na Androida z tego serwera.') },
   { id: 'ai', title: t('Sztuczna inteligencja'), text: t('Plany podróży, edytor, podsumowania i odczyt dokumentów. Wymaga własnego klucza albo modelu lokalnego.'), setup: t('Podaj dostawcę i model w zakładce „Integracje”.') },
   { id: 'inbox', title: t('Rezerwacje z poczty'), text: t('Maile przekazane z tagiem w temacie zamieniane na propozycje zmian. Każdy podłącza swoją skrzynkę w ustawieniach konta. Wymaga sztucznej inteligencji.') },

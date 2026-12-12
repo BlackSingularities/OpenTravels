@@ -302,6 +302,8 @@ def unblock_user(user_id: int) -> None:
 
 def delete_user(user_id: int) -> None:
     """Remove the account and every row that belongs to it."""
+    from . import document_service
+    document_service.forget_user(user_id)
     with db() as conn:
         conn.execute("UPDATE users SET data_owner_user_id=NULL WHERE data_owner_user_id=?", (user_id,))
         conn.execute("DELETE FROM invites WHERE created_by=? OR owner_user_id=?", (user_id, user_id))

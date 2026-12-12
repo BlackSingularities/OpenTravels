@@ -1,0 +1,42 @@
+/* Reminders, their settings and travel documents. */
+
+@layer pages {
+  .reminders-page { display: grid; gap: var(--s-4); align-content: start; width: 100%; max-width: 980px; margin: 0 auto; padding: var(--s-5) var(--s-4); }
+  .reminders-lead { margin: 0; max-width: 68ch; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.5; }
+  .reminders-group, .documents { border: 1px solid var(--rule); border-radius: var(--r-lg); background: var(--surface); }
+  .reminders-group h2 { display: flex; align-items: center; gap: var(--s-2); margin: 0; padding: var(--s-3) var(--s-4); border-bottom: 1px solid var(--rule-soft); font-size: 1rem; }
+  .reminders-group h2 small { color: var(--ink-3); font-size: var(--fs-sm); font-weight: 400; font-variant-numeric: tabular-nums; }
+  .reminders-group ul, .documents { margin: 0; padding: 0; list-style: none; }
+  .reminder, .document { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: var(--s-3); padding: var(--s-3) var(--s-4); }
+  :is(.reminder, .document) + li { border-top: 1px solid var(--rule-soft); }
+  .reminder-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-md); background: var(--surface-2); color: var(--ink-2); }
+  .reminder.is-due .reminder-icon { background: var(--copper-soft); color: var(--copper-ink); }
+  .reminder-body strong { font-size: var(--fs-sm); overflow-wrap: anywhere; }
+  .reminder-body p { margin: 2px 0 0; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.45; white-space: pre-line; }
+  .reminder-body small { display: block; margin-top: 2px; color: var(--ink-3); font-size: var(--fs-xs); }
+  .reminder-body .change-files { margin-top: var(--s-2); }
+  .reminder-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--s-1); }
+  .reminder-actions select { width: auto; }
+  .documents-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); }
+  .documents-head .btn-primary { flex: none; }
+  @media (max-width: 640px) {
+    .reminder, .document { grid-template-columns: 36px minmax(0, 1fr); }
+    .reminder-actions { grid-column: 2; justify-content: flex-start; }
+    .documents-head { flex-direction: column; align-items: flex-start; }
+  }
+
+  :is(.reminder-body, .remind-kinds) .is-bad { color: var(--bad); }
+  .remind-kinds { display: grid; min-width: 0; margin: 0; padding: 0; border: 0; }
+  .remind-kinds > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); min-height: 44px; padding: 4px 0; border-bottom: 1px solid var(--rule-soft); }
+  .remind-kinds label { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: var(--fs-sm); overflow-wrap: anywhere; cursor: pointer; }
+  .remind-kinds select { width: auto; }
+  .remind-kinds small { color: var(--ink-3); font-size: var(--fs-xs); }
+  .remind-push input:not(.switch) { flex: 1 1 160px; min-width: 0; }
+  .remind-add, .remind-quiet { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+  .remind-add { padding-top: var(--s-2); }
+  .remind-add input { width: 88px; }
+  .remind-quiet input[type="time"] { flex: 1; min-width: 0; }
+  .remind-airlines { display: flex; flex-wrap: wrap; gap: 4px; }
+  .remind-airlines > * { padding: 2px 7px; border: 1px solid var(--rule); border-radius: var(--r-sm, 6px); background: none; color: var(--ink-2); font: inherit; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+  .remind-airlines .is-own { border-color: var(--copper); background: var(--copper-soft); color: var(--copper-ink); cursor: pointer; }
+}

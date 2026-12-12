@@ -13,6 +13,7 @@ import { imgUrl } from '../../utils/imageUrl'
 import { accommodationNights, effectiveCheckIn, effectiveCheckOut } from '../../utils/accommodation'
 import { EdAdd, EdBadge, EdDays, EdEmpty, EdLoading, EdRow, EdStep, fmtMoney, fmtShortDate, fmtTime, sumPln, useEdToast } from '../../features/editor-kit/EditorKit'
 import FileDropArea from '../../components/ui/FileDropArea'
+import BookingFields, { bookingForm, bookingPayload, type BookingForm } from '../../components/forms/BookingFields'
 
 interface StepAccommodationProps {
   travelId: string
@@ -45,6 +46,7 @@ interface AccForm {
   actualCheckIn: string
   actualCheckOut: string
   price: string
+  booking: BookingForm
   currency: string
   beds: string
   floor: string
@@ -71,6 +73,7 @@ const emptyForm = (): AccForm => ({
   actualCheckIn: '',
   actualCheckOut: '',
   price: '',
+  booking: bookingForm(),
   currency: 'EUR',
   beds: '',
   floor: '',
@@ -144,6 +147,7 @@ export default function StepAccommodation({ travelId, onDataChange, tripStart }:
       actualCheckOut: toDatetimeLocal(item.actualCheckOut),
       price: item.price != null ? String(item.price) : '',
       currency: item.currency ?? 'EUR',
+      booking: bookingForm(item),
       beds: item.beds != null ? String(item.beds) : '',
       floor: item.floor != null ? String(item.floor) : '',
       checkInType: item.checkInType ?? 'Recepcja',
@@ -219,6 +223,7 @@ export default function StepAccommodation({ travelId, onDataChange, tripStart }:
       actualCheckOut: form.actualCheckOut,
       price: form.price ? parseFloat(form.price) : 0,
       currency: form.currency,
+      ...bookingPayload(form.booking),
       beds: form.beds ? parseInt(form.beds) : undefined,
       floor: form.floor !== '' ? parseInt(form.floor) : undefined,
       checkInType: form.checkInType,
@@ -257,7 +262,7 @@ export default function StepAccommodation({ travelId, onDataChange, tripStart }:
   const handleDuplicate = async (item: Accommodation & { _id?: string }) => {
     try {
       const { _id, id, ...rest } = item as any
-      await editorApi.createAccommodation(travelId, { ...rest, name: `${rest.name} (kopia)`, checkIn: '', checkOut: '', actualCheckIn: '', actualCheckOut: '' })
+      await editorApi.createAccommodation(travelId, { ...rest, name: `${rest.name} (kopia)`, checkIn: '', checkOut: '', actualCheckIn: '', actualCheckOut: '', ...bookingPayload(bookingForm()) })
       await loadItems()
       void queryClient.invalidateQueries({ queryKey: queryKeys.travels.accommodations(travelId) })
       void queryClient.invalidateQueries({ queryKey: queryKeys.travels.timeline(travelId) })
@@ -418,7 +423,7 @@ export default function StepAccommodation({ travelId, onDataChange, tripStart }:
             </div>
           </div>
 
-          <div className="editor-modal-section-label">Rezerwacja</div>
+          <BookingFields value={form.booking} onChange={v => setField('booking', v)} />
           <div className="form-row">
             <div className="field">
               <label>Usługodawca</label>

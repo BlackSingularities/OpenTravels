@@ -67,6 +67,11 @@ export const queryKeys = {
     recording: (id: string) => ['recorder', 'recording', id] as const,
     track: (id: string) => ['recorder', 'track', id] as const,
   },
+  reminders: {
+    list: () => ['reminders'] as const,
+    settings: () => ['reminder-settings'] as const,
+  },
+  documents: () => ['documents'] as const,
   exchangeRates: () => ['exchange-rates'] as const,
   weather: {
     travel: (id: string) => ['weather', 'travel', id] as const,

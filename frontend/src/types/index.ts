@@ -48,7 +48,17 @@ export interface TravelSummary {
   mainTransportMode?: string
 }
 
-export interface Accommodation {
+/** What the confirmation says besides the price (config/entityFields.ts, bookingFields). */
+export interface BookingInfo {
+  bookingRef?: string
+  paymentDue?: string
+  amountDue?: number
+  freeCancelUntil?: string
+  /** Flights only; empty means the airline's usual time. */
+  checkInOpens?: string
+}
+
+export interface Accommodation extends BookingInfo {
   name: string
   city: string
   address: string
@@ -251,7 +261,7 @@ export interface FlightEndpoint {
   coordinates?: [number, number]
 }
 
-export interface Flight {
+export interface Flight extends BookingInfo {
   id: string
   travelId: string
   flightNumber?: string
@@ -283,7 +293,7 @@ export interface Flight {
   linkedAttractionName?: string
 }
 
-export interface CarTrip {
+export interface CarTrip extends BookingInfo {
   id: string
   travelId: string
   from: string
@@ -316,7 +326,7 @@ export interface CarTrip {
   linkedAttractionName?: string
 }
 
-export interface OtherTransport {
+export interface OtherTransport extends BookingInfo {
   id: string
   type: string
   travelId: string

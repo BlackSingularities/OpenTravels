@@ -7,6 +7,7 @@ import { MAP_PROVIDERS, type MapProviderKey } from '../../config/mapProviders'
 import type { ModuleId } from '../../api/instance'
 import { useInstance } from '../../hooks/useInstance'
 import { usePendingChanges } from '../../hooks/usePendingChanges'
+import { useReminders } from '../../hooks/useReminders'
 import { t } from '../../i18n'
 import { travelsApi } from '../../api/travels'
 import { queryKeys } from '../../config/queryKeys'
@@ -226,6 +227,7 @@ export default function Sidebar() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const modules = useInstance().data?.modules
   const pending = usePendingChanges()
+  const reminders = useReminders().data
   const location = useLocation()
   const statsOnRoute = location.pathname.startsWith('/statistics')
   const toolsOnRoute = ['/admin', '/editor'].some(r => location.pathname.startsWith(r))
@@ -290,6 +292,8 @@ export default function Sidebar() {
                 </div>
               </div>
             </div>
+            {modules?.reminders && <NavItem entry={{ to: '/reminders', icon: 'clock', label: t('Przypomnienia') }} count={reminders?.due} onClick={closeOnMobile} />}
+            {modules?.documents && <NavItem entry={{ to: '/documents', icon: 'folder', label: t('Dokumenty') }} onClick={closeOnMobile} />}
             {modules?.ai && <NavItem entry={{ to: '/planner', icon: 'planner', label: 'Generator planów' }} onClick={closeOnMobile} />}
             {modules?.ai && <NavItem entry={{ to: '/changes', icon: 'check', label: t('Do zatwierdzenia') }} count={pending.total} onClick={closeOnMobile} />}
           </div>
