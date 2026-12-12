@@ -119,6 +119,8 @@ def test_generated_text_has_no_em_dashes():
     assert plain_dashes("Monreale — katedra") == "Monreale, katedra"
     assert plain_dashes("17—23 stycznia") == "17–23 stycznia"
     assert plain_dashes("— punkt\n— drugi") == "- punkt\n- drugi"
+    assert plain_dashes("Przyjazd ok. 23:30 – poproś o kod") == "Przyjazd ok. 23:30, poproś o kod"
+    assert plain_dashes("03–04.08, 10–15 min") == "03–04.08, 10–15 min"
     out = extract_json('{"title": "Capri — rejs", "items": [{"note": "Prom — 9:00 — Marina Grande."}]}')
     assert "—" not in str(out)
     assert out["items"][0]["note"] == "Prom, 9:00, Marina Grande."
