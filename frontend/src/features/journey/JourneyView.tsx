@@ -147,9 +147,10 @@ const nextDay = (d: string) => {
   return entry.toISOString().slice(0, 10)
 }
 
-/** The route as one ribbon: every stay is a band in its city colour, as long
- *  as its nights (one notch a night), the hops sit between the bands with their
- *  mode and distance, and the trip starts and ends at home. */
+/** The route as one ribbon on a time scale: the trip runs from midnight of its
+ *  first day to midnight after its last, every stay is a band in its city colour
+ *  from check-in to check-out (a notch at every midnight), and every hop takes the
+ *  part of the day it really takes, so a morning flight sits in the morning. */
 function RouteSpan({ journey, colors }: { journey: Journey; colors: ReturnType<typeof useCityColors> }) {
   const stays = journey.route.filter(s => s.kind === 'stay')
   if (!stays.length) return <RouteRibbon journey={journey} />
@@ -161,53 +162,88 @@ function RouteSpan({ journey, colors }: { journey: Journey; colors: ReturnType<t
   }
   const jump = (date: string) => document.getElementById(`day-${date}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
-  type Cell = { col: string; node: React.ReactNode[] }
-  const cells: Cell[] = []
-  const hop = (via?: string, viaKm?: number, key?: string) => {
-    const Icon = getTransportIcon(via)
-    const c = cells.length + 1
-    cells.push({ col: 'auto', node: [
-      <span key={`${key}-n`} className={`jr-span-node${/^(flight|lot|plane)$/i.test(via ?? '') ? ' is-plane' : ''}`} style={{ gridColumn: c }}><Icon size={15} /></span>,
-      <span key={`${key}-l`} className="jr-span-node-label num" style={{ gridColumn: c }}>{viaKm ? km(viaKm) : ''}</span>,
-    ] })
+  // Wall times as minutes on one scale (the zone does not matter for a picture of the days).
+  const at = (v: string) => Date.parse(`${v.length > 10 ? v.slice(0, 16) : `${v}T12:00`}:00Z`) / 60000
+  const DAY = 24 * 60
+  type Hop = { from: number; to: number; via?: string; km?: number }
+  const hopOf = (s: { via?: string; viaKm?: number; viaFrom?: string; viaTo?: string }, fallback: number): Hop | null => {
+    if (!s.via) return null
+    const from = s.viaFrom ? at(s.viaFrom) : fallback - 120
+    return { from, to: Math.max(from + 20, s.viaTo ? at(s.viaTo) : from + 120), via: s.via, km: s.viaKm }
   }
-  const home = (stop: typeof origin, label: string, key: string) => {
-    if (!stop) return
-    const c = cells.length + 1
-    cells.push({ col: 'auto', node: [
-      <span key={`${key}-n`} className="jr-span-node is-home" style={{ gridColumn: c }}><AppIcon name="home" size={14} /></span>,
-      <span key={`${key}-l`} className="jr-span-node-label" style={{ gridColumn: c }}>{stop.city}<small>{label} {formatDate(stop.date, 'd MMM')}</small></span>,
-    ] })
-  }
-
-  home(origin, 'start', 'origin')
-  stays.forEach((stop, i) => {
-    if (stop.via) hop(stop.via, stop.viaKm, `hop-${i}`)
-    const nights = Math.max(1, stop.nights || 1)
-    const color = colors.byCity.get(stop.city) ?? 'var(--copper)'
-    const c = cells.length + 1
-    const style = { gridColumn: c, '--c': color, '--i': i, '--nights': nights } as React.CSSProperties
-    // the name and dates may run on over the next hop, so short stays keep a readable label
-    const wide = { ...style, gridColumn: i === stays.length - 1 ? `${c} / -1` : `${c} / span 2` } as React.CSSProperties
-    cells.push({ col: `minmax(56px, ${nights}fr)`, node: [
-      <button key={`s${i}-c`} type="button" className="jr-span-city" style={wide} onClick={() => jump(stop.date)}
-        title={`${stop.city}: ${range(stop.date, stop.until)}`}>
-        <strong>{stop.country && <CountryFlag country={stop.country} />}<span>{stop.city}</span></strong>
-        <span className="jr-span-meta num">
-          <b>{range(stop.date, stop.until)}</b>
-          {stop.nights > 0 && <span>{pluralize(stop.nights, 'noc', 'noce', 'nocy')}</span>}
-        </span>
-      </button>,
-      <span key={`s${i}-b`} className="jr-span-bar" style={style} />,
-    ] })
+  const bands = stays.map((s, i) => {
+    const hop = hopOf(s, at(s.arrive ?? `${s.date}T15:00`))
+    const start = Math.max(at(s.arrive ?? `${s.date}T15:00`), hop?.to ?? -Infinity)
+    const until = s.leave ? at(s.leave) : at(`${s.until ?? s.date}T10:00`) + (s.until ? 0 : DAY)
+    return { stop: s, i, hop, start, end: Math.max(start + 60, until) }
   })
-  if (end) { if (end.via) hop(end.via, end.viaKm, 'hop-end'); home(end, t('powrót'), 'end') }
+  // a stay ends when the next hop leaves, whatever the check-out said
+  bands.forEach((b, i) => {
+    const next = bands[i + 1]?.hop?.from ?? (i === bands.length - 1 && end ? hopOf(end, b.end + 120)?.from : undefined)
+    if (next !== undefined && next > b.start) b.end = Math.min(b.end, next)
+  })
+  const last = bands[bands.length - 1]
+  const back = end ? hopOf(end, last.end + 120) : null
+  const firstAt = bands[0].hop?.from ?? bands[0].start
+  const lastAt = back?.to ?? last.end
+  const t0 = Math.floor(firstAt / DAY) * DAY
+  const t1 = Math.ceil((lastAt + 1) / DAY) * DAY
+  const pct = (v: number) => `${((v - t0) / (t1 - t0)) * 100}%`
+  const width = (a: number, b: number) => `${((b - a) / (t1 - t0)) * 100}%`
+  const days = (t1 - t0) / DAY
+
+  const hops = [...bands.map(b => b.hop), back].filter((h): h is Hop => !!h)
+  // the hops from and back home carry their distance in the home label, next to the edge
+  const firstHop = origin ? bands[0].hop : null
+  const isPlane = (via?: string) => /^(flight|lot|plane)$/i.test(via ?? '')
 
   return (
     <div className="jr-span" aria-label={t('Trasa podróży')}>
-      <div className="jr-span-grid" style={{ gridTemplateColumns: cells.map(c => c.col).join(' ') }}>
-        <span className="jr-span-line" aria-hidden="true" />
-        {cells.flatMap(c => c.node)}
+      <div className="jr-span-track" style={{ '--days': days } as React.CSSProperties}>
+        <div className="jr-span-row is-labels">
+          {bands.map(b => {
+            const color = colors.byCity.get(b.stop.city) ?? 'var(--copper)'
+            return (
+              <button key={`c${b.i}`} type="button" className="jr-span-city"
+                style={{ left: pct((b.start + b.end) / 2), '--w': width(b.start, b.end), '--c': color, '--i': b.i } as React.CSSProperties}
+                onClick={() => jump(b.stop.date)} title={`${b.stop.city}: ${range(b.stop.date, b.stop.until)}`}>
+                <strong>{b.stop.country && <CountryFlag country={b.stop.country} />}<span>{b.stop.city}</span></strong>
+                <span className="jr-span-meta num">
+                  <b>{range(b.stop.date, b.stop.until)}</b>
+                  {b.stop.nights > 0 && <span>{pluralize(b.stop.nights, 'noc', 'noce', 'nocy')}</span>}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+        <div className="jr-span-row is-rail">
+          <span className="jr-span-line" aria-hidden="true" />
+          {bands.map(b => {
+            const color = colors.byCity.get(b.stop.city) ?? 'var(--copper)'
+            const notches: number[] = []
+            for (let d = Math.floor(b.start / DAY + 1) * DAY; d < b.end; d += DAY) notches.push(((d - b.start) / (b.end - b.start)) * 100)
+            return (
+              <span key={`b${b.i}`} className="jr-span-bar" style={{ left: pct(b.start), width: width(b.start, b.end), '--c': color, '--i': b.i } as React.CSSProperties}>
+                {notches.map(n => <i key={n} style={{ left: `${n}%` }} />)}
+              </span>
+            )
+          })}
+          {hops.map((h, i) => {
+            const Icon = getTransportIcon(h.via)
+            return (
+              <span key={`h${i}`} className="jr-span-hop" style={{ left: pct(h.from), width: width(h.from, h.to) }}>
+                <span className={`jr-span-node${isPlane(h.via) ? ' is-plane' : ''}`}><Icon size={26} /></span>
+              </span>
+            )
+          })}
+          {origin && <span className="jr-span-node is-home is-start"><AppIcon name="home" size={22} /></span>}
+          {end && <span className="jr-span-node is-home is-end"><AppIcon name="home" size={22} /></span>}
+        </div>
+        <div className="jr-span-row is-under">
+          {origin && <span className="jr-span-node-label is-start">{origin.city}<small>start {formatDate(origin.date, 'd MMM')}{firstHop?.km ? ` · ${km(firstHop.km)}` : ''}</small></span>}
+          {hops.map((h, i) => h.km && h !== firstHop && h !== back ? <span key={`k${i}`} className="jr-span-node-label num" style={{ left: pct((h.from + h.to) / 2) }}>{km(h.km)}</span> : null)}
+          {end && <span className="jr-span-node-label is-end">{end.city}<small>{t('powrót')} {formatDate(end.date, 'd MMM')}{back?.km ? ` · ${km(back.km)}` : ''}</small></span>}
+        </div>
       </div>
     </div>
   )

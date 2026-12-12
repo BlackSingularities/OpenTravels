@@ -101,6 +101,12 @@ export interface RouteStop {
   viaKm?: number
   /** Last day of a stay (check-out). */
   until?: string
+  /** Local wall time of the check-in and check-out ("YYYY-MM-DDTHH:MM"), for the time-scaled ribbon. */
+  arrive?: string
+  leave?: string
+  /** Local departure and arrival of the main hop that leads here. */
+  viaFrom?: string
+  viaTo?: string
   kind: 'origin' | 'stay' | 'end'
 }
 
@@ -405,6 +411,20 @@ export function buildJourney({ travel, flights, carTrips, other, expenseItems, p
     m.kind === 'flight' ? num(m.flight.distance) ?? 0
       : m.kind === 'car' ? num(m.car.distance) ?? num(m.car.gpxStats?.distanceKm) ?? 0
         : num(m.ride.distance) ?? num(m.ride.gpxStats?.distanceKm) ?? 0
+  /** Departure and arrival of a movement as local wall times. A missing arrival is estimated from the distance. */
+  const legTimes = (m: (typeof movers)[number]) => {
+    const from = `${m.date}T${m.time ?? '12:00'}`
+    const arrival = m.kind === 'flight' ? m.flight.arrivalTime : m.kind === 'car' ? m.car.arrivalTime : m.ride.arrivalTime
+    const endDate = datePart(arrival)
+    if (m.endTime) return { viaFrom: from, viaTo: `${endDate && isDate(endDate) ? endDate : m.date}T${m.endTime}` }
+    const km = legKm(m)
+    const hours = km ? (m.kind === 'flight' ? 1 + km / 750 : km / 70) : 2
+    const at = new Date(`${from}:00Z`)
+    at.setUTCMinutes(at.getUTCMinutes() + Math.round(hours * 60))
+    return { viaFrom: from, viaTo: at.toISOString().slice(0, 16) }
+  }
+  const withTime = (value: string | undefined, date: string, clock: string) =>
+    value && /T\d\d:\d\d/.test(value) ? value.slice(0, 16) : `${date}T${clock}`
   /** Longest movement of a group; flights win ties (no distance recorded). */
   const mainLeg = (group: typeof movers) => {
     if (!group.length) return undefined
@@ -422,14 +442,24 @@ export function buildJourney({ travel, flights, carTrips, other, expenseItems, p
       const prev = i === 0 ? null : stays[i - 1]
       // A stay is usually reached by one long hop plus local transfers (airport
       // bus, metro). The leg's mode is the longest movement in the window.
-      const leg = mainLeg(movers.filter(m => m.date >= (prev?.checkInDate ?? '0000') && m.date <= stay.checkInDate && (!prev || m.date >= prev.checkInDate)))
+      // Window: after the previous check-in (the leg that brought us there is not this one) up to this check-in.
+      const after = prev ? withTime(prev.checkIn, prev.checkInDate, '15:00') : '0000'
+      const until = withTime(stay.checkIn, stay.checkInDate, '23:59')
+      const leg = mainLeg(movers.filter(m => { const at = `${m.date}T${m.time ?? '12:00'}`; return at > after && at <= until }))
       const last = route[route.length - 1]
       if (last && last.kind === 'stay' && last.city === stay.acc.city) {
         last.nights += stay.nights
         last.until = stay.checkOutDate || last.until
+        if (stay.checkOutDate) last.leave = withTime(stay.checkOut, stay.checkOutDate, '10:00')
         return
       }
-      route.push({ city: stay.acc.city || stay.acc.name, country: stay.acc.country, nights: stay.nights, date: stay.checkInDate, until: stay.checkOutDate || undefined, via: leg ? modeOf(leg) : undefined, viaKm: leg ? legKm(leg) || undefined : undefined, kind: 'stay' })
+      route.push({
+        city: stay.acc.city || stay.acc.name, country: stay.acc.country, nights: stay.nights, date: stay.checkInDate, until: stay.checkOutDate || undefined,
+        via: leg ? modeOf(leg) : undefined, viaKm: leg ? legKm(leg) || undefined : undefined, ...(leg ? legTimes(leg) : {}),
+        arrive: withTime(stay.checkIn, stay.checkInDate, '15:00'),
+        leave: stay.checkOutDate ? withTime(stay.checkOut, stay.checkOutDate, '10:00') : undefined,
+        kind: 'stay',
+      })
     })
     const lastStay = stays[stays.length - 1]
     const outbound = movers.filter(m => m.date >= (lastStay.checkOutDate || lastStay.checkInDate))
@@ -437,7 +467,7 @@ export function buildJourney({ travel, flights, carTrips, other, expenseItems, p
       const dest = toOf(outbound[outbound.length - 1])
       const main = mainLeg(outbound)
       if (dest && dest !== route[route.length - 1]?.city) {
-        route.push({ city: dest, nights: 0, date: outbound[outbound.length - 1].date, via: main ? modeOf(main) : undefined, viaKm: main ? legKm(main) || undefined : undefined, kind: 'end' })
+        route.push({ city: dest, nights: 0, date: outbound[outbound.length - 1].date, via: main ? modeOf(main) : undefined, viaKm: main ? legKm(main) || undefined : undefined, ...(main ? legTimes(main) : {}), kind: 'end' })
       }
     }
   } else if (movers.length) {
