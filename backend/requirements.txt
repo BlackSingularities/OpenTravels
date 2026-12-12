@@ -6,7 +6,6 @@ python-jose[cryptography]==3.3.0
 bcrypt==4.2.1
 python-multipart==0.0.12
 python-dotenv==1.0.1
-aiofiles==24.1.0
 pillow==11.3.0
 pillow-heif==0.21.0
 slowapi==0.1.9
