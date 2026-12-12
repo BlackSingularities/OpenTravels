@@ -226,6 +226,9 @@ def _clean_booking(raw: Any) -> Dict[str, Any]:
     for key in ("forDate", "due"):
         if key in out and not _DATE.match(out[key]):
             out.pop(key)
+    # A purchase deadline after the day it is needed for makes no sense: the day itself is the latest.
+    if out.get("due") and out.get("forDate") and out["due"] > out["forDate"]:
+        out["due"] = out["forDate"]
     if _link(raw.get("link")):
         out["link"] = _link(raw.get("link"))
     price = _num(raw.get("price"))
@@ -629,7 +632,13 @@ _FRAME_PROMPT = (
     '"source": {"kind": "...", "id": "..."}}], '
     '"tips": [{"tone": "info|tip|warn", "text": "praktyczna uwaga do całego wyjazdu"}]}\n'
     "Rezerwacje: wypisz WSZYSTKO, co trzeba kupić/zarezerwować wcześniej (bilety z godziną wejścia, promy, wejściówki online, noclegi bez potwierdzenia). "
-    "To, co już jest w faktach (lot, nocleg, prom z biletem) — status done i source. Nie wymyślaj nic spoza planu dni."
+    "To, co już jest w faktach (lot, nocleg, prom z biletem) — status done i source. Nie wymyślaj nic spoza planu dni.\n"
+    "Pole due (do kiedy kupić) wpisuj tylko z konkretnego powodu i licz je od dzisiejszej daty (today w faktach): "
+    "jeśli sprzedaż już trwa, a miejsca się wyprzedają albo piszesz, że trzeba kupić jak najszybciej, due = today; "
+    "jeśli sprzedaż rusza w znanym dniu (np. 60 dni przed wizytą), due = ten dzień albo today, gdy już minął; "
+    "jeśli bilet można spokojnie kupić później, due = dzień, po którym realnie robi się za późno. "
+    "Bez takiego powodu pomiń due. Nigdy nie wpisuj daty bez uzasadnienia, a due nie może być późniejsze niż forDate. "
+    "Termin i jego powód napisz też w detail, tak żeby się zgadzały."
 )
 
 

@@ -124,3 +124,13 @@ def test_generated_text_has_no_em_dashes():
     out = extract_json('{"title": "Capri — rejs", "items": [{"note": "Prom — 9:00 — Marina Grande."}]}')
     assert "—" not in str(out)
     assert out["items"][0]["note"] == "Prom, 9:00, Marina Grande."
+
+
+def test_booking_due_never_after_the_day_it_is_for():
+    from app.services.plan_view_service import _clean_booking, _FRAME_PROMPT
+
+    late = _clean_booking({"title": "Bilet", "forDate": "2027-01-23", "due": "2027-02-01"})
+    assert late["due"] == "2027-01-23"
+    fine = _clean_booking({"title": "Bilet", "forDate": "2027-01-23", "due": "2026-12-12"})
+    assert fine["due"] == "2026-12-12"
+    assert "due = today" in _FRAME_PROMPT
