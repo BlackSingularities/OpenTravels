@@ -12,6 +12,7 @@ import { fieldLabel, SECTION_LABELS, visibleFieldsFor, type EntitySection } from
 import { queryKeys } from '../config/queryKeys'
 import ChangeDiff from '../features/changes/ChangeDiff'
 import { errorText } from '../features/instance/options'
+import { useModule } from '../hooks/useInstance'
 import { t, tn } from '../i18n'
 import type { TravelSummary } from '../types'
 import { formatDateRange } from '../utils/formatters'
@@ -169,6 +170,7 @@ function Pool({ pool, travels, onDone, onError }: {
 /** Proposals from messages and the AI editor; nothing here is saved until accepted. */
 export default function ChangesPage() {
   const qc = useQueryClient()
+  const inbox = useModule('inbox')
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
   const { data, isLoading } = useQuery({ queryKey: queryKeys.changes.list(), queryFn: changesApi.list })
   const { data: travels = [] } = useQuery<TravelSummary[]>({ queryKey: queryKeys.travels.all(), queryFn: () => travelsApi.list() })
@@ -190,7 +192,7 @@ export default function ChangesPage() {
       {result && <OperationAlert tone={result.ok ? 'success' : 'danger'} message={result.text} onClose={() => setResult(null)} />}
       {data.pools.map(pool => <Pool key={pool.id} pool={pool} travels={travels} onDone={done} onError={failed} />)}
       {!data.pools.length && (
-        <EmptyState title={t('Nic nie czeka na zatwierdzenie')} description={t('Trafiają tu zmiany odłożone w edytorze AI.')} />
+        <EmptyState title={t('Nic nie czeka na zatwierdzenie')} description={inbox ? t('Trafiają tu zmiany z maili oraz odłożone w edytorze AI.') : t('Trafiają tu zmiany odłożone w edytorze AI.')} />
       )}
       {data.history.length > 0 && (
         <section className="changes-history">

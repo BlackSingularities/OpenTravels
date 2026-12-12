@@ -3,7 +3,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle, XCircle, Send } from 'lucide-react'
 import { adminApi } from '../../api/auth'
 import { instanceApi } from '../../api/instance'
+import { MAIL_PROVIDERS } from '../../config/mailProviders'
 import { queryKeys } from '../../config/queryKeys'
+import { t } from '../../i18n'
 import AdminPanel, { AdminLoading } from './AdminPanel'
 import { useAdminSystem } from './adminData'
 import AiProvidersSettings from './AiProvidersSettings'
@@ -67,6 +69,15 @@ export function SmtpSettings({ configured }: { configured?: boolean }) {
       {isLoading ? <AdminLoading /> : (
         <form className="adm-form" onSubmit={e => { e.preventDefault(); save.mutate() }}>
           <p className="adm-hint">Wysyła linki aktywacyjne, linki do zmiany hasła i powiadomienia o nowych kontach.</p>
+          <label className="field">
+            <span className="field-label">{t('Poczta')}</span>
+            <select value={MAIL_PROVIDERS.find(p => p.smtp && p.smtp === form.smtp_host)?.id ?? 'other'} onChange={e => {
+              const p = MAIL_PROVIDERS.find(x => x.id === e.target.value)
+              setForm(f => ({ ...f, smtp_host: p?.smtp ?? '', smtp_port: String(p?.smtpPort ?? 587) }))
+            }}>
+              {MAIL_PROVIDERS.filter(p => p.smtp || p.id === 'other').map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          </label>
           <div className="adm-form-grid">
             {fields.map(([key, label, type, placeholder]) => (
               <label key={key} className="field">

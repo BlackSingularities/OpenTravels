@@ -33,6 +33,7 @@ from .user_service import get_ai_settings
 MAX_AI_FILE_BYTES = 100 * 1024 * 1024
 AI_IMAGE_RESIZE_THRESHOLD = 5 * 1024 * 1024  # 5 MB
 AI_IMAGE_MAX_PX = 2048
+MAX_TEXT_FILE_BYTES = 200_000
 _TIMEZONE_CACHE: dict[tuple[float, float], Optional[str]] = {}
 AI_SECTIONS = {"travel", "accommodation", "flight", "carTrip", "otherTransport", "timeline", "souvenir", "photo", "summary"}
 AI_ACTIONS = {"create", "update", "delete"}
@@ -54,8 +55,27 @@ def _is_gpx(filename: str) -> bool:
     return Path(filename).suffix.lower() == ".gpx"
 
 
+def _readable_text(filename: str, mime_type: str, content: bytes) -> Optional[str]:
+    """Text of files models cannot open themselves: calendar entries and Apple Wallet passes."""
+    suffix = Path(filename).suffix.lower()
+    if suffix == ".pkpass" or mime_type == "application/vnd.apple.pkpass":
+        import io
+        import zipfile
+        try:
+            with zipfile.ZipFile(io.BytesIO(content)) as archive, archive.open("pass.json") as file:
+                return file.read(MAX_TEXT_FILE_BYTES).decode("utf-8", "replace")
+        except (zipfile.BadZipFile, KeyError, RuntimeError):
+            return None
+    if suffix in (".ics", ".txt", ".csv", ".json", ".kml") or mime_type.startswith("text/"):
+        return content[:MAX_TEXT_FILE_BYTES].decode("utf-8", "replace")
+    return None
+
+
 def _file_to_content_part(filename: str, mime_type: str, content: bytes) -> dict:
     import base64
+    text = _readable_text(filename, mime_type, content)
+    if text is not None:
+        return {"type": "text", "text": f"File {Path(filename).name}:\n{text}"}
     b64 = base64.b64encode(content).decode("ascii")
     if mime_type.startswith("image/"):
         return {

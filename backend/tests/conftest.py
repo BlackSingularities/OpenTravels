@@ -30,7 +30,7 @@ def admin_token(client: TestClient) -> str:
     headers = {"Authorization": f"Bearer {token}"}
     # Every module active: an AI provider that is configured but never reached
     # and a mail server that refuses the connection at once.
-    client.put("/api/settings/modules", headers=headers, json={"ai": True, "mail": True})
+    client.put("/api/settings/modules", headers=headers, json={"ai": True, "mail": True, "inbox": True})
     client.put("/api/settings/ai", headers=headers, json={"ai_openrouter_api_key": "test-key", "ai_openrouter_model": "test/model"})
     client.put("/api/settings/smtp", headers=headers, json={"smtp_host": "127.0.0.1", "smtp_port": 9, "smtp_user": "test"})
     client.post("/api/setup/complete", headers=headers)

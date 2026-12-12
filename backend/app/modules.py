@@ -71,6 +71,7 @@ MODULES: tuple[Module, ...] = (
         default=False,
         ready=_mail_ready,
     ),
+    Module("inbox", routes=(r"/api/mailbox(/.*)?",), requires=("ai",), default=False),
     Module("library", routes=(r"/api/library(/.*)?",)),
     Module("photo_upload", routes=(r"/api/editor/photos/upload(-video)?",)),
     Module("recorder", routes=(r"/api/recorder(/.*)?",)),

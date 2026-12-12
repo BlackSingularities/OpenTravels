@@ -47,6 +47,11 @@
   .device-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-2) 0; border-bottom: 1px solid var(--rule-soft); }
   .device-list strong { display: block; font-size: var(--fs-sm); font-weight: 650; }
   .device-list small, .pairing small { color: var(--ink-3); font-size: var(--fs-xs); line-height: 1.5; }
+  .mail-history { max-height: 320px; margin: var(--s-4) 0 0; overflow-y: auto; }
+  .mail-history strong { overflow-wrap: anywhere; }
+  .account-help { margin-bottom: var(--s-3); color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.5; }
+  .account-help summary { cursor: pointer; }
+  .account-help ol { margin: var(--s-2) 0 0; padding-inline-start: 1.4em; }
   .pairing { display: grid; grid-template-columns: 172px minmax(0, 1fr); align-items: start; gap: var(--s-4); }
   .pairing-qr { padding: 4px; border: 1px solid var(--rule); border-radius: var(--r-md); background: #fff; line-height: 0; }
   .pairing-qr svg { width: 100%; height: auto; }

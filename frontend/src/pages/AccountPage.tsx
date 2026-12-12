@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { authApi } from '../api/auth'
 import { errorText } from '../features/instance/options'
 import PhonesCard from '../features/devices/PhonesCard'
+import MailboxCard from '../features/mailbox/MailboxCard'
 import { useInstance, useModule } from '../hooks/useInstance'
 import { t } from '../i18n'
 import { useAuthStore } from '../stores/authStore'
@@ -9,6 +10,7 @@ import { useAuthStore } from '../stores/authStore'
 export default function AccountPage() {
   const { setToken, username } = useAuthStore()
   const phones = useModule('mobile')
+  const inbox = useModule('inbox')
   const minimum = useInstance().data?.minPassword ?? 6
   const [form, setForm] = useState({ current: '', next: '', repeat: '' })
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
@@ -47,6 +49,7 @@ export default function AccountPage() {
         </form>
       </section>
       {phones && <PhonesCard />}
+      {inbox && <MailboxCard />}
     </div>
   )
 }

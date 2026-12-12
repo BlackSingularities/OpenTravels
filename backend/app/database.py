@@ -271,6 +271,27 @@ CREATE TABLE IF NOT EXISTS change_batches (
     undone_at TEXT
 );
 
+-- Mailboxes with forwarded bookings (services/mailbox_service.py), one per account.
+CREATE TABLE IF NOT EXISTS mailboxes (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id),
+    data TEXT NOT NULL,
+    checked_at TEXT,
+    error TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS mail_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    message_key TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    sender TEXT NOT NULL,
+    received_at TEXT NOT NULL,
+    status TEXT NOT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    items INTEGER NOT NULL DEFAULT 0,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    UNIQUE (user_id, message_key)
+);
+
 -- DataService filters every flat table by user_id (and often travel_id) on
 -- every request; the composite PK (id, user_id) has user_id as a trailing
 -- column so it can't serve those lookups. Without these, every query is a

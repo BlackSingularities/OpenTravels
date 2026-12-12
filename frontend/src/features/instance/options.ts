@@ -19,6 +19,7 @@ export const MODULES: { id: ModuleId; title: string; text: string; setup?: strin
   { id: 'recorder', title: t('Rejestrator GPS'), text: t('Trasy nagrane telefonem zamieniane na przejazdy i postoje.') },
   { id: 'mobile', title: t('Aplikacja na telefon'), text: t('Pobieranie i aktualizacja aplikacji na Androida z tego serwera.') },
   { id: 'ai', title: t('Sztuczna inteligencja'), text: t('Plany podróży, edytor, podsumowania i odczyt dokumentów. Wymaga własnego klucza albo modelu lokalnego.'), setup: t('Podaj dostawcę i model w zakładce „Integracje”.') },
+  { id: 'inbox', title: t('Rezerwacje z poczty'), text: t('Maile przekazane z tagiem w temacie zamieniane na propozycje zmian. Każdy podłącza swoją skrzynkę w ustawieniach konta. Wymaga sztucznej inteligencji.') },
   { id: 'mail', title: t('Wysyłka poczty'), text: t('Linki aktywacyjne, zmiana hasła i powiadomienia wysyłane z Twojej skrzynki.'), setup: t('Podaj dane serwera w zakładce „Integracje”.') },
 ]
 

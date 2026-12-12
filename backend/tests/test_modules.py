@@ -11,6 +11,7 @@ from app.schema_migrations import MIGRATIONS, migrate
 PROBES = {
     "ai": ("GET", "/api/planner/plans"),
     "mail": ("POST", "/api/auth/forgot-password"),
+    "inbox": ("GET", "/api/mailbox"),
     "library": ("GET", "/api/library/status"),
     "photo_upload": ("POST", "/api/editor/photos/upload"),
     "recorder": ("GET", "/api/recorder/recordings"),
@@ -174,5 +175,7 @@ def test_upgrade_removes_only_the_demo_and_skips_the_wizard(tmp_path, linked, mo
     assert conn.execute("SELECT COUNT(*) FROM users WHERE username='demo'").fetchone()[0] == 0
     stored = dict(conn.execute("SELECT key, value FROM app_settings").fetchall())
     assert stored["instance_setup_done"] == "1" and stored["instance_mode"] == mode
-    assert all(stored[f"instance_module_{m.id}"] == "1" for m in modules.MODULES)
+    # What the old version had stays on; later modules wait for a decision.
+    assert {k for k in stored if k.startswith("instance_module_")} == {
+        f"instance_module_{m}" for m in ("ai", "mail", "library", "photo_upload", "recorder", "mobile")}
     conn.close()
