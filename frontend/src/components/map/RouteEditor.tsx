@@ -368,7 +368,7 @@ export default function RouteEditor({
         <button type="button" className="gs-btn" onClick={onClose} title={t('Zamknij (Esc)')}><X size={15} /></button>
       </header>
 
-      <div className={`gs-body${panel ? ` ${t('has-panel')}` : ''}`}>
+      <div className={`gs-body${panel ? ' has-panel' : ''}`}>
         <div className="gs-map">
           <div className="gs-search">
             <Search size={14} />

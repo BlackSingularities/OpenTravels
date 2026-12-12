@@ -391,7 +391,7 @@ function SheetGrid({ cells, view, query, editable, fallbackYear, onCells }: {
     </div>, document.body)}
     <div className="plan-scroll" ref={scrollRef} onMouseDown={() => setMenu(null)}>
       <table ref={tableRef} tabIndex={0} onKeyDown={onKey} aria-label={t('Tabela planu')}
-        className={`plan-grid ${pad}${view.wrap ? '' : ' is-nowrap'}${view.headerRow ? ` ${t('has-head-row')}` : ''}${view.headerCol ? ` ${t('has-head-col')}` : ''}${q ? ' is-searching' : ''}${editable ? ' is-editable' : ''}`}>
+        className={`plan-grid ${pad}${view.wrap ? '' : ' is-nowrap'}${view.headerRow ? ' has-head-row' : ''}${view.headerCol ? ' has-head-col' : ''}${q ? ' is-searching' : ''}${editable ? ' is-editable' : ''}`}>
         <tbody>{display.map((row, r) => <tr key={r}>{row.map((d, c) => {
           if (d.hidden) return null
           const head = (view.headerRow && r === 0) || (view.headerCol && c === 0)

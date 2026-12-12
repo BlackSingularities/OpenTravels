@@ -143,7 +143,7 @@ export default function EditorIndexPage() {
   }
 
   return (
-    <div className={`editor-index-shell${selected ? ` ${t('has-selection')}` : ''}`}>
+    <div className={`editor-index-shell${selected ? ' has-selection' : ''}`}>
 
       {/* Col 1: travel list */}
       <div className="editor-index-list">

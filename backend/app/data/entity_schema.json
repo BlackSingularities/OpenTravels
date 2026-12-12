@@ -1,6 +1,6 @@
 {
  "generatedFrom": "frontend/src/config/entityFields.ts + constants.ts",
- "sourceHash": "f4d79d1a71784dc97c6cf826a1c8d820a3795944138b6c52e7dd2a9eb9cc19bf",
+ "sourceHash": "86a5a6ff973f8a6ee34f7843474cea568444b0bd953d0c4c792d232f056cbbe4",
  "sections": {
   "travel": {
    "label": "Podróż",

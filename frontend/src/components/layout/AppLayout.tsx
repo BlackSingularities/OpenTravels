@@ -23,7 +23,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const isPanel = PANEL_ROUTES.includes(location.pathname)
 
   return (
-    <div className={`app-layout${sidebarOpen ? '' : ` ${t('sidebar-collapsed')}`}`}>
+    <div className={`app-layout${sidebarOpen ? '' : ' sidebar-collapsed'}`}>
       <div className="sidebar-overlay" onClick={() => setSidebarOpen(false)} aria-hidden="true" />
 
       <Sidebar />

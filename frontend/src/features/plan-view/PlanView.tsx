@@ -271,7 +271,7 @@ function ItemRow({ it, people, tickets, travelId, onDone, onEdit, onStatus }: {
   return <li id={`tpv-item-${it.id}`} className={`jr-item tpv-jitem is-${it.kind} status-${it.status}${it.optional ? ' is-optional' : ''}${it.source ? ' is-booked' : ''}${slim ? ' is-slim' : ''}${it.time ? '' : ' is-untimed'}`}>
     <span className={`jr-item-marker${mode === 'flight' ? ' is-flight' : ''}`} style={{ '--c': `var(--cat-${cat})` } as React.CSSProperties} title={mode ? MODE_LABEL[mode] : KIND_LABEL[it.kind]} aria-hidden="true"><Icon size={14} /></span>
     {it.time && <span className="jr-item-time num">{it.time}{it.endTime && <small>{it.endTime}</small>}</span>}
-    <div className={`tpv-icard${total != null && !it.source ? ` ${t('has-stub')}` : ''}`}>
+    <div className={`tpv-icard${total != null && !it.source ? ' has-stub' : ''}`}>
     <div className="tpv-item-body">
       <div className="tpv-item-head">
         <h3>{it.title}</h3>

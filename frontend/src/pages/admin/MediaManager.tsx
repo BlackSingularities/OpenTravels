@@ -223,7 +223,7 @@ export default function MediaManager() {
       <div className="admin-media-toolbar">
         <div className="admin-media-filters">
           {(['unused', 'all', 'used'] as Filter[]).map(f => (
-            <button key={f} onClick={() => setFilter(f)} className={`admin-tab admin-tab--sm${filter === f ? ` ${t('admin-tab--active')}` : ''}`}>
+            <button key={f} onClick={() => setFilter(f)} className={`admin-tab admin-tab--sm${filter === f ? ' admin-tab--active' : ''}`}>
               {f === 'unused' ? t('Nieużywane') : f === 'all' ? t('Wszystkie') : t('Używane')}
             </button>
           ))}
@@ -279,7 +279,7 @@ export default function MediaManager() {
       ) : (
         <div className="admin-media-grid">
           {filtered.map(item => (
-            <div key={item.path} className={`admin-media-tile${selected.has(item.path) ? ` ${t('admin-media-tile--selected')}` : ''}`}>
+            <div key={item.path} className={`admin-media-tile${selected.has(item.path) ? ' admin-media-tile--selected' : ''}`}>
               <button className="admin-media-tile-select" onClick={() => toggle(item.path)} title={t('Zaznacz')}>
                 {selected.has(item.path) ? <CheckSquare size={16} /> : <Square size={16} />}
               </button>
@@ -481,7 +481,7 @@ function CropModal({ item, onClose, onSave, saving, error }: {
         <div className="detail-modal-body">
           <div className="admin-crop-aspect-row">
             {ASPECTS.map(a => (
-              <button key={a.label} className={`admin-tab admin-tab--sm${aspect === a.value ? ` ${t('admin-tab--active')}` : ''}`} onClick={() => applyAspect(a.value)}>
+              <button key={a.label} className={`admin-tab admin-tab--sm${aspect === a.value ? ' admin-tab--active' : ''}`} onClick={() => applyAspect(a.value)}>
                 {a.label}
               </button>
             ))}

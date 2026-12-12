@@ -707,7 +707,7 @@ const Day = memo(function Day({ day, until, merged, photosById, gps, onOpen, onO
   const showMap = map.any && !noMap
   const hasAside = showMap || day.photos.length > 0
   return (
-    <section className={`jr-day${day.inRange ? '' : ' is-outside'}${empty && !day.night ? ' is-empty' : ''}${hasAside ? ` ${t('has-aside')}` : ''}`} id={`day-${day.date}`} data-date={day.date} aria-label={formatDate(day.date, 'EEEE, d MMMM yyyy')}>
+    <section className={`jr-day${day.inRange ? '' : ' is-outside'}${empty && !day.night ? ' is-empty' : ''}${hasAside ? ' has-aside' : ''}`} id={`day-${day.date}`} data-date={day.date} aria-label={formatDate(day.date, 'EEEE, d MMMM yyyy')}>
       <span className="jr-node" aria-hidden="true" />
       {merged?.map(d => <span key={d} id={`day-${d}`} aria-hidden="true" />)}
       <DayRail day={day} until={until} />

@@ -150,7 +150,7 @@ export default function TopBar() {
 
   return (
     <>
-      <header className={`top-bar${scrolled ? ' is-scrolled' : ''}${isTravelDetail ? ` ${t('top-bar-travel-detail')}` : ''}`}>
+      <header className={`top-bar${scrolled ? ' is-scrolled' : ''}${isTravelDetail ? ' top-bar-travel-detail' : ''}`}>
         <div className="top-bar-main">
           <button
             type="button"

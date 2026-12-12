@@ -53,7 +53,7 @@ export default function AttachmentPreview({ url, file, label, onRemove }: Attach
   )
 
   return (
-    <article className={`attachment-preview${image ? ` ${t('attachment-preview--image')}` : ''}`}>
+    <article className={`attachment-preview${image ? ' attachment-preview--image' : ''}`}>
       {href ? (
         <a className="attachment-preview__visual" href={href} target="_blank" rel="noopener noreferrer" title={t('Otwórz: {name}', { name })}>
           {image ? <MediaImage sources={[localUrl, url]} alt={name} fallback={fallback} /> : fallback}

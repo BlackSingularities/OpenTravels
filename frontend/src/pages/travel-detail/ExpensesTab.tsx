@@ -177,7 +177,7 @@ export default function ExpensesTab({ travelId, day = null }: Props) {
                         )}
                       </td>
                       <td style={{ whiteSpace: 'nowrap', color: 'var(--text-muted)' }}>{e.date ? formatDate(e.date) : '—'}</td>
-                      <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{e.paymentMethod ?? '—'}</td>
+                      <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{t(e.paymentMethod ?? '—')}</td>
                       <td style={{ textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 600 }}>{formatCurrency(e.amount, e.currency)}</td>
                       <td style={{ textAlign: 'right', whiteSpace: 'nowrap', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
                         {e.currency !== 'PLN' ? formatCurrency(e.amountPln) : ''}
@@ -205,7 +205,7 @@ export default function ExpensesTab({ travelId, day = null }: Props) {
                     <div className="transport-card-meta">
                       {e.date && <span>{formatDate(e.date)}</span>}
                       {catCfg && <span>{catCfg.label}</span>}
-                      {e.paymentMethod && <span>{e.paymentMethod}</span>}
+                      {e.paymentMethod && <span>{t(e.paymentMethod)}</span>}
                     </div>
                     <div className="transport-card-footer">
                       <span className="transport-card-amount">

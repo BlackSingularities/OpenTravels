@@ -32,7 +32,7 @@ function CountryTile({ c, onOpen }: { c: CountryData; onOpen: () => void }) {
       </span>
 
       <span className="reg-tile-head">
-        <span className="reg-kind"><AppIcon name="countries" size={14} />{c.continent ?? t('Świat')}</span>
+        <span className="reg-kind"><AppIcon name="countries" size={14} />{t(c.continent ?? 'Świat')}</span>
         {years(c) && <span className="reg-date num">{years(c)}</span>}
       </span>
       <span className="reg-title">{c.name}</span>
@@ -92,7 +92,7 @@ export default function CountriesPage() {
   const continents = [...new Set(countries.map(c => c.continent).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, locale))
   const columns: RegistryColumn<CountryData>[] = [
     { label: t('Kraj'), cell: c => <strong>{c.name}</strong> },
-    { label: t('Kontynent'), cell: c => c.continent ?? '—' },
+    { label: t('Kontynent'), cell: c => t(c.continent ?? '—') },
     { label: t('Podróże'), num: true, cell: c => c.visits },
     { label: t('Dni'), num: true, cell: c => c.totalDays },
     { label: t('Miasta'), num: true, cell: c => c.citiesCount || '—' },
@@ -106,7 +106,7 @@ export default function CountriesPage() {
         isLoading={isLoading}
         itemKey={c => c.name}
         dateOf={c => c.lastVisit ?? ''}
-        searchText={c => [c.name, c.continent, ...c.travels.map(trip => trip.name)].filter(Boolean).join(' ')}
+        searchText={c => [c.name, t(c.continent ?? ''), ...c.travels.map(trip => trip.name)].filter(Boolean).join(' ')}
         searchPlaceholder={t('Kraj, podróż…')}
         statsLabel={t('Podsumowanie krajów')}
         statsSlot={slot}
@@ -120,7 +120,7 @@ export default function CountriesPage() {
             { icon: 'crown', label: t('Najdłużej'), value: top ? top.name : '—' },
           ]
         }}
-        chips={continents.map(k => ({ key: k, label: k, match: (c: CountryData) => c.continent === k }))}
+        chips={continents.map(k => ({ key: k, label: t(k), match: (c: CountryData) => c.continent === k }))}
         sorts={[
           { value: 'name', label: t('Nazwa A–Z'), compare: (a, b) => a.name.localeCompare(b.name, locale) },
           { value: 'days', label: t('Najwięcej dni'), compare: byNumberDesc(c => c.totalDays) },

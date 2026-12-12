@@ -5,7 +5,7 @@ import { join } from 'node:path'
 const root = new URL('../frontend/src/', import.meta.url)
 const files = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter(f => /\.tsx?$/.test(f) && !/i18n[\\/]/.test(f))
 const literal = /'((?:[^'\\\n]|\\.)*)'/g
-const unquote = s => s.replace(/\\(.)/g, '$1')
+const unquote = s => s.replace(/\\(.)/g, (_, c) => (c === 'n' ? '\n' : c))
 
 const used = new Map()
 for (const file of files) {
@@ -21,9 +21,9 @@ const catalogue = readFileSync(new URL('i18n/en.ts', root), 'utf8')
 const known = new Set([...catalogue.matchAll(/^ {2}'((?:[^'\\\n]|\\.)*)':/gm)].map(m => unquote(m[1])))
 
 const missing = [...used].filter(([text]) => !known.has(text))
-// Messages from the server reach t() through variables, so they are marked in the catalogue.
-const server = catalogue.indexOf('// server')
-const own = server < 0 ? catalogue : catalogue.slice(0, server)
+// Stored values and messages from the server reach t() through variables, so they are marked in the catalogue.
+const server = Math.min(...['// data', '// server'].map(mark => catalogue.indexOf(mark)).filter(at => at >= 0))
+const own = catalogue.slice(0, server)
 const unused = [...own.matchAll(/^ {2}'((?:[^'\\\n]|\\.)*)':/gm)].map(m => unquote(m[1])).filter(text => !used.has(text))
 
 for (const [text, file] of missing) console.error(`brak tłumaczenia: ${file}: ${text}`)

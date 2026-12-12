@@ -143,7 +143,7 @@ function AccommodationCard({ acc }: { acc: any }) {
     acc.washingMachine  && t('Pralka'),
     acc.balcony   && t('Balkon'),
     acc.elevator  && t('Winda'),
-    acc.checkInType && `${acc.checkInType}`,
+    acc.checkInType && t(acc.checkInType),
     acc.floor != null && acc.floor !== '' && `${acc.floor === 0 ? t('Parter') : t('{floor} piętro', { floor: acc.floor })}`,
   ].filter(Boolean) as string[]
 
@@ -435,7 +435,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos, onPickDay 
 
       {/* ── 2. Gallery + Mini Map ── */}
       {(photos.length > 0 || miniMapRoutes.length > 0) && (
-        <div className={`overview-full-width gallery-map-container${photos.length === 0 || miniMapRoutes.length === 0 ? ` ${t('gallery-map-single')}` : ''}`}>
+        <div className={`overview-full-width gallery-map-container${photos.length === 0 || miniMapRoutes.length === 0 ? ' gallery-map-single' : ''}`}>
           {/* Gallery */}
           {photos.length > 0 && (
             <div className="gallery-section">

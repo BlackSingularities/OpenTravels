@@ -28,7 +28,7 @@ export function CountryModal({ country, onClose }: { country: CountryData; onClo
     <AppModal
       onClose={onClose}
       title={country.name}
-      subtitle={country.continent || undefined}
+      subtitle={t(country.continent ?? '') || undefined}
       icon={flagUrl
         ? <span className={`fi fi-${country.code}`} role="img" aria-label={country.name} style={{ display: 'block', width: '100%', height: '100%', backgroundSize: 'cover', backgroundPosition: 'center' }} />
         : <Globe size={22} />}

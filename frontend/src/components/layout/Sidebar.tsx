@@ -245,7 +245,7 @@ export default function Sidebar() {
 
   return (
     <>
-      <aside className={`sidebar${sidebarOpen ? ` ${t('open')}` : ''}`} aria-label={t('Nawigacja główna')}>
+      <aside className={`sidebar${sidebarOpen ? ' open' : ''}`} aria-label={t('Nawigacja główna')}>
         <div className="sidebar-header">
           <BrandLogo to="/" subtitle={t('Atlas podróży')} inverted />
           <button
@@ -273,7 +273,7 @@ export default function Sidebar() {
 
           <div className="nav-section">
             <div className="nav-section-title">{t('Analiza i plany')}</div>
-            <div className={`nav-group${statsExpanded ? ` ${t('open')}` : ''}`}>
+            <div className={`nav-group${statsExpanded ? ' open' : ''}`}>
               <button
                 type="button"
                 className={`nav-item nav-group-trigger${statsOnRoute ? ' active' : ''}`}
@@ -304,7 +304,7 @@ export default function Sidebar() {
         </nav>
 
         <div className="sidebar-footer">
-          <div className={`nav-group${toolsExpanded ? ` ${t('open')}` : ''}`}>
+          <div className={`nav-group${toolsExpanded ? ' open' : ''}`}>
             <button
               type="button"
               onClick={() => setToolsExpanded(v => !v)}

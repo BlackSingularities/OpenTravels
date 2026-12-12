@@ -1,6 +1,5 @@
 import axios from 'axios'
 import { API_BASE, withBase } from '../config/env'
-import { t } from '../i18n'
 
 const client = axios.create({
   baseURL: API_BASE,
@@ -9,7 +8,7 @@ const client = axios.create({
 client.interceptors.request.use((config) => {
   const token = localStorage.getItem('auth_token')
   if (token) {
-    config.headers.Authorization = t('Bearer {token}', { token })
+    config.headers.Authorization = `Bearer ${token}`
   }
   return config
 })

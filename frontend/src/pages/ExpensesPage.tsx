@@ -172,7 +172,7 @@ export default function ExpensesPage() {
         chips={chips}
         selects={[
           { key: 'travel', label: t('Podróż'), all: t('Wszystkie podróże'), options: (travels as any[]).map(entry => ({ value: String(entry.id), label: entry.name })), value: e => (e.travelId != null ? String(e.travelId) : undefined) },
-          { key: 'pay', label: t('Płatność'), all: t('Każda płatność'), options: methods.map(m => ({ value: m, label: m })), value: e => e.paymentMethod },
+          { key: 'pay', label: t('Płatność'), all: t('Każda płatność'), options: methods.map(m => ({ value: m, label: t(m) })), value: e => e.paymentMethod },
         ]}
         sorts={[
           { value: 'new', label: t('Najnowsze'), compare: byDateDesc(e => String(e.date ?? '')), byDate: true },

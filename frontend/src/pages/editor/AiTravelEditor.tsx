@@ -458,7 +458,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
             <span>{t('Możesz też wkleić obraz ze schowka skrótem Ctrl+V.')}</span>
           </div>
           <div
-            className={`ai-dropzone${dragOver ? ` ${t('drag-over')}` : ''}`}
+            className={`ai-dropzone${dragOver ? ' drag-over' : ''}`}
             onDragOver={e => { e.preventDefault(); setDragOver(true) }}
             onDragLeave={() => setDragOver(false)}
             onDrop={e => {
@@ -607,7 +607,7 @@ export default function AiTravelEditor({ travelId, isEditing, onApplied }: AiTra
                 {changes.map(change => (
                   <div
                     key={change.id}
-                    className={`ai-change-item ai-change-${(change.action || 'create').toLowerCase()}${editingChangeId === change.id ? ` ${t('ai-change-editing')}` : ''}`}
+                    className={`ai-change-item ai-change-${(change.action || 'create').toLowerCase()}${editingChangeId === change.id ? ' ai-change-editing' : ''}`}
                   >
                     <label style={{ display: 'contents' }}>
                       <input

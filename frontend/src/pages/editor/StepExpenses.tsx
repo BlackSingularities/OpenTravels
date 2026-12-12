@@ -441,7 +441,7 @@ export default function StepExpenses({ travelId, tripStart }: StepExpensesProps)
             time={item.time ?? ''}
             title={item.name || t('Bez nazwy')}
             meta={[
-              item.kind === 'purchase' ? purchaseCategoryLabel(item.category) : item.category,
+              t(item.kind === 'purchase' ? purchaseCategoryLabel(item.category) : item.category ?? ''),
               item.location,
               item.kind === 'purchase' && item.shop,
               item.kind === 'purchase' && item.recipient ? <><Users size={12} />{t('dla:')} {item.recipient}</> : null,
@@ -545,7 +545,7 @@ export default function StepExpenses({ travelId, tripStart }: StepExpensesProps)
             <div className="field">
               <label>{t('Kategoria')}</label>
               <select value={form.category} onChange={e => setF('category', e.target.value)}>
-                {categories.map(c => <option key={c} value={c}>{c}</option>)}
+                {categories.map(c => <option key={c} value={c}>{t(c)}</option>)}
               </select>
             </div>
             {form.kind === 'activity' && (
@@ -564,14 +564,14 @@ export default function StepExpenses({ travelId, tripStart }: StepExpensesProps)
             <div className="field">
               <label>{t('Waluta')}</label>
               <select value={form.currency} onChange={e => setF('currency', e.target.value)}>
-                {CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
+                {CURRENCIES.map(c => <option key={c} value={c}>{t(c)}</option>)}
               </select>
             </div>
             {form.kind === 'activity' ? (
               <div className="field">
                 <label>{t('Płatność')}</label>
                 <select value={form.paymentMethod} onChange={e => setF('paymentMethod', e.target.value)}>
-                  {PAYMENT_METHODS.map(p => <option key={p} value={p}>{p}</option>)}
+                  {PAYMENT_METHODS.map(p => <option key={p} value={p}>{t(p)}</option>)}
                 </select>
               </div>
             ) : (
@@ -650,7 +650,7 @@ export default function StepExpenses({ travelId, tripStart }: StepExpensesProps)
                       <button
                         key={photo.id}
                         type="button"
-                        className={`activity-photo-option${selected ? ` ${t('selected')}` : ''}`}
+                        className={`activity-photo-option${selected ? ' selected' : ''}`}
                         onClick={() => togglePhoto(photo.id)}
                         title={photo.description || photo.filename || t('Zdjęcie')}
                       >

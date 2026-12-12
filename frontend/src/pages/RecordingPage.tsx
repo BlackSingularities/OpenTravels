@@ -242,7 +242,7 @@ export default function RecordingPage() {
           </button>
           <button type="button" className="btn-primary" onClick={() => analyze.mutate(true)}
             disabled={busy || rec.stats.pointCount < 2 || !aiAllowed}
-            title={aiAllowed ? t('Poprawia rodzaje transportu, nazwy i zamienia notatki głosowe na wpisy') : t('Analiza AI jest w planie Premium')}>
+            title={aiAllowed ? t('Poprawia rodzaje transportu, nazwy i zamienia notatki głosowe na wpisy') : t('Podaj dostawcę i model w zakładce „Integracje”.')}>
             {analyze.isPending && analyze.variables ? <Loader2 size={15} className="spin-icon" /> : <Sparkles size={15} />} {t('Analizuj z AI')}
           </button>
           <button type="button" className="icon-btn" aria-label={t('Usuń nagranie')} title={t('Usuń nagranie (wpisy w podróży zostają)')}

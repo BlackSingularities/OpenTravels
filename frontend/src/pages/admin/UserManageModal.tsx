@@ -94,7 +94,7 @@ export function LinkBox({ label, link, expiresAt, expired, mail }: {
     setTimeout(() => setCopied(false), 2000)
   }
   return (
-    <div className={`admin-linkbox${expired ? ` ${t('admin-linkbox--expired')}` : ''}`}>
+    <div className={`admin-linkbox${expired ? ' admin-linkbox--expired' : ''}`}>
       <div className="admin-linkbox-head">
         <span className="admin-linkbox-label"><Link2 size={12} /> {label}</span>
         {expiresAt && (

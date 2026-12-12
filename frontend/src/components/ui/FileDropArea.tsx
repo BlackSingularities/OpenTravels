@@ -43,7 +43,7 @@ export default function FileDropArea({
 
   return (
     <div
-      className={`file-drop-area${dragOver ? ` ${t('drag-over')}` : ''}${className ? ` ${className}` : ''}`}
+      className={`file-drop-area${dragOver ? ' drag-over' : ''}${className ? ` ${className}` : ''}`}
       style={style}
       data-drop-hint={hint}
       onDragEnter={e => {

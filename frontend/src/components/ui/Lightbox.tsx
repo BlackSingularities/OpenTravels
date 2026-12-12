@@ -214,7 +214,7 @@ function PhotoViewer({ photoId }: { photoId: string }) {
   const editable = !!photo
 
   return (
-    <div className={`pv${panelOpen ? ` ${t('pv-with-panel')}` : ''}`} role="dialog" aria-modal="true" aria-label={t('Podgląd zdjęcia')}>
+    <div className={`pv${panelOpen ? ' pv-with-panel' : ''}`} role="dialog" aria-modal="true" aria-label={t('Podgląd zdjęcia')}>
       <div className="pv-main">
         {/* ── top bar ── */}
         <div className="pv-topbar">
@@ -255,7 +255,7 @@ function PhotoViewer({ photoId }: { photoId: string }) {
         {/* ── stage ── */}
         <div
           ref={zoom.stageRef}
-          className={`pv-stage${zoom.canPan ? ` ${t('can-pan')}` : ''}${zoom.dragging ? ' is-dragging' : ''}${zoom.animate ? ' is-animating' : ''}`}
+          className={`pv-stage${zoom.canPan ? ' can-pan' : ''}${zoom.dragging ? ' is-dragging' : ''}${zoom.animate ? ' is-animating' : ''}`}
           {...(isVideo ? {} : zoom.handlers)}
           onClick={e => {
             // a plain click on the empty backdrop closes; a drag, or a click on the photo

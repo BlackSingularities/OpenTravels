@@ -81,9 +81,9 @@ const DATE_SOURCE: Record<string, string> = {
 function Field({ label, value, hint, wide, mono }: { label: string; value?: React.ReactNode; hint?: React.ReactNode; wide?: boolean; mono?: boolean }) {
   if (value == null || value === '' || value === false) return null
   return (
-    <div className={`pv-field${wide ? ` ${t('pv-field-wide')}` : ''}`}>
+    <div className={`pv-field${wide ? ' pv-field-wide' : ''}`}>
       <div className="pv-field-label">{label}</div>
-      <div className={`pv-field-value${mono ? ` ${t('pv-mono')}` : ''}`}>{value}</div>
+      <div className={`pv-field-value${mono ? ' pv-mono' : ''}`}>{value}</div>
       {hint && <div className="pv-field-hint">{hint}</div>}
     </div>
   )

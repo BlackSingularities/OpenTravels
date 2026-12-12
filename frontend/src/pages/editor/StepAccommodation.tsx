@@ -408,7 +408,7 @@ export default function StepAccommodation({ travelId, onDataChange, tripStart }:
             <div className="field">
               <label>{t('Typ meldunku')}</label>
               <select value={form.checkInType} onChange={e => setField('checkInType', e.target.value)}>
-                {CHECK_IN_TYPES.map(entry => <option key={entry} value={entry}>{entry}</option>)}
+                {CHECK_IN_TYPES.map(entry => <option key={entry} value={entry}>{t(entry)}</option>)}
               </select>
             </div>
           </div>

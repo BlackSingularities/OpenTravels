@@ -347,7 +347,7 @@ export default function FlightsTab({ travelId, ref, onToast }: KindTabProps<Flig
                   onClick={handleFr24Delete}>{t('Usuń')}</button>
               </div>
             ) : (
-              <label className={`btn-upload${!editId ? ` ${t('disabled')}` : ''}`}
+              <label className={`btn-upload${!editId ? ' disabled' : ''}`}
                 title={!editId ? t('Najpierw zapisz lot, żeby wgrać plik FR24') : undefined}>
                 {fr24Uploading ? t('Wgrywanie...') : t('+ Dodaj plik FR24 CSV')}
                 <input

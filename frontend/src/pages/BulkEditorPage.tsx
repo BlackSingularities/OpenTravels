@@ -125,7 +125,7 @@ export default function BulkEditorPage() {
           <thead><tr><th className="sheet-row-no">#</th>{currentFields.map(field => <th key={field.key} style={{ minWidth: field.width }}>{field.label}</th>)}<th style={{ minWidth: 180 }}>{t('Podróż')}</th></tr></thead>
           <tbody>{draft.map((row, rowIndex) => {
             const key = `${row.travelId ?? ''}:${row.id}`
-            return <tr key={key} className={dirty.has(key) ? 'dirty' : ''}><td className="sheet-row-no">{rowIndex + 1}</td>{currentFields.map((field, fieldIndex) => <td key={field.key}>{field.options ? <select value={row[field.key] ?? ''} onChange={e => update(rowIndex, field.key, e.target.value)}>{field.options.map(option => <option key={option}>{option}</option>)}</select> : <input type={field.type ?? 'text'} value={row[field.key] ?? ''} onPaste={e => paste(e, rowIndex, fieldIndex)} onChange={e => update(rowIndex, field.key, e.target.value)} />}</td>)}<td className="sheet-travel">{row.travelName || row.travelId}</td></tr>
+            return <tr key={key} className={dirty.has(key) ? 'dirty' : ''}><td className="sheet-row-no">{rowIndex + 1}</td>{currentFields.map((field, fieldIndex) => <td key={field.key}>{field.options ? <select value={row[field.key] ?? ''} onChange={e => update(rowIndex, field.key, e.target.value)}>{field.options.map(option => <option key={option} value={option}>{t(option)}</option>)}</select> : <input type={field.type ?? 'text'} value={row[field.key] ?? ''} onPaste={e => paste(e, rowIndex, fieldIndex)} onChange={e => update(rowIndex, field.key, e.target.value)} />}</td>)}<td className="sheet-travel">{row.travelName || row.travelId}</td></tr>
           })}</tbody>
         </table>}
       </div>

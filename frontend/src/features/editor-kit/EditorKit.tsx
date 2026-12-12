@@ -124,7 +124,7 @@ export function EdRow({ icon, media, tone, title, meta, badges, price, priceNote
   return <div className={`ed-row${tone ? ` is-${tone}` : ''}`} role="button" tabIndex={0} onClick={onOpen}
     onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen() } }}>
     <span className="ed-row-time">{time}</span>
-    <span className={`ed-row-icon${media ? ` ${t('has-media')}` : ''}`} aria-hidden="true">{media ?? icon}</span>
+    <span className={`ed-row-icon${media ? ' has-media' : ''}`} aria-hidden="true">{media ?? icon}</span>
     <span className="ed-row-body">
       <span className="ed-row-title"><span className="ed-row-title-text">{title}</span>{badges}</span>
       {parts.length > 0 && <span className="ed-row-meta">{parts.map((p, i) => <span key={i}>{p}</span>)}</span>}

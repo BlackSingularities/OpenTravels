@@ -36,7 +36,7 @@ function Form({ start, isNew, onSaved, onCancel }: { start: MailboxSettings; isN
           <label className="field"><span className="field-label">{t('Serwer IMAP')}</span>
             <input required placeholder="imap.example.com" value={form.host} onChange={e => set({ host: e.target.value })} /></label>
           <label className="field"><span className="field-label">{t('Port')}</span>
-            <select value={form.port} onChange={e => set({ port: Number(e.target.value) })}><option value={993}>{t('993 (TLS)')}</option><option value={143}>{t('143 (STARTTLS)')}</option></select></label>
+            <select value={form.port} onChange={e => set({ port: Number(e.target.value) })}><option value={993}>993 (TLS)</option><option value={143}>143 (STARTTLS)</option></select></label>
         </div>
       )}
       <label className="field"><span className="field-label">{t('Login')}</span>

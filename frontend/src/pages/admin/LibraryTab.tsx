@@ -103,7 +103,7 @@ export default function LibraryTab() {
         </ul>
         {!mounted && (
           <p className="adm-hint adm-alert">
-            {t('Katalog biblioteki nie jest widoczny w kontenerze. Wskaż folder ze zdjęciami albo zamontowany udział NAS w')} <code>{t('PHOTOS_DIR')}</code> {t('w pliku')} <code>.env</code> {t('i uruchom aplikację ponownie. Szczegóły:')} <code>{t('docs/library.md')}</code>.
+            {t('Katalog biblioteki nie jest widoczny w kontenerze. Wskaż folder ze zdjęciami albo zamontowany udział NAS w')} <code>PHOTOS_DIR</code> {t('w pliku')} <code>.env</code> {t('i uruchom aplikację ponownie. Szczegóły:')} <code>docs/library.md</code>.
           </p>
         )}
       </AdminPanel>

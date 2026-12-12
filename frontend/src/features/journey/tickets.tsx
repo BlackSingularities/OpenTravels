@@ -202,7 +202,7 @@ export function FlightPass({ item, onOpen, gps }: TicketProps<'flight'>) {
     ['arrow-up-right', t('Pułap maks.'), f.gpxStats?.elevationMaxM ? `${kmFmt.format(f.gpxStats.elevationMaxM)} m` : null],
   ]
   return (
-    <article className={`jr-ticket jr-pass${layer ? ` ${t('has-map')}` : ''}`} style={{ '--tone': color } as React.CSSProperties}>
+    <article className={`jr-ticket jr-pass${layer ? ' has-map' : ''}`} style={{ '--tone': color } as React.CSSProperties}>
       <button type="button" className="jr-ticket-hit" onClick={onOpen} aria-label={t('Szczegóły lotu {fromCode}–{toCode}', { fromCode, toCode })} />
       <div className="jr-ticket-main">
         <header className="jr-ticket-head">
@@ -247,7 +247,7 @@ export function RideTicket({ item, onOpen, gps }: TicketProps<'transport'>) {
   const distance = km(distanceKm)
   const layer = routeLayer(gps, transport.fromCoordinates, transport.toCoordinates, color)
   return (
-    <article className={`jr-ticket jr-ride${layer ? ` ${t('has-map')}` : ''}`} style={{ '--tone': color } as React.CSSProperties}>
+    <article className={`jr-ticket jr-ride${layer ? ' has-map' : ''}`} style={{ '--tone': color } as React.CSSProperties}>
       <button type="button" className="jr-ticket-hit" onClick={onOpen} aria-label={t('Szczegóły przejazdu {from}–{to}', { from: transport.from, to: transport.to })} />
       <div className="jr-ticket-main">
         <header className="jr-ticket-head">
@@ -293,7 +293,7 @@ export function CarStrip({ item, onOpen, gps }: TicketProps<'car'>) {
   const layer = routeLayer(gps, c.fromCoordinates, c.toCoordinates, color)
   const per100 = item.cost.pln && distanceKm ? (item.cost.pln / distanceKm) * 100 : null
   return (
-    <article className={`jr-ticket jr-car${layer ? ` ${t('has-map')}` : ''}`} style={{ '--tone': color } as React.CSSProperties}>
+    <article className={`jr-ticket jr-car${layer ? ' has-map' : ''}`} style={{ '--tone': color } as React.CSSProperties}>
       <button type="button" className="jr-ticket-hit" onClick={onOpen} aria-label={t('Szczegóły przejazdu {from}–{to}', { from: c.from, to: c.to })} />
       <div className="jr-ticket-main">
         <header className="jr-ticket-head">
@@ -348,7 +348,7 @@ export function StayCard({ item, onOpenPhoto, onOpen }: { item: Extract<JourneyI
   const amenities = AMENITIES.filter(([k]) => acc[k])
   const lateIn = acc.actualCheckIn && acc.checkIn && acc.actualCheckIn !== acc.checkIn
   return (
-    <article className={`jr-ticket jr-stay${pin ? ` ${t('has-map')}` : ''}${photo ? ` ${t('has-photo')}` : ''}`} style={{ '--tone': 'var(--cat-stay)' } as React.CSSProperties}>
+    <article className={`jr-ticket jr-stay${pin ? ' has-map' : ''}${photo ? ' has-photo' : ''}`} style={{ '--tone': 'var(--cat-stay)' } as React.CSSProperties}>
       {onOpen && <button type="button" className="jr-ticket-hit" onClick={onOpen} aria-label={t('Szczegóły noclegu {name}', { name: acc.name })} />}
       {photo && (
         <button type="button" className="jr-stay-photo" onClick={() => onOpenPhoto?.(imgUrl(photo) ?? photo)} aria-label={t('Zdjęcie: {name}', { name: acc.name })}>
@@ -372,7 +372,7 @@ export function StayCard({ item, onOpenPhoto, onOpen }: { item: Extract<JourneyI
           ['clock', t('Rezerwacja od'), lateIn ? acc.checkIn.replace('T', ', ').slice(0, 17) : null],
           ['bed', t('Łóżka'), acc.beds || null],
           ['layers', t('Piętro'), acc.floor != null && acc.floor !== 0 ? acc.floor : null],
-          ['key', t('Odbiór kluczy'), acc.checkInType],
+          ['key', t('Odbiór kluczy'), t(acc.checkInType ?? '')],
         ]} />
         {(amenities.length > 0 || acc.offerlink) && (
           <ul className="jr-stay-amenities">
@@ -439,7 +439,7 @@ export function ActivityCard({ item, photosById, onOpenPhoto, onOpen }: {
       {onOpen && <button type="button" className="jr-ticket-hit" onClick={onOpen} aria-label={t('Szczegóły: {name}', { name: a.name })} />}
       <div className="jr-card-body">
         <header className="jr-ticket-head">
-          <span className="jr-ticket-kind"><Icon size={14} /> {capitalize([a.category, a.subcategory].filter(Boolean).join(', ')) || t('Aktywność')}</span>
+          <span className="jr-ticket-kind"><Icon size={14} /> {[a.category, a.subcategory].filter(Boolean).map(x => t(capitalize(x!))).join(', ') || t('Aktywność')}</span>
           {(a.location || a.address) && <span className="jr-ticket-carrier">{a.location || a.address}</span>}
         </header>
         <div className="jr-card-title">
@@ -495,12 +495,12 @@ export function PurchaseReceipt({ item, onOpen }: { item: Extract<JourneyItem, {
   const p = item.item
   const thumb = imgUrl(p.thumbnailPath || p.imagePath)
   return (
-    <article className={`jr-receipt${thumb ? ` ${t('has-thumb')}` : ''}`}>
+    <article className={`jr-receipt${thumb ? ' has-thumb' : ''}`}>
       {onOpen && <button type="button" className="jr-ticket-hit" onClick={onOpen} aria-label={t('Szczegóły: {name}', { name: p.name })} />}
       {thumb && <img className="jr-receipt-thumb" src={thumb} alt="" loading="lazy" />}
       <div className="jr-receipt-main">
         <header className="jr-ticket-head">
-          <span className="jr-ticket-kind"><AppIcon name="gift" size={14} /> {capitalize(purchaseCategoryLabel(p.category)) || t('Zakup')}</span>
+          <span className="jr-ticket-kind"><AppIcon name="gift" size={14} /> {t(capitalize(purchaseCategoryLabel(p.category))) || t('Zakup')}</span>
           {(p.shop || p.location) && <span className="jr-ticket-carrier">{p.shop || p.location}</span>}
         </header>
         <div className="jr-receipt-body">

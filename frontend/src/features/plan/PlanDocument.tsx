@@ -389,7 +389,7 @@ function Ribbon({ state, savedAt, onSave, onUndo, onRedo, canUndo, canRedo, onIn
   }, [])
   const noText = style === null
   const b = (title: string, icon: ReactNode, onClick: () => void, opts: { disabled?: boolean; label?: string } = {}) =>
-    <button type="button" className={`plan-rb${opts.label ? ` ${t('has-label')}` : ''}`} title={title} aria-label={title} disabled={opts.disabled} onMouseDown={e => e.preventDefault()} onClick={onClick}>{icon}{opts.label && <span>{opts.label}</span>}</button>
+    <button type="button" className={`plan-rb${opts.label ? ' has-label' : ''}`} title={title} aria-label={title} disabled={opts.disabled} onMouseDown={e => e.preventDefault()} onClick={onClick}>{icon}{opts.label && <span>{opts.label}</span>}</button>
   const status = { saved: savedAt ? t('Zapisano {x}', { x: savedAt.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) }) : t('Wszystko zapisane'), dirty: t('Niezapisane zmiany'), saving: t('Zapisywanie…'), error: t('Nie udało się zapisać') }[state]
   return <div className="plan-ribbon" role="toolbar" aria-label={t('Narzędzia planu')}>
     <div className="plan-rb-group" aria-label={t('Historia')}>

@@ -35,7 +35,7 @@ const catName = (i: any): string => {
   const c = categoryLabel(i)
   return c ? c.charAt(0).toUpperCase() + c.slice(1) : i.kind === 'purchase' ? t('Zakupy') : t('Aktywności')
 }
-const subLabel = (i: any) => (i.subcategory ? ATTRACTION_SUBCATEGORY_LABELS[i.subcategory] ?? i.subcategory : '')
+const subLabel = (i: any) => (i.subcategory ? t(ATTRACTION_SUBCATEGORY_LABELS[i.subcategory] ?? i.subcategory) : '')
 
 function ItemTile({ item, onOpen }: { item: any; onOpen: () => void }) {
   const img = thumb(item)
@@ -43,7 +43,7 @@ function ItemTile({ item, onOpen }: { item: any; onOpen: () => void }) {
   const place = item.kind === 'purchase' ? item.shop || item.location : item.location || item.address
   const photos = (item.photoItems?.length ?? 0) + (item.photoUrls?.length ?? 0)
   return (
-    <button type="button" className={`reg-tile item-tile${img ? ` ${t('has-img')}` : ''}`} style={{ '--tone': tone(item) } as React.CSSProperties} onClick={onOpen}>
+    <button type="button" className={`reg-tile item-tile${img ? ' has-img' : ''}`} style={{ '--tone': tone(item) } as React.CSSProperties} onClick={onOpen}>
       <span className="reg-tile-head">
         <span className="reg-kind"><ItemIcon kind={item.kind} category={item.category} size={14} />{catName(item)}</span>
         {subLabel(item) && <span className="reg-aside">{subLabel(item)}</span>}

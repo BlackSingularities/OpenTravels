@@ -119,7 +119,7 @@ function EntityField({ def, root, value, before, hasBefore, onChange, onRevert, 
               <option value="">—</option>
               {(def.options ?? []).map(option => (
                 <option key={option} value={option}>
-                  {def.key === 'type' ? transportTypeOptionLabel(option) : option}
+                  {def.key === 'type' ? transportTypeOptionLabel(option) : t(option)}
                 </option>
               ))}
             </select>
@@ -179,7 +179,7 @@ function EntityField({ def, root, value, before, hasBefore, onChange, onRevert, 
   })()
 
   return (
-    <div className={`entity-field${changed ? ` ${t('entity-field-changed')}` : ''}`}>
+    <div className={`entity-field${changed ? ' entity-field-changed' : ''}`}>
       {control}
       {changed && (
         <div className="entity-field-before">

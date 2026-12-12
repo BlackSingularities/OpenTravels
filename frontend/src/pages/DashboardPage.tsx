@@ -154,7 +154,7 @@ export default function DashboardPage() {
                 <div key={cont.name} className="continent-item">
                   <div className="continent-emoji"><ContinentIcon name={cont.name} /></div>
                   <div className="continent-info">
-                    <h4>{cont.name}</h4>
+                    <h4>{t(cont.name)}</h4>
                     <div className="continent-stats">
                       <span className="stat-highlight"><strong>{cont.totalDays}</strong> {pluralizeDni(cont.totalDays)}</span>
                       <span>{cont.countriesCount} {cont.countriesCount === 1 ? 'kraj' : cont.countriesCount < 5 ? 'kraje' : t('krajów')}</span>

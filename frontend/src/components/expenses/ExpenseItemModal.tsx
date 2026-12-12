@@ -69,8 +69,8 @@ export function itemColor(item: any): string {
 }
 
 export function categoryLabel(item: any): string {
-  if (item.kind === 'purchase') return purchaseCategoryLabel(item.category)
-  return item.category ? item.category.charAt(0).toUpperCase() + item.category.slice(1) : ''
+  if (item.kind === 'purchase') return t(purchaseCategoryLabel(item.category))
+  return item.category ? t(item.category.charAt(0).toUpperCase() + item.category.slice(1)) : ''
 }
 
 // ── Unified detail modal ───────────────────────────────────────────────────────
@@ -95,7 +95,7 @@ function ItemMedia({ item, fullscreen = false }: { item: any; fullscreen?: boole
 /** Detail modal of one activity or purchase (`item.kind`); read-only when `onDelete` is omitted. */
 export function ExpenseItemModal({ item, onClose, onDelete }: { item: any; onClose: () => void; onDelete?: (item: any) => void }) {
   const [fullscreen, setFullscreen] = useState(false)
-  const subcategoryLabel = item.subcategory ? (ATTRACTION_SUBCATEGORY_LABELS[item.subcategory] ?? item.subcategory) : ''
+  const subcategoryLabel = item.subcategory ? t(ATTRACTION_SUBCATEGORY_LABELS[item.subcategory] ?? item.subcategory) : ''
   const photoItems = Array.isArray(item.photoItems) ? item.photoItems : []
   const photoUrls = Array.isArray(item.photoUrls) ? item.photoUrls : []
   const modalPhotos = [
@@ -124,7 +124,7 @@ export function ExpenseItemModal({ item, onClose, onDelete }: { item: any; onClo
         closeOnEscape={!fullscreen}
         maxWidth={620}
         title={item.name}
-        subtitle={[categoryLabel(item), subcategoryLabel, is3d ? 'Model 3D' : '', flagEmoji ? item.country : ''].filter(Boolean).join(' · ')}
+        subtitle={[categoryLabel(item), subcategoryLabel, is3d ? t('Model 3D') : '', flagEmoji ? item.country : ''].filter(Boolean).join(' · ')}
         icon={<ItemIcon kind={item.kind} category={item.category} size={22} />}
         bodyClassName="expense-modal-body app-modal-media-body"
       >
@@ -142,7 +142,7 @@ export function ExpenseItemModal({ item, onClose, onDelete }: { item: any; onClo
               }}
             >
               <Maximize2 size={14} />
-              {is3d ? 'Model 3D' : t('Powiększ')}
+              {is3d ? t('Model 3D') : t('Powiększ')}
             </button>
           </div>
         )}
@@ -221,11 +221,11 @@ export function ExpenseItemModal({ item, onClose, onDelete }: { item: any; onClo
               <div className="activity-modal-photos">
                 {modalPhotos.map((photo, index) => (
                   <a key={`${photo.src}-${index}`} href={photo.src} target="_blank" rel="noreferrer"
-                    className={`activity-modal-photo${photo.isPdf ? ` ${t('activity-modal-photo-pdf')}` : ''}`}
+                    className={`activity-modal-photo${photo.isPdf ? ' activity-modal-photo-pdf' : ''}`}
                     title={photo.isPdf ? photo.alt : undefined}>
                     {photo.isPdf ? (
                       <>
-                        <iframe src={t('{src}#toolbar=0&navpanes=0&view=FitH', { src: photo.src })} title={photo.alt} />
+                        <iframe src={`${photo.src}#toolbar=0&navpanes=0&view=FitH`} title={photo.alt} />
                         <span className="activity-modal-photo-pdf-badge"><FileText size={11} />PDF</span>
                       </>
                     ) : <img src={photo.src} alt={photo.alt} loading="lazy" />}
@@ -245,7 +245,7 @@ export function ExpenseItemModal({ item, onClose, onDelete }: { item: any; onClo
                   </strong>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 4 }}>
                     {linkedTransports.map((transport, i) => (
-                      <Link key={transport.id || i} to={t('/transport?openId={id}', { id: encodeURIComponent(transport.id) })} onClick={onClose}
+                      <Link key={transport.id || i} to={`/transport?openId=${encodeURIComponent(transport.id)}`} onClick={onClose}
                         style={{ color: 'var(--accent-primary)', textDecoration: 'underline' }}>
                         {transport.label || t('Transport')}
                       </Link>

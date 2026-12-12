@@ -226,7 +226,7 @@ function PlaceCard({ place, activityIds }: { place: SummaryPlace; activityIds: M
           <h5>{t('Obiekty')}</h5>
           <div className="summary-landmark-grid">
             {place.landmarks!.map((landmark, i) => (
-              <div key={i} className={`summary-landmark${landmark.visitedByUs ? ` ${t('visited')}` : ''}`}>
+              <div key={i} className={`summary-landmark${landmark.visitedByUs ? ' visited' : ''}`}>
                 <div className="summary-landmark-head">
                   <strong>{landmark.name}</strong>
                   {landmark.visitedByUs && <span className="summary-badge">{t('odwiedzone')}</span>}
@@ -567,7 +567,7 @@ export default function SummaryTab({ travel, travelId }: Props) {
           {has(summary.events) && (
             <div className="summary-events">
               {summary.events!.map((event, i) => (
-                <div key={i} className={`summary-event${event.happenedDuringTrip ? ` ${t('during')}` : ''}`}>
+                <div key={i} className={`summary-event${event.happenedDuringTrip ? ' during' : ''}`}>
                   <div className="summary-event-head">
                     <strong>{event.name}</strong>
                     {event.happenedDuringTrip && <span className="summary-badge">{t('w trakcie podróży')}</span>}

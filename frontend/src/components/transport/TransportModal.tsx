@@ -116,7 +116,7 @@ function TransportRouteMap({ item, typeKey }: { item: any; typeKey: string }) {
   const hasGPS = routePoints.length > 1
 
   return (
-    <div className={`expense-modal-map-wrapper${fullscreen ? ` ${t('fullscreen')}` : ''}`}>
+    <div className={`expense-modal-map-wrapper${fullscreen ? ' fullscreen' : ''}`}>
       <button
         className="transport-modal-fullscreen-btn"
         onClick={() => setFullscreen(f => !f)}

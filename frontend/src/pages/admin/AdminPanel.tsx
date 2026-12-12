@@ -11,7 +11,7 @@ export default function AdminPanel({ title, aside, children, className, flush }:
   flush?: boolean
 }) {
   return (
-    <section className={`adm-panel${flush ? ` ${t('adm-panel--flush')}` : ''}${className ? ` ${className}` : ''}`}>
+    <section className={`adm-panel${flush ? ' adm-panel--flush' : ''}${className ? ` ${className}` : ''}`}>
       <header className="adm-panel-head">
         <h2>{title}</h2>
         {aside && <div className="adm-panel-aside">{aside}</div>}
