@@ -6,7 +6,7 @@ i ślady GPS, a koszty w Twojej walucie.
 
 **[English →](README.md)**
 
-![Przegląd podróży](docs/screenshots/web/01-travels-02-podroz.png)
+![Przegląd podróży](docs/images/pl/overview.webp)
 
 ## Co potrafi
 
@@ -25,6 +25,12 @@ i ślady GPS, a koszty w Twojej walucie.
 
 Na stronie logowania każdej instancji jest **Obejrzyj prezentację**. Działa w całości
 w przeglądarce, na przykładowych danych.
+
+<p>
+  <img src="docs/images/pl/journey.webp" width="32%" alt="Oś czasu">
+  <img src="docs/images/pl/plan.webp" width="32%" alt="Plan">
+  <img src="docs/images/pl/dashboard.webp" width="32%" alt="Pulpit">
+</p>
 
 ## Instalacja
 

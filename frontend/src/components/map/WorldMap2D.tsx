@@ -123,7 +123,7 @@ function fmin(m?: number) {
   return h > 0 ? `${h}h ${mn}m` : `${mn}m`
 }
 function fkm(km: number) {
-  if (km >= 1000) return `${(km / 1000).toFixed(1)} tys. km`
+  if (km >= 1000) return `${new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(km)} km`
   return `${Math.round(km).toLocaleString(locale)} km`
 }
 // A route "has a real track" when it carries an actual GPS/CSV path, not just

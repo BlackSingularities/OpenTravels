@@ -6,7 +6,7 @@ with costs counted in your own currency.
 
 **[Polski opis →](README.pl.md)**
 
-![Trip overview](docs/screenshots/web/01-travels-02-podroz.png)
+![Trip overview](docs/images/en/overview.webp)
 
 ## What it does
 
@@ -24,6 +24,12 @@ with costs counted in your own currency.
 
 Try the guided tour on the login page of any instance (**Watch the tour**). It runs entirely in the
 browser on sample data.
+
+<p>
+  <img src="docs/images/en/journey.webp" width="32%" alt="Timeline">
+  <img src="docs/images/en/plan.webp" width="32%" alt="Plan">
+  <img src="docs/images/en/dashboard.webp" width="32%" alt="Dashboard">
+</p>
 
 ## Install
 
