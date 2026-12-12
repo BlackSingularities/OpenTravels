@@ -9,6 +9,7 @@ import { useUIStore } from '../../stores/uiStore'
 import { formatCurrency, formatDate, pluralize } from '../../utils/formatters'
 import { getTransportIcon } from '../../utils/transportIcons'
 import { useCountUp } from '../../hooks/useCountUp'
+import { useChartPalette } from '../../config/chartTheme'
 import { useEntityModal, type OpenEntity } from '../../stores/entityModalStore'
 import AppIcon from '../../components/icons/AppIcon'
 import WeatherIcon from '../../components/icons/WeatherIcon'
@@ -117,6 +118,100 @@ function RouteRibbon({ journey }: { journey: Journey }) {
   )
 }
 
+/** Which colour each city of the trip wears — the same in the route span and the calendar. */
+function useCityColors(journey: Journey) {
+  const palette = useChartPalette()
+  return useMemo(() => {
+    const byCity = new Map<string, string>()
+    for (const stop of journey.route) {
+      if (stop.kind === 'stay' && !byCity.has(stop.city)) byCity.set(stop.city, palette.seriesAt(byCity.size))
+    }
+    const byDate = new Map<string, string>()
+    for (const stop of journey.route) {
+      if (stop.kind !== 'stay') continue
+      const color = byCity.get(stop.city)!
+      // the nights of the stay; the check-out day already belongs to the next place
+      const last = stop.until && stop.until > stop.date ? stop.until : nextDay(stop.date)
+      for (let d = stop.date, guard = 0; d < last && guard < 400; d = nextDay(d), guard++) byDate.set(d, color)
+    }
+    return { byCity, byDate }
+  }, [journey, palette])
+}
+
+const nextDay = (d: string) => {
+  const t = new Date(`${d}T00:00:00Z`)
+  t.setUTCDate(t.getUTCDate() + 1)
+  return t.toISOString().slice(0, 10)
+}
+
+/** The route laid over the trip's days: every stay is a band as long as its
+ *  nights, the hops sit on the days you travel, and the day numbers underneath
+ *  line up with the calendar next to it. */
+function RouteSpan({ journey, colors }: { journey: Journey; colors: ReturnType<typeof useCityColors> }) {
+  const days = journey.days.filter(d => d.inRange).map(d => d.date)
+  const stays = journey.route.filter(s => s.kind === 'stay')
+  if (days.length < 2 || !stays.length) return <RouteRibbon journey={journey} />
+  const n = days.length
+  const at = (date?: string) => (date ? days.indexOf(date.slice(0, 10)) : -1)
+  const origin = journey.route.find(s => s.kind === 'origin')
+  const end = [...journey.route].reverse().find(s => s.kind === 'end')
+  const legs = journey.route
+    .map((stop, i) => ({ stop, i }))
+    .filter(({ stop, i }) => i > 0 && stop.via && at(stop.date) >= 0)
+  const range = (from: string, to?: string) => {
+    if (!to || to === from) return formatDate(from, 'd MMM')
+    return `${formatDate(from, from.slice(0, 7) === to.slice(0, 7) ? 'd' : 'd MMM')}–${formatDate(to, 'd MMM')}`
+  }
+  const jump = (date: string) => document.getElementById(`day-${date}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const withSection = new Set(journey.days.map(d => d.date))
+  return (
+    <div className="jr-span" style={{ '--n': n } as React.CSSProperties} aria-label="Trasa podróży dzień po dniu">
+      <div className="jr-span-track">
+        {stays.map((stop, i) => {
+          const a = Math.max(0, at(stop.date))
+          const bRaw = at(stop.until)
+          const b = bRaw >= 0 ? bRaw : n - 1
+          const color = colors.byCity.get(stop.city) ?? 'var(--copper)'
+          return (
+            <div key={`${stop.city}-${i}`} className="jr-span-stay" style={{ gridColumn: `${2 * a + 2} / ${Math.max(2 * a + 3, 2 * b + 2)}`, '--c': color, '--i': i } as React.CSSProperties}
+              title={`${stop.city}: ${range(stop.date, stop.until)}${stop.nights ? `, ${pluralize(stop.nights, 'noc', 'noce', 'nocy')}` : ''}`}>
+              <strong>{stop.country && <CountryFlag country={stop.country} />}<span>{stop.city}</span></strong>
+              <span className="num">{range(stop.date, stop.until)}</span>
+              {stop.nights > 0 && <em className="num">{pluralize(stop.nights, 'noc', 'noce', 'nocy')}</em>}
+            </div>
+          )
+        })}
+        {legs.map(({ stop, i }) => {
+          const d = at(stop.date)
+          const Icon = getTransportIcon(stop.via)
+          return (
+            <span key={`leg-${i}`} className="jr-span-leg" style={{ gridColumn: `${2 * d + 1} / span 2` }} title={`${journey.route[i - 1]?.city} → ${stop.city}${stop.viaKm ? `, ${km(stop.viaKm)}` : ''}`}>
+              <span className={`jr-span-mode${/^(flight|lot|plane)$/i.test(stop.via ?? '') ? ' is-plane' : ''}`}><Icon size={13} /></span>
+              {stop.viaKm ? <span className="num">{km(stop.viaKm)}</span> : null}
+            </span>
+          )
+        })}
+      </div>
+      <ol className="jr-span-days" aria-hidden="true">
+        {days.map(d => {
+          const wd = new Date(`${d}T00:00:00Z`).getUTCDay()
+          const color = colors.byDate.get(d)
+          const inner = <><span>{formatDate(d, 'EEEEEE')}</span><b className="num">{Number(d.slice(8))}</b></>
+          return (
+            <li key={d} className={wd === 0 || wd === 6 ? 'is-weekend' : undefined} style={color ? { '--c': color } as React.CSSProperties : undefined}>
+              {withSection.has(d) ? <button type="button" tabIndex={-1} onClick={() => jump(d)}>{inner}</button> : inner}
+            </li>
+          )
+        })}
+      </ol>
+      <p className="jr-span-ends">
+        {origin && <span><AppIcon name="home" size={12} /> start: <b>{origin.city}</b>, {formatDate(origin.date, 'd MMM')}</span>}
+        {end && <span>powrót: <b>{end.city}</b>, {formatDate(end.date, 'd MMM')} <AppIcon name="home" size={12} /></span>}
+      </p>
+    </div>
+  )
+}
+
 function CostBar({ journey }: { journey: Journey }) {
   const total = journey.totals.costPln
   if (total <= 0) return null
@@ -147,7 +242,7 @@ const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 
 /** Month sheets with the trip's days marked as one continuous band; a day
  *  that has its own section below is a link to it. */
-function TripCalendar({ start, end, days }: { start?: string; end?: string; days: JourneyDay[] }) {
+function TripCalendar({ start, end, days, colors }: { start?: string; end?: string; days: JourneyDay[]; colors?: Map<string, string> }) {
   if (!start) return null
   const from = start.slice(0, 10)
   const to = (end || start).slice(0, 10)
@@ -193,9 +288,12 @@ function TripCalendar({ start, end, days }: { start?: string; end?: string; days
                   col >= 5 && 'is-weekend',
                 ].filter(Boolean).join(' ')
                 const n = Number(d.slice(8))
+                const tint = inTrip ? colors?.get(d) : undefined
+                const style = tint ? { '--c': tint } as React.CSSProperties : undefined
+                const c2 = tint ? `${cls} is-tinted` : cls
                 return inTrip && withSection.has(d)
-                  ? <button key={d} type="button" className={cls} onClick={() => jump(d)} title={formatDate(d, 'EEEE, d MMMM')}><span>{n}</span></button>
-                  : <span key={d} className={cls}><span>{n}</span></span>
+                  ? <button key={d} type="button" className={c2} style={style} onClick={() => jump(d)} title={formatDate(d, 'EEEE, d MMMM')}><span>{n}</span></button>
+                  : <span key={d} className={c2} style={style}><span>{n}</span></span>
               })}
             </div>
           </figure>
@@ -209,6 +307,7 @@ const Hero = memo(function Hero({ travel, journey }: { travel: Travel; journey: 
   const days = journey.days.filter(d => d.inRange).length || journey.days.length
   const t = journey.totals
   const stays = new Set(journey.route.filter(r => r.kind === 'stay').map(r => r.city)).size
+  const colors = useCityColors(journey)
   const [collapsed, setCollapsed] = useState(() => {
     try { return localStorage.getItem('jr-hero-collapsed') === '1' } catch { return false }
   })
@@ -234,9 +333,9 @@ const Hero = memo(function Hero({ travel, journey }: { travel: Travel; journey: 
       <div className="jr-hero-head">
         <div className="jr-hero-intro">
           {travel.description && <div className="jr-hero-lead"><MarkdownText text={travel.description} /></div>}
-          <RouteRibbon journey={journey} />
+          <RouteSpan journey={journey} colors={colors} />
         </div>
-        <TripCalendar start={travel.startDate} end={travel.endDate} days={journey.days} />
+        <TripCalendar start={travel.startDate} end={travel.endDate} days={journey.days} colors={colors.byDate} />
       </div>
 
       <div className="jr-facts">

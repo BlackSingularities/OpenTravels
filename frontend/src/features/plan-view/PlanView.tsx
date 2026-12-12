@@ -6,6 +6,9 @@ import {
   Undo2, Users, Wallet, X, Route, Plus,
 } from 'lucide-react'
 import { planViewApi } from '../../api/planView'
+import { weatherApi } from '../../api/index'
+import WeatherIcon from '../../components/icons/WeatherIcon'
+import CountryFlag from '../../components/ui/CountryFlag'
 import { travelsApi } from '../../api/travels'
 import { queryKeys } from '../../config/queryKeys'
 import { mediaUrl } from '../../config/env'
@@ -15,8 +18,7 @@ import MarkdownText from '../../components/ui/MarkdownText'
 import { confirm } from '../../components/ui/confirm'
 import type { PlanViewDoc, PvBooking, PvDay, PvFacts, PvItem, PvMode } from './types'
 import {
-  MODE_LABEL, ageLabel, bookedCosts, budget, dayNum, itemMode, itemTotal, km, longDate, minutes, money, monthName, progress,
-  routeStrip, shortDate, weekday, weekdayShort,
+  MODE_LABEL, bookedCosts, budget, itemMode, itemTotal, km, longDate, minutes, money, progress, routeStrip, shortDate, weekday,
 } from './model'
 import PlanViewMap from './PlanViewMap'
 import ExecuteDialog from './ExecuteDialog'
@@ -59,6 +61,9 @@ export default function PlanView({ travelId, editable = false, onOpenScratchpad 
     try { setView(await planViewApi.save(travelId, view)) } catch { setError('Nie udało się zapisać zmiany. Odśwież stronę.') }
   }
 
+  const { data: weather = [] } = useQuery<WeatherDay[]>({
+    queryKey: queryKeys.weather.travel(travelId), queryFn: () => weatherApi.travel(travelId), staleTime: 1000 * 60 * 5,
+  })
   const view = data?.view ?? null
   const facts = data?.facts
   const days = view?.modules.days ?? []
@@ -113,23 +118,22 @@ export default function PlanView({ travelId, editable = false, onOpenScratchpad 
     </section>
   }
 
-  const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   const prog = progress(view)
+  const weatherByDate = new Map(weather.map(w => [w.date, w]))
+  const country = facts.travel.countries.length === 1 ? facts.travel.countries[0] : undefined
 
   return <section className="tpv">
     {toolbar}{status}{party}
-    <Hero view={view} facts={facts} progress={prog} />
-
-    <nav className="tpv-daynav" aria-label="Dni planu">
-      {days.map(d => <button key={d.date} type="button" className={`tpv-daychip${d.date === activeDate ? ' is-active' : ''}`} onClick={() => scrollTo(`tpv-day-${d.date}`)}
-        aria-current={d.date === activeDate ? 'true' : undefined}>
-        <b>{dayNum(d.date)}</b><span>{weekdayShort(d.date)}</span><em>{d.base || d.title}</em>
-      </button>)}
-    </nav>
+    <p className="tpv-progress">
+      <span><b>{prog.done}</b> z {prog.all} punktów planu wykonane</span>
+      <span>{facts.people} {facts.people === 1 ? 'osoba' : facts.people < 5 ? 'osoby' : 'osób'}: {facts.party.map(p => p.age != null && p.age < 18 ? `${p.name} (${p.age})` : p.name).join(', ')}</span>
+    </p>
 
     <div className="tpv-grid">
-      <div className="tpv-days" ref={daysRef}>
-        {days.map(d => <DayModule key={d.date} day={d} people={people} tickets={data!.tickets} canWrite={canWrite}
+      <div className="jr-feed tpv-feed" ref={daysRef}>
+        <span className="jr-spine" aria-hidden="true" />
+        {days.map(d => <DayModule key={d.date} day={d} index={dayIndex(facts.travel.start, d.date)} country={country}
+          weather={weatherByDate.get(d.date)} people={people} tickets={data!.tickets} canWrite={canWrite}
           editable={editable && canWrite} busy={!!busy}
           onRegenerate={() => run(`day:${d.date}`, `Układam od nowa ${shortDate(d.date)}…`)}
           onDone={async it => { setBusy('Zapisuję w podróży…'); try { setView((await planViewApi.execute(travelId, it.id)).view) } catch { setError('Nie udało się przenieść punktu do danych podróży.') } finally { setBusy(null) } }}
@@ -152,70 +156,87 @@ export default function PlanView({ travelId, editable = false, onOpenScratchpad 
   </section>
 }
 
-/* ── hero ──────────────────────────────────────────────────────────────── */
+interface WeatherDay { date: string; tempMax: number | null; tempMin: number | null; icon: string; description: string }
 
-function Hero({ view, facts, progress: prog }: { view: PlanViewDoc; facts: PvFacts; progress: { done: number; all: number } }) {
-  const ov = view.modules.overview
-  const t = facts.travel
-  const cities = t.cities.filter(c => c.city)
-  return <header className="tpv-hero">
-    <div className="tpv-hero-main">
-      <p className="tpv-hero-dates">{t.start && longDate(t.start)}{t.end && t.end !== t.start && ` – ${longDate(t.end)}`}</p>
-      <h1 className="tpv-hero-title">{ov?.title || t.name}</h1>
-      {ov?.lede && <MarkdownText text={ov.lede} className="tpv-hero-lede" />}
-      {!!ov?.highlights?.length && <ul className="tpv-highlights">{ov.highlights.map((h, i) => <li key={i}>{h}</li>)}</ul>}
-    </div>
-    <dl className="tpv-facts">
-      <div><dt>Dni</dt><dd>{t.days.length}<small>{t.nights} {t.nights === 1 ? 'noc' : t.nights < 5 ? 'noce' : 'nocy'}</small></dd></div>
-      <div><dt>Ekipa</dt><dd>{facts.people}<small>{facts.party.map(p => p.age != null && p.age < 18 ? `${p.name} (${ageLabel(p.age)})` : p.name).join(', ')}</small></dd></div>
-      {!!cities.length && <div className="is-wide"><dt>Trasa</dt><dd className="tpv-facts-route">{cities.map((c, i) => <span key={c.city}>{i > 0 && <i aria-hidden="true" />}{c.city}<small>{c.dates.length} {c.dates.length === 1 ? 'dzień' : 'dni'}</small></span>)}</dd></div>}
-      <div><dt>W danych podróży</dt><dd>{facts.flights.length + facts.stays.length + facts.transports.length}<small>{facts.flights.length} loty, {facts.stays.length} noclegi, {facts.transports.length} przejazdy</small></dd></div>
-      <div><dt>Wykonane</dt><dd>{prog.done}<small>z {prog.all} punktów planu</small></dd></div>
-    </dl>
-  </header>
-}
+const dayIndex = (start: string, date: string) =>
+  Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${start.slice(0, 10)}T00:00:00Z`)) / 86400000) + 1
+
+const KIND_LABEL: Record<string, string> = { stay: 'Nocleg', sight: 'Zwiedzanie', activity: 'Aktywność', free: 'Czas wolny', note: 'Uwaga', flight: 'Lot', transport: 'Przejazd' }
+const KIND_CAT: Record<string, string> = { stay: 'stay', sight: 'activity', activity: 'activity', free: 'other', note: 'other', flight: 'transport', transport: 'transport' }
 
 /* ── one day ───────────────────────────────────────────────────────────── */
 
-function DayModule({ day, people, tickets, canWrite, editable, busy, onRegenerate, onDone, onEdit, onStatus, travelId }: {
-  day: PvDay; people: number; tickets: Record<string, string[]>; canWrite: boolean; editable: boolean; busy: boolean; travelId: string
+function DayModule({ day, index, country, weather, people, tickets, canWrite, editable, busy, onRegenerate, onDone, onEdit, onStatus, travelId }: {
+  day: PvDay; index: number; country?: string; weather?: WeatherDay
+  people: number; tickets: Record<string, string[]>; canWrite: boolean; editable: boolean; busy: boolean; travelId: string
   onRegenerate: () => void; onDone: (it: PvItem) => void; onEdit: (it: PvItem) => void; onStatus: (it: PvItem, s: 'planned' | 'done' | 'skipped') => void
 }) {
   const strip = useMemo(() => routeStrip(day), [day])
   const dayCost = new Map<string, number>()
   for (const it of day.items) { const t = it.source || it.status === 'skipped' ? undefined : itemTotal(it, people); if (t != null) dayCost.set(it.currency || 'EUR', (dayCost.get(it.currency || 'EUR') ?? 0) + t) }
-  const moveMin = day.items.reduce((s, it) => s + (itemMode(it) && it.status !== 'skipped' ? it.duration ?? 0 : 0), 0)
-  return <article className="tpv-day" id={`tpv-day-${day.date}`} data-date={day.date}>
-    <header className="tpv-day-head">
-      <div className="tpv-day-date" aria-label={longDate(day.date)}><b>{dayNum(day.date)}</b><span>{weekday(day.date)}<br />{monthName(day.date)}</span></div>
-      <div className="tpv-day-title">
-        <h2>{day.title}</h2>
-        <p>{[day.base && `Nocleg: ${day.base}`, moveMin ? `w drodze ${minutes(moveMin)}` : '', ...[...dayCost].map(([c, v]) => money(v, c)), day.pace && `tempo: ${day.pace}`].filter(Boolean).join('  ·  ')}</p>
+  const live = day.items.filter(it => it.status !== 'skipped')
+  const moveMin = live.reduce((s, it) => s + (itemMode(it) ? it.duration ?? 0 : 0), 0)
+  const moveKm = live.reduce((s, it) => s + (itemMode(it) && itemMode(it) !== 'flight' ? it.distanceKm ?? 0 : 0), 0)
+  const moves = live.filter(it => itemMode(it)).length
+  const sights = live.filter(it => it.kind === 'sight' || it.kind === 'activity').length
+  const done = day.items.filter(it => it.status === 'done').length
+  return <section className="jr-day tpv-jday" id={`tpv-day-${day.date}`} data-date={day.date} aria-label={longDate(day.date)}>
+    <aside className="jr-rail">
+      <div className="jr-rail-head">
+        <span className="jr-rail-label">Dzień</span>
+        <span className="jr-rail-num num">{String(index).padStart(2, '0')}</span>
       </div>
-      {editable && <button type="button" className="btn-secondary tpv-day-regen" disabled={busy} onClick={onRegenerate} title="Ułóż ten dzień od nowa z brudnopisu (odhaczone punkty zostają)"><RefreshCw size={14} />Ułóż dzień</button>}
-    </header>
+      <time className="jr-rail-date" dateTime={day.date}><span>{weekday(day.date)}</span>{longDate(day.date)}</time>
+      {day.base && <p className="jr-rail-place">{country && <CountryFlag country={country} />}{day.base}</p>}
+      {weather && <p className="jr-rail-weather">
+        <WeatherIcon code={weather.icon} size={26} />
+        {weather.tempMax != null && <strong className="num">{Math.round(weather.tempMax)}°</strong>}
+        {weather.tempMin != null && <span className="num">/ {Math.round(weather.tempMin)}°</span>}
+        {weather.description && <em>{weather.description}</em>}
+      </p>}
+      {dayCost.size > 0 && <div className="jr-rail-cost">
+        <span>Do wydania na miejscu</span>
+        {[...dayCost].map(([c, v]) => <strong key={c} className="num">{money(v, c)}</strong>)}
+      </div>}
+      {(moveKm > 0 || moveMin > 0) && <p className="jr-rail-transit">
+        <Route size={14} />
+        {moveKm > 0 && <strong className="num">{km(moveKm)}</strong>}
+        {moveMin > 0 && <span className="num">{minutes(moveMin)} w drodze</span>}
+      </p>}
+      <ul className="jr-rail-counts">
+        {moves > 0 && <li><Route size={13} /> {moves} {moves === 1 ? 'przejazd' : moves < 5 ? 'przejazdy' : 'przejazdów'}</li>}
+        {sights > 0 && <li><Landmark size={13} /> {sights} {sights === 1 ? 'punkt zwiedzania' : 'punkty zwiedzania'}</li>}
+        {done > 0 && <li><Check size={13} /> {done} wykonane</li>}
+      </ul>
+    </aside>
 
-    {strip.stops.length > 1 && <ol className="tpv-strip" aria-label="Trasa dnia">
-      {strip.stops.map((s, i) => {
-        const hop = i > 0 ? strip.hops[i - 1] : undefined
-        const Icon = hop && !hop.walkOnSite ? MODE_ICON[hop.mode] : null
-        return <li key={`${s.itemId}-${i}`} className="tpv-strip-stop">
-          {hop && <span className={`tpv-strip-hop mode-${hop.walkOnSite ? 'site' : hop.mode}`} title={hop.walkOnSite ? 'na miejscu' : `${MODE_LABEL[hop.mode]}${hop.duration ? `, ${minutes(hop.duration)}` : ''}`}>
-            {Icon && <span className="tpv-strip-badge"><Icon size={12} />{hop.duration ? minutes(hop.duration) : ''}</span>}
-          </span>}
-          <a href={`#tpv-item-${s.itemId}`} className={`tpv-strip-node is-${s.kind}`}><i aria-hidden="true" /><span>{s.name}</span></a>
-        </li>
-      })}
-    </ol>}
+    <div className="jr-day-body">
+      <header className="tpv-jday-head">
+        <h2>{day.title}</h2>
+        {editable && <button type="button" className="btn-secondary tpv-day-regen" disabled={busy} onClick={onRegenerate} title="Ułóż ten dzień od nowa z brudnopisu (odhaczone punkty zostają)"><RefreshCw size={14} />Ułóż dzień</button>}
+      </header>
+      {day.summary && <p className="tpv-day-summary">{day.summary}</p>}
 
-    {day.summary && <p className="tpv-day-summary">{day.summary}</p>}
+      {strip.stops.length > 1 && <ol className="tpv-strip" aria-label="Trasa dnia">
+        {strip.stops.map((s, i) => {
+          const hop = i > 0 ? strip.hops[i - 1] : undefined
+          const Icon = hop && !hop.walkOnSite ? MODE_ICON[hop.mode] : null
+          return <li key={`${s.itemId}-${i}`} className="tpv-strip-stop">
+            {hop && <span className={`tpv-strip-hop mode-${hop.walkOnSite ? 'site' : hop.mode}`} title={hop.walkOnSite ? 'na miejscu' : `${MODE_LABEL[hop.mode]}${hop.duration ? `, ${minutes(hop.duration)}` : ''}`}>
+              {Icon && <span className="tpv-strip-badge"><Icon size={12} />{hop.duration ? minutes(hop.duration) : ''}</span>}
+            </span>}
+            <a href={`#tpv-item-${s.itemId}`} className={`tpv-strip-node is-${s.kind}`}><i aria-hidden="true" /><span>{s.name}</span></a>
+          </li>
+        })}
+      </ol>}
 
-    <ol className="tpv-items">
-      {day.items.map(it => <ItemRow key={it.id} it={it} people={people} tickets={tickets} canWrite={canWrite} travelId={travelId}
-        onDone={() => onDone(it)} onEdit={() => onEdit(it)} onStatus={s => onStatus(it, s)} />)}
-    </ol>
-    {!!day.notes?.length && <ul className="tpv-day-notes">{day.notes.map((n, i) => <li key={i}><AlertTriangle size={14} /><span>{n}</span></li>)}</ul>}
-  </article>
+      <ol className="jr-items">
+        {day.items.map(it => <ItemRow key={it.id} it={it} people={people} tickets={tickets} canWrite={canWrite} travelId={travelId}
+          onDone={() => onDone(it)} onEdit={() => onEdit(it)} onStatus={s => onStatus(it, s)} />)}
+      </ol>
+      {!!day.notes?.length && <ul className="tpv-day-notes">{day.notes.map((n, i) => <li key={i}><AlertTriangle size={14} /><span>{n}</span></li>)}</ul>}
+    </div>
+  </section>
 }
 
 function ItemRow({ it, people, tickets, canWrite, travelId, onDone, onEdit, onStatus }: {
@@ -233,12 +254,14 @@ function ItemRow({ it, people, tickets, canWrite, travelId, onDone, onEdit, onSt
   if (mode) meta.push(<span key="m" className={`tpv-mode mode-${mode}`}>{MODE_LABEL[mode]}{it.operator ? ` · ${it.operator}` : ''}</span>)
   if (it.duration) meta.push(<span key="d"><Clock size={12} />{minutes(it.duration)}</span>)
   if (it.distanceKm) meta.push(<span key="k">{km(it.distanceKm)}</span>)
-  if (it.price != null) meta.push(<span key="p" className="tpv-price">{money(it.price, it.currency)}{it.priceBasis === 'group' ? ' za całość' : ' / os.'}</span>)
-  if (total != null && (it.priceBasis !== 'group' || it.priceTotal != null) && people > 1) meta.push(<span key="t" className="tpv-price is-total">razem {money(total, it.currency)}</span>)
+  if (it.source && it.price != null) meta.push(<span key="p" className="tpv-price">{money(it.price, it.currency)}</span>)
 
-  return <li id={`tpv-item-${it.id}`} className={`tpv-item is-${it.kind} status-${it.status}${it.optional ? ' is-optional' : ''}${it.source ? ' is-booked' : ''}`}>
-    <div className="tpv-item-time">{it.time && <time>{it.time}</time>}{it.endTime && <small>{it.endTime}</small>}</div>
-    <span className={`tpv-item-icon${mode ? ` mode-${mode}` : ''}`} aria-hidden="true"><Icon size={15} /></span>
+  const cat = mode === 'walk' ? 'other' : KIND_CAT[it.kind] ?? 'other'
+  const slim = it.kind === 'note' || it.kind === 'free'
+  return <li id={`tpv-item-${it.id}`} className={`jr-item tpv-jitem is-${it.kind} status-${it.status}${it.optional ? ' is-optional' : ''}${it.source ? ' is-booked' : ''}${slim ? ' is-slim' : ''}${it.time ? '' : ' is-untimed'}`}>
+    <span className={`jr-item-marker${mode === 'flight' ? ' is-flight' : ''}`} style={{ '--c': `var(--cat-${cat})` } as React.CSSProperties} title={mode ? MODE_LABEL[mode] : KIND_LABEL[it.kind]} aria-hidden="true"><Icon size={14} /></span>
+    {it.time && <span className="jr-item-time num">{it.time}{it.endTime && <small>{it.endTime}</small>}</span>}
+    <div className={`tpv-icard${total != null && !it.source ? ' has-stub' : ''}`}>
     <div className="tpv-item-body">
       <div className="tpv-item-head">
         <h3>{it.title}</h3>
@@ -275,6 +298,11 @@ function ItemRow({ it, people, tickets, canWrite, travelId, onDone, onEdit, onSt
           </span>
           : <button type="button" className="tpv-exec-btn is-quiet" onClick={() => onStatus('planned')}><Undo2 size={13} />Przywróć do planu</button>)}
       </div>
+    </div>
+    {total != null && !it.source && <div className="tpv-stub">
+      <strong className="num">{money(total, it.currency)}</strong>
+      <span>{people > 1 && it.priceBasis !== 'group' && it.price != null ? `${money(it.price, it.currency)} / os.` : it.priceBasis === 'group' ? 'za całość' : 'na osobę'}</span>
+    </div>}
     </div>
   </li>
 }

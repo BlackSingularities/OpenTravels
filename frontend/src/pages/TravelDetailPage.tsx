@@ -11,6 +11,7 @@ import { getTransportIcon } from '../utils/transportIcons'
 import { TRANSPORT_CONFIG } from '../config/constants'
 import AppIcon, { type AppIconName } from '../components/icons/AppIcon'
 import TravelPlanTab from '../components/travel/TravelPlanTab'
+import TripCalendar, { type DayWindowMode } from '../components/travel/TripCalendar'
 import OverviewTab from './travel-detail/OverviewTab'
 import PhotosTab from './travel-detail/PhotosTab'
 import TransportTab from './travel-detail/TransportTab'
@@ -33,6 +34,17 @@ const TABS: Array<{ id: string; label: string; icon: AppIconName }> = [
 ]
 
 const VALID_TABS = new Set(TABS.map(t => t.id))
+
+/** What the day windows at the top of each tab hold (Przegląd places its own below the trip summary). */
+const DAY_WINDOWS: Record<string, DayWindowMode> = {
+  plan: 'plan', journey: 'all', summary: 'all', photos: 'photos', transport: 'transport', expenses: 'expenses', map: 'all',
+}
+
+/** Tabs laid out day by day scroll to the picked day. */
+function scrollToDay(date: string) {
+  const el = document.getElementById(`day-${date}`) ?? document.getElementById(`tpv-day-${date}`)
+  el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
 
 /** `bar` = compact strip rendered inside the app top bar (wide screens). */
 function Manifest({ travel, travelId, variant = 'panel', actions }: { travel: Travel; travelId: string; variant?: 'panel' | 'bar'; actions?: React.ReactNode }) {
@@ -229,6 +241,14 @@ export default function TravelDetailPage() {
       </div>
 
       <div className="tab-content-area" key={activeTab}>
+        {DAY_WINDOWS[activeTab] && (
+          <TripCalendar
+            travel={travel}
+            travelId={travelId!}
+            mode={DAY_WINDOWS[activeTab]}
+            onPick={activeTab === 'plan' || activeTab === 'journey' ? scrollToDay : undefined}
+          />
+        )}
         {activeTab === 'plan' && <TravelPlanTab key={travelId} travelId={travelId!} />}
         {activeTab === 'overview' && <OverviewTab travel={travel} travelId={travelId!} onOpenPhotos={() => setActiveTab('photos')} />}
         {activeTab === 'journey' && (

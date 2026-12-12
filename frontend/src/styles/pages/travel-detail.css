@@ -390,6 +390,31 @@
   }
   .activity-photo-more { width: calc(33.333% - 3px); }
   .calendar-photo-more { width: calc(25% - 3px); }
+  /* the same windows head every tab; there they are a compact strip that scrolls sideways */
+  .trip-calendar-outer:not(.is-all) .trip-calendar-grid-enhanced { max-height: none; overflow-y: visible; align-items: stretch; }
+  .trip-calendar-outer:not(.is-all) .trip-calendar-day-enhanced { flex-basis: 204px; min-height: 0; }
+  .trip-calendar-outer.is-photos .trip-calendar-day-enhanced { flex-basis: 236px; }
+  .trip-calendar-day-enhanced.is-pickable {
+    font: inherit; color: inherit; text-align: left; cursor: pointer;
+    border: 0;
+    transition: box-shadow var(--t-fast), transform var(--t-fast) var(--ease-out);
+  }
+  .trip-calendar-day-enhanced.is-pickable:hover { box-shadow: 0 0 0 1px var(--copper-line), var(--e-2); }
+  .trip-calendar-day-enhanced.is-pickable:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+  .trip-calendar-day-total { font-size: var(--fs-sm); font-weight: 700; color: var(--copper-ink); }
+  .trip-calendar-day-empty { margin: 0; font-size: var(--fs-xs); color: var(--ink-4); }
+  .activity-item-amount { margin-left: auto; flex-shrink: 0; font-size: var(--fs-xs); font-weight: 700; }
+  .activity-item.is-cost { background: var(--surface-2); }
+  .activity-item.is-cost .activity-icon-emoji { color: var(--ink-3); }
+  .activity-item.is-plan { background: color-mix(in srgb, var(--cat-activity) 9%, var(--surface)); }
+  .transport-badge.transport-walk { --tone: #64748b; }
+  .transport-badge.is-done, .activity-item.is-done { opacity: 0.62; }
+  .transport-badge.is-done span:last-child, .activity-item.is-done span:last-child { text-decoration: line-through; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
+  .trip-calendar-outer.is-photos .trip-calendar-day-photos { flex-wrap: wrap; }
+  @media (max-width: 767px) {
+    .trip-calendar-outer:not(.is-all) .trip-calendar-grid-enhanced { flex-direction: row; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: var(--s-2); }
+    .trip-calendar-outer:not(.is-all) .trip-calendar-day-enhanced { flex: 0 0 76%; width: auto; }
+  }
   @media (max-width: 767px) {
     .trip-calendar-grid-enhanced { flex-direction: column; justify-content: flex-start; overflow-x: visible; scroll-snap-type: none; padding: 0; }
     .trip-calendar-day-enhanced { flex: none; width: 100%; min-height: 0; }
