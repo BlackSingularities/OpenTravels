@@ -13,6 +13,7 @@ from .image_service import ensure_thumbnail, rewrite_path, rewrite_paths, rewrit
 from .media_security import sign_media_url
 from .currency_service import currency_service
 from .user_service import get_effective_user_id
+from ..instance import main_currency
 
 
 # ── helpers ──────────────────────────────────────────────────────────────────
@@ -326,7 +327,7 @@ class DataService:
                 result.setdefault(transport_id, []).append({
                     "name": place.get("name"),
                     "price": place.get("price"),
-                    "currency": place.get("currency") or "PLN",
+                    "currency": place.get("currency") or main_currency(),
                 })
         return result
 
@@ -348,7 +349,7 @@ class DataService:
                     pass
             currencies = {e.get("currency") for e in entries if e.get("currency")}
             item["linkedAttractionPrice"] = total
-            item["linkedAttractionCurrency"] = next(iter(currencies)) if len(currencies) == 1 else "PLN"
+            item["linkedAttractionCurrency"] = next(iter(currencies)) if len(currencies) == 1 else main_currency()
             item["linkedAttractionName"] = ", ".join(e["name"] for e in entries if e.get("name"))
         return items
 

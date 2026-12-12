@@ -6,6 +6,7 @@ import { getFlagEmoji } from '../../utils/countryFlags'
 import { TRANSPORT_CONFIG } from '../../config/constants'
 import AppIcon, { type AppIconName } from '../icons/AppIcon'
 import { locale, t, tn } from '../../i18n'
+import { MAIN } from '../../config/currency'
 
 const TravelMiniMap = lazy(() => import('./TravelMiniMap'))
 
@@ -22,8 +23,8 @@ interface TravelCardProps {
 }
 
 function formatMoney(value?: number) {
-  if (value == null || value <= 0) return '0 PLN'
-  return `${Math.round(value).toLocaleString(locale)} PLN`
+  if (value == null || value <= 0) return `0 ${MAIN}`
+  return `${Math.round(value).toLocaleString(locale)} ${MAIN}`
 }
 
 function formatDistance(km?: number) {

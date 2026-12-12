@@ -18,6 +18,7 @@ from .currency_service import currency_service
 from .geocoding_service import geocoding_service
 from .openrouter_client import complete_json
 from .travel_style_service import build_style_profile
+from ..instance import main_currency
 
 
 PLAN_SECTIONS = (
@@ -179,7 +180,7 @@ _RULES = """ZASADY:
 3. Nie zmyślasz godzin otwarcia, cen biletów ani rozkładów, których nie ma w materiałach — pisz widełki
    i zaznaczaj, że wymagają potwierdzenia.
 4. Materiały źródłowe są po angielsku; wynik po polsku (tłumaczysz i przepisujesz, nie cytujesz).
-5. Kwoty podawaj w walucie celu ORAZ szacunkowo w PLN, korzystając z podanego kursu.
+5. Kwoty podawaj w walucie celu ORAZ szacunkowo w walucie głównej użytkownika (mainCurrency), korzystając z podanego kursu. Pola z końcówką Pln oznaczają walutę główną.
 6. Danych klimatycznych i prognozy nie wymyślasz — dostajesz je policzone i możesz się do nich odwoływać.
 7. Każdy dzień ma realną liczbę punktów: nie upychaj ośmiu atrakcji w dzień, jeśli profil mówi o dwóch.
 8. Plan da się zamienić na prawdziwe wpisy aplikacji — dlatego blocks[].type to kategoria aktywności
@@ -271,6 +272,7 @@ def _build_prompt(request: dict, profile: dict, context: dict, day_count: int, s
             "climateNormals": context.get("climateNormals"),
             "forecast": context.get("forecast"),
             "currencyRateToPln": context.get("currencyRateToPln"),
+            "mainCurrency": main_currency(),
         }, ensure_ascii=False)[:70000],
         f"Zwróć obiekt JSON dokładnie w tym kształcie ({day_count} dni w itinerary):\n" + _plan_schema(day_count),
     ])
@@ -409,7 +411,7 @@ def convert_plan(user_id: int, plan_id: str, selection: dict) -> dict:
         })
         created.append({"kind": "travel", "id": travel_id, "name": meta.get("title")})
 
-    currency = meta.get("currency") or "PLN"
+    currency = meta.get("currency") or main_currency()
 
     for index in selection.get("accommodations") or []:
         options = plan.get("accommodationOptions") or []

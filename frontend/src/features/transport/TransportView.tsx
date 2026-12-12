@@ -7,6 +7,7 @@ import AppIcon from '../../components/icons/AppIcon'
 import RegistryList, { byDateAsc, byDateDesc, byNumberDesc, type RegistryColumn, type RegistrySort } from '../../components/registry/RegistryList'
 import { legStats, type TransportLeg } from './transportItems'
 import { locale, t } from '../../i18n'
+import { MAIN } from '../../config/currency'
 
 /**
  * The transport list — the same view in the Transport registry and in a
@@ -22,7 +23,7 @@ export function duration(min: number | null): string | null {
 }
 const priceText = (l: TransportLeg) =>
   l.price > 0 ? formatPriceWithPln(l.price, l.currency, l.pricePln ?? undefined)
-    : l.sharedPrice ? formatPriceWithPln(l.record.linkedAttractionPrice, l.record.linkedAttractionCurrency || 'PLN')
+    : l.sharedPrice ? formatPriceWithPln(l.record.linkedAttractionPrice, l.record.linkedAttractionCurrency || MAIN)
       : null
 const when = (l: TransportLeg) => `${l.date}${l.depTime ?? ''}`
 
@@ -149,7 +150,7 @@ export default function TransportView({ legs, isLoading, travels, statsSlot, chr
       ranges={[
         { key: 'date', label: t('Data'), kind: 'date', value: l => l.date },
         { key: 'km', label: 'km', kind: 'number', value: l => l.km },
-        { key: 'pln', label: 'zł', kind: 'number', value: l => l.pricePln },
+        { key: 'pln', label: MAIN, kind: 'number', value: l => l.pricePln },
       ]}
       layout={layout}
       tile={l => <LegTile leg={l} travelName={travelName(l)} onOpen={() => openEntity({ kind: 'transport', record: l.record, travelId: l.travelId, travelName: travelName(l) })} />}

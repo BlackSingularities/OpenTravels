@@ -13,6 +13,7 @@ import { useTopBarSlot } from '../hooks/useTopBarSlot'
 import AppIcon, { type AppIconName } from '../components/icons/AppIcon'
 import RegistryList, { byDateAsc, byDateDesc, byNumberDesc, type RegistryColumn } from '../components/registry/RegistryList'
 import { t } from '../i18n'
+import { MAIN } from '../config/currency'
 
 /**
  * Wydatki: every priced record (stays, transport, activities, purchases) as one
@@ -46,7 +47,7 @@ function source(e: any): { label: string; mode?: string } {
   return { label: SOURCE_LABEL[e._source] ?? '' }
 }
 const title = (e: any) => (e.category === 'transport' ? String(e.name).replace(TRANSPORT_PREFIX, '') : e.name)
-const pln = (e: any): number => Number(e.amountPln ?? (e.currency === 'PLN' ? e.amount : 0)) || 0
+const pln = (e: any): number => Number(e.amountPln ?? (e.currency === MAIN ? e.amount : 0)) || 0
 const thumb = (e: any) => imgUrl(e.thumbnailPath || e.imagePath) || undefined
 
 function KindIcon({ e, size }: { e: any; size: number }) {
@@ -59,7 +60,7 @@ function ExpenseTile({ e, travelName, onOpen }: { e: any; travelName?: string; o
   const c = cat(e)
   const s = source(e)
   const img = thumb(e)
-  const foreign = e.currency && e.currency !== 'PLN'
+  const foreign = e.currency && e.currency !== MAIN
   return (
     <button type="button" className="reg-tile exp-tile" style={{ '--tone': c.tone } as React.CSSProperties} onClick={onOpen}>
       <span className="reg-tile-head">
@@ -79,7 +80,7 @@ function ExpenseTile({ e, travelName, onOpen }: { e: any; travelName?: string; o
       <span className="reg-tile-foot">
         {travelName && <span className="reg-fact reg-trip"><AppIcon name="trips" size={12} />{travelName}</span>}
         <span className="reg-price num exp-amount">
-          {formatCurrency(pln(e) || e.amount, pln(e) ? 'PLN' : e.currency)}
+          {formatCurrency(pln(e) || e.amount, pln(e) ? MAIN : e.currency)}
           {foreign && pln(e) > 0 && <small>{formatCurrency(e.amount, e.currency)}</small>}
         </span>
       </span>
@@ -140,7 +141,7 @@ export default function ExpensesPage() {
     { label: t('Data'), cell: e => (e.date ? formatDate(e.date, 'd MMM yyyy') : '—') },
     { label: t('Miejsce'), cell: e => e.location || '—' },
     { label: t('Podróż'), cell: e => travelName(e) || '—' },
-    { label: t('Kwota'), num: true, cell: e => formatCurrency(pln(e) || e.amount, pln(e) ? 'PLN' : e.currency) },
+    { label: t('Kwota'), num: true, cell: e => formatCurrency(pln(e) || e.amount, pln(e) ? MAIN : e.currency) },
   ]
 
   return (
@@ -181,7 +182,7 @@ export default function ExpensesPage() {
         ]}
         ranges={[
           { key: 'date', label: t('Data'), kind: 'date', value: e => e.date },
-          { key: 'pln', label: 'zł', kind: 'number', value: pln },
+          { key: 'pln', label: MAIN, kind: 'number', value: pln },
         ]}
         layout={layout}
         tile={e => <ExpenseTile e={e} travelName={travelName(e)} onOpen={() => open(e)} />}

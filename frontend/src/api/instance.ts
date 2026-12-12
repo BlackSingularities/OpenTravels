@@ -10,6 +10,7 @@ export interface Instance {
   setupDone: boolean
   mode: Mode
   language: Lang
+  currency: string
   registration: 'closed' | 'invite' | 'open'
   passwordReset: boolean
   minPassword: number
@@ -25,6 +26,7 @@ export interface InstanceSettings {
   baseUrl: string
   language: Lang
   timezone: string
+  currency: string
   backupDaily: boolean
   backupKeep: number
   updateCheck: boolean
@@ -40,6 +42,7 @@ export interface SetupBody {
   baseUrl: string
   language: Lang
   timezone: string
+  currency: string
 }
 
 export interface Backup { name: string; kind: 'daily' | 'migration'; sizeBytes: number; createdAt: string }

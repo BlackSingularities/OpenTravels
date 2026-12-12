@@ -14,6 +14,7 @@ from ..services.media_security import sign_media_url
 from ..services.gpx_cache import parse_gpx_trackpoints, parse_fr24_csv_trackpoints
 from ..database import db
 from ..config import settings
+from ..instance import main_currency
 
 router = APIRouter(prefix="/api/transport", tags=["transport"])
 
@@ -36,7 +37,7 @@ def _add_pln(item: dict, date_key: str = "departureTime") -> dict:
         price = float(price_raw) if price_raw is not None else None
     except (TypeError, ValueError):
         price = None
-    currency = item.get("currency", "PLN")
+    currency = item.get("currency", main_currency())
     date = (item.get(date_key) or "")[:10] or None
     result = {**item}
     existing_pln = item.get("pricePln")
@@ -45,7 +46,7 @@ def _add_pln(item: dict, date_key: str = "departureTime") -> dict:
             result["pricePln"] = float(existing_pln)
         except (TypeError, ValueError):
             result["pricePln"] = existing_pln
-    elif price and currency and currency.upper() != "PLN":
+    elif price and currency and currency.upper() != main_currency():
         result["pricePln"] = currency_service.convert_to_pln(price, currency, date)
     else:
         result["pricePln"] = price
@@ -75,8 +76,8 @@ def _add_car_pln(item: dict) -> dict:
     date = (item.get("date") or item.get("departureTime") or "")[:10] or None
     trip_cost = _to_float(item.get("tripCost") or item.get("rentalCost"))
     fuel_cost = _to_float(item.get("fuelCost"))
-    trip_currency = item.get("tripCurrency") or item.get("currency") or "PLN"
-    fuel_currency = item.get("fuelCurrency") or "PLN"
+    trip_currency = item.get("tripCurrency") or item.get("currency") or main_currency()
+    fuel_currency = item.get("fuelCurrency") or main_currency()
     result["pricePln"] = round(
         currency_service.convert_to_pln(trip_cost, trip_currency, date)
         + currency_service.convert_to_pln(fuel_cost, fuel_currency, date),

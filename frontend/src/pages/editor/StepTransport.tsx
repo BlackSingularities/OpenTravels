@@ -14,6 +14,7 @@ import CarTripsTab from './transport/CarTripsTab'
 import OtherTransportTab, { OTHER_TYPES } from './transport/OtherTransportTab'
 import type { KindHandle } from './transport/kindTab'
 import { locale, t } from '../../i18n'
+import { MAIN } from '../../config/currency'
 
 type Kind = 'flight' | 'car' | 'other'
 interface Row { kind: Kind; leg: TransportLeg; raw: Flight | CarTrip | OtherTransport }
@@ -65,12 +66,12 @@ export default function StepTransport({ travelId, tripStart }: { travelId: strin
   const filterLabel = chips.find(c => c.key === filter)?.label
 
   return <EdStep title={t('Transport')}
-    lead={t('Wszystkie przejazdy tej podróży w jednym miejscu, ułożone po dniach. Cena w złotówkach, czas i dystans liczą się same z kursu waluty, stref czasowych i śladu GPX.')}
+    lead={t('Wszystkie przejazdy tej podróży w jednym miejscu, ułożone po dniach. Cena w {currency}, czas i dystans liczą się same z kursu waluty, stref czasowych i śladu GPX.', { currency: MAIN })}
     figures={rows.length ? [
       { label: t('Przejazdy'), value: stats.count },
       { label: t('Dystans'), value: stats.km ? <>{stats.km.toLocaleString(locale)}<small>km</small></> : '—' },
       { label: t('W drodze'), value: stats.minutes ? fmtMinutes(stats.minutes) : '—' },
-      { label: t('Koszt'), value: stats.pln ? fmtMoney(stats.pln) : '—', hint: t('Suma cen w PLN; ceny z powiązanych aktywności nie są doliczane') },
+      { label: t('Koszt'), value: stats.pln ? fmtMoney(stats.pln) : '—', hint: t('Suma cen w {currency}; ceny z powiązanych aktywności nie są doliczane', { currency: MAIN }) },
     ] : undefined}
     actions={<EdAdd label={t('Dodaj przejazd')} options={filter !== 'all' ? addOptions.filter(o => o.key === filter) : addOptions} onAdd={add} />}
     toolbar={rows.length > 0 ? <>
@@ -108,8 +109,8 @@ export default function StepTransport({ travelId, tripStart }: { travelId: strin
             {((raw.ticketUrls?.length ?? 0) + (raw.ticketFile?.length ?? 0)) > 0 && <EdBadge title={t('Dołączony bilet')}><Ticket size={11} /></EdBadge>}
             {l.sharedPrice && <EdBadge tone="warn" title={t('Cena z powiązanej aktywności — tylko informacyjnie')}><Link2 size={11} />{t('wspólny koszt')}</EdBadge>}
           </>}
-          price={priced ? fmtMoney(l.price, l.currency) : l.sharedPrice && raw.linkedAttractionPrice ? fmtMoney(Number(raw.linkedAttractionPrice), raw.linkedAttractionCurrency || 'PLN') : undefined}
-          priceNote={priced && l.currency !== 'PLN' && l.pricePln ? `≈ ${fmtMoney(Math.round(l.pricePln))}` : l.sharedPrice ? t('z aktywności') : undefined}
+          price={priced ? fmtMoney(l.price, l.currency) : l.sharedPrice && raw.linkedAttractionPrice ? fmtMoney(Number(raw.linkedAttractionPrice), raw.linkedAttractionCurrency || MAIN) : undefined}
+          priceNote={priced && l.currency !== MAIN && l.pricePln ? `≈ ${fmtMoney(Math.round(l.pricePln))}` : l.sharedPrice ? t('z aktywności') : undefined}
           onOpen={() => handle(r)?.edit(r.raw)}
           onDuplicate={() => void handle(r)?.duplicate(r.raw)}
           onDelete={() => void handle(r)?.remove(r.raw.id)} />

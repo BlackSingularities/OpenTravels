@@ -13,6 +13,7 @@ from ..services.travel_summary_service import build_metrics as build_summary_met
 from ..services.geocoding_service import geocoding_service
 from .transport import _add_car_pln, _load_flight_gps, _load_transport_gps
 from .accommodations import _normalize_accommodation
+from ..instance import main_currency
 
 
 def _resolve_legacy_gpx(item: dict) -> dict:
@@ -37,7 +38,7 @@ def _add_pln(item: dict, amount_key: str = "price", date_key: str = "departureTi
         amount = float(item.get(amount_key)) if item.get(amount_key) is not None else None
     except (TypeError, ValueError):
         amount = None
-    currency = item.get("currency", "PLN")
+    currency = item.get("currency", main_currency())
     date = (item.get(date_key) or item.get("date") or item.get("checkIn") or "")[:10] or None
     result = {**item}
     existing_pln = item.get("pricePln")
@@ -46,7 +47,7 @@ def _add_pln(item: dict, amount_key: str = "price", date_key: str = "departureTi
             result["pricePln"] = float(existing_pln)
         except (TypeError, ValueError):
             result["pricePln"] = existing_pln
-    elif amount and currency and currency.upper() != "PLN":
+    elif amount and currency and currency.upper() != main_currency():
         result["pricePln"] = currency_service.convert_to_pln(amount, currency, date)
     else:
         result["pricePln"] = amount

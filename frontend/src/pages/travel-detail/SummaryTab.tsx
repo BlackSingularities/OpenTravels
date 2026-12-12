@@ -22,6 +22,7 @@ import EmptyState from '../../components/ui/EmptyState'
 import type { Travel } from '../../types'
 import type { SummaryMetrics, SummaryPlace, TravelSummary } from '../../types/summary'
 import { t } from '../../i18n'
+import { MAIN } from '../../config/currency'
 
 interface Props {
   travel: Travel & { summary?: TravelSummary }
@@ -483,7 +484,7 @@ export default function SummaryTab({ travel, travelId }: Props) {
           {showTable ? (
             <div className="tab-table-container">
               <table className="tab-table">
-                <thead><tr><th>{t('Data')}</th><th style={{ textAlign: 'right' }}>{t('Koszt (PLN)')}</th><th style={{ textAlign: 'right' }}>{t('Wydarzeń')}</th></tr></thead>
+                <thead><tr><th>{t('Data')}</th><th style={{ textAlign: 'right' }}>{t('Koszt ({currency})', { currency: MAIN })}</th><th style={{ textAlign: 'right' }}>{t('Wydarzeń')}</th></tr></thead>
                 <tbody>
                   {metrics.daily.map(day => (
                     <tr key={day.date}>

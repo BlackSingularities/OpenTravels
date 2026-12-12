@@ -15,6 +15,7 @@ import { EdAdd, EdBadge, EdDays, EdEmpty, EdLoading, EdRow, EdStep, fmtMoney, fm
 import FileDropArea from '../../components/ui/FileDropArea'
 import BookingFields, { bookingForm, bookingPayload, type BookingForm } from '../../components/forms/BookingFields'
 import { t, tn } from '../../i18n'
+import { CURRENCIES, MAIN } from '../../config/currency'
 
 interface StepAccommodationProps {
   travelId: string
@@ -23,7 +24,6 @@ interface StepAccommodationProps {
   tripStart?: string
 }
 
-const CURRENCIES = ['PLN', 'EUR', 'USD', 'GBP', 'NOK', 'SEK', 'DKK', 'CZK', 'CHF', 'HUF', 'RON']
 
 const CHECK_IN_TYPES = ['Recepcja', 'Samodzielne', 'Skrytka na klucz', 'Keypad', 'Inne']
 
@@ -289,7 +289,7 @@ export default function StepAccommodation({ travelId, onDataChange, tripStart }:
   }
 
   const nights = items.reduce((n, it) => n + accommodationNights(it), 0)
-  const costPln = sumPln(items, it => it.pricePln ?? (it.currency === 'PLN' ? Number(it.price) : null))
+  const costPln = sumPln(items, it => it.pricePln ?? (it.currency === MAIN ? Number(it.price) : null))
 
   return (
     <EdStep title={t('Noclegi')}
@@ -325,8 +325,8 @@ export default function StepAccommodation({ travelId, onDataChange, tripStart }:
               {n > 0 && <EdBadge>{n} {tn(n, 'noc', 'noce', 'nocy')}</EdBadge>}
               {actual && <EdBadge tone="info" title={t('Wpisane rzeczywiste zameldowanie lub wymeldowanie')}>{t('rzeczywiste')}</EdBadge>}
             </>}
-            price={item.price ? fmtMoney(Number(item.price), item.currency || 'PLN') : undefined}
-            priceNote={item.price && n > 1 ? `${fmtMoney(Math.round(Number(item.price) / n), item.currency || 'PLN')} / noc` : undefined}
+            price={item.price ? fmtMoney(Number(item.price), item.currency || MAIN) : undefined}
+            priceNote={item.price && n > 1 ? `${fmtMoney(Math.round(Number(item.price) / n), item.currency || MAIN)} / noc` : undefined}
             onOpen={() => openEdit(item)}
             onDuplicate={() => void handleDuplicate(item)}
             onDelete={(item._id ?? item.id) ? () => void handleDelete((item._id ?? item.id)!) : undefined} />

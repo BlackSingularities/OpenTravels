@@ -17,8 +17,8 @@ import {
 import { getTransportIcon } from '../../../utils/transportIcons'
 import BookingFields, { bookingForm, bookingPayload, type BookingForm } from '../../../components/forms/BookingFields'
 import { t } from '../../../i18n'
+import { CURRENCIES, MAIN } from '../../../config/currency'
 
-const CURRENCIES = ['PLN', 'EUR', 'USD', 'GBP', 'NOK', 'SEK', 'DKK', 'CZK', 'CHF', 'HUF', 'RON']
 // Canonical English slugs stored in the DB; Polish labels/icons come from constants.
 export const OTHER_TYPES = [...CANONICAL_TRANSPORT_TYPES]
 
@@ -56,7 +56,7 @@ const emptyOther = (type = 'train'): OtherForm => ({
   fromCoordinates: '', toCoordinates: '', timezone: '',
   departureDate: '', departureTime: '',
   arrivalDate: '', arrivalTime: '',
-  duration: '', distance: '', operator: '', price: '', currency: 'PLN', notes: '', segmentsText: '',
+  duration: '', distance: '', operator: '', price: '', currency: MAIN, notes: '', segmentsText: '',
   booking: bookingForm(),
   ticketFiles: [], existingTicketUrls: [],
 })
@@ -97,7 +97,7 @@ export default function OtherTransportTab({ travelId, ref, onToast }: KindTabPro
       distance: item.distance != null ? String(item.distance) : '',
       operator: item.operator ?? '',
       price: item.price != null ? String(item.price) : '',
-      currency: item.currency ?? 'PLN', notes: item.notes ?? '',
+      currency: item.currency ?? MAIN, notes: item.notes ?? '',
       booking: bookingForm(item),
       segmentsText: Array.isArray((item as any).segments) ? (item as any).segments.map((s: any) => `${s.mode ?? 'other'} | ${s.from ?? ''} | ${s.to ?? ''}`).join('\n') : '',
       ticketFiles: [],

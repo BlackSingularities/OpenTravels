@@ -20,6 +20,7 @@ import { isImageFile } from '../../utils/fileType'
 import FileDropArea from '../../components/ui/FileDropArea'
 import { EdAdd, EdBadge, EdChips, EdDays, EdEmpty, EdLoading, EdRow, EdStep, fmtMoney, sumPln, useEdToast } from '../../features/editor-kit/EditorKit'
 import { t, tn } from '../../i18n'
+import { MAIN } from '../../config/currency'
 
 interface StepExpensesProps {
   travelId: string
@@ -68,7 +69,7 @@ const emptyForm = (kind: Kind): ExpenseForm => ({
   country: '',
   coordinates: '',
   price: '',
-  currency: 'PLN',
+  currency: MAIN,
   paymentMethod: 'Karta',
   shop: '',
   recipient: '',
@@ -208,7 +209,7 @@ export default function StepExpenses({ travelId, tripStart }: StepExpensesProps)
       country: item.country ?? '',
       coordinates: Array.isArray(item.coordinates) ? item.coordinates.join(',') : (item.coordinates ?? ''),
       price: item.price != null ? String(item.price) : '',
-      currency: item.currency ?? 'PLN',
+      currency: item.currency ?? MAIN,
       paymentMethod: item.paymentMethod ?? 'Karta',
       shop: item.shop ?? '',
       recipient: item.recipient ?? '',
@@ -390,7 +391,7 @@ export default function StepExpenses({ travelId, tripStart }: StepExpensesProps)
   const needle = q.trim().toLocaleLowerCase('pl-PL')
   const visibleItems = items.filter(i => (filter === 'all' || i.kind === filter)
     && (!needle || [i.name, i.category, i.location, i.shop, i.recipient].join(' ').toLocaleLowerCase('pl-PL').includes(needle)))
-  const plnOf = (i: ExpenseItem) => i.pricePln ?? (i.currency === 'PLN' ? Number(i.price) : null)
+  const plnOf = (i: ExpenseItem) => i.pricePln ?? (i.currency === MAIN ? Number(i.price) : null)
   const totalPln = sumPln(items, plnOf)
   const actPln = sumPln(items.filter(i => i.kind === 'activity'), plnOf)
   const buyPln = sumPln(items.filter(i => i.kind === 'purchase'), plnOf)
@@ -451,8 +452,8 @@ export default function StepExpenses({ travelId, tripStart }: StepExpensesProps)
                 <Link2 size={11} />{linked.length} {tn(linked.length, 'przejazd', 'przejazdy', 'przejazdów')}{item.sharedCost ? ` ${t('· wspólny koszt')}` : ''}</EdBadge>}
               {photos > 0 && <EdBadge title={t('Podpięte zdjęcia')}><ImagePlus size={11} />{photos}</EdBadge>}
             </>}
-            price={item.price ? fmtMoney(Number(item.price), item.currency || 'PLN') : undefined}
-            priceNote={item.price && item.currency && item.currency !== 'PLN' && item.pricePln ? `≈ ${fmtMoney(Math.round(item.pricePln))}` : undefined}
+            price={item.price ? fmtMoney(Number(item.price), item.currency || MAIN) : undefined}
+            priceNote={item.price && item.currency && item.currency !== MAIN && item.pricePln ? `≈ ${fmtMoney(Math.round(item.pricePln))}` : undefined}
             onOpen={() => openEdit(item)}
             onDelete={() => void handleDelete(item)} />
         }} />

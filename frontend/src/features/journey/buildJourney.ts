@@ -17,6 +17,7 @@ import { effectiveCheckIn, effectiveCheckOut } from '../../utils/accommodation'
 import { byTakenTime } from '../../utils/photoOrder'
 import { normalizeTransportType } from '../../config/constants'
 import { t } from '../../i18n'
+import { MAIN } from '../../config/currency'
 
 export type CostCategory = 'transport' | 'stay' | 'activity' | 'food' | 'shopping'
 
@@ -134,8 +135,8 @@ const num = (v: unknown): number | null => {
 
 function money(amount: unknown, currency: string | undefined, pricePln: unknown): Money {
   const a = num(amount)
-  const cur = (currency || 'PLN').toUpperCase()
-  const pln = num(pricePln) ?? (a != null && cur === 'PLN' ? a : null)
+  const cur = (currency || MAIN).toUpperCase()
+  const pln = num(pricePln) ?? (a != null && cur === MAIN ? a : null)
   return { amount: a, currency: cur, pln: a === 0 ? 0 : pln }
 }
 
@@ -271,11 +272,11 @@ export function buildJourney({ travel, flights, carTrips, other, expenseItems, p
     const date = datePart(c.departureTime && c.departureTime.includes('T') ? c.departureTime : c.date)
     if (!date) continue
     const total = (num(c.tripCost) ?? 0) + (num(c.fuelCost) ?? 0)
-    const sameCurrency = !c.fuelCost || (c.tripCurrency || 'PLN') === (c.fuelCurrency || 'PLN')
+    const sameCurrency = !c.fuelCost || (c.tripCurrency || MAIN) === (c.fuelCurrency || MAIN)
     items.push({
       kind: 'car', id: `car-${c.id}`, date, time: timePart(c.departureTime), endTime: timePart(c.arrivalTime),
       car: c,
-      cost: money(total, sameCurrency ? c.tripCurrency : 'PLN', c.pricePln ?? (sameCurrency && (c.tripCurrency || 'PLN') === 'PLN' ? total : null)),
+      cost: money(total, sameCurrency ? c.tripCurrency : MAIN, c.pricePln ?? (sameCurrency && (c.tripCurrency || MAIN) === MAIN ? total : null)),
     })
   }
 

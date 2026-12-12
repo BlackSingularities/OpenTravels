@@ -16,6 +16,7 @@ import AppIcon from '../components/icons/AppIcon'
 import RegistryList, { byDateAsc, byDateDesc, byNumberDesc, type RegistryColumn } from '../components/registry/RegistryList'
 import { ItemIcon, categoryLabel } from '../components/expenses/ExpenseItemModal'
 import { locale, t } from '../i18n'
+import { MAIN } from '../config/currency'
 
 /** Activities and purchases (the unified expense-items table, `kind`). */
 
@@ -23,7 +24,7 @@ const isFood = (i: any) => ['jedzenie', 'food', 'restauracja'].includes(String(i
 /** Same hues as the journey: food green, purchases violet, everything else amber. */
 const tone = (i: any) => (isFood(i) ? 'var(--cat-food)' : i.kind === 'purchase' ? 'var(--cat-shopping)' : 'var(--cat-activity)')
 const pln = (i: any): number | null => {
-  const v = Number(i.pricePln ?? (String(i.currency || 'PLN').toUpperCase() === 'PLN' ? i.price : NaN))
+  const v = Number(i.pricePln ?? (String(i.currency || MAIN).toUpperCase() === MAIN ? i.price : NaN))
   return Number.isFinite(v) && v > 0 ? v : null
 }
 const thumb = (i: any): string | undefined => {
@@ -176,7 +177,7 @@ export default function AttractionsPage() {
         ]}
         ranges={[
           { key: 'date', label: t('Data'), kind: 'date', value: i => i.date },
-          { key: 'pln', label: 'zł', kind: 'number', value: pln },
+          { key: 'pln', label: MAIN, kind: 'number', value: pln },
         ]}
         layout={layout}
         tile={i => <ItemTile item={i} onOpen={() => open(i)} />}

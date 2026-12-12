@@ -15,6 +15,7 @@ import RouteMap, { greatCircle, toLatLng, type LatLng } from './RouteMap'
 import type { Photo } from '../../types'
 import QueuedImage from '../../components/ui/QueuedImage'
 import { locale, t, tn } from '../../i18n'
+import { MAIN } from '../../config/currency'
 
 // ── shared bits ─────────────────────────────────────────────────────────────
 
@@ -47,7 +48,7 @@ function avgSpeed(distanceKm?: unknown, minutes?: unknown): string | null {
 
 /** "9 USD · kurs 3,74" — the conversion the PLN figure came from. */
 function rateLine(cost: Money): string | null {
-  if (cost.currency === 'PLN' || cost.pln == null || !cost.amount) return null
+  if (cost.currency === MAIN || cost.pln == null || !cost.amount) return null
   const rate = cost.pln / cost.amount
   return `${formatCurrency(cost.amount, cost.currency)} · kurs ${rate.toLocaleString(locale, { maximumFractionDigits: 3 })}`
 }
@@ -79,7 +80,7 @@ function CostStub({ cost, label = t('Koszt'), note, children }: {
             {cost!.pln != null ? formatCurrency(cost!.pln) : formatCurrency(cost!.amount!, cost!.currency)}
           </strong>
           {rate && <span className="jr-stub-orig num">{rate}</span>}
-          {cost!.pln == null && cost!.currency !== 'PLN' && <span className="jr-stub-orig">{t('brak kursu PLN')}</span>}
+          {cost!.pln == null && cost!.currency !== MAIN && <span className="jr-stub-orig">{t('brak kursu {currency}', { currency: MAIN })}</span>}
         </>
       ) : (
         note && <strong className="jr-stub-amount is-empty">{note}</strong>
@@ -325,7 +326,7 @@ export function CarStrip({ item, onOpen, gps }: TicketProps<'car'>) {
       <CostStub cost={item.cost} label={t('Przejazd')}>
         {(trip > 0 && fuel > 0) && (
           <span className="jr-stub-split num">
-            {formatCurrency(trip, c.tripCurrency || 'PLN')} {t('+ paliwo')} {formatCurrency(fuel, c.fuelCurrency || 'PLN')}
+            {formatCurrency(trip, c.tripCurrency || MAIN)} {t('+ paliwo')} {formatCurrency(fuel, c.fuelCurrency || MAIN)}
           </span>
         )}
       </CostStub>

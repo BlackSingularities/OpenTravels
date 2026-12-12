@@ -20,6 +20,7 @@ import OperationAlert from '../components/ui/OperationAlert'
 import PlanConvertModal from '../components/planner/PlanConvertModal'
 import type { PlanDay, PlanSection, TravelPlan } from '../types/planner'
 import { t } from '../i18n'
+import { MAIN } from '../config/currency'
 
 const SECTION_NAV: Array<{ id: string; label: string }> = [
   { id: 'przeglad', label: t('Przegląd') },
@@ -250,7 +251,7 @@ export default function PlanViewPage() {
   }
 
   const meta = plan.meta ?? {}
-  const currency = meta.currency || 'PLN'
+  const currency = meta.currency || MAIN
   const itinerary = asArray(plan.itinerary)
   const dayCostData = itinerary.map(day => ({
     label: `D${day.day}`,
@@ -380,7 +381,7 @@ export default function PlanViewPage() {
           {asArray(plan.budget!.breakdown).length > 0 && (
             <div className="tab-table-container">
               <table className="tab-table">
-                <thead><tr><th>{t('Kategoria')}</th><th style={{ textAlign: 'right' }}>PLN</th><th>{t('Uwagi')}</th></tr></thead>
+                <thead><tr><th>{t('Kategoria')}</th><th style={{ textAlign: 'right' }}>{MAIN}</th><th>{t('Uwagi')}</th></tr></thead>
                 <tbody>
                   {asArray(plan.budget!.breakdown).map((entry, i) => (
                     <tr key={i}>

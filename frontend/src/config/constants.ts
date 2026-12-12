@@ -80,7 +80,13 @@ export function parseCoordInput(s?: string | null): [number, number] | undefined
 }
 
 // ── Unified "Wydatki" (expenses) — activity + purchase, one shared model ──────
-export const CURRENCIES = ['PLN', 'EUR', 'USD', 'GBP', 'NOK', 'SEK', 'DKK', 'CZK', 'CHF', 'HUF', 'RON']
+// The installation's main currency (see config/currency.ts). Guarded so the schema
+// generator can load this file outside a browser.
+const storedCurrency = typeof localStorage === 'undefined' ? null : localStorage.getItem('currency')
+export const MAIN_CURRENCY: string = storedCurrency && /^[A-Z]{3}$/.test(storedCurrency) ? storedCurrency : 'PLN'
+const COMMON_CURRENCIES = ['PLN', 'EUR', 'USD', 'GBP', 'CHF', 'CZK', 'HUF', 'RON', 'NOK', 'SEK', 'DKK', 'JPY', 'CAD', 'AUD', 'TRY', 'UAH']
+/** Currencies offered in the forms, the main one first. */
+export const CURRENCIES = [MAIN_CURRENCY, ...COMMON_CURRENCIES.filter(c => c !== MAIN_CURRENCY)]
 
 export const ACTIVITY_CATEGORIES = [
   'Muzeum', 'Restauracja', 'Atrakcja', 'Sport', 'Natura', 'Kultura', 'Wycieczka', 'Inne',

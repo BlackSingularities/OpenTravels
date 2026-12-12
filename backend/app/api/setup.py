@@ -3,6 +3,7 @@ from typing import Dict, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel
 from slowapi import Limiter
 from slowapi.util import get_remote_address
@@ -27,6 +28,7 @@ class SetupBody(BaseModel):
     baseUrl: str
     language: Literal["pl", "en"] = "pl"
     timezone: str = "Europe/Warsaw"
+    currency: str = "PLN"
 
 
 class InstanceBody(BaseModel):
@@ -35,6 +37,7 @@ class InstanceBody(BaseModel):
     baseUrl: Optional[str] = None
     language: Optional[str] = None
     timezone: Optional[str] = None
+    currency: Optional[str] = None
     backupDaily: Optional[bool] = None
     backupKeep: Optional[int] = None
     updateCheck: Optional[bool] = None
@@ -42,7 +45,7 @@ class InstanceBody(BaseModel):
 
 def _settings_view() -> dict:
     return {
-        **{k: instance.get(k) for k in ("mode", "access", "language", "timezone")},
+        **{k: instance.get(k) for k in ("mode", "access", "language", "timezone", "currency")},
         "baseUrl": instance.base_url(),
         "backupDaily": instance.flag("backup_daily"),
         "backupKeep": int(instance.get("backup_keep")),
@@ -61,6 +64,7 @@ async def describe(credentials: Optional[HTTPAuthorizationCredentials] = Depends
         "setupDone": instance.flag("setup_done"),
         "mode": instance.get("mode"),
         "language": instance.get("language"),
+        "currency": instance.main_currency(),
         "registration": instance.registration(),
         "passwordReset": modules.is_active("mail"),
         "minPassword": instance.min_password_length(),
@@ -89,7 +93,7 @@ async def create_instance(request: Request, body: SetupBody):
         instance.check_address(body.access, base_url)
         instance.save({
             "mode": body.mode, "access": body.access, "base_url": base_url,
-            "language": body.language, "timezone": body.timezone, "setup_done": False,
+            "language": body.language, "timezone": body.timezone, "currency": body.currency, "setup_done": False,
         })
     except instance.InstanceError as exc:
         raise HTTPException(422, str(exc))
@@ -117,6 +121,7 @@ async def update_instance(body: InstanceBody, _: User = Depends(get_admin_user))
         if external in changes:
             changes[internal] = changes.pop(external)
     previous_zone = instance.home_timezone()
+    previous_currency = instance.main_currency()
     try:
         if "access" in changes or "base_url" in changes:
             instance.check_address(
@@ -135,6 +140,10 @@ async def update_instance(body: InstanceBody, _: User = Depends(get_admin_user))
         # Library times were converted with the old zone; the next scan re-reads them.
         with db() as conn:
             conn.execute("UPDATE library_items SET index_rev=0")
+    if instance.main_currency() != previous_currency:
+        # Every stored amount in the main currency is recalculated from its own quote.
+        from ..services.currency_backfill import backfill_currency_conversions
+        await run_in_threadpool(backfill_currency_conversions)
     return _settings_view()
 
 

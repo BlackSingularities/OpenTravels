@@ -17,6 +17,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 
 from ..config import settings
+from ..instance import main_currency
 
 
 logger = logging.getLogger(__name__)
@@ -191,21 +192,31 @@ class CurrencyService:
         )
 
     def convert(self, amount: float, currency: str, expense_date: Optional[str] = None) -> Optional[dict]:
+        """Amount in the installation's main currency. NBP quotes everything in PLN,
+        so another main currency is a cross rate of two quotes from the same day."""
         try:
             numeric_amount = float(amount)
         except (TypeError, ValueError):
             return None
-        currency_upper = str(currency or "PLN").upper().strip()
-        quote = self.get_rate(currency_upper, expense_date)
-        if quote is None:
-            return None
+        base = main_currency()
+        currency_upper = str(currency or base).upper().strip()
         transaction_date = str(expense_date or "")[:10] or None
+        if currency_upper == base:
+            quote = {"rate": 1.0, "requestedDate": transaction_date, "effectiveDate": transaction_date, "source": base}
+            rate = 1.0
+        else:
+            quote = self.get_rate(currency_upper, expense_date)
+            base_quote = self.get_rate(base, expense_date)
+            if quote is None or base_quote is None or not base_quote.get("rate"):
+                return None
+            rate = float(quote["rate"]) / float(base_quote["rate"])
         return {
             "inputAmount": numeric_amount,
             "currency": currency_upper,
+            "base": base,
             "transactionDate": transaction_date,
-            "rate": float(quote["rate"]),
-            "amountPln": round(numeric_amount * float(quote["rate"]), 2),
+            "rate": round(rate, 6),
+            "amountPln": round(numeric_amount * rate, 2),
             "requestedDate": quote.get("requestedDate"),
             "effectiveDate": quote.get("effectiveDate"),
             "source": quote.get("source"),
@@ -213,7 +224,7 @@ class CurrencyService:
         }
 
     def convert_to_pln(self, amount: float, currency: str, expense_date: Optional[str] = None) -> float:
-        """Backward-compatible numeric API; new write paths should use ``convert``."""
+        """Amount in the main currency (the name is from when it was always PLN)."""
         conversion = self.convert(amount, currency, expense_date)
         if conversion is None:
             logger.warning("No exchange rate for %s on %s", currency, expense_date)

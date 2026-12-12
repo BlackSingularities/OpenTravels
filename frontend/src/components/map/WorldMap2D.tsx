@@ -12,6 +12,7 @@ import ClusterLayer, { type PointMarker } from './ClusterLayer'
 import MapDock, { type DockGroup } from './MapDock'
 import { parseCoords as pc, greatCircle, pinIcon, chipIcon, photoIcon, endpointIcon } from './mapVisuals'
 import { locale, t } from '../../i18n'
+import { MAIN } from '../../config/currency'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -366,7 +367,7 @@ function TransportRoute({ t: transport, showMarkers, gpsOnly }: { t: Transport; 
           <div className="map-pop__meta">
             {transport.departureTime ? <span><AppIcon name="calendar" /> {fd(transport.departureTime)}</span> : null}
             {transport.distance ? <span><AppIcon name="distance" /> {transport.distance} km</span> : null}
-            {transport.price ? <span className="map-pop__price"><AppIcon name="wallet" /> {transport.price} {transport.currency ?? 'PLN'}</span> : null}
+            {transport.price ? <span className="map-pop__price"><AppIcon name="wallet" /> {transport.price} {transport.currency ?? MAIN}</span> : null}
           </div>
           {transport.notes && <p className="map-pop__note">{transport.notes.length > 90 ? transport.notes.slice(0, 90) + '…' : transport.notes}</p>}
           {!track && <p className="map-pop__note">{t('* trasa przybliżona (brak GPS)')}</p>}
@@ -395,7 +396,7 @@ function AccPopup({ a }: { a: AccPin }) {
         {a.beds ? <span><AppIcon name="bed" /> {a.beds}</span> : null}
         {a.wifi ? <span><AppIcon name="wifi" /> {t('Wi-Fi')}</span> : null}
         {a.airConditioning ? <span><AppIcon name="settings" /> {t('Klima')}</span> : null}
-        {a.price ? <span className="map-pop__price"><AppIcon name="wallet" /> {a.price} {a.currency ?? 'PLN'}</span> : null}
+        {a.price ? <span className="map-pop__price"><AppIcon name="wallet" /> {a.price} {a.currency ?? MAIN}</span> : null}
       </div>
     </div>
   )
@@ -552,7 +553,7 @@ export default function WorldMap2D({
           {a.location && <p className="map-pop__sub">{a.location}</p>}
           <div className="map-pop__meta">
             {a.date ? <span><AppIcon name="calendar" /> {fd(a.date)}</span> : null}
-            {a.price ? <span className="map-pop__price"><AppIcon name="wallet" /> {a.price} {a.currency ?? 'PLN'}</span> : null}
+            {a.price ? <span className="map-pop__price"><AppIcon name="wallet" /> {a.price} {a.currency ?? MAIN}</span> : null}
           </div>
         </div>
       ), 30)
@@ -565,7 +566,7 @@ export default function WorldMap2D({
           {a.location && <p className="map-pop__sub">{a.location}</p>}
           <div className="map-pop__meta">
             {a.date ? <span><AppIcon name="calendar" /> {fd(a.date)}</span> : null}
-            {a.price ? <span className="map-pop__price"><AppIcon name="wallet" /> {a.price} {a.currency ?? 'PLN'}</span> : null}
+            {a.price ? <span className="map-pop__price"><AppIcon name="wallet" /> {a.price} {a.currency ?? MAIN}</span> : null}
           </div>
         </div>
       ), 30)
@@ -601,7 +602,7 @@ export default function WorldMap2D({
           {s.shop && <p className="map-pop__sub"><AppIcon name="store" /> {s.shop}</p>}
           <div className="map-pop__meta">
             {s.date ? <span><AppIcon name="calendar" /> {fd(s.date)}</span> : null}
-            {s.price ? <span className="map-pop__price"><AppIcon name="wallet" /> {s.price} {s.currency ?? 'PLN'}</span> : null}
+            {s.price ? <span className="map-pop__price"><AppIcon name="wallet" /> {s.price} {s.currency ?? MAIN}</span> : null}
           </div>
         </div>
       ), 20)

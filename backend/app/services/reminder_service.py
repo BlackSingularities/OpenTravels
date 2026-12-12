@@ -24,6 +24,7 @@ from ..i18n import t
 from . import notify_service
 from .canonical import effective_checkin, effective_checkout
 from .user_service import _decrypt_setting, _encrypt_setting, get_effective_user_id, get_user_by_id
+from ..instance import main_currency
 
 logger = logging.getLogger(__name__)
 
@@ -237,7 +238,7 @@ def _missing_nights(trip: dict, today: date) -> list[date]:
 
 
 def _money(amount, currency) -> str:
-    return f"{float(amount):g} {currency or 'PLN'}"
+    return f"{float(amount):g} {currency or main_currency()}"
 
 
 def _documents(user_id: int) -> list[dict]:

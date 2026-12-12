@@ -8,6 +8,7 @@ import { EXPENSE_CATEGORIES } from '../../config/constants'
 import { CreditCard, TrendingUp, Hash } from 'lucide-react'
 import EmptyState from '../../components/ui/EmptyState'
 import { t } from '../../i18n'
+import { MAIN } from '../../config/currency'
 
 interface Props { travelId: string; day?: string | null }
 
@@ -61,7 +62,7 @@ export default function ExpensesTab({ travelId, day = null }: Props) {
           <CreditCard size={22} style={{ color: 'var(--accent-primary)' }} />
           <div>
             <div className="overview-value">{formatCurrency(total)}</div>
-            <div className="overview-label">{t('Łącznie (PLN)')}</div>
+            <div className="overview-label">{t('Łącznie ({currency})', { currency: MAIN })}</div>
           </div>
         </div>
         <div className="overview-card">
@@ -159,7 +160,7 @@ export default function ExpensesTab({ travelId, day = null }: Props) {
                   <th>{t('Data')}</th>
                   <th>{t('Metoda')}</th>
                   <th style={{ textAlign: 'right' }}>{t('Kwota')}</th>
-                  <th style={{ textAlign: 'right' }}>PLN</th>
+                  <th style={{ textAlign: 'right' }}>{MAIN}</th>
                 </tr>
               </thead>
               <tbody>
@@ -180,7 +181,7 @@ export default function ExpensesTab({ travelId, day = null }: Props) {
                       <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{t(e.paymentMethod ?? '—')}</td>
                       <td style={{ textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 600 }}>{formatCurrency(e.amount, e.currency)}</td>
                       <td style={{ textAlign: 'right', whiteSpace: 'nowrap', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-                        {e.currency !== 'PLN' ? formatCurrency(e.amountPln) : ''}
+                        {e.currency !== MAIN ? formatCurrency(e.amountPln) : ''}
                       </td>
                     </tr>
                   )
@@ -211,7 +212,7 @@ export default function ExpensesTab({ travelId, day = null }: Props) {
                       <span className="transport-card-amount">
                         {formatCurrency(e.amount, e.currency)}
                       </span>
-                      {e.currency !== 'PLN' && (
+                      {e.currency !== MAIN && (
                         <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
                           {formatCurrency(e.amountPln)} PLN
                         </span>

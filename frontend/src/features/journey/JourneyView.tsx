@@ -27,6 +27,7 @@ import {
 import { ActivityCard, ArrivalRow, CarStrip, CheckoutRow, FlightPass, PurchaseReceipt, RideTicket, StayCard, formatMinutes, km } from './tickets'
 import QueuedImage from '../../components/ui/QueuedImage'
 import { locale, t, tn } from '../../i18n'
+import { MAIN } from '../../config/currency'
 
 /** Recorded GPS tracks keyed like journey item ids: flight-<id>, ride-<id>, car-<id>. */
 type GpsIndex = Map<string, LatLng[]>
@@ -844,10 +845,10 @@ function TripReceipt({ travel, journey }: { travel: Travel; journey: Journey }) 
         <dl className="jr-paper-avgs">
           <div><dt>{t('Na dzień')}</dt><dd className="num">{plnShort(timer.costPln / inRange)}</dd></div>
           {timer.nights > 0 && <div><dt>{t('Nocleg / noc')}</dt><dd className="num">{plnShort(timer.byCategory.stay / timer.nights)}</dd></div>}
-          {timer.distanceKm > 0 && <div><dt>{t('Transport / km')}</dt><dd className="num">{(timer.byCategory.transport / timer.distanceKm).toLocaleString(locale, { maximumFractionDigits: 2 })} zł</dd></div>}
+          {timer.distanceKm > 0 && <div><dt>{t('Transport / km')}</dt><dd className="num">{(timer.byCategory.transport / timer.distanceKm).toLocaleString(locale, { maximumFractionDigits: 2 })} {MAIN}</dd></div>}
         </dl>
         {journey.days.some(d => d.hasUnconverted) && (
-          <p className="jr-paper-note">{t('* część pozycji w obcej walucie nie ma przeliczenia na PLN i nie weszła do sumy.')}</p>
+          <p className="jr-paper-note">{t('* część pozycji w obcej walucie nie ma przeliczenia na {currency} i nie weszła do sumy.', { currency: MAIN })}</p>
         )}
       </div>
     </section>

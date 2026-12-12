@@ -23,6 +23,7 @@ import QueuedImage from '../../components/ui/QueuedImage'
 import { purchaseCategoryIcon } from '../../config/purchaseIcons'
 import { JourneyHero } from '../../features/journey/JourneyView'
 import { t, tn } from '../../i18n'
+import { MAIN } from '../../config/currency'
 
 interface Props { travel: any; travelId: string; onOpenPhotos?: () => void; onPickDay?: (date: string) => void }
 
@@ -65,12 +66,12 @@ function catCfg(cat: string) {
 function storedPlnCost(item: any): number {
   if (item?.pricePln != null && Number.isFinite(Number(item.pricePln))) return Number(item.pricePln)
   if (item?.tripCost != null || item?.rentalCost != null || item?.fuelCost != null) {
-    const tripCurrency = String(item.tripCurrency || item.currency || 'PLN').toUpperCase()
-    const fuelCurrency = String(item.fuelCurrency || 'PLN').toUpperCase()
-    if (tripCurrency !== 'PLN' || fuelCurrency !== 'PLN') return 0
+    const tripCurrency = String(item.tripCurrency || item.currency || MAIN).toUpperCase()
+    const fuelCurrency = String(item.fuelCurrency || MAIN).toUpperCase()
+    if (tripCurrency !== MAIN || fuelCurrency !== MAIN) return 0
     return Number(item.tripCost ?? item.rentalCost ?? 0) + Number(item.fuelCost ?? 0)
   }
-  return String(item?.currency || 'PLN').toUpperCase() === 'PLN' ? Number(item?.price ?? 0) : 0
+  return String(item?.currency || MAIN).toUpperCase() === MAIN ? Number(item?.price ?? 0) : 0
 }
 
 function MetricIcon({ icon: Icon, size = 15 }: { icon: LucideIcon; size?: number }) {
@@ -104,7 +105,7 @@ function DonutChart({ total, segments }: {
       </svg>
       <div className="donut-center">
         <div className="donut-center-value">{formatCurrency(total)}</div>
-        <div className="donut-center-label">PLN</div>
+        <div className="donut-center-label">{MAIN}</div>
       </div>
     </div>
   )
@@ -491,7 +492,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos, onPickDay 
               <div className="stat-emoji"><Wallet /></div>
               <div className="stat-content">
                 <div className="stat-value">{formatCurrency(totalPln)}</div>
-                <div className="stat-label">{t('PLN wydano')}</div>
+                <div className="stat-label">{t('{currency} wydano', { currency: MAIN })}</div>
               </div>
             </div>
             <div className="stat-card gradient-primary">
@@ -533,7 +534,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos, onPickDay 
                           </div>
                         </div>
                         <div className="budget-expense-amount">
-                          {exp.currency && exp.currency !== 'PLN'
+                          {exp.currency && exp.currency !== MAIN
                             ? `${formatCurrency(exp.amount, exp.currency)} (≈ ${formatCurrency(exp.amountPln)})`
                             : formatCurrency(exp.amountPln ?? exp.amount)
                           }
@@ -735,14 +736,14 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos, onPickDay 
               <div className="stat-emoji"><Gift /></div>
               <div className="stat-content">
                 <div className="stat-value">{formatCurrency(totalSouvenirPln)}</div>
-                <div className="stat-label">{t('PLN wydano')}</div>
+                <div className="stat-label">{t('{currency} wydano', { currency: MAIN })}</div>
               </div>
             </div>
             <div className="stat-card gradient-tertiary">
               <div className="stat-emoji"><Calculator /></div>
               <div className="stat-content">
                 <div className="stat-value">{formatCurrency(avgSouvenirPln)}</div>
-                <div className="stat-label">{t('PLN średnio')}</div>
+                <div className="stat-label">{t('{currency} średnio', { currency: MAIN })}</div>
               </div>
             </div>
           </div>

@@ -1,6 +1,7 @@
 import { t } from '../../i18n'
 import type { BookingInfo } from '../../types'
 import { formatCurrency, formatDate } from '../../utils/formatters'
+import { MAIN } from '../../config/currency'
 
 export interface BookingForm { bookingRef: string; paymentDue: string; amountDue: string; freeCancelUntil: string; checkInOpens: string }
 
@@ -21,7 +22,7 @@ export const bookingPayload = (f: BookingForm, flight = false) => ({
 export const bookingRows = (item: BookingInfo, currency?: string): [string, string][] => ([
   [t('Numer rezerwacji'), text(item.bookingRef)],
   [t('Termin płatności'), item.paymentDue ? formatDate(item.paymentDue) : ''],
-  [t('Kwota do zapłaty'), item.amountDue ? formatCurrency(item.amountDue, currency || 'PLN') : ''],
+  [t('Kwota do zapłaty'), item.amountDue ? formatCurrency(item.amountDue, currency || MAIN) : ''],
   [t('Darmowe anulowanie do'), item.freeCancelUntil ? formatDate(item.freeCancelUntil, 'dd-MM-yyyy HH:mm') : ''],
   [t('Otwarcie odprawy'), item.checkInOpens ? formatDate(item.checkInOpens, 'dd-MM-yyyy HH:mm') : ''],
 ] as [string, string][]).filter(([, value]) => value)

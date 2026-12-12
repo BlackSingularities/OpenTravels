@@ -13,8 +13,8 @@ import type { KindTabProps } from './kindTab'
 import type { GpxStats } from '../../../types'
 import BookingFields, { bookingForm, bookingPayload, type BookingForm } from '../../../components/forms/BookingFields'
 import { t } from '../../../i18n'
+import { CURRENCIES, MAIN } from '../../../config/currency'
 
-const CURRENCIES = ['PLN', 'EUR', 'USD', 'GBP', 'NOK', 'SEK', 'DKK', 'CZK', 'CHF', 'HUF', 'RON']
 
 interface CarForm {
   from: string; to: string
@@ -35,7 +35,7 @@ const emptyCar = (): CarForm => ({
   arrivalDate: '', arrivalTime: '',
   vehicle: '', owner: '', driver: '',
   fromCoordinates: '', toCoordinates: '',
-  distance: '', tripCost: '', tripCurrency: 'EUR', fuelCost: '', fuelCurrency: 'PLN', notes: '',
+  distance: '', tripCost: '', tripCurrency: 'EUR', fuelCost: '', fuelCurrency: MAIN, notes: '',
   booking: bookingForm(),
   ticketFiles: [], existingTicketUrls: [],
 })
@@ -75,7 +75,7 @@ export default function CarTripsTab({ travelId, ref, onToast }: KindTabProps<Car
       tripCost: item.tripCost != null ? String(item.tripCost) : '',
       tripCurrency: item.tripCurrency ?? 'EUR',
       fuelCost: item.fuelCost != null ? String(item.fuelCost) : '',
-      fuelCurrency: item.fuelCurrency ?? 'PLN',
+      fuelCurrency: item.fuelCurrency ?? MAIN,
       notes: item.notes ?? '',
       booking: bookingForm(item),
       ticketFiles: [],

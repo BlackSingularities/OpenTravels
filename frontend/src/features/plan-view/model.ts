@@ -1,5 +1,6 @@
 import type { PlanViewDoc, PvDay, PvFacts, PvItem, PvMode, PvPoint } from './types'
 import { locale, t, tn } from '../../i18n'
+import { MAIN } from '../../config/currency'
 
 export const MODE_LABEL: Record<PvMode, string> = {
   walk: t('Pieszo'), train: t('Pociąg'), bus: t('Autobus'), ferry: t('Prom'), metro: t('Metro'), tram: t('Tramwaj'),
@@ -117,7 +118,7 @@ export function budget(view: PlanViewDoc, people: number): { rows: Budget[]; unk
 /** What is already paid for — the trip's real records. */
 export function bookedCosts(facts: PvFacts) {
   const map = new Map<string, number>()
-  const add = (p?: number, c?: string) => { if (p) map.set(c || 'PLN', (map.get(c || 'PLN') ?? 0) + p) }
+  const add = (p?: number, c?: string) => { if (p) map.set(c || MAIN, (map.get(c || MAIN) ?? 0) + p) }
   facts.flights.forEach(f => add(f.price, f.currency))
   facts.stays.forEach(s => add(s.price, s.currency))
   facts.transports.forEach(value => add(value.price, value.currency))

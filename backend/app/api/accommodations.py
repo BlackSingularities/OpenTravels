@@ -6,6 +6,7 @@ from ..services.user_service import User
 from ..services.data_service import get_data_service
 from ..services.currency_service import currency_service
 from ..services.canonical import effective_checkin
+from ..instance import main_currency
 
 router = APIRouter(prefix="/api/accommodations", tags=["accommodations"])
 
@@ -15,14 +16,14 @@ def _with_pln(item: dict) -> dict:
         price = float(item.get("price")) if item.get("price") is not None else None
     except (TypeError, ValueError):
         price = None
-    currency = item.get("currency", "PLN")
+    currency = item.get("currency", main_currency())
     date = (effective_checkin(item) or "")[:10] or None
     if item.get("pricePln") is not None:
         try:
             return {**item, "pricePln": float(item["pricePln"])}
         except (TypeError, ValueError):
             return dict(item)
-    if not price or str(currency).upper() == "PLN":
+    if not price or str(currency).upper() == main_currency():
         return {**item, "pricePln": price}
     # Legacy-only fallback. New and backfilled records already carry pricePln,
     # so the normal read path performs no conversion and no network request.

@@ -8,6 +8,7 @@ import { useEffect, useLayoutEffect, lazy, Suspense } from 'react'
 import ModuleGate from './components/ModuleGate'
 import { useInstance } from './hooks/useInstance'
 import { adoptInstanceLang, t } from './i18n'
+import { adoptInstanceCurrency } from './config/currency'
 import BrandLogo from './components/brand/BrandLogo'
 
 const LoginPage = lazy(() => import('./pages/LoginPage'))
@@ -85,7 +86,9 @@ function InstanceGate() {
   const { data, isError, refetch } = useInstance()
   const { token, isAdmin } = useAuthStore()
   const { pathname } = useLocation()
-  useEffect(() => { if (data && !data.setupRequired) adoptInstanceLang(data.language) }, [data])
+  useEffect(() => {
+    if (data && !data.setupRequired) { adoptInstanceLang(data.language); adoptInstanceCurrency(data.currency) }
+  }, [data])
 
   if (!data) return isError
     ? <div className="app-offline"><p>{t('Serwer nie odpowiada.')}</p><button type="button" className="btn-primary" onClick={() => refetch()}>{t('Spróbuj ponownie')}</button></div>

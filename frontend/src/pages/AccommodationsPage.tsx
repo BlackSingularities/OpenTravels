@@ -14,6 +14,7 @@ import ImageWithFallback from '../components/ui/ImageWithFallback'
 import RegistryList, { byDateAsc, byDateDesc, byNumberDesc, type RegistryColumn } from '../components/registry/RegistryList'
 import { accommodationAddress, pricePerNightPln } from '../components/accommodation/AccommodationModal'
 import { locale, t } from '../i18n'
+import { MAIN } from '../config/currency'
 
 /** A stay with the figures every tile, sort and sum needs, computed once. */
 interface StayRow {
@@ -36,7 +37,7 @@ const day = (v: string) => (v ? formatDate(v.slice(0, 10), 'd MMM') : '—')
 
 function toRow(acc: any, i: number): StayRow {
   const nights = accommodationNights(acc)
-  const pln = Number(acc.pricePln ?? (String(acc.currency || 'PLN').toUpperCase() === 'PLN' ? acc.price : NaN))
+  const pln = Number(acc.pricePln ?? (String(acc.currency || MAIN).toUpperCase() === MAIN ? acc.price : NaN))
   return {
     acc,
     key: String(acc.id ?? `${acc.travelId}-${acc.name}-${i}`),
@@ -87,7 +88,7 @@ function StayTile({ row, onOpen }: { row: StayRow; onOpen: () => void }) {
         {acc.travelName && <span className="reg-fact reg-trip"><AppIcon name="trips" size={12} />{acc.travelName}</span>}
         {acc.price ? (
           <span className="reg-price num">
-            {formatPriceWithPln(acc.price, acc.currency || 'PLN', acc.pricePln)}
+            {formatPriceWithPln(acc.price, acc.currency || MAIN, acc.pricePln)}
             {row.perNight && <small>{formatCurrency(row.perNight)} {t('/ noc')}</small>}
           </span>
         ) : null}
@@ -125,7 +126,7 @@ export default function AccommodationsPage() {
     { label: t('Usługodawca'), cell: r => r.acc.provider || '—' },
     { label: t('Podróż'), cell: r => r.acc.travelName || '—' },
     { label: t('Za noc'), num: true, cell: r => (r.perNight ? formatCurrency(r.perNight) : '—') },
-    { label: t('Koszt'), num: true, cell: r => (r.acc.price ? formatPriceWithPln(r.acc.price, r.acc.currency || 'PLN', r.acc.pricePln) : '—') },
+    { label: t('Koszt'), num: true, cell: r => (r.acc.price ? formatPriceWithPln(r.acc.price, r.acc.currency || MAIN, r.acc.pricePln) : '—') },
   ]
 
   return (
@@ -172,7 +173,7 @@ export default function AccommodationsPage() {
         ranges={[
           { key: 'date', label: t('Zameldowanie'), kind: 'date', value: r => r.checkIn },
           { key: 'nights', label: t('Noce'), kind: 'number', value: r => r.nights },
-          { key: 'pln', label: 'zł', kind: 'number', value: r => r.pln },
+          { key: 'pln', label: MAIN, kind: 'number', value: r => r.pln },
         ]}
         layout={layout}
         tile={r => <StayTile row={r} onOpen={() => openEntity({ kind: 'accommodation', record: r.acc })} />}

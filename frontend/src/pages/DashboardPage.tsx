@@ -17,6 +17,7 @@ import { useTopBarSlot } from '../hooks/useTopBarSlot'
 import BarStats from '../components/ui/BarStats'
 import type { AppIconName } from '../components/icons/AppIcon'
 import { locale, t, tn } from '../i18n'
+import { MAIN } from '../config/currency'
 
 function CountUp({ value }: { value: number }) {
   const v = useCountUp(value)
@@ -72,7 +73,7 @@ export default function DashboardPage() {
         { icon: 'distance', value: Math.round(stats.general.totalDistanceKm), label: t('Kilometrów') },
         { icon: 'camera', value: stats.photos.total, label: t('Zdjęć') },
         { icon: 'gift', value: stats.general.totalSouvenirs ?? 0, label: t('Zakupów') },
-        { icon: 'wallet', value: Math.round(stats.financial.totalPln), label: t('PLN wydano') },
+        { icon: 'wallet', value: Math.round(stats.financial.totalPln), label: t('{currency} wydano', { currency: MAIN }) },
       ]
     : null
 
@@ -147,7 +148,7 @@ export default function DashboardPage() {
                       <span className="stat-highlight"><strong>{cont.totalDays}</strong> {pluralizeDni(cont.totalDays)}</span>
                       <span>{cont.countriesCount} {tn(cont.countriesCount, 'kraj', 'kraje', 'krajów')}</span>
                       <span>{cont.travels} {pluralizePodrozy(cont.travels)}</span>
-                      <span>{Math.round(cont.totalExpenses).toLocaleString(locale)} PLN</span>
+                      <span>{Math.round(cont.totalExpenses).toLocaleString(locale)} {MAIN}</span>
                     </div>
                   </div>
                 </div>

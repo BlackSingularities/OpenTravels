@@ -1,6 +1,7 @@
 import { format, parseISO } from 'date-fns'
 import { enGB, pl } from 'date-fns/locale'
 import { lang, locale, tn } from '../i18n'
+import { MAIN } from '../config/currency'
 
 export function formatDate(dateStr?: string, fmt = 'dd-MM-yyyy'): string {
   if (!dateStr) return '—'
@@ -37,7 +38,7 @@ export function formatDistance(km?: number): string {
   return new Intl.NumberFormat(locale).format(Math.round(km)) + ' km'
 }
 
-export function formatCurrency(amount?: number, currency = 'PLN'): string {
+export function formatCurrency(amount?: number, currency = MAIN): string {
   if (amount == null) return '—'
   const decimals = Math.abs(amount - Math.round(amount)) < 0.005 ? 0 : 2
   return new Intl.NumberFormat(locale, {
@@ -48,19 +49,20 @@ export function formatCurrency(amount?: number, currency = 'PLN'): string {
   }).format(amount)
 }
 
+/** Amount in the main currency (`pricePln` and sums). */
 export function formatPln(amount?: number): string {
-  return formatCurrency(amount, 'PLN')
+  return formatCurrency(amount, MAIN)
 }
 
 export function formatPriceWithPln(
   amount?: number,
-  currency = 'PLN',
+  currency = MAIN,
   pricePln?: number,
 ): string {
   if (amount == null || amount === 0) return '—'
-  if (!currency || currency === 'PLN') return formatCurrency(amount, 'PLN')
+  if (!currency || currency === MAIN) return formatCurrency(amount, MAIN)
   if (pricePln != null && pricePln > 0)
-    return `${formatCurrency(pricePln, 'PLN')} (≈ ${formatCurrency(amount, currency)})`
+    return `${formatCurrency(pricePln, MAIN)} (≈ ${formatCurrency(amount, currency)})`
   return formatCurrency(amount, currency)
 }
 
@@ -75,11 +77,11 @@ export function transportDisplayPrice(
   item?: { linkedAttractionPrice?: number; linkedAttractionCurrency?: string },
 ): { text: string; fromAttraction: boolean } {
   if (price > 0) {
-    return { text: formatPriceWithPln(price, currency || 'PLN', pricePln), fromAttraction: false }
+    return { text: formatPriceWithPln(price, currency || MAIN, pricePln), fromAttraction: false }
   }
   if (item?.linkedAttractionPrice) {
     return {
-      text: formatPriceWithPln(item.linkedAttractionPrice, item.linkedAttractionCurrency || 'PLN'),
+      text: formatPriceWithPln(item.linkedAttractionPrice, item.linkedAttractionCurrency || MAIN),
       fromAttraction: true,
     }
   }

@@ -32,3 +32,6 @@ export const errorText = (err: unknown, fallback: string): string => {
   const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail
   return typeof detail === 'string' ? t(detail) : fallback
 }
+
+/** Main-currency choices: currencies with a daily NBP quote that people commonly keep accounts in. */
+export const CURRENCY_CHOICES = ['PLN', 'EUR', 'USD', 'GBP', 'CHF', 'CZK', 'HUF', 'RON', 'NOK', 'SEK', 'DKK', 'CAD', 'AUD', 'JPY', 'UAH', 'TRY']

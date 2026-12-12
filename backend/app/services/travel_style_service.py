@@ -12,6 +12,7 @@ from typing import Any, Optional
 from .canonical import effective_checkin, effective_checkout, provider_of, visited_cities
 from .data_service import get_data_service
 from .expense_aggregator import build_all_expenses
+from ..instance import main_currency
 
 
 def _num(value: Any) -> float:
@@ -99,7 +100,7 @@ def build_style_profile(user_id: int) -> dict:
     cities = Counter(entry["city"] for t in travels for entry in visited_cities(t) if entry.get("city"))
     party_sizes = [len(t.get("participants") or []) for t in travels if t.get("participants")]
     accommodation_prices = [
-        _num(acc.get("pricePln") or (acc.get("price") if str(acc.get("currency") or "PLN").upper() == "PLN" else 0))
+        _num(acc.get("pricePln") or (acc.get("price") if str(acc.get("currency") or main_currency()).upper() == main_currency() else 0))
         for acc in accommodations if acc.get("price")
     ]
 
@@ -183,7 +184,7 @@ def _signals(profile: dict) -> list[str]:
         elif pace["activitiesPerDay"] < 1:
             out.append(f"Spokojne tempo, średnio {pl(pace['activitiesPerDay'], 2)} punktu dziennie.")
     if budget["avgPerDayPln"]:
-        out.append(f"Średni koszt dnia: {budget['avgPerDayPln']:.0f} PLN.")
+        out.append(f"Średni koszt dnia: {budget['avgPerDayPln']:.0f} {main_currency()}.")
     for entry in budget["categoryShare"][:2]:
         if entry["share"] >= 0.25:
             out.append(f"Duży udział kategorii „{entry['category']}” w budżecie ({entry['share'] * 100:.0f}%).")

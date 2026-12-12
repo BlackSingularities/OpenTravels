@@ -8,6 +8,7 @@ import OperationAlert from '../ui/OperationAlert'
 import type { PlanConvertSelection, TravelPlan } from '../../types/planner'
 import type { TravelSummary } from '../../types'
 import { t } from '../../i18n'
+import { MAIN } from '../../config/currency'
 
 interface Props {
   plan: TravelPlan
@@ -114,7 +115,7 @@ export default function PlanConvertModal({ plan, onClose, onConverted }: Props) 
     }
   }
 
-  const currency = plan.meta?.currency || 'PLN'
+  const currency = plan.meta?.currency || MAIN
 
   return (
     <div className="plan-convert-backdrop" role="dialog" aria-modal="true" onClick={onClose}>

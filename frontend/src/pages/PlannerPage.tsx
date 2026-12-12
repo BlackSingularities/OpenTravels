@@ -17,6 +17,7 @@ import EmptyState from '../components/ui/EmptyState'
 import { confirm } from '../components/ui/confirm'
 import type { PlanRequest } from '../types/planner'
 import { t } from '../i18n'
+import { MAIN } from '../config/currency'
 
 const PACES: Array<{ id: PlanRequest['pace']; label: string; hint: string }> = [
   { id: 'spokojne', label: t('Spokojne'), hint: t('1–2 punkty dziennie') },
@@ -149,7 +150,7 @@ export default function PlannerPage() {
 
           <div className="planner-field-grid">
             <div className="field">
-              <label htmlFor="planner-budget-day">{t('Budżet na dzień (PLN)')}</label>
+              <label htmlFor="planner-budget-day">{t('Budżet na dzień ({currency})', { currency: MAIN })}</label>
               <input
                 id="planner-budget-day" type="number" min={0}
                 placeholder={profile?.budget?.avgPerDayPln ? t('Twoja średnia: {avgPerDayPln}', { avgPerDayPln: Math.round(profile.budget.avgPerDayPln) }) : undefined}
@@ -157,7 +158,7 @@ export default function PlannerPage() {
               />
             </div>
             <div className="field">
-              <label htmlFor="planner-budget-total">{t('Albo budżet całkowity (PLN)')}</label>
+              <label htmlFor="planner-budget-total">{t('Albo budżet całkowity ({currency})', { currency: MAIN })}</label>
               <input
                 id="planner-budget-total" type="number" min={0}
                 value={form.budgetTotalPln ?? ''} onChange={e => set('budgetTotalPln', Number(e.target.value) || undefined)}

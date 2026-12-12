@@ -1,6 +1,7 @@
 import type { PlanBlock, PlanBlockType, PlanLegOption, PlanMapLeg, PlanPlaceKind, PlanTransportMode, TravelPlan } from '../../types'
 import { planId } from '../../components/travel/plan/planImport'
 import { locale, t } from '../../i18n'
+import { MAIN } from '../../config/currency'
 
 export const blockId = () => planId('blk')
 
@@ -22,7 +23,7 @@ export function newBlock(type: PlanBlockType, people = 1): PlanBlock {
     case 'callout': return { id, type, md: '', tone: 'tip' }
     case 'days': return { id, type, title: t('Rozpiska dni'), rows: [] }
     case 'checklist': return { id, type, title: t('Przygotowania'), items: [{ id: planId('it'), text: '', done: false }] }
-    case 'map': return { id, type, title: t('Mapka wyjazdu'), places: [], legs: [], people: Math.max(1, people), currency: 'PLN' }
+    case 'map': return { id, type, title: t('Mapka wyjazdu'), places: [], legs: [], people: Math.max(1, people), currency: MAIN }
     case 'divider': return { id, type }
     case 'image': return { id, type, title: t('Wycinki'), images: [], md: '', layout: 'grid' }
     case 'sheet': return {

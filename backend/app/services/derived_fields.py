@@ -22,6 +22,7 @@ from typing import Optional
 from ..config import settings
 from .canonical import effective_checkin
 from .currency_service import currency_service
+from ..instance import main_currency
 
 # Optional heavy dependency — degrade gracefully when it is not installed so the
 # app never depends on it being present.
@@ -130,6 +131,7 @@ def _conversion_matches(conversion, amount: float, currency: str, transaction_da
         and conversion.get("transactionDate") == transaction_date
         and conversion.get("amountPln") is not None
         and conversion.get("rate") is not None
+        and str(conversion.get("base") or "PLN") == main_currency()
     )
 
 
@@ -146,7 +148,7 @@ def _apply_price_conversion(data: dict, price, currency, transaction_date) -> No
         data.pop("currencyConversion", None)
         return
 
-    code = str(currency or "PLN").upper().strip()
+    code = str(currency or main_currency()).upper().strip()
     date_key = _transaction_date(transaction_date)
     existing = data.get("currencyConversion")
     if _conversion_matches(existing, amount, code, date_key):
@@ -170,8 +172,8 @@ def _apply_car_conversions(data: dict) -> None:
     date_key = _transaction_date(data.get("date") or data.get("departureTime"))
     trip_cost = _to_float_or_zero(data.get("tripCost") or data.get("rentalCost"))
     fuel_cost = _to_float_or_zero(data.get("fuelCost"))
-    trip_currency = str(data.get("tripCurrency") or data.get("currency") or "PLN").upper().strip()
-    fuel_currency = str(data.get("fuelCurrency") or "PLN").upper().strip()
+    trip_currency = str(data.get("tripCurrency") or data.get("currency") or main_currency()).upper().strip()
+    fuel_currency = str(data.get("fuelCurrency") or main_currency()).upper().strip()
 
     if not trip_cost and not fuel_cost:
         data.pop("pricePln", None)

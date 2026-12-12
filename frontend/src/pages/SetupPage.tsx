@@ -8,7 +8,7 @@ import { BASE_PATH } from '../config/env'
 import { queryKeys } from '../config/queryKeys'
 import ChoiceCards from '../features/instance/ChoiceCards'
 import ModuleSwitches from '../features/instance/ModuleSwitches'
-import { ACCESS, MODES, TIMEZONES, browserTimezone, errorText } from '../features/instance/options'
+import { ACCESS, CURRENCY_CHOICES, MODES, TIMEZONES, browserTimezone, errorText } from '../features/instance/options'
 import { useInstance } from '../hooks/useInstance'
 import { lang, setLang, t } from '../i18n'
 import { useAuthStore } from '../stores/authStore'
@@ -24,7 +24,7 @@ const STEPS = [...ESSENTIAL, t('Zdjęcia i trasy'), t('AI'), t('Poczta'), t('Kop
 type Draft = Omit<SetupBody, 'password' | 'language'>
 
 const emptyDraft = (): Draft => ({
-  username: '', email: '', mode: 'solo', access: 'lan', timezone: browserTimezone(),
+  username: '', email: '', mode: 'solo', access: 'lan', timezone: browserTimezone(), currency: lang === 'pl' ? 'PLN' : 'EUR',
   baseUrl: window.location.origin + BASE_PATH.replace(/\/$/, ''),
 })
 
@@ -128,6 +128,12 @@ function Essentials({ step, setStep }: { step: number; setStep: (step: number) =
               {TIMEZONES.map(z => <option key={z}>{z}</option>)}
             </select>
             <span className="field-hint">{t('Według niej odczytywany jest czas zdjęć bez lokalizacji.')}</span>
+          </label>
+          <label className="field"><span className="field-label">{t('Waluta główna')}</span>
+            <select value={draft.currency} onChange={e => set({ currency: e.target.value })}>
+              {CURRENCY_CHOICES.map(c => <option key={c}>{c}</option>)}
+            </select>
+            <span className="field-hint">{t('W niej liczone są wszystkie sumy. Ceny w innych walutach przeliczają się po kursie z dnia zakupu.')}</span>
           </label>
         </div>
       </>}

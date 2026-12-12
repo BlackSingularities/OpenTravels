@@ -196,7 +196,7 @@ EN: dict[str, str] = {
     "Typowy wyjazd trwa około {n} dni.": "A typical trip lasts about {n} days.",
     "Intensywne tempo — średnio {n} zaplanowanych punktów dziennie.": "A busy pace: {n} planned items a day on average.",
     "Spokojne tempo — średnio {n} punktu dziennie.": "A calm pace: {n} items a day on average.",
-    "Średni koszt dnia: {n} PLN.": "Average cost of a day: PLN {n}.",
+    "Średni koszt dnia: {n} {currency}.": "Average cost of a day: {n} {currency}.",
     "Duży udział kategorii „{category}” w budżecie ({n}%).": "A large share of the category “{category}” in the budget ({n}%).",
     "Zwykle {n} nocy w jednym miejscu przed przenosinami.": "Usually {n} nights in one place before moving on.",
     "Dominujący środek transportu pod względem kilometrów: {mode}.": "Most kilometres by: {mode}.",
@@ -464,4 +464,5 @@ EN: dict[str, str] = {
     'Spokojne tempo, średnio {n} punktu dziennie.': 'Relaxed pace, on average {n} stops a day.',
     'Kopia bazy przed migracją jest uszkodzona: {state}': 'The database copy taken before the migration is damaged: {state}',
     'Migracja {version} ({name}) nie powiodła się: {reason}': 'Migration {version} ({name}) failed: {reason}',
+    "Waluta to trzyliterowy kod, np. PLN albo EUR": "The currency is a three-letter code, such as PLN or EUR",
 }

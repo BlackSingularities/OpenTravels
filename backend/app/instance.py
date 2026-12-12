@@ -6,6 +6,7 @@ They live in ``app_settings`` under ``instance_*`` and are cached in the process
 from __future__ import annotations
 
 import ipaddress
+import re
 from threading import Lock
 from typing import Any, Optional
 from urllib.parse import urlsplit
@@ -28,6 +29,7 @@ DEFAULTS: dict[str, str] = {
     "access": "lan",
     "base_url": "",
     "language": "pl",
+    "currency": "PLN",
     "timezone": "Europe/Warsaw",
     "backup_daily": "1",
     "backup_keep": "14",
@@ -87,6 +89,11 @@ def _clean(key: str, value: Any) -> str:
         return _choice(value, ACCESS, "Nieznany rodzaj dostępu")
     if key == "language":
         return _choice(value, LANGUAGES, "Nieznany język")
+    if key == "currency":
+        code = str(value or "").upper().strip()
+        if not re.fullmatch(r"[A-Z]{3}", code):
+            raise InstanceError("Waluta to trzyliterowy kod, np. PLN albo EUR")
+        return code
     if key == "timezone":
         if value not in available_timezones():
             raise InstanceError("Nieznana strefa czasowa")
@@ -106,6 +113,11 @@ def _clean(key: str, value: Any) -> str:
 def base_url() -> str:
     """Address used in links: the one from the wizard, else APP_BASE_URL."""
     return load()["base_url"] or settings.app_base_url
+
+
+def main_currency() -> str:
+    """Currency every amount is summed in. ``pricePln`` keeps its old name but holds this currency."""
+    return load()["currency"]
 
 
 def home_timezone() -> str:

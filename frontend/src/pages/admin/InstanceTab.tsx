@@ -4,7 +4,8 @@ import { instanceApi, type InstanceSettings } from '../../api/instance'
 import { queryKeys } from '../../config/queryKeys'
 import ChoiceCards from '../../features/instance/ChoiceCards'
 import ModuleSwitches from '../../features/instance/ModuleSwitches'
-import { ACCESS, MODES, TIMEZONES, errorText } from '../../features/instance/options'
+import { ACCESS, CURRENCY_CHOICES, MODES, TIMEZONES, errorText } from '../../features/instance/options'
+import { adoptInstanceCurrency } from '../../config/currency'
 import UpdatePanel from '../../features/updates/UpdatePanel'
 import { setLang, t, type Lang } from '../../i18n'
 import AdminPanel, { AdminEmpty, AdminLoading } from './AdminPanel'
@@ -32,12 +33,13 @@ function ServerSettings({ initial }: { initial: InstanceSettings }) {
   const set = (patch: Partial<InstanceSettings>) => setForm(f => ({ ...f, ...patch }))
   const save = useMutation({
     mutationFn: () => instanceApi.saveSettings({
-      mode: form.mode, access: form.access, baseUrl: form.baseUrl, language: form.language, timezone: form.timezone,
+      mode: form.mode, access: form.access, baseUrl: form.baseUrl, language: form.language, timezone: form.timezone, currency: form.currency,
     }),
     onSuccess: next => {
       qc.setQueryData(queryKeys.instanceSettings(), next)
       void qc.invalidateQueries({ queryKey: ['instance'] })
       if (next.language !== initial.language) setLang(next.language)
+      else adoptInstanceCurrency(next.currency)
     },
   })
 
@@ -63,6 +65,13 @@ function ServerSettings({ initial }: { initial: InstanceSettings }) {
             <select value={form.timezone} onChange={e => set({ timezone: e.target.value })}>
               {TIMEZONES.map(z => <option key={z}>{z}</option>)}
             </select>
+          </label>
+          <label className="field">
+            <span className="field-label">{t('Waluta główna')}</span>
+            <select value={form.currency} onChange={e => set({ currency: e.target.value })}>
+              {CURRENCY_CHOICES.map(c => <option key={c}>{c}</option>)}
+            </select>
+            {form.currency !== initial.currency && <span className="field-hint">{t('Po zapisaniu wszystkie kwoty zostaną przeliczone na nową walutę po kursach z dni zakupu.')}</span>}
           </label>
         </div>
         {save.isError && <p className="adm-notice adm-notice--bad" role="alert">{errorText(save.error, t('Nie udało się zapisać ustawień.'))}</p>}

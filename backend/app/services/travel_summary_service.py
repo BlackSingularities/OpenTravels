@@ -27,6 +27,7 @@ from .data_service import get_data_service
 from .expense_aggregator import build_all_expenses
 from .openrouter_client import complete_json
 from .timeline_builder import build_timeline
+from ..instance import main_currency
 
 
 SUMMARY_SCOPES = ("all", "narrative", "places", "attractions", "climate", "culture", "practical")
@@ -101,7 +102,7 @@ def build_metrics(user_id: int, travel_id: str) -> Optional[dict]:
         by_source[expense.get("_source") or "inne"] += amount
         if expense.get("date"):
             by_day[str(expense["date"])[:10]] += amount
-        by_currency[(expense.get("currency") or "PLN").upper()] += _num(expense.get("amount"))
+        by_currency[(expense.get("currency") or main_currency()).upper()] += _num(expense.get("amount"))
 
     timeline = build_timeline(travel, flights, car_trips, others, items)
     events_by_day: dict[str, int] = defaultdict(int)
@@ -190,7 +191,7 @@ def build_metrics(user_id: int, travel_id: str) -> Optional[dict]:
         "exchangeRates": {
             currency: currency_service.convert_to_pln(1, currency, travel.get("startDate"))
             for currency in by_currency
-            if currency != "PLN"
+            if currency != main_currency()
         },
     }
 

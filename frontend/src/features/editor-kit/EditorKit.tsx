@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronDown, Copy, Pencil, Plus, Trash2 } from 'lucide-react'
 import { locale, t } from '../../i18n'
+import { MAIN } from '../../config/currency'
 
 /* Shared building blocks of the travel editor's record steps (Noclegi, Transport,
    Wydatki, Podsumowanie): one header with figures, chip filters with counts,
@@ -173,7 +174,7 @@ export function useEdToast() {
 
 /* ── Formatting ────────────────────────────────────────────────────────── */
 
-export const fmtMoney = (n: number, cur = 'PLN') =>
+export const fmtMoney = (n: number, cur = MAIN) =>
   `${n.toLocaleString(locale, { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} ${cur}`
 
 export const fmtTime = (iso?: string) => (iso && /T\d{2}:\d{2}/.test(iso) ? iso.slice(11, 16) : '')

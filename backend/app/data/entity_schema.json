@@ -1,6 +1,6 @@
 {
  "generatedFrom": "frontend/src/config/entityFields.ts + constants.ts",
- "sourceHash": "86a5a6ff973f8a6ee34f7843474cea568444b0bd953d0c4c792d232f056cbbe4",
+ "sourceHash": "f70e0ab8cd5e42b4ead82ecb83a0cc0c64f5cfd09a0f0a045a5e8d84d80afc76",
  "sections": {
   "travel": {
    "label": "Podróż",
@@ -179,13 +179,18 @@
       "EUR",
       "USD",
       "GBP",
+      "CHF",
+      "CZK",
+      "HUF",
+      "RON",
       "NOK",
       "SEK",
       "DKK",
-      "CZK",
-      "CHF",
-      "HUF",
-      "RON"
+      "JPY",
+      "CAD",
+      "AUD",
+      "TRY",
+      "UAH"
      ]
     },
     {
@@ -280,7 +285,7 @@
     },
     {
      "key": "pricePln",
-     "label": "Cena w PLN",
+     "label": "Cena w {currency}",
      "kind": "number",
      "derived": true
     },
@@ -427,13 +432,18 @@
       "EUR",
       "USD",
       "GBP",
+      "CHF",
+      "CZK",
+      "HUF",
+      "RON",
       "NOK",
       "SEK",
       "DKK",
-      "CZK",
-      "CHF",
-      "HUF",
-      "RON"
+      "JPY",
+      "CAD",
+      "AUD",
+      "TRY",
+      "UAH"
      ]
     },
     {
@@ -504,7 +514,7 @@
     },
     {
      "key": "pricePln",
-     "label": "Cena w PLN",
+     "label": "Cena w {currency}",
      "kind": "number",
      "derived": true
     },
@@ -625,13 +635,18 @@
       "EUR",
       "USD",
       "GBP",
+      "CHF",
+      "CZK",
+      "HUF",
+      "RON",
       "NOK",
       "SEK",
       "DKK",
-      "CZK",
-      "CHF",
-      "HUF",
-      "RON"
+      "JPY",
+      "CAD",
+      "AUD",
+      "TRY",
+      "UAH"
      ]
     },
     {
@@ -650,13 +665,18 @@
       "EUR",
       "USD",
       "GBP",
+      "CHF",
+      "CZK",
+      "HUF",
+      "RON",
       "NOK",
       "SEK",
       "DKK",
-      "CZK",
-      "CHF",
-      "HUF",
-      "RON"
+      "JPY",
+      "CAD",
+      "AUD",
+      "TRY",
+      "UAH"
      ]
     },
     {
@@ -709,7 +729,7 @@
     },
     {
      "key": "pricePln",
-     "label": "Koszt w PLN",
+     "label": "Koszt w {currency}",
      "kind": "number",
      "derived": true
     },
@@ -809,13 +829,18 @@
       "EUR",
       "USD",
       "GBP",
+      "CHF",
+      "CZK",
+      "HUF",
+      "RON",
       "NOK",
       "SEK",
       "DKK",
-      "CZK",
-      "CHF",
-      "HUF",
-      "RON"
+      "JPY",
+      "CAD",
+      "AUD",
+      "TRY",
+      "UAH"
      ]
     },
     {
@@ -868,7 +893,7 @@
     },
     {
      "key": "pricePln",
-     "label": "Cena w PLN",
+     "label": "Cena w {currency}",
      "kind": "number",
      "derived": true
     },
@@ -975,13 +1000,18 @@
       "EUR",
       "USD",
       "GBP",
+      "CHF",
+      "CZK",
+      "HUF",
+      "RON",
       "NOK",
       "SEK",
       "DKK",
-      "CZK",
-      "CHF",
-      "HUF",
-      "RON"
+      "JPY",
+      "CAD",
+      "AUD",
+      "TRY",
+      "UAH"
      ]
     },
     {
@@ -998,7 +1028,7 @@
     },
     {
      "key": "pricePln",
-     "label": "Cena w PLN",
+     "label": "Cena w {currency}",
      "kind": "number",
      "derived": true
     },
@@ -1165,13 +1195,18 @@
       "EUR",
       "USD",
       "GBP",
+      "CHF",
+      "CZK",
+      "HUF",
+      "RON",
       "NOK",
       "SEK",
       "DKK",
-      "CZK",
-      "CHF",
-      "HUF",
-      "RON"
+      "JPY",
+      "CAD",
+      "AUD",
+      "TRY",
+      "UAH"
      ]
     },
     {
@@ -1188,7 +1223,7 @@
     },
     {
      "key": "pricePln",
-     "label": "Cena w PLN",
+     "label": "Cena w {currency}",
      "kind": "number",
      "derived": true
     },
@@ -1907,13 +1942,18 @@
    "EUR",
    "USD",
    "GBP",
+   "CHF",
+   "CZK",
+   "HUF",
+   "RON",
    "NOK",
    "SEK",
    "DKK",
-   "CZK",
-   "CHF",
-   "HUF",
-   "RON"
+   "JPY",
+   "CAD",
+   "AUD",
+   "TRY",
+   "UAH"
   ],
   "activityCategories": [
    "Muzeum",

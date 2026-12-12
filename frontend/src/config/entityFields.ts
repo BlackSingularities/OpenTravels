@@ -1,5 +1,6 @@
 import {
   CURRENCIES,
+  MAIN_CURRENCY,
   ACTIVITY_CATEGORIES,
   PURCHASE_CATEGORIES,
   PAYMENT_METHODS,
@@ -150,7 +151,7 @@ const accommodationFields: FieldDef[] = [
   { key: 'photos', label: t('Zdjęcia'), kind: 'photos', group: t('Media') },
   { key: 'notes', label: t('Notatki'), kind: 'textarea', group: t('Media'), rows: 3 },
   { key: 'timezone', label: t('Strefa czasowa'), kind: 'text', derived: true },
-  { key: 'pricePln', label: t('Cena w PLN'), kind: 'number', derived: true },
+  { key: 'pricePln', label: t('Cena w {currency}', { currency: MAIN_CURRENCY }), kind: 'number', derived: true },
   { key: 'currencyConversion', label: t('Zapisany kurs waluty'), kind: 'text', derived: true },
   { key: 'country', label: t('Kraj'), kind: 'text', derived: true },
 ]
@@ -183,7 +184,7 @@ const flightFields: FieldDef[] = [
   { key: 'to.timezone', label: t('Strefa czasowa przylotu'), kind: 'text', derived: true },
   { key: 'duration', label: t('Czas trwania (min)'), kind: 'number', derived: true },
   { key: 'distance', label: t('Dystans (km)'), kind: 'number', derived: true },
-  { key: 'pricePln', label: t('Cena w PLN'), kind: 'number', derived: true },
+  { key: 'pricePln', label: t('Cena w {currency}', { currency: MAIN_CURRENCY }), kind: 'number', derived: true },
   { key: 'currencyConversion', label: t('Zapisany kurs waluty'), kind: 'text', derived: true },
   { key: 'gpxUrl', label: t('Ślad GPX'), kind: 'text', derived: true },
   { key: 'gpxStats', label: t('Statystyki GPX'), kind: 'text', derived: true },
@@ -212,7 +213,7 @@ const carTripFields: FieldDef[] = [
   { key: 'ticketUrls', label: t('Dokumenty'), kind: 'attachments', group: t('Dodatkowe') },
   { key: 'gpxUrl', label: t('Ślad GPX'), kind: 'text', derived: true },
   { key: 'gpxStats', label: t('Statystyki GPX'), kind: 'text', derived: true },
-  { key: 'pricePln', label: t('Koszt w PLN'), kind: 'number', derived: true },
+  { key: 'pricePln', label: t('Koszt w {currency}', { currency: MAIN_CURRENCY }), kind: 'number', derived: true },
   { key: 'currencyConversions', label: t('Zapisane kursy kosztów'), kind: 'text', derived: true },
 ]
 
@@ -233,7 +234,7 @@ const otherTransportFields: FieldDef[] = [
   { key: 'ticketUrls', label: t('Bilety'), kind: 'attachments', group: t('Dodatkowe') },
   { key: 'timezone', label: t('Strefa czasowa'), kind: 'text', derived: true },
   { key: 'duration', label: t('Czas trwania (min)'), kind: 'number', derived: true },
-  { key: 'pricePln', label: t('Cena w PLN'), kind: 'number', derived: true },
+  { key: 'pricePln', label: t('Cena w {currency}', { currency: MAIN_CURRENCY }), kind: 'number', derived: true },
   { key: 'currencyConversion', label: t('Zapisany kurs waluty'), kind: 'text', derived: true },
   { key: 'gpxUrl', label: t('Ślad GPX'), kind: 'text', derived: true },
   { key: 'gpxStats', label: t('Statystyki GPX'), kind: 'text', derived: true },
@@ -265,7 +266,7 @@ const expenseCommonFields = (kind: 'activity' | 'purchase'): FieldDef[] => [
   { key: 'currency', label: t('Waluta'), kind: 'select', options: CURRENCIES, group: t('Koszt') },
   { key: 'notes', label: t('Notatki'), kind: 'textarea', group: t('Dodatkowe'), rows: 3 },
   { key: 'attachments', label: t('Załączniki'), kind: 'attachments', group: t('Dodatkowe') },
-  { key: 'pricePln', label: t('Cena w PLN'), kind: 'number', derived: true },
+  { key: 'pricePln', label: t('Cena w {currency}', { currency: MAIN_CURRENCY }), kind: 'number', derived: true },
   { key: 'currencyConversion', label: t('Zapisany kurs waluty'), kind: 'text', derived: true },
   { key: 'thumbnailPath', label: t('Miniaturka'), kind: 'text', derived: true },
   { key: 'kind', label: t('Rodzaj wpisu'), kind: 'text', derived: true },

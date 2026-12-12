@@ -2,6 +2,7 @@ from typing import List, Optional
 
 from .canonical import effective_checkin, effective_checkout
 from .currency_service import currency_service
+from ..instance import main_currency
 
 
 def _to_float(value, default: float = 0.0) -> float:
@@ -19,7 +20,7 @@ def _manual_pln(value) -> Optional[float]:
 
 
 def _convert_money(amount, currency: str, expense_date: Optional[str]) -> float:
-    return currency_service.convert_to_pln(_to_float(amount), currency or "PLN", expense_date)
+    return currency_service.convert_to_pln(_to_float(amount), currency or main_currency(), expense_date)
 
 
 _SUBCATEGORY_MAP = {
@@ -87,7 +88,7 @@ def _accommodation_expense(acc: dict, travel_id: str) -> Optional[dict]:
         "subcategory": _determine_acc_type(name),
         "name": name,
         "amount": acc.get("price", 0) or 0,
-        "currency": acc.get("currency", "PLN"),
+        "currency": acc.get("currency", main_currency()),
         "manualAmountPln": _manual_pln(acc.get("pricePln")),
         "currencyConversion": acc.get("currencyConversion"),
         "date": check_in.split("T")[0] if "T" in check_in else check_in,
@@ -115,7 +116,7 @@ def _flight_expense(flight: dict) -> Optional[dict]:
         "subcategory": "loty",
         "name": f"Lot {from_city} → {to_city}",
         "amount": flight.get("price", 0) or 0,
-        "currency": flight.get("currency", "PLN"),
+        "currency": flight.get("currency", main_currency()),
         "manualAmountPln": _manual_pln(flight.get("pricePln")),
         "currencyConversion": flight.get("currencyConversion"),
         "date": dep.split("T")[0],
@@ -136,8 +137,8 @@ def _car_trip_expense(car: dict) -> Optional[dict]:
     total = trip_cost + fuel_cost
     if total <= 0:
         return None
-    trip_currency = car.get("tripCurrency") or car.get("currency") or "PLN"
-    fuel_currency = car.get("fuelCurrency") or "PLN"
+    trip_currency = car.get("tripCurrency") or car.get("currency") or main_currency()
+    fuel_currency = car.get("fuelCurrency") or main_currency()
     amount_pln = _manual_pln(car.get("pricePln"))
     if amount_pln is None:
         amount_pln = (
@@ -151,7 +152,7 @@ def _car_trip_expense(car: dict) -> Optional[dict]:
         "subcategory": "przejazd",
         "name": f"Przejazd samochodem: {car['from']} → {car['to']}",
         "amount": total,
-        "currency": trip_currency if fuel_cost == 0 or trip_currency == fuel_currency else "PLN",
+        "currency": trip_currency if fuel_cost == 0 or trip_currency == fuel_currency else main_currency(),
         "manualAmountPln": round(amount_pln, 2),
         "currencyConversions": car.get("currencyConversions"),
         "date": car["date"],
@@ -184,7 +185,7 @@ def _other_transport_expense(t: dict) -> Optional[dict]:
         "subcategory": _SUBCATEGORY_MAP.get(t_type, "inne"),
         "name": f"{_TRANSPORT_NAMES.get(t_type, 'Transport')}: {t['from']} → {t['to']}",
         "amount": t.get("price", 0) or 0,
-        "currency": t.get("currency", "PLN"),
+        "currency": t.get("currency", main_currency()),
         "manualAmountPln": _manual_pln(t.get("pricePln")),
         "currencyConversion": t.get("currencyConversion"),
         "date": date_str,
@@ -220,7 +221,7 @@ def _purchase_expense(s: dict) -> Optional[dict]:
         "subcategory": "spożywcze" if is_food else "prezenty",
         "name": s["name"],
         "amount": s.get("price", 0) or 0,
-        "currency": s.get("currency", "PLN"),
+        "currency": s.get("currency", main_currency()),
         "manualAmountPln": _manual_pln(s.get("pricePln")),
         "currencyConversion": s.get("currencyConversion"),
         "date": s.get("date") or "",
@@ -249,7 +250,7 @@ def _activity_expense(entry: dict) -> Optional[dict]:
         "subcategory": entry.get("subcategory", "bilety"),
         "name": name,
         "amount": entry["price"],
-        "currency": entry.get("currency", "PLN"),
+        "currency": entry.get("currency", main_currency()),
         "manualAmountPln": _manual_pln(entry.get("pricePln")),
         "currencyConversion": entry.get("currencyConversion"),
         "date": entry.get("date", ""),

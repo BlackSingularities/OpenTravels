@@ -5,6 +5,7 @@ from datetime import date, timedelta
 from .currency_service import currency_service
 from .expense_aggregator import build_all_expenses
 from .canonical import effective_checkin, effective_checkout, visited_cities
+from ..instance import main_currency
 
 
 MONTH_TO_SEASON = {
@@ -305,7 +306,7 @@ def calculate_statistics(
         if s.get("recipient"):
             souvenir_recipients[s["recipient"]] += 1
         souvenir_total_cost += s.get("pricePln") or (
-            s.get("price") or 0 if str(s.get("currency") or "PLN").upper() == "PLN" else 0
+            s.get("price") or 0 if str(s.get("currency") or main_currency()).upper() == main_currency() else 0
         )
 
     top_souvenir_type = max(souvenir_types.items(), key=lambda x: x[1]) if souvenir_types else None

@@ -14,6 +14,7 @@ import StructuredNote from '../ui/StructuredNote'
 import AppIcon, { type AppIconName } from '../icons/AppIcon'
 import { bookingRows } from '../forms/BookingFields'
 import { locale, t } from '../../i18n'
+import { MAIN } from '../../config/currency'
 
 // ── Transport icon ────────────────────────────────────────────────
 function TransportIcon({ type, size = 22 }: { type: string; size?: number }) {
@@ -158,7 +159,7 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
   const typeKey: string = item.category || item.type || 'other'
   const cfg = TRANSPORT_CONFIG[typeKey] || { label: typeKey, color: '#718096' }
 
-  const currency = item.currency || 'PLN'
+  const currency = item.currency || MAIN
   const price = item.price || item.rentalCost || 0
   const displayPrice = transportDisplayPrice(price, currency, item.pricePln, item)
   const priceStr = displayPrice.text === '—' ? null : displayPrice.text

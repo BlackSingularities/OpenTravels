@@ -13,6 +13,7 @@ import ImageWithFallback from '../ui/ImageWithFallback'
 import StructuredNote from '../ui/StructuredNote'
 import { bookingRows } from '../forms/BookingFields'
 import { t, tn } from '../../i18n'
+import { MAIN } from '../../config/currency'
 
 export function accommodationAddress(acc: any): string {
   return acc.address || [acc.city, acc.country].filter(Boolean).join(', ')
@@ -40,7 +41,7 @@ export function stayDateRange(acc: any): string | null {
 
 export function pricePerNightPln(acc: any, nights: number): number | null {
   if (nights <= 0) return null
-  const totalPln = Number(acc.pricePln ?? (acc.currency === 'PLN' ? acc.price : null))
+  const totalPln = Number(acc.pricePln ?? (acc.currency === MAIN ? acc.price : null))
   if (!Number.isFinite(totalPln) || totalPln <= 0) return null
   return totalPln / nights
 }
@@ -181,8 +182,8 @@ export function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => 
                 {field(t('Piętro'), acc.floor != null && acc.floor !== '' ? (Number(acc.floor) === 0 ? t('Parter') : t('Piętro {floor}', { floor: acc.floor })) : null, <Building2 size={12} />)}
                 {field(t('Usługodawca'), acc.provider, <Hotel size={12} />)}
                 {bookingRows(acc, acc.currency).map(([label, value]) => <Fragment key={label}>{field(label, value)}</Fragment>)}
-                {field(t('Koszt całkowity'), acc.price ? formatPriceWithPln(acc.price, acc.currency || 'PLN', acc.pricePln) : null)}
-                {field(t('Cena za noc'), pricePerNight ? t('{pricePerNight}/noc', { pricePerNight: formatCurrency(pricePerNight, 'PLN') }) : null, <Calculator size={12} />)}
+                {field(t('Koszt całkowity'), acc.price ? formatPriceWithPln(acc.price, acc.currency || MAIN, acc.pricePln) : null)}
+                {field(t('Cena za noc'), pricePerNight ? t('{pricePerNight}/noc', { pricePerNight: formatCurrency(pricePerNight, MAIN) }) : null, <Calculator size={12} />)}
               </div>
             </div>
 

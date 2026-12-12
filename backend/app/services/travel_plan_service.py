@@ -16,6 +16,7 @@ import math
 import re
 import uuid
 from typing import Any, Callable, Dict, List, Optional
+from ..instance import main_currency
 
 BLOCK_TYPES = ("text", "callout", "days", "sheet", "checklist", "map", "divider", "image")
 TRANSPORT_MODES = ("train", "bus", "car", "flight", "ferry", "walk", "bike", "taxi", "metro", "other")
@@ -189,7 +190,7 @@ def _clean_block(raw: Any, clean_sheet: Callable[[Any], dict]) -> Dict[str, Any]
         block["legs"] = [_leg(leg, ids) for leg in legs]
         people = _num(raw.get("people"), 1, 500)
         block["people"] = int(people) if people else 1
-        block["currency"] = _s(raw.get("currency") or "PLN", 8) or "PLN"
+        block["currency"] = _s(raw.get("currency") or main_currency(), 8) or main_currency()
         if raw.get("note"):
             block["note"] = _s(raw.get("note"), 4000)
     return block
@@ -420,7 +421,7 @@ def generate_map(user_id: int, travel_id: str, text: str, blocks: Optional[list]
         ai_people = int(data.get("people") or 0)
     except (TypeError, ValueError):
         ai_people = 0
-    currency = _s(data.get("currency") or "PLN", 8).upper() or "PLN"
+    currency = _s(data.get("currency") or main_currency(), 8).upper() or main_currency()
     return {
         "type": "map", "id": f"blk-{uuid.uuid4().hex[:10]}", "title": _s(data.get("title") or "Mapka wyjazdu", 200),
         "places": places, "legs": legs, "people": max(1, min(500, ai_people or people)), "currency": currency,

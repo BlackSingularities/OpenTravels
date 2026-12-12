@@ -13,8 +13,8 @@ import type { KindTabProps } from './kindTab'
 import type { GpxStats } from '../../../types'
 import BookingFields, { bookingForm, bookingPayload, type BookingForm } from '../../../components/forms/BookingFields'
 import { t } from '../../../i18n'
+import { CURRENCIES, MAIN } from '../../../config/currency'
 
-const CURRENCIES = ['PLN', 'EUR', 'USD', 'GBP', 'NOK', 'SEK', 'DKK', 'CZK', 'CHF', 'HUF', 'RON']
 const CLASSES = ['Economy', 'Premium Economy', 'Business', 'First']
 
 interface FlightForm {
@@ -304,7 +304,7 @@ export default function FlightsTab({ travelId, ref, onToast }: KindTabProps<Flig
             <div className="field"><label>{t('Notatki')}</label><input type="text" value={form.notes} onChange={e => setF('notes', e.target.value)} placeholder={t('Opcjonalne uwagi')} /></div>
           </div>
           <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '-0.5rem 0 0' }}>
-            {t('Cena w PLN, dystans i czas trwania wyliczają się automatycznie (kurs waluty, trasa GPX/FR24, strefy czasowe).')}
+            {t('Cena w {currency}, dystans i czas trwania wyliczają się automatycznie (kurs waluty, trasa GPX/FR24, strefy czasowe).', { currency: MAIN })}
           </p>
 
           <BookingFields flight value={form.booking} onChange={v => setF('booking', v)} />

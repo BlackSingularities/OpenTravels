@@ -1,4 +1,5 @@
 import { normalizeTransportType, TRANSPORT_CONFIG, transportTypeLabel } from '../../config/constants'
+import { MAIN } from '../../config/currency'
 
 /**
  * One shape for every leg — flights, car trips and the "other" transports —
@@ -76,7 +77,7 @@ function build(mode: string, record: any, parts: {
   minutes?: number | null; price: number; currency?: string
 }): TransportLeg {
   const cfg = TRANSPORT_CONFIG[mode] ?? TRANSPORT_CONFIG.other
-  const pricePln = record.pricePln != null ? num(record.pricePln) : (parts.currency ?? 'PLN') === 'PLN' && parts.price > 0 ? parts.price : null
+  const pricePln = record.pricePln != null ? num(record.pricePln) : (parts.currency ?? MAIN) === MAIN && parts.price > 0 ? parts.price : null
   return {
     id: `${mode}-${record.id ?? `${parts.date}-${parts.from}`}`,
     mode,
@@ -98,7 +99,7 @@ function build(mode: string, record: any, parts: {
     km: num(record.distance) > 0 ? num(record.distance) : null,
     pricePln: pricePln && pricePln > 0 ? pricePln : null,
     price: parts.price,
-    currency: parts.currency ?? 'PLN',
+    currency: parts.currency ?? MAIN,
     sharedPrice: !(parts.price > 0) && !!record.linkedAttractionPrice,
   }
 }

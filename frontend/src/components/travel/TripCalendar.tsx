@@ -21,6 +21,7 @@ import { useUIStore } from '../../stores/uiStore'
 import { Camera } from 'lucide-react'
 import QueuedImage from '../ui/QueuedImage'
 import { t } from '../../i18n'
+import { MAIN } from '../../config/currency'
 
 /**
  * The strip of day windows shown at the top of every travel tab. The window is
@@ -337,7 +338,7 @@ export default function TripCalendar({ travel, travelId, photos: photosProp, mod
       costByDate[dateKey] = (costByDate[dateKey] ?? 0) + amount
       push(itemsByDate, dateKey, {
         id: e.id, type: 'cost', icon: COST_ICON[e.category ?? ''] ?? '', category: e.category,
-        name: e.name ?? '', amount: formatCurrency(amount, 'PLN'), value: amount, time: -1, timeLabel: '',
+        name: e.name ?? '', amount: formatCurrency(amount, MAIN), value: amount, time: -1, timeLabel: '',
       })
     }
     for (const list of Object.values(itemsByDate)) list.sort((a, b) => (b.value ?? 0) - (a.value ?? 0))
@@ -509,7 +510,7 @@ export default function TripCalendar({ travel, travelId, photos: photosProp, mod
                   {(weather || flagsForDay.length > 0 || dayCost != null) && (
                     <div className="trip-calendar-day-meta-row">
                       {dayCost != null ? (
-                        <div className="trip-calendar-day-total num">{formatCurrency(dayCost, 'PLN')}</div>
+                        <div className="trip-calendar-day-total num">{formatCurrency(dayCost, MAIN)}</div>
                       ) : weather ? (
                         <div className="trip-calendar-day-weather">
                           <span className="weather-icon" title={`${weather.description} (${weather.tempMin}° – ${weather.tempMax}°)`}>
