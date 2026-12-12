@@ -10,6 +10,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
+from .. import i18n
 from ..dependencies import get_current_user
 from ..services.user_service import User, get_effective_user_id
 from ..services import trip_planner_service as svc
@@ -22,7 +23,8 @@ limiter = Limiter(key_func=get_remote_address)
 @router.get("/style")
 async def get_style_profile(current_user: User = Depends(get_current_user)):
     """What the planner knows about how this user travels."""
-    return build_style_profile(get_effective_user_id(current_user.id))
+    profile = build_style_profile(get_effective_user_id(current_user.id))
+    return {**profile, "signals": i18n.localize(profile["signals"])}
 
 
 @router.get("/plans")

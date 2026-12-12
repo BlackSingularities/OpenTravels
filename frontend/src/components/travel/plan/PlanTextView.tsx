@@ -26,7 +26,7 @@ export function highlight(text: string, query: string): ReactNode {
   return out
 }
 
-const WEEKDAYS = ['nd', 'pn', 'wt', t('śr'), 'cz', 'pt', 'sb']
+const WEEKDAYS = [t('nd'), t('pn'), t('wt'), t('śr'), t('cz'), t('pt'), t('sb')]
 
 /** Free-text plan ("Terminarz / Przejazdy / Noclegi") with date rows, section headings and clickable ¦-references. */
 export default function PlanTextView({ text, query, fallbackYear, sheetId }: { text: string; query: string; fallbackYear?: number; sheetId: string }) {

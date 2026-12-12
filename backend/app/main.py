@@ -3,7 +3,8 @@ import logging
 import tempfile
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
@@ -12,7 +13,7 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 
-from . import modules
+from . import i18n, modules
 from .config import settings
 from .services.media_security import is_media_path, verify_media_signature
 
@@ -109,6 +110,7 @@ async def security_headers(request: Request, call_next):
         request.query_params.get("sig"),
     ):
         return JSONResponse(status_code=403, content={"detail": "Media URL wygasł lub jest nieprawidłowy"})
+    i18n.language.set(i18n.requested(request.headers.get("accept-language")))
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
@@ -132,6 +134,13 @@ async def security_headers(request: Request, call_next):
 # ---------------------------------------------------------------------------
 # Global exception handler — never leak stack traces to client
 # ---------------------------------------------------------------------------
+@app.exception_handler(HTTPException)
+async def translated_http_exception(request: Request, exc: HTTPException):
+    if isinstance(exc.detail, str):
+        exc.detail = i18n.translate(exc.detail)
+    return await http_exception_handler(request, exc)
+
+
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
     logger.error("Unhandled exception on %s %s: %s", request.method, request.url.path, exc, exc_info=True)

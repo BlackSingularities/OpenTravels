@@ -5,6 +5,7 @@ from datetime import date, datetime
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException
 
+from .. import i18n
 from ..dependencies import get_current_user
 from ..services.user_service import User
 from ..services.data_service import get_data_service
@@ -96,7 +97,7 @@ def _fetch_open_meteo(lat: float, lon: float, start: str, end: str) -> list:
             "tempMax": round(t_max[i]) if i < len(t_max) and t_max[i] is not None else None,
             "tempMin": round(t_min[i]) if i < len(t_min) and t_min[i] is not None else None,
             "icon": wmo["icon"],
-            "description": wmo["desc"],
+            "description": i18n.translate(wmo["desc"]),
         })
     return results
 

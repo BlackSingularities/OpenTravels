@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { API_BASE, withBase } from '../config/env'
+import { lang } from '../i18n'
 
 const client = axios.create({
   baseURL: API_BASE,
@@ -10,6 +11,7 @@ client.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
+  config.headers['Accept-Language'] = lang
   return config
 })
 

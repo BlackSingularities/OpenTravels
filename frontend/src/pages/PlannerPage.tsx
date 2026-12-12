@@ -24,7 +24,7 @@ const PACES: Array<{ id: PlanRequest['pace']; label: string; hint: string }> = [
   { id: 'intensywne', label: t('Intensywne'), hint: t('4+ punktów dziennie') },
 ]
 
-const MONTHS = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', t('paź'), 'lis', 'gru']
+const MONTHS = [t('sty'), t('lut'), t('mar'), t('kwi'), t('maj'), t('cze'), t('lip'), t('sie'), t('wrz'), t('paź'), t('lis'), t('gru')]
 
 const emptyRequest: PlanRequest = {
   destination: '',

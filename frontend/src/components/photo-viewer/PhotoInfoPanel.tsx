@@ -53,8 +53,8 @@ export function formatBytes(n?: number): string | undefined {
   return `${nf(n / 1024 ** 3, 2)} GB`
 }
 
-const MONTHS = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', t('września'), t('października'), 'listopada', 'grudnia']
-const WEEKDAYS = ['niedziela', t('poniedziałek'), 'wtorek', t('środa'), 'czwartek', t('piątek'), 'sobota']
+const MONTHS = [t('stycznia'), t('lutego'), t('marca'), t('kwietnia'), t('maja'), t('czerwca'), t('lipca'), t('sierpnia'), t('września'), t('października'), t('listopada'), t('grudnia')]
+const WEEKDAYS = [t('niedziela'), t('poniedziałek'), t('wtorek'), t('środa'), t('czwartek'), t('piątek'), t('sobota')]
 
 /** "2025-07-14T18:22:05" → { day: "14 lipca 2025", weekday: "poniedziałek", time: "18:22:05" } */
 export function splitStamp(stamp?: string, time?: string) {

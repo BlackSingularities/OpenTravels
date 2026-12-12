@@ -161,7 +161,7 @@ function useTripDays(start?: string, end?: string): string[] {
   }, [start, end])
 }
 
-const WD_SHORT = ['nd', 'pn', 'wt', t('śr'), 'cz', 'pt', 'sb']
+const WD_SHORT = [t('nd'), t('pn'), t('wt'), t('śr'), t('cz'), t('pt'), t('sb')]
 
 const dayEl = (date: string) => document.getElementById(`day-${date}`) ?? document.getElementById(`tpv-day-${date}`)
 
@@ -402,9 +402,9 @@ export default function TripCalendar({ travel, travelId, photos: photosProp, mod
     }
   }
 
-  const dayNames = ['niedziela', t('poniedziałek'), 'wtorek', t('środa'), 'czwartek', t('piątek'), 'sobota']
-  const monthNames = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca',
-    'lipca', 'sierpnia', t('września'), t('października'), 'listopada', 'grudnia']
+  const dayNames = [t('niedziela'), t('poniedziałek'), t('wtorek'), t('środa'), t('czwartek'), t('piątek'), t('sobota')]
+  const monthNames = [t('stycznia'), t('lutego'), t('marca'), t('kwietnia'), t('maja'), t('czerwca'),
+    t('lipca'), t('sierpnia'), t('września'), t('października'), t('listopada'), t('grudnia')]
   const allPhotoIds = photos.map(p => p.id)
   const photoCap = mode === 'photos' ? 12 : 4
   const emptyText: Record<DayWindowMode, string> = {

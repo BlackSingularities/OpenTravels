@@ -237,7 +237,7 @@ function CostBar({ journey }: { journey: Journey }) {
   )
 }
 
-const WEEKDAYS = ['pn', 'wt', t('śr'), 'cz', 'pt', 'sb', 'nd']
+const WEEKDAYS = [t('pn'), t('wt'), t('śr'), t('cz'), t('pt'), t('sb'), t('nd')]
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 /** Month sheets with the trip's days marked as one continuous band; a day
