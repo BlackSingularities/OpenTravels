@@ -115,12 +115,6 @@ def _read_json(path) -> Optional[Any]:
         return None
 
 
-def load_exchange_rates() -> None:
-    rates_data = _read_json(settings.data_path / "data" / "exchange-rates.json")
-    if rates_data:
-        currency_service.load(rates_data.get("rates", []))
-
-
 def get_airports() -> Dict[str, Any]:
     data = _read_json(settings.data_path / "data" / "airports.json")
     if data:

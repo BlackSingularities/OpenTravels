@@ -34,23 +34,18 @@ export const queryKeys = {
     flights: (filters?: object) => ['transport', 'flights', filters] as const,
     carTrips: (filters?: object) => ['transport', 'car-trips', filters] as const,
     other: (filters?: object) => ['transport', 'other', filters] as const,
-    all: (filters?: object) => ['transport', 'all', filters] as const,
   },
   expenseItems: {
     all: (filters?: object) => ['expense-items', filters] as const,
-    meta: () => ['expense-items', 'meta'] as const,
-    detail: (id: string) => ['expense-items', id] as const,
   },
   expenses: {
     all: (filters?: object) => ['expenses', filters] as const,
-    summary: () => ['expenses', 'summary'] as const,
   },
   accommodations: {
     all: (filters?: object) => ['accommodations', filters] as const,
   },
   statistics: {
     general: () => ['statistics'] as const,
-    airports: () => ['statistics', 'airports'] as const,
     transport: () => ['statistics', 'transport'] as const,
   },
   map: {
@@ -73,7 +68,6 @@ export const queryKeys = {
     settings: () => ['reminder-settings'] as const,
   },
   documents: () => ['documents'] as const,
-  exchangeRates: () => ['exchange-rates'] as const,
   weather: {
     travel: (id: string) => ['weather', 'travel', id] as const,
   },

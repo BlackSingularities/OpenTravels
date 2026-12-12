@@ -51,10 +51,6 @@ export const mapApi = {
   travel: (id: string) => client.get(`/map/travel/${id}`).then(r => r.data),
 }
 
-export const exchangeRatesApi = {
-  get: () => client.get('/exchange-rates').then(r => r.data),
-}
-
 export const weatherApi = {
   travel: (id: string) => client.get(`/weather/travel/${id}`).then(r => r.data),
 }

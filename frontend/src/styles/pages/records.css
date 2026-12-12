@@ -24,7 +24,6 @@
     transition: transform var(--t-base) var(--ease-out), box-shadow var(--t-base);
   }
   .transport-card:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--rule-strong), var(--e-2); }
-  .transport-card:hover .attraction-delete-btn { opacity: 1 !important; }
   .transport-card-header {
     position: relative;
     display: flex; align-items: center; gap: 10px;
@@ -53,11 +52,6 @@
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
   }
   .transport-card-body { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 12px; }
-  .transport-card-title {
-    font-size: var(--fs-md); font-weight: 700; line-height: 1.3; text-align: left;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  }
-  .transport-card-route { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 600; }
   .transport-card-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; font-size: var(--fs-xs); color: var(--ink-2); }
   .transport-card-meta span { display: flex; align-items: center; gap: 5px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .transport-card-meta span:first-child { grid-column: 1 / -1; font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -82,20 +76,7 @@
   .flight-card-arrow { display: flex; align-items: center; width: 100%; color: var(--ink-3); }
   .flight-card-arrow::before, .flight-card-arrow::after { content: ''; flex: 1; border-top: 1.5px dashed var(--rule-strong); }
 
-  .travel-link { color: var(--link); }
-  .travel-link:hover { text-decoration: underline; }
-
   /* wide tables used by registry pages */
-  .transport-table-wrapper { width: 100%; overflow-x: auto; border-radius: var(--r-lg); background: var(--surface); box-shadow: 0 0 0 1px var(--rule), var(--e-1); }
-  .transport-table { width: 100%; min-width: 800px; font-size: var(--fs-sm); }
-  .transport-table thead { background: var(--surface-2); }
-  .transport-table th { padding: 10px 16px; text-align: left; font-size: var(--fs-xs); font-weight: 600; font-stretch: var(--stretch-narrow); color: var(--ink-3); border-bottom: 1px solid var(--rule); white-space: nowrap; }
-  .transport-table tbody tr { border-bottom: 1px solid var(--rule-soft); transition: background var(--t-fast); cursor: pointer; }
-  .transport-table tbody tr:last-child { border-bottom: 0; }
-  .transport-table tbody tr:hover { background: var(--surface-2); }
-  .transport-table td { padding: 10px 16px; color: var(--ink-2); }
-  .transport-table td strong { color: var(--ink); font-weight: 650; }
-  .transport-table .tp-type-badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 600; }
 
   /* ── photo masonry ───────────────────────────────────────────── */
   .photo-masonry-grid { display: flex; align-items: flex-start; gap: var(--s-3); width: 100%; }

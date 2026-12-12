@@ -73,7 +73,6 @@
     .top-bar-slot .jrs-current-text span { font-size: var(--fs-2xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .top-bar-slot .jrs-nav .icon-btn { width: 34px; height: 34px; flex-basis: 34px; }
     /* hero toggle: its own row instead of floating over the description */
-    .jr-hero:not(.is-collapsed) .jr-hero-toggle { position: static; float: right; margin: 0 0 var(--s-2) var(--s-2); }
   }
 
   /* journey tickets in a narrow column: one column, map full width,

@@ -5,7 +5,7 @@
 
 @layer components {
   /* ── buttons ─────────────────────────────────────────────────── */
-  .btn, .btn-primary, .btn-secondary, .btn-danger, .btn-quiet, .btn-upload, .btn-ghost {
+  .btn, .btn-primary, .btn-secondary, .btn-danger, .btn-quiet, .btn-upload {
     --btn-h: 38px;
     display: inline-flex;
     align-items: center;
@@ -35,12 +35,12 @@
   .dark .btn-primary { background: var(--copper); color: #1a0c03; }
   .dark .btn-primary:hover:not(:disabled) { background: #f09a66; }
 
-  .btn-secondary, .btn-upload, .btn-ghost {
+  .btn-secondary, .btn-upload {
     background: var(--surface);
     color: var(--ink);
     box-shadow: inset 0 0 0 1px var(--rule-strong);
   }
-  .btn-secondary:hover:not(:disabled), .btn-upload:hover:not(:disabled), .btn-ghost:hover:not(:disabled) {
+  .btn-secondary:hover:not(:disabled), .btn-upload:hover:not(:disabled) {
     background: var(--surface-2);
     box-shadow: inset 0 0 0 1px var(--ink-3);
   }
@@ -63,9 +63,6 @@
     font-weight: 550;
   }
   .btn-quiet:hover { background: var(--fill); color: var(--ink); }
-
-  .btn-accent { background: var(--copper); color: #fff; }
-  .btn-accent:hover { filter: brightness(1.06); }
 
   .icon-btn {
     display: inline-grid;
@@ -127,8 +124,7 @@
   .field input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']),
   .field select,
   .field textarea,
-  .field-select,
-  .filter-select {
+  .field-select {
     width: 100%;
     min-height: 38px;
     padding: 8px 11px;
@@ -142,7 +138,7 @@
     -webkit-appearance: none;
     appearance: none;
   }
-  .field select, .field-select, .filter-select {
+  .field select, .field-select {
     padding-right: 32px;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7c8e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
@@ -150,14 +146,13 @@
     cursor: pointer;
   }
   .field textarea { min-height: 90px; resize: vertical; }
-  .input:hover, .field input:hover, .field select:hover, .field textarea:hover, .field-select:hover, .filter-select:hover { border-color: var(--ink-4); }
-  .input:focus, .field input:focus, .field select:focus, .field textarea:focus, .field-select:focus, .filter-select:focus {
+  .input:hover, .field input:hover, .field select:hover, .field textarea:hover, .field-select:hover { border-color: var(--ink-4); }
+  .input:focus, .field input:focus, .field select:focus, .field textarea:focus, .field-select:focus {
     outline: none;
     border-color: var(--copper);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--copper) 20%, transparent);
   }
   .field input:disabled, .field select:disabled, .field textarea:disabled { background: var(--surface-3); color: var(--ink-3); cursor: not-allowed; }
-  .filter-select { width: auto; min-width: 150px; min-height: 36px; font-weight: 500; }
 
   /* tag input */
   .tag-input-container {
@@ -219,7 +214,7 @@
   }
 
   /* ── page scaffolding ────────────────────────────────────────── */
-  .page-container, .view-container { width: 100%; padding: var(--s-6) var(--gutter) var(--s-12); }
+  .page-container { width: 100%; padding: var(--s-6) var(--gutter) var(--s-12); }
 
   .view-header {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
@@ -240,14 +235,6 @@
     font-size: var(--fs-xs); font-weight: 650; font-stretch: var(--stretch-normal);
     letter-spacing: 0;
   }
-  .filter-clear-btn {
-    display: inline-flex; align-items: center; gap: 6px;
-    height: 36px; padding: 0 12px;
-    border-radius: var(--r-sm);
-    color: var(--bad); font-size: var(--fs-sm); font-weight: 600;
-  }
-  .filter-clear-btn:hover { background: var(--bad-soft); }
-  .filters-bar { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-bottom: var(--s-4); }
 
   /* info-section — the standard panel */
   .info-section {
@@ -288,19 +275,6 @@
   .empty-state-desc { max-width: 38ch; font-size: var(--fs-sm); color: var(--ink-3); }
 
   /* ── pagination ──────────────────────────────────────────────── */
-  .pagination-wrap { display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: var(--s-6); }
-  .pagination-btn, .pagination-nav {
-    display: grid; place-items: center;
-    min-width: 34px; height: 34px; padding: 0 8px;
-    border-radius: var(--r-sm);
-    color: var(--ink-2);
-    font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums;
-    transition: background var(--t-fast), color var(--t-fast);
-  }
-  .pagination-btn:hover, .pagination-nav:hover:not(:disabled) { background: var(--fill); color: var(--ink); }
-  .pagination-btn.active { background: var(--ink); color: var(--ink-inverse); }
-  .pagination-nav:disabled { opacity: 0.3; cursor: not-allowed; }
-  .pagination-ellipsis { color: var(--ink-4); padding: 0 4px; }
 
   /* ── tables ──────────────────────────────────────────────────── */
   .tab-table-container {
@@ -326,16 +300,6 @@
   .tab-table td { padding: 10px 16px; vertical-align: middle; color: var(--ink); }
 
   /* old tab buttons used inside a few editor panes */
-  .tab-btn {
-    padding: 10px 14px;
-    border-bottom: 2px solid transparent;
-    color: var(--ink-3);
-    font-size: var(--fs-sm); font-weight: 600;
-    white-space: nowrap;
-    transition: color var(--t-fast), border-color var(--t-fast);
-  }
-  .tab-btn:hover { color: var(--ink); }
-  .tab-btn.active { color: var(--ink); border-bottom-color: var(--copper); }
 
   /* ── spinners, skeletons ─────────────────────────────────────── */
   .spin-icon, .app-spin { animation: spin 0.9s linear infinite; }
@@ -467,18 +431,10 @@
 
   /* detail modal (compact variant) */
   .detail-modal-header { position: relative; display: flex; align-items: flex-start; gap: var(--s-4); padding: var(--s-5); color: #fff; flex-shrink: 0; }
-  .detail-modal-header-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-md); background: rgba(255, 255, 255, 0.18); flex-shrink: 0; }
   .detail-modal-header-info { flex: 1; min-width: 0; }
   .detail-modal-type { font-size: var(--fs-xs); font-weight: 600; opacity: 0.85; margin-bottom: 2px; }
   .detail-modal-route { font-size: var(--fs-lg); font-weight: 700; font-stretch: var(--stretch-wide); line-height: 1.25; }
-  .detail-modal-subtitle { font-size: var(--fs-xs); opacity: 0.8; margin-top: 2px; }
   .detail-modal-body { flex: 1; overflow-y: auto; padding: var(--s-5); }
-  .detail-fields-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: var(--s-4); }
-  .detail-field { padding: 8px 12px; border-radius: var(--r-md); background: var(--surface-2); }
-  .detail-field-label { font-size: var(--fs-2xs); font-weight: 600; color: var(--ink-3); margin-bottom: 2px; }
-  .detail-field-value { font-size: var(--fs-sm); font-weight: 550; color: var(--ink); overflow-wrap: anywhere; }
-  .detail-modal-section { margin-top: var(--s-2); padding-top: var(--s-4); border-top: 1px solid var(--rule); }
-  .detail-notes { padding: var(--s-3); border-radius: var(--r-md); background: var(--surface-2); font-size: var(--fs-sm); line-height: 1.6; color: var(--ink-2); }
 
   /* editor modal (EditorModal.tsx): sticky head + foot, scrolling body */
   .editor-modal-content { display: flex; flex-direction: column; max-height: min(90vh, 860px); max-width: 760px; overflow: hidden; }
@@ -517,7 +473,6 @@
     .expense-modal-header { padding: var(--s-4) var(--s-12) var(--s-3) var(--s-4); }
     .expense-modal-title { font-size: var(--fs-xl); }
     .expense-modal-icon { width: 42px; height: 42px; min-width: 42px; }
-    .detail-fields-grid { grid-template-columns: 1fr; }
   }
 }
 
@@ -581,7 +536,7 @@
      Shared by Accommodations / Attractions / Countries / Expenses /
      Statistics / Transport. The old gradient-* modifiers are ignored on
      purpose: colour carries no meaning there. */
-  .global-stats, .stats-grid {
+  .global-stats {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
     margin-bottom: var(--s-5);
@@ -590,7 +545,7 @@
     box-shadow: 0 0 0 1px var(--rule), var(--e-1);
     overflow: hidden;
   }
-  .global-stats > .stat-card, .stats-grid > .stat-card {
+  .global-stats > .stat-card {
     position: relative;
     display: flex; align-items: center; gap: 12px;
     min-width: 0;
@@ -599,14 +554,14 @@
     box-shadow: -1px 0 0 var(--rule-soft), 0 -1px 0 var(--rule-soft);
     color: var(--ink);
   }
-  .stat-card .stat-emoji, .stat-card .stat-icon {
+  .stat-card .stat-emoji {
     display: grid; place-items: center;
     width: 36px; height: 36px; flex: 0 0 36px;
     border-radius: 50%;
     background: var(--copper-soft);
     color: var(--copper-ink);
   }
-  .stat-card .stat-emoji svg, .stat-card .stat-icon svg { width: 18px; height: 18px; }
+  .stat-card .stat-emoji svg { width: 18px; height: 18px; }
   .stat-card .stat-content { min-width: 0; }
   .stat-card .stat-value, .stat-card .stat-content .stat-value {
     font-size: var(--fs-2xl); font-weight: 650; font-stretch: var(--stretch-narrow);
@@ -617,17 +572,6 @@
     white-space: nowrap;
   }
   .stat-card .stat-label, .stat-card .stat-content .stat-label { margin-top: 2px; font-size: var(--fs-xs); color: var(--ink-3); opacity: 1; }
-  .stat-card .stat-subtext, .stat-card .stat-content .stat-subtext {
-    margin-top: 2px; font-size: var(--fs-2xs); color: var(--ink-3);
-    line-height: 1.35;
-  }
-  .stat-card:not(.global-stats > .stat-card):not(.stats-grid > .stat-card) {
-    display: flex; align-items: center; gap: 12px;
-    padding: var(--s-4);
-    border-radius: var(--r-lg);
-    background: var(--surface);
-    box-shadow: 0 0 0 1px var(--rule);
-  }
 
   /* continent silhouettes */
   .continent-mark {

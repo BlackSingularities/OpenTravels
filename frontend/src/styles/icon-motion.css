@@ -63,9 +63,7 @@
       animation: vehicle-step 1.18s ease-in-out infinite;
     }
 
-    :root:not(.icon-motion-off) .vehicle-step-right {
-      animation-delay: -.59s;
-    }
+
 
     :root:not(.icon-motion-off) .weather-rays {
       transform-box: fill-box;

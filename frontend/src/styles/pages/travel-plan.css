@@ -9,13 +9,10 @@
   .travel-plan-panel h3 { display: flex; gap: 8px; align-items: center; font-size: var(--fs-base); font-weight: 650; }
   .travel-plan-panel h3 > svg { color: var(--copper); }
   .travel-plan-panel .travel-plan-header p { font-size: var(--fs-xs); }
-  .travel-plan-panel-body { padding: 20px; }
-  .travel-plan-panel-body > p { color: var(--ink-3); font-size: var(--fs-sm); margin-bottom: 10px; }
   .travel-plan-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 36px 20px; text-align: center; background: var(--surface-2); }
   .travel-plan-empty-icon { display: grid; place-items: center; width: 56px; height: 56px; border: 1px solid var(--copper-line); border-radius: var(--r-lg); background: var(--copper-soft); color: var(--copper-ink); }
   .travel-plan-empty h4 { font-size: var(--fs-base); font-weight: 650; }
   .travel-plan-empty p { max-width: 52ch; font-size: var(--fs-sm); color: var(--ink-3); line-height: 1.6; }
-  .travel-plan-table { overflow-x: auto; }
   .travel-plan table { width: 100%; border-collapse: collapse; table-layout: fixed; }
   .travel-plan th { background: var(--surface-2); color: var(--ink-3); font-size: var(--fs-2xs); font-weight: 650; text-transform: uppercase; letter-spacing: .06em; }
   .travel-plan th, .travel-plan td { padding: 12px 16px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule-soft); }
@@ -28,7 +25,6 @@
   .travel-plan th:nth-child(5) { width: 65px; }
   .travel-plan td.field textarea { min-height: 70px; }
   .travel-plan td .icon-btn:hover { color: var(--bad); background: var(--bad-soft); }
-  .travel-plan .field .travel-plan-notes { min-height: 160px; line-height: 1.65; }
   .travel-plan > p { color: var(--ink-3); font-size: var(--fs-xs); }
   @media (max-width: 850px) {
     .travel-plan table, .travel-plan tbody, .travel-plan tr, .travel-plan td.field, .travel-plan td { display: block; width: 100%; }
@@ -40,7 +36,7 @@
     .travel-plan td::before { content: attr(data-label); display: block; margin-bottom: 6px; font-size: var(--fs-xs); color: var(--ink-3); }
     .travel-plan td:nth-child(3), .travel-plan td:nth-child(4) { grid-column: 1 / -1; }
     .travel-plan td:last-child:not(.field) { grid-column: 2; text-align: right; }
-    .travel-plan-panel > .travel-plan-header, .travel-plan-panel-body { padding: 16px; }
+    .travel-plan-panel > .travel-plan-header { padding: 16px; }
   }
 
   /* ═══════════ pasted plans (sheets) ═══════════ */
@@ -63,8 +59,6 @@
   .plan-tool:disabled { opacity: .45; cursor: default; }
   .plan-tool[aria-pressed="true"] { color: var(--copper-ink); background: var(--copper-soft); border-color: var(--copper-line); }
   .plan-tool--danger:hover:not(:disabled) { color: var(--bad); background: var(--bad-soft); border-color: color-mix(in srgb, var(--bad) 35%, transparent); }
-  .plan-color { position: relative; overflow: hidden; }
-  .plan-color input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
   .plan-search { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px; min-width: 200px; flex: 0 1 260px; border: 1px solid var(--rule); border-radius: var(--r-sm); background: var(--surface); color: var(--ink-3); }
   .plan-search:focus-within { border-color: var(--focus); outline: 2px solid color-mix(in srgb, var(--focus) 22%, transparent); }
   .plan-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; font-size: var(--fs-sm); color: var(--ink); padding: 0; height: auto; box-shadow: none; }
@@ -74,9 +68,7 @@
   .plan-seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--e-1); }
 
   .plan-formula { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-bottom: 1px solid var(--rule-soft); background: var(--surface-2); flex-wrap: wrap; }
-  .plan-addr { min-width: 46px; padding: 4px 8px; border: 1px solid var(--rule); border-radius: var(--r-sm); background: var(--surface); font-size: var(--fs-xs); font-weight: 650; text-align: center; font-variant-numeric: tabular-nums; color: var(--ink-2); }
   .plan-formula textarea { flex: 1 1 280px; min-height: 30px; max-height: 140px; padding: 5px 9px; resize: vertical; font: inherit; font-size: var(--fs-sm); line-height: 1.45; field-sizing: content; }
-  .plan-formula-ops { display: flex; gap: 4px; flex-wrap: wrap; }
   .plan-hits { font-size: var(--fs-xs); font-weight: 650; color: var(--copper-ink); background: var(--copper-soft); border-radius: var(--r-pill); padding: 3px 10px; }
 
   .plan-scroll { overflow: auto; max-height: min(78vh, 900px); background: var(--surface); border-radius: 0 0 var(--r-lg) var(--r-lg); scrollbar-width: thin; }
@@ -167,7 +159,6 @@
   .plan-paste-preview td.is-covered { background: var(--surface-2); }
   .plan-paste-preview pre { margin: 0; padding: 12px 14px; font: inherit; font-size: var(--fs-xs); line-height: 1.55; white-space: pre-wrap; }
   .plan-paste-thumb { display: block; max-width: 100%; max-height: 72px; margin-bottom: 4px; border-radius: 4px; border: 1px solid var(--line, rgba(0,0,0,.12)); object-fit: cover; }
-  .plan-paste-img { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 4px; border-radius: 3px; background: var(--fill); vertical-align: -4px; }
   .plan-paste-more { padding: 6px 10px; font-size: var(--fs-2xs); color: var(--ink-3); border-top: 1px solid var(--rule-soft); background: var(--surface-2); position: sticky; left: 0; }
 
   @media (max-width: 850px) {
@@ -246,4 +237,3 @@
 .plan-md-field.is-editing { border: 1px solid var(--focus); border-radius: 8px; background: var(--surface); overflow: hidden; }
 .plan-md-field.is-editing .plan-md-tools { padding: 3px; background: var(--surface-2); border-bottom: 1px solid var(--rule-soft); flex-wrap: wrap; }
 .plan-md-field.is-editing textarea { display: block; width: 100%; min-height: 90px; max-height: 280px; border: 0; border-radius: 0; box-shadow: none; resize: vertical; field-sizing: content; outline: 0; }
-.travel-plan-panel-body > .plan-md-tools { padding: 3px; margin-bottom: 4px; border: 1px solid var(--rule-soft); border-radius: 8px; background: var(--surface-2); width: fit-content; flex-wrap: wrap; }

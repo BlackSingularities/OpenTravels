@@ -50,10 +50,6 @@ export function formatCurrency(amount?: number, currency = MAIN): string {
 }
 
 /** Amount in the main currency (`pricePln` and sums). */
-export function formatPln(amount?: number): string {
-  return formatCurrency(amount, MAIN)
-}
-
 export function formatPriceWithPln(
   amount?: number,
   currency = MAIN,

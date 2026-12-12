@@ -53,11 +53,6 @@ export const axisStyle = { fontSize: 10, fill: 'var(--text-muted)' }
 export const gridStyle = { stroke: 'var(--border-light)', strokeDasharray: '' }
 
 /** Stat-card gradient classes already defined in index.css. */
-export const GRADIENT_CYCLE = [
-  'gradient-primary', 'gradient-secondary', 'gradient-tertiary',
-  'gradient-quaternary', 'gradient-quinary', 'gradient-senary',
-] as const
-
 export interface ChartPalette {
   series: readonly string[]
   sequential: readonly string[]

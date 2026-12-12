@@ -80,82 +80,9 @@
   .not-found p { max-width: 44ch; color: var(--ink-2); }
 
   /* public shared travel */
-  .public-travel-description { max-width: 72ch; font-size: var(--fs-md); line-height: 1.7; color: inherit; }
-  .public-travel-description :is(h1, h2, h3) { margin: 1em 0 0.4em; font-stretch: var(--stretch-wide); }
 
   /* ── privacy policy ──────────────────────────────────────────── */
-  .privacy-page { min-height: 100vh; padding: var(--s-8) var(--s-4) var(--s-12); background: var(--paper); color: var(--ink); }
-  .privacy-container { width: 100%; }
-  .privacy-back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: var(--s-6); font-size: var(--fs-sm); font-weight: 600; color: var(--link); }
-  .privacy-back:hover { text-decoration: underline; }
-  .privacy-hero { display: flex; align-items: center; gap: var(--s-3); margin-bottom: var(--s-8); }
-  .privacy-hero-icon { display: grid; place-items: center; width: 48px; height: 48px; flex-shrink: 0; border-radius: 50%; background: var(--navy); color: #f3c38f; }
-  .privacy-title { font-size: clamp(1.6rem, 3vw, 2.2rem); }
-  .privacy-updated { font-size: var(--fs-sm); color: var(--ink-3); }
-  .privacy-section { margin-bottom: var(--s-6); padding-bottom: var(--s-6); border-bottom: 1px solid var(--rule); }
-  .privacy-section:last-of-type { border-bottom: 0; }
-  .privacy-section-title { display: flex; align-items: center; gap: 8px; margin-bottom: var(--s-3); }
-  .privacy-section-icon { display: flex; color: var(--copper); }
-  .privacy-section-title h2 { font-size: var(--fs-lg); }
-  .privacy-section-body { display: flex; flex-direction: column; gap: 8px; font-size: var(--fs-md); line-height: 1.7; color: var(--ink-2); }
-  .privacy-section-body ul { display: grid; gap: 4px; padding-left: 20px; list-style: disc; }
-  .privacy-section-body strong { color: var(--ink); }
-  .privacy-link { color: var(--link); }
-  .privacy-link:hover { text-decoration: underline; }
-  .privacy-consent-box { display: grid; gap: 4px; margin-top: var(--s-3); padding: var(--s-3) var(--s-4); border-radius: var(--r-lg); background: var(--surface); box-shadow: 0 0 0 1px var(--rule); }
-  .privacy-consent-label { font-size: var(--fs-sm); font-weight: 650; color: var(--ink); }
-  .privacy-consent-status { display: grid; gap: 2px; font-size: var(--fs-sm); color: var(--ink-3); }
-  .privacy-revoke-btn { width: fit-content; margin-top: 6px; padding: 6px 12px; border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bad) 40%, transparent); color: var(--bad); font-size: var(--fs-sm); font-weight: 600; }
-  .privacy-revoke-btn:hover { background: var(--bad-soft); }
-  .privacy-revoke-btn--done { color: var(--ink-3); box-shadow: inset 0 0 0 1px var(--rule); cursor: not-allowed; }
-  .privacy-table-wrap { margin-top: 8px; overflow-x: auto; border-radius: var(--r-lg); background: var(--surface); box-shadow: 0 0 0 1px var(--rule); }
-  .privacy-table { width: 100%; font-size: var(--fs-sm); }
-  .privacy-table th { padding: 8px 12px; text-align: left; font-size: var(--fs-xs); font-weight: 600; color: var(--ink-3); background: var(--surface-2); border-bottom: 1px solid var(--rule); }
-  .privacy-table td { padding: 8px 12px; vertical-align: top; color: var(--ink-2); border-bottom: 1px solid var(--rule-soft); }
-  .privacy-table tr:last-child td { border-bottom: 0; }
-  .privacy-code { padding: 1px 6px; border-radius: var(--r-xs); background: var(--fill); font-size: 0.86em; color: var(--ink); }
-  .privacy-badge { display: inline-block; padding: 1px 8px; border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 600; }
-  .privacy-badge--green { background: var(--ok-soft); color: var(--ok); }
-  .privacy-badge--blue { background: var(--info-soft); color: var(--info); }
-  .privacy-footer { margin-top: var(--s-10); padding-top: var(--s-4); border-top: 1px solid var(--rule); text-align: center; font-size: var(--fs-xs); color: var(--ink-3); }
 
   /* ── cookie consent ──────────────────────────────────────────── */
-  .cookie-banner-backdrop { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9999; display: flex; justify-content: center; padding: var(--s-4); pointer-events: none; }
-  .cookie-banner {
-    display: flex; flex-direction: column; gap: 10px;
-    width: min(680px, 100%);
-    padding: var(--s-4) var(--s-5);
-    border-radius: var(--r-xl);
-    background: var(--surface);
-    box-shadow: 0 0 0 1px var(--rule), var(--e-3);
-    pointer-events: auto;
-    animation: rise-in var(--t-slow) var(--ease-out);
-  }
-  .cookie-banner-header { display: flex; align-items: center; gap: 10px; }
-  .cookie-banner-icon { display: grid; place-items: center; width: 30px; height: 30px; flex-shrink: 0; border-radius: 50%; background: var(--copper-soft); color: var(--copper-ink); }
-  .cookie-banner-title { flex: 1; font-size: var(--fs-md); font-weight: 700; }
-  .cookie-banner-close { display: grid; place-items: center; width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; color: var(--ink-3); }
-  .cookie-banner-close:hover { background: var(--fill); color: var(--ink); }
-  .cookie-banner-desc { font-size: var(--fs-sm); line-height: 1.55; color: var(--ink-2); }
-  .cookie-banner-link { color: var(--link); font-weight: 600; }
-  .cookie-banner-link:hover { text-decoration: underline; }
-  .cookie-banner-toggle { display: inline-flex; align-items: center; gap: 5px; width: fit-content; font-size: var(--fs-xs); font-weight: 600; color: var(--link); }
-  .cookie-categories { display: grid; gap: 6px; }
-  .cookie-category { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r-md); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--rule-soft); cursor: pointer; }
-  .cookie-category--disabled { cursor: not-allowed; opacity: 0.75; }
-  .cookie-category-icon { display: flex; color: var(--copper); flex-shrink: 0; }
-  .cookie-category-text { flex: 1; display: grid; gap: 1px; }
-  .cookie-category-label { font-size: var(--fs-sm); font-weight: 650; }
-  .cookie-category-desc { font-size: var(--fs-xs); color: var(--ink-3); }
-  .cookie-category-check { width: 16px; height: 16px; accent-color: var(--copper); flex-shrink: 0; }
-  .cookie-banner-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
-  .btn-cookie-primary, .btn-cookie-secondary, .btn-cookie-ghost { min-height: 38px; padding: 0 16px; border-radius: var(--r-sm); font-size: var(--fs-sm); font-weight: 650; }
-  .btn-cookie-primary { background: var(--ink); color: var(--ink-inverse); }
-  .btn-cookie-primary:hover { background: var(--navy-3); }
-  .dark .btn-cookie-primary { background: var(--copper); color: #1a0c03; }
-  .btn-cookie-secondary, .btn-cookie-ghost { box-shadow: inset 0 0 0 1px var(--rule-strong); color: var(--ink); }
-  .btn-cookie-secondary:hover, .btn-cookie-ghost:hover { background: var(--fill); }
-  @media (max-width: 480px) {
-    .btn-cookie-primary, .btn-cookie-secondary, .btn-cookie-ghost { flex: 1; }
-  }
+
 }

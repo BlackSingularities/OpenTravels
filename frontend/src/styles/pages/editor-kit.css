@@ -40,12 +40,6 @@
   .ed-add-menu button svg { color: var(--copper); }
 
   /* Kind sections in "Wszystko" (transport). */
-  .ed-kind { display: grid; gap: var(--s-2); }
-  .ed-kind + .ed-kind { margin-top: var(--s-3); }
-  .ed-kind-head { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-md); font-weight: 700; color: var(--ink); }
-  .ed-kind-head small { font-weight: 500; color: var(--ink-3); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
-  .ed-kind-head .ed-kind-add { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); color: var(--ink-2); font: inherit; font-size: var(--fs-xs); font-weight: 600; cursor: pointer; }
-  .ed-kind-head .ed-kind-add:hover { border-color: var(--copper-line); color: var(--copper-ink); }
 
   /* Days */
   .ed-days { display: grid; gap: var(--s-4); }
@@ -100,8 +94,6 @@
   .ed-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 1300; padding: 10px 16px; border-radius: 10px; background: var(--navy); color: #fff; font-size: var(--fs-sm); font-weight: 600; box-shadow: 0 10px 28px rgba(14, 34, 53, 0.25); animation: ed-toast-in 0.18s ease-out; }
   .ed-toast.is-bad { background: var(--bad); }
   @keyframes ed-toast-in { from { opacity: 0; transform: translate(-50%, 8px); } }
-
-  .ed-alert { padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--bad) 10%, transparent); color: var(--bad); font-size: var(--fs-sm); }
 
   /* Recap ("Przegląd") */
   .ed-recap { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }

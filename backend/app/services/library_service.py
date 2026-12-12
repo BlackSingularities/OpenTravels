@@ -191,13 +191,6 @@ def add_folder(user_id: int, raw_path: str, label: str = "") -> Dict[str, Any]:
     return {**_folder_row(row), "items": 0}
 
 
-def users_with_folders() -> List[int]:
-    with db() as conn:
-        return [r["user_id"] for r in conn.execute(
-            "SELECT DISTINCT user_id FROM library_folders WHERE enabled=1"
-        ).fetchall()]
-
-
 def update_folder(user_id: int, folder_id: str, *, label: Optional[str] = None, enabled: Optional[bool] = None) -> None:
     sets, params = [], []
     if label is not None:

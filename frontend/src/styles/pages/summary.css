@@ -193,24 +193,13 @@
 
   /* editor step */
   .summary-step { display: flex; flex-direction: column; gap: var(--s-4); }
-  .summary-step-toolbar {
-    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
-    gap: var(--s-3);
-    padding: var(--s-3) var(--s-4);
-    border-radius: var(--r-lg);
-    background: var(--surface);
-    box-shadow: 0 0 0 1px var(--rule);
-  }
   .summary-step-scopes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .summary-step-scopes label { font-size: var(--fs-xs); font-weight: 600; color: var(--ink-3); }
-  .summary-step-actions { display: flex; gap: 8px; }
 
   @media (max-width: 640px) {
     .summary-hero { flex-direction: column; }
     .summary-bar-list li { grid-template-columns: 1fr auto; }
     .summary-bar-track { grid-column: 1 / -1; }
-    .summary-step-toolbar { flex-direction: column; align-items: stretch; }
-    .summary-step-actions button { flex: 1; }
   }
 
   @media print {

@@ -32,13 +32,6 @@ function formatDateWithTime(value?: string): string | null {
   return time ? `${date} ${time}` : date
 }
 
-export function stayDateRange(acc: any): string | null {
-  const checkIn = formatNumericDate(effectiveCheckIn(acc))
-  const checkOut = formatNumericDate(effectiveCheckOut(acc))
-  if (checkIn && checkOut) return `${checkIn} — ${checkOut}`
-  return checkIn || checkOut
-}
-
 export function pricePerNightPln(acc: any, nights: number): number | null {
   if (nights <= 0) return null
   const totalPln = Number(acc.pricePln ?? (acc.currency === MAIN ? acc.price : null))

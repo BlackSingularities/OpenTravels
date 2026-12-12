@@ -4,94 +4,11 @@
    ════════════════════════════════════════════════════════════════════════ */
 
 @layer pages {
-  .stats-section { margin-bottom: var(--s-8); }
-  .stats-section-title {
-    display: flex; align-items: center; gap: 8px;
-    margin-bottom: var(--s-4);
-    font-size: var(--fs-xl); font-weight: 750; font-stretch: var(--stretch-wide);
-  }
-  .stats-section-title svg { color: var(--copper); }
-
-  .charts-grid, .stats-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
-  .stats-card {
-    min-width: 0;
-    padding: var(--s-5);
-    border-radius: var(--r-lg);
-    background: var(--surface);
-    box-shadow: 0 0 0 1px var(--rule), var(--e-1);
-  }
-  .stats-card-title {
-    display: flex; align-items: center; gap: 8px;
-    margin-bottom: var(--s-4);
-    font-size: var(--fs-md); font-weight: 700; font-stretch: var(--stretch-wide);
-    color: var(--ink);
-  }
-  .stats-card-title svg { color: var(--copper); }
-  .chart-card { min-height: 320px; }
-  .stats-chart-split { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(220px, 1.05fr); gap: var(--s-5); align-items: center; }
-
-  .stats-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: var(--s-3); }
-  .stats-legend-item { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-xs); color: var(--ink-2); }
-  .stats-legend-dot, .breakdown-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
-
-  .breakdown-list { display: grid; gap: 10px; }
-  .breakdown-list.compact { max-height: 260px; overflow: auto; padding-right: 4px; }
-  .breakdown-row { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
-  .breakdown-name { flex: 1; min-width: 0; font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .breakdown-pct { width: 40px; text-align: right; font-size: var(--fs-xs); color: var(--ink-3); font-variant-numeric: tabular-nums; }
-  .breakdown-amount { width: 92px; text-align: right; font-size: var(--fs-sm); font-weight: 650; font-variant-numeric: tabular-nums; }
-  .breakdown-bar { height: 5px; border-radius: 3px; background: var(--fill); overflow: hidden; }
-  .breakdown-fill { height: 100%; border-radius: inherit; transform-origin: left; animation: bar-grow 800ms var(--ease-out) both; }
 
   /* continents with country flags */
-  .continent-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--s-5); }
-  .continent-row { min-width: 0; }
-  .continent-header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--rule); }
-  .continent-name { font-size: var(--fs-md); font-weight: 700; font-stretch: var(--stretch-wide); }
-  .continent-count { font-size: var(--fs-xs); color: var(--ink-3); }
-  .continent-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .continent-flag-chip {
-    display: inline-flex; flex-direction: column; align-items: center; gap: 3px;
-    width: 62px; padding: 6px 4px;
-    border-radius: var(--r-sm);
-    background: var(--surface-2);
-    box-shadow: inset 0 0 0 1px var(--rule-soft);
-  }
-  .continent-flag-emoji { display: block; width: 28px; height: 20px; border-radius: 2px; background-size: cover; }
-  .continent-flag-label { max-width: 56px; font-size: var(--fs-2xs); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .continent-flag-fallback { font-size: var(--fs-xs); font-weight: 700; color: var(--ink-2); line-height: 20px; }
 
   /* transport statistics: airports + connections */
-  .airport-layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.65fr); gap: var(--s-4); align-items: start; }
-  .airport-ranking-panel, .connections-panel { padding: 0; overflow: hidden; }
-  .airport-ranking-panel .stats-card-title, .connections-panel .stats-card-title { margin: 0; padding: var(--s-4) var(--s-5) var(--s-3); border-bottom: 1px solid var(--rule); }
-  .airport-ranking-row, .connection-row {
-    display: flex; align-items: center; gap: var(--s-3);
-    padding: 12px var(--s-5);
-    border-bottom: 1px solid var(--rule-soft);
-    transition: background var(--t-fast);
-  }
-  .airport-ranking-row:last-child, .connection-row:last-child { border-bottom: 0; }
-  .airport-ranking-row:hover, .connection-row:hover { background: var(--surface-2); }
-  .airport-ranking-num, .connection-rank { width: 22px; flex-shrink: 0; text-align: right; font-size: var(--fs-xs); font-weight: 650; color: var(--ink-4); font-variant-numeric: tabular-nums; }
-  .airport-ranking-row:nth-child(-n + 3) .airport-ranking-num { color: var(--copper-ink); }
-  .airport-ranking-info { flex: 1; min-width: 0; }
-  .airport-ranking-main { display: flex; align-items: baseline; gap: 8px; margin-bottom: 2px; }
-  .airport-ranking-code { font-size: var(--fs-lg); font-weight: 800; font-stretch: var(--stretch-tight); letter-spacing: 0.02em; }
-  .airport-ranking-city { font-size: var(--fs-sm); color: var(--ink-2); }
-  .airport-ranking-country { font-size: var(--fs-xs); color: var(--ink-3); }
-  .airport-ranking-sub { display: flex; gap: 12px; margin-bottom: 6px; font-size: var(--fs-xs); color: var(--ink-3); }
-  .airport-ranking-bar-wrap { height: 4px; border-radius: 2px; background: var(--fill); overflow: hidden; }
-  .airport-ranking-bar-fill { height: 100%; background: var(--copper); border-radius: inherit; transform-origin: left; animation: bar-grow 800ms var(--ease-out) both; }
-  .airport-ranking-visits { display: grid; justify-items: center; min-width: 44px; flex-shrink: 0; }
-  .airport-ranking-count { font-size: var(--fs-xl); font-weight: 700; font-stretch: var(--stretch-narrow); font-variant-numeric: tabular-nums; }
-  .airport-ranking-label { font-size: var(--fs-2xs); color: var(--ink-3); }
-  .connection-route { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--fs-sm); font-weight: 600; }
-  .connection-count { flex-shrink: 0; padding: 1px 9px; border-radius: var(--r-pill); background: var(--copper-soft); color: var(--copper-ink); font-size: var(--fs-xs); font-weight: 700; font-variant-numeric: tabular-nums; }
 
-  @media (max-width: 1200px) { .stats-chart-split { grid-template-columns: 1fr; } }
-  @media (max-width: 1000px) { .airport-layout { grid-template-columns: 1fr; } }
-  @media (max-width: 900px) { .charts-grid, .stats-row { grid-template-columns: 1fr; } }
 }
 
 /* ── Statystyki ogólne: one report (pages/StatisticsPage) ─────────────── */

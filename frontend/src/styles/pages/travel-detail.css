@@ -507,62 +507,11 @@
 
   .weather-symbol { display: block; overflow: visible; }
 
-  .timeline-event-card {
-    position: relative;
-    display: flex; gap: 12px;
-    max-width: 400px;
-    padding: 12px;
-    border-radius: var(--r-md);
-    background: var(--surface);
-    box-shadow: 0 0 0 1px var(--rule), var(--e-1), inset 3px 0 0 var(--event-color, var(--copper));
-    transition: box-shadow var(--t-base);
-  }
-  .timeline-event-card:hover { box-shadow: 0 0 0 1px var(--rule-strong), var(--e-2), inset 3px 0 0 var(--event-color, var(--copper)); }
-
-  .timeline-event-card.collapsed { padding: 8px 10px; }
-
-  @media (max-width: 767px) {
-
-    .timeline-event-card { max-width: none; }
-  }
-
   /* ── photos tab ──────────────────────────────────────────────── */
   .travel-photos-view { display: grid; gap: var(--s-4); }
-  .photos-date-filter { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
-  .date-filter-btn {
-    display: inline-flex; align-items: center; gap: 6px;
-    flex-shrink: 0;
-    height: 32px; padding: 0 12px;
-    border-radius: var(--r-pill);
-    background: var(--surface);
-    box-shadow: inset 0 0 0 1px var(--rule);
-    color: var(--ink-2);
-    font-size: var(--fs-xs); font-weight: 600;
-    white-space: nowrap;
-    transition: background var(--t-fast), color var(--t-fast), box-shadow var(--t-fast);
-  }
-  .date-filter-btn:hover { box-shadow: inset 0 0 0 1px var(--ink-3); color: var(--ink); }
-  .date-filter-btn.active { background: var(--ink); color: var(--ink-inverse); box-shadow: none; }
   .photo-count-badge { min-width: 20px; padding: 0 6px; border-radius: var(--r-pill); background: var(--fill); color: var(--ink-3); font-size: var(--fs-2xs); font-weight: 700; line-height: 18px; text-align: center; }
-  .date-filter-btn.active .photo-count-badge { background: rgba(255, 255, 255, 0.18); color: inherit; }
 
   /* ── transport tab ───────────────────────────────────────────── */
-  .transport-type-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: var(--s-4); }
-  .transport-tab-btn {
-    display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
-    height: 34px; padding: 0 14px;
-    border-radius: var(--r-pill);
-    background: var(--surface);
-    box-shadow: inset 0 0 0 1px var(--rule);
-    color: var(--ink-2);
-    font-size: var(--fs-sm); font-weight: 600;
-    white-space: nowrap;
-    transition: background var(--t-fast), color var(--t-fast);
-  }
-  .transport-tab-btn:hover { color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink-3); }
-  .transport-tab-btn.active { background: var(--ink); color: var(--ink-inverse); box-shadow: none; }
-  .transport-tab-count { min-width: 18px; padding: 0 5px; border-radius: var(--r-pill); background: var(--fill); color: var(--ink-3); font-size: var(--fs-2xs); font-weight: 700; line-height: 18px; text-align: center; }
-  .transport-tab-btn.active .transport-tab-count { background: rgba(255, 255, 255, 0.18); color: inherit; }
 
   /* ── expenses tab ────────────────────────────────────────────── */
   .expenses-overview-grid {

@@ -9,7 +9,6 @@
   .admin-tab:hover { color: var(--text-primary); background: var(--glass-bg-subtle); }
   .admin-tab--active { background: var(--accent-primary); color: #fff; }
   .admin-tab--active:hover { background: var(--accent-primary-dark); color: #fff; }
-  .admin-tab--active .admin-tab-badge { background: rgba(255,255,255,0.3); }
   /* Rows & grid */
   .admin-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: var(--spacing-sm); margin-bottom: var(--spacing-sm); }
   /* Section / card */
@@ -28,7 +27,6 @@
   .admin-stat-icon--red { background: color-mix(in srgb, var(--bad) 12%, transparent);  color: var(--bad); }
   .admin-stat-icon--purple { background: color-mix(in srgb, var(--cat-shopping) 12%, transparent); color: var(--cat-shopping); }
   .admin-stat-icon--cyan { background: color-mix(in srgb, var(--teal) 12%, transparent);  color: var(--teal); }
-  .admin-empty-icon--green { color: var(--ok); }
   .admin-badge--green { background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); border: 1px solid color-mix(in srgb, var(--ok) 20%, transparent); }
   .admin-badge--amber { background: color-mix(in srgb, var(--warn) 12%, transparent);  color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 20%, transparent); }
   .dark .admin-badge--green { color: var(--ok); }

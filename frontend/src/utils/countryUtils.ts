@@ -1,106 +1,4 @@
-export const COUNTRY_CODE_MAP: Record<string, string> = {
-  'polska': 'pl', 'poland': 'pl',
-  'niemcy': 'de', 'germany': 'de',
-  'francja': 'fr', 'france': 'fr',
-  'włochy': 'it', 'italy': 'it',
-  'hiszpania': 'es', 'spain': 'es',
-  'chorwacja': 'hr', 'croatia': 'hr',
-  'czechy': 'cz', 'czech republic': 'cz',
-  'austria': 'at',
-  'węgry': 'hu', 'hungary': 'hu',
-  'słowacja': 'sk', 'slovakia': 'sk',
-  'słowenia': 'si', 'slovenia': 'si',
-  'grecja': 'gr', 'greece': 'gr',
-  'portugalia': 'pt', 'portugal': 'pt',
-  'holandia': 'nl', 'netherlands': 'nl',
-  'belgia': 'be', 'belgium': 'be',
-  'szwajcaria': 'ch', 'switzerland': 'ch',
-  'dania': 'dk', 'denmark': 'dk',
-  'szwecja': 'se', 'sweden': 'se',
-  'norwegia': 'no', 'norway': 'no',
-  'finlandia': 'fi', 'finland': 'fi',
-  'islandia': 'is', 'iceland': 'is',
-  'wielka brytania': 'gb', 'uk': 'gb', 'united kingdom': 'gb',
-  'irlandia': 'ie', 'ireland': 'ie',
-  'turcja': 'tr', 'turkey': 'tr',
-  'japonia': 'jp', 'japan': 'jp',
-  'chiny': 'cn', 'china': 'cn',
-  'tajlandia': 'th', 'thailand': 'th',
-  'wietnam': 'vn', 'vietnam': 'vn',
-  'indonezja': 'id', 'indonesia': 'id',
-  'malezja': 'my', 'malaysia': 'my',
-  'singapur': 'sg', 'singapore': 'sg',
-  'indie': 'in', 'india': 'in',
-  'usa': 'us', 'stany zjednoczone': 'us', 'united states': 'us',
-  'kanada': 'ca', 'canada': 'ca',
-  'meksyk': 'mx', 'mexico': 'mx',
-  'brazylia': 'br', 'brazil': 'br',
-  'argentyna': 'ar', 'argentina': 'ar',
-  'maroko': 'ma', 'morocco': 'ma',
-  'egipt': 'eg', 'egypt': 'eg',
-  'kenia': 'ke', 'kenya': 'ke',
-  'rpa': 'za', 'south africa': 'za',
-  'australia': 'au',
-  'nowa zelandia': 'nz', 'new zealand': 'nz',
-  'bułgaria': 'bg', 'bulgaria': 'bg',
-  'rumunia': 'ro', 'romania': 'ro',
-  'serbia': 'rs',
-  'bośnia i hercegowina': 'ba', 'bosnia': 'ba',
-  'czarnogóra': 'me', 'montenegro': 'me',
-  'albania': 'al',
-  'macedonia': 'mk',
-  'kosowo': 'xk', 'kosovo': 'xk',
-  'litwa': 'lt', 'lithuania': 'lt',
-  'łotwa': 'lv', 'latvia': 'lv',
-  'estonia': 'ee',
-  'ukraina': 'ua', 'ukraine': 'ua',
-  'białoruś': 'by', 'belarus': 'by',
-  'rosja': 'ru', 'russia': 'ru',
-  'kambodża': 'kh', 'cambodia': 'kh',
-  'laos': 'la',
-  'myanmar': 'mm', 'birma': 'mm',
-  'filipiny': 'ph', 'philippines': 'ph',
-  'korea południowa': 'kr', 'south korea': 'kr',
-  'tajwan': 'tw', 'taiwan': 'tw',
-  'hongkong': 'hk', 'hong kong': 'hk',
-  'zjednoczone emiraty arabskie': 'ae', 'uae': 'ae',
-  'katar': 'qa', 'qatar': 'qa',
-  'izrael': 'il', 'israel': 'il',
-  'jordania': 'jo', 'jordan': 'jo',
-  'luksemburg': 'lu', 'luxembourg': 'lu',
-  'malta': 'mt',
-  'cypr': 'cy', 'cyprus': 'cy',
-  'mołdawia': 'md', 'moldova': 'md',
-  'gruzja': 'ge', 'georgia': 'ge',
-  'armenia': 'am',
-  'azerbejdżan': 'az', 'azerbaijan': 'az',
-  'kazachstan': 'kz', 'kazakhstan': 'kz',
-  'uzbekistan': 'uz',
-  'peru': 'pe',
-  'chile': 'cl',
-  'kolumbia': 'co', 'colombia': 'co',
-  'kuba': 'cu', 'cuba': 'cu',
-  'dominikana': 'do', 'dominican republic': 'do',
-  'kostaryka': 'cr', 'costa rica': 'cr',
-  'panama': 'pa',
-  'ghana': 'gh',
-  'nigeria': 'ng',
-  'tanzania': 'tz',
-  'etiopia': 'et', 'ethiopia': 'et',
-  'mozambik': 'mz', 'mozambique': 'mz',
-  'namibia': 'na',
-  'botswana': 'bw',
-  'sri lanka': 'lk',
-  'nepal': 'np',
-  'bangladesz': 'bd', 'bangladesh': 'bd',
-  'pakistan': 'pk',
-  'iran': 'ir',
-  'irak': 'iq', 'iraq': 'iq',
-  'arabia saudyjska': 'sa', 'saudi arabia': 'sa',
-  'kuwejt': 'kw', 'kuwait': 'kw',
-  'oman': 'om',
-  'bahrajn': 'bh', 'bahrain': 'bh',
-}
+import { countryCode } from './countryFlags'
 
 export const CONTINENT_MAP: Record<string, string> = {
   'pl': 'Europa', 'de': 'Europa', 'fr': 'Europa', 'it': 'Europa', 'es': 'Europa',
@@ -131,19 +29,7 @@ export const CONTINENT_MAP: Record<string, string> = {
 }
 
 export function getCountryCode(country: string): string | null {
-  return COUNTRY_CODE_MAP[country.toLowerCase()] ?? null
-}
-
-export function getFlagUrl(country: string): string | null {
-  const code = getCountryCode(country)
-  if (!code) return null
-  return `https://flagcdn.com/h20/${code}.png`
-}
-
-export function getFlagUrlLarge(country: string): string | null {
-  const code = getCountryCode(country)
-  if (!code) return null
-  return `https://flagcdn.com/${code}.svg`
+  return countryCode(country) ?? null
 }
 
 export function getContinent(country: string): string | null {

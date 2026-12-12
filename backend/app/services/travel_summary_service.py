@@ -248,12 +248,6 @@ def _city_stats(travel: dict, accommodations: list, items: list) -> list[dict]:
 
 # ── persistence ─────────────────────────────────────────────────────────────
 
-def get_summary(user_id: int, travel_id: str) -> dict:
-    ds = get_data_service(user_id)
-    travel = ds.get_travel_by_id(travel_id)
-    return (travel or {}).get("summary") or {}
-
-
 def save_summary(user_id: int, travel_id: str, patch: dict) -> bool:
     """Shallow-merge a patch into ``travels.data.summary``.
 

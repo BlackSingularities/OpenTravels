@@ -18,18 +18,6 @@ import { t } from '../../i18n'
 
 export type Kind = 'activity' | 'purchase'
 
-const ACTIVITY_COLORS: Record<string, string> = {
-  atrakcje:   '#d69e2e',
-  jedzenie:   '#38a169',
-  zakupy:     '#9f7aea',
-  natura:     '#2f855a',
-  nocleg:     '#3182ce',
-  rozrywka:   '#e53e3e',
-  sport:      '#ed8936',
-  inne:       '#718096',
-}
-const PURCHASE_COLOR = '#9f7aea'
-
 function isPdfFile(name: string): boolean {
   return name.toLowerCase().split('?')[0].endsWith('.pdf')
 }
@@ -61,11 +49,6 @@ export function ItemIcon({ kind, category, size = 16 }: { kind: Kind; category?:
     case 'sport': case 'Sport': return <Dumbbell {...p} />
     default: return <Pin {...p} />
   }
-}
-
-export function itemColor(item: any): string {
-  if (item.kind === 'purchase') return PURCHASE_COLOR
-  return ACTIVITY_COLORS[item.category] ?? '#718096'
 }
 
 export function categoryLabel(item: any): string {

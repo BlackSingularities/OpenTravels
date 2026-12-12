@@ -75,13 +75,44 @@ export const COUNTRY_CODE_MAP: Record<string, string> = {
   'monako': 'mc', 'monaco': 'mc',
   'andora': 'ad', 'andorra': 'ad',
   'san marino': 'sm',
+  'mołdawia': 'md', 'moldova': 'md',
+  'gruzja': 'ge', 'georgia': 'ge',
+  'armenia': 'am',
+  'azerbejdżan': 'az', 'azerbaijan': 'az',
+  'kazachstan': 'kz', 'kazakhstan': 'kz',
+  'uzbekistan': 'uz',
+  'peru': 'pe',
+  'chile': 'cl',
+  'kolumbia': 'co', 'colombia': 'co',
+  'kuba': 'cu', 'cuba': 'cu',
+  'dominikana': 'do', 'dominican republic': 'do',
+  'kostaryka': 'cr', 'costa rica': 'cr',
+  'panama': 'pa',
+  'ghana': 'gh',
+  'nigeria': 'ng',
+  'tanzania': 'tz',
+  'etiopia': 'et', 'ethiopia': 'et',
+  'mozambik': 'mz', 'mozambique': 'mz',
+  'namibia': 'na',
+  'botswana': 'bw',
+  'sri lanka': 'lk',
+  'nepal': 'np',
+  'bangladesz': 'bd', 'bangladesh': 'bd',
+  'pakistan': 'pk',
+  'iran': 'ir',
+  'irak': 'iq', 'iraq': 'iq',
+  'arabia saudyjska': 'sa', 'saudi arabia': 'sa',
+  'kuwejt': 'kw', 'kuwait': 'kw',
+  'oman': 'om',
+  'bahrajn': 'bh', 'bahrain': 'bh',
 }
 
 // Every ISO region the browser knows, by its Polish and English name — so a country missing
 // from the hand-written map above (Iran, Malezja, Zjednoczone Emiraty Arabskie…) still gets a flag.
 let byDisplayName: Map<string, string> | null = null
 const norm = (s: string) => s.trim().toLowerCase().normalize('NFD').replace(/\p{M}+/gu, '').replace(/ł/g, 'l')
-function lookup(country: string): string | undefined {
+/** ISO 3166 code (lower case) for a country name in Polish or English. */
+export function countryCode(country: string): string | undefined {
   const direct = COUNTRY_CODE_MAP[country.toLowerCase()]
   if (direct) return direct
   if (!byDisplayName) {
@@ -101,19 +132,9 @@ function lookup(country: string): string | undefined {
   return byDisplayName.get(norm(country))
 }
 
-export function getFlagUrl(country: string, _size?: string): string | null {
-  const code = lookup(country)
-  if (!code) return null
-  return `https://flagcdn.com/h40/${code}.png`
-}
-
-export function getFlagIsoCode(country: string): string {
-  return lookup(country) ?? ''
-}
-
 // Returns 'fi fi-{code}' CSS class for flag-icons package, or '' if unknown
 export function getFlagEmoji(country: string): string {
-  const code = lookup(country)
+  const code = countryCode(country)
   if (!code) return ''
   return `fi fi-${code}`
 }

@@ -1,5 +1,5 @@
 import type { PlanViewDoc, PvDay, PvFacts, PvItem, PvMode, PvPoint } from './types'
-import { locale, t, tn } from '../../i18n'
+import { locale, t } from '../../i18n'
 import { MAIN } from '../../config/currency'
 
 export const MODE_LABEL: Record<PvMode, string> = {
@@ -51,10 +51,7 @@ export function minutes(m?: number) {
 export const km = (v?: number) => v == null ? '' : v < 10 ? `${v.toLocaleString(locale, { maximumFractionDigits: 1 })} km` : `${Math.round(v)} km`
 
 const D = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`)
-export const dayNum = (iso: string) => D(iso).getUTCDate()
 export const weekday = (iso: string) => D(iso).toLocaleDateString(locale, { weekday: 'long', timeZone: 'UTC' })
-export const weekdayShort = (iso: string) => D(iso).toLocaleDateString(locale, { weekday: 'short', timeZone: 'UTC' }).replace('.', '')
-export const monthName = (iso: string) => D(iso).toLocaleDateString(locale, { month: 'long', timeZone: 'UTC' })
 export const longDate = (iso: string) => D(iso).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 export const shortDate = (iso: string) => D(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
@@ -136,4 +133,3 @@ export function progress(view: PlanViewDoc) {
   return { done, all }
 }
 
-export const ageLabel = (age?: number) => age == null ? '' : `${age} ${tn(age, 'rok', 'lata', 'lat')}`

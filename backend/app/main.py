@@ -30,7 +30,6 @@ from .api.expense_items import router as expense_items_router
 from .api.accommodations import router as accommodations_router
 from .api.statistics import router as statistics_router
 from .api.map import router as map_router
-from .api.exchange_rates import router as exchange_rates_router
 from .api.weather import router as weather_router
 from .api.admin import router as admin_router
 from .api.app_settings import router as settings_router
@@ -188,7 +187,6 @@ app.include_router(expense_items_router)
 app.include_router(accommodations_router)
 app.include_router(statistics_router)
 app.include_router(map_router)
-app.include_router(exchange_rates_router)
 app.include_router(weather_router)
 app.include_router(admin_router)
 app.include_router(settings_router)
