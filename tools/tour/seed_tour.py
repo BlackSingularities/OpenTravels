@@ -214,9 +214,9 @@ def seed(lang, token):
 
     # ── Vienna (older, for the statistics) ──────────────────────────────────
     vie = call("POST", "/api/editor/travels", {"name": L["vie"], "description": L["vie_d"], "startDate": D(-190), "endDate": D(-187), "countries": ["Austria"]}, token, lang)["id"]
-    call("POST", f"/api/editor/travels/{vie}/other-transports", {"type": "pociąg", "operator": "ÖBB Railjet", "from": city("Warszawa", "Warsaw"), "fromCoordinates": [52.2289, 21.0032],
+    call("POST", f"/api/editor/travels/{vie}/other-transports", {"type": "train", "operator": "ÖBB Railjet", "from": city("Warszawa", "Warsaw"), "fromCoordinates": [52.2289, 21.0032],
          "to": city("Wiedeń", "Vienna"), "toCoordinates": [48.1851, 16.3762], "departureTime": D(-190) + "T07:05", "arrivalTime": D(-190) + "T14:58", "price": 39, "currency": "EUR"}, token, lang)
-    call("POST", f"/api/editor/travels/{vie}/other-transports", {"type": "pociąg", "operator": "ÖBB Railjet", "from": city("Wiedeń", "Vienna"), "fromCoordinates": [48.1851, 16.3762],
+    call("POST", f"/api/editor/travels/{vie}/other-transports", {"type": "train", "operator": "ÖBB Railjet", "from": city("Wiedeń", "Vienna"), "fromCoordinates": [48.1851, 16.3762],
          "to": city("Warszawa", "Warsaw"), "toCoordinates": [52.2289, 21.0032], "departureTime": D(-187) + "T09:10", "arrivalTime": D(-187) + "T17:02", "price": 45, "currency": "EUR"}, token, lang)
     call("POST", f"/api/editor/travels/{vie}/accommodations", {"name": L["vien"], "city": city("Wiedeń", "Vienna"), "coordinates": [48.1985, 16.3640], "checkIn": D(-190) + "T15:00",
          "checkOut": D(-187) + "T10:00", "price": 360, "currency": "EUR"}, token, lang)
@@ -233,7 +233,7 @@ def pool(lang, user_id, lis):
     acc = [a for a in tr["accommodation"] if a["city"] == "Porto"][0]
     draft = {"travelId": lis, "summary": L["mail_s"], "changes": [
         {"section": "otherTransport", "action": "create", "title": L["ch1"], "reason": L["r1"], "data": {
-            "type": "pociąg", "operator": "CP Alfa Pendular", "from": "Lisboa Santa Apolónia", "fromCoordinates": [38.7135, -9.1225], "to": "Porto Campanhã",
+            "type": "train", "operator": "CP Alfa Pendular", "from": "Lisboa Santa Apolónia", "fromCoordinates": [38.7135, -9.1225], "to": "Porto Campanhã",
             "toCoordinates": [41.1486, -8.5856], "departureTime": D(17) + "T09:39", "arrivalTime": D(17) + "T12:28", "price": 32.4, "currency": "EUR", "bookingRef": "CP-88213", "notes": "Wagon 3, 42"}},
         {"section": "timeline", "action": "create", "title": L["ch3"], "reason": L["r3"], "data": {"kind": "activity", "name": L["fado"] + " (Clube de Fado)", "date": D(16), "time": "21:00", "category": "Jedzenie", "location": "Alfama", "price": 90, "currency": "EUR"}},
         {"section": "accommodation", "action": "update", "targetId": acc["id"], "title": L["ch2"], "reason": L["r2"], "before": acc, "data": {"checkIn": acc["checkIn"][:10] + "T16:00"}},

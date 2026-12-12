@@ -1,4 +1,4 @@
-import { fieldLabel } from '../../config/entityFields'
+import { fieldLabel, fieldValueLabel } from '../../config/entityFields'
 import { t } from '../../i18n'
 
 type Data = Record<string, unknown>
@@ -16,8 +16,9 @@ function valueAt(data: Data | null | undefined, path: string): unknown {
   ), data)
 }
 
-function display(value: unknown): string {
+function display(value: unknown, key: string, section: string): string {
   if (value === undefined || value === null || value === '') return '—'
+  if (typeof value === 'string') value = fieldValueLabel(key, section, value)
   if (Array.isArray(value)) return value.length ? value.map(v => typeof v === 'object' ? JSON.stringify(v) : String(v)).join(', ') : '—'
   if (typeof value === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(value)) return value.slice(0, 16).replace('T', ' ')
   if (typeof value === 'boolean') return value ? t('Tak') : t('Nie')
@@ -32,7 +33,7 @@ export default function ChangeDiff({ change, changedOnly }: {
   const isUpdate = change.action === 'update'
   const rows = flatten(change.data)
     .filter(row => row.key !== 'id')
-    .map(row => ({ ...row, after: display(row.value), was: display(valueAt(change.before, row.key)) }))
+    .map(row => ({ ...row, after: display(row.value, row.key, change.section), was: display(valueAt(change.before, row.key), row.key, change.section) }))
     .filter(row => !changedOnly || (isUpdate ? row.was !== row.after : row.after !== '—'))
   if (!rows.length) return <div className="ai-diff-empty">{t('Brak pól danych')}</div>
   return (

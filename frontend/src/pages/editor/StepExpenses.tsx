@@ -462,7 +462,7 @@ export default function StepExpenses({ travelId, tripStart }: StepExpensesProps)
       {showModal && (
         <EditorModal
           title={editId ? t('Edytuj: {editName}', { editName }) : (form.kind === 'activity' ? t('Nowa aktywność') : t('Nowy zakup'))}
-          subtitle={form.category}
+          subtitle={t(form.category)}
           icon={<span style={{ fontSize: 22 }}>{itemIcon(form.kind, form.category)}</span>}
           maxWidth={720}
           onClose={handleCancel}

@@ -6,6 +6,7 @@ import {
   PAYMENT_METHODS,
   CANONICAL_TRANSPORT_TYPES,
   TRANSPORT_TYPE_LABELS,
+  transportTypeLabel,
   ATTRACTION_SUBCATEGORY_LABELS,
 } from './constants'
 import { t } from '../i18n'
@@ -565,3 +566,15 @@ export function fieldLabel(path: string, section?: string): string {
 }
 
 export const transportTypeOptionLabel = (slug: string) => TRANSPORT_TYPE_LABELS[slug] ?? slug
+
+/**
+ * How a stored value of a choice field reads on screen: transport types are
+ * slugs (also old Polish ones), the other lists hold Polish words that `t()`
+ * translates. Anything else is returned as it is.
+ */
+export function fieldValueLabel(path: string, section: string | undefined, value: string): string {
+  const key = path.replace(/\.\d+(?=\.|$)/g, '')
+  const def = fieldsFor(section ?? '').find(f => f.key === key)
+  if (!def || def.kind !== 'select') return value
+  return def.key === 'type' && section === 'otherTransport' ? transportTypeLabel(value) : t(value)
+}
