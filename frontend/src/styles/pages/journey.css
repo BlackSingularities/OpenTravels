@@ -197,6 +197,9 @@
     column-gap: var(--gap);
     padding-block: var(--s-8);
     scroll-margin-top: 76px;
+    /* days far from the screen are not laid out or painted; the browser keeps the last real height */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 900px;
   }
   .jr-day + .jr-day { border-top: 1px solid var(--rule-soft); }
   .jr-node {
@@ -1439,8 +1442,10 @@
 @layer pages {
   /* day navigator v2: flag + city + length, weather, event marks, stacked cost */
   .jr-dn { --cell: 58px; }
+  /* flag and name centred over the band's days, the length pinned to its right edge */
   .jr-dn-city {
-    display: flex; align-items: center; gap: 5px;
+    position: relative;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
     margin: 0 2px 4px; padding: 4px 6px 3px;
     border-top: 0; border-radius: var(--r-sm);
     background: var(--copper-soft);
@@ -1448,7 +1453,8 @@
   .jr-dn-city.is-alt { background: var(--teal-soft); color: var(--teal-ink); }
   .jr-dn-city.is-blank { background: none; }
   .jr-dn-city-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .jr-dn-city-len { margin-left: auto; font-size: 10px; font-weight: 600; opacity: 0.75; }
+  .jr-dn-city:has(.jr-dn-city-len) { padding-inline: 40px; }
+  .jr-dn-city-len { position: absolute; right: 6px; top: 50%; translate: 0 -45%; font-size: 10px; font-weight: 600; opacity: 0.75; }
   .jr-dn-day { height: 112px; padding-top: 4px; }
   .jr-dn-day.is-weekend:not([aria-current='true']) { background: color-mix(in srgb, var(--fill) 60%, transparent); }
   .jr-dn-day.is-weekend .jr-dn-wd { color: var(--copper-ink); }

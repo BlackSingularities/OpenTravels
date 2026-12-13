@@ -50,7 +50,7 @@ function emptyTabs(travel: Travel): Set<string> {
 
 /** What the day windows at the top of each tab hold (Przegląd places its own below the trip summary). */
 const DAY_WINDOWS: Record<string, DayWindowMode> = {
-  plan: 'plan', journey: 'all', summary: 'all', photos: 'photos', transport: 'transport', expenses: 'expenses', map: 'all',
+  plan: 'plan', summary: 'all', photos: 'photos', transport: 'transport', expenses: 'expenses', map: 'all',
 }
 
 /** Tabs whose day windows filter the list below instead of scrolling to a day. */
@@ -264,10 +264,10 @@ export default function TravelDetailPage() {
           </p>
         )}
         {activeTab === 'plan' && <TravelPlanTab key={travelId} travelId={travelId!} />}
-        {activeTab === 'overview' && <OverviewTab travel={travel} travelId={travelId!} onOpenPhotos={() => setActiveTab('photos')} onPickDay={pickDay} />}
+        {activeTab === 'overview' && <OverviewTab travel={travel} travelId={travelId!} onOpenPhotos={() => setActiveTab('photos')} />}
         {activeTab === 'journey' && (
           <Suspense fallback={<div className="skeleton" style={{ height: 420 }} />}>
-            <JourneyView travelId={travelId!} hero={false} dayNav={false} sideMap />
+            <JourneyView travelId={travelId!} hero={false} sideMap />
           </Suspense>
         )}
         {activeTab === 'summary' && <SummaryTab travel={travel} travelId={travelId!} />}

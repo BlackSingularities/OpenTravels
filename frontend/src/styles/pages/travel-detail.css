@@ -385,6 +385,14 @@
     scrollbar-width: thin;
     scrollbar-color: var(--rule-strong) transparent;
   }
+  /* every day window has the same fixed height in every view; what does not fit scrolls inside */
+  .trip-calendar-day-enhanced,
+  .trip-calendar-outer.is-all .trip-calendar-day-enhanced,
+  .trip-calendar-outer:not(.is-all) .trip-calendar-day-enhanced { height: 248px; min-height: 248px; max-height: 248px; }
+  .trip-calendar-day-content { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--rule-strong) transparent; }
+  .trip-calendar-day-timeline { flex: none; max-height: none; overflow: visible; }
+  .trip-calendar-day-content::-webkit-scrollbar { width: 4px; }
+  .trip-calendar-day-content::-webkit-scrollbar-thumb { background: var(--rule-strong); border-radius: 4px; }
   .trip-calendar-day-timeline::-webkit-scrollbar, .trip-calendar-grid-enhanced::-webkit-scrollbar { width: 4px; height: 4px; }
   .trip-calendar-day-timeline::-webkit-scrollbar-thumb, .trip-calendar-grid-enhanced::-webkit-scrollbar-thumb { background: var(--rule-strong); border-radius: 4px; }
   .transport-badge, .activity-item { gap: 5px; padding: 3px 6px; border-radius: var(--r-xs); }

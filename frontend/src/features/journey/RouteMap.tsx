@@ -113,12 +113,20 @@ export default function RouteMap({ layers, pins = NO_PINS, className = '', activ
   const [visible, setVisible] = useState(false)
   const tiles = useMapTiles()
 
+  // mounted when the box comes within 300 px, unmounted again once it is
+  // more than ~2 screens away — a long journey would otherwise keep a hundred
+  // Leaflet maps (tiles, SVG, listeners) alive after one scroll through
   useEffect(() => {
-    if (visible || !ref.current) return
-    const io = new IntersectionObserver(entries => {
-      if (entries.some(e => e.isIntersecting)) { setVisible(true); io.disconnect() }
-    }, { rootMargin: '300px 0px' })
-    io.observe(ref.current)
+    const el = ref.current
+    if (!el) return
+    const io = visible
+      ? new IntersectionObserver(entries => {
+        if (entries.every(e => !e.isIntersecting)) setVisible(false)
+      }, { rootMargin: '1600px 0px' })
+      : new IntersectionObserver(entries => {
+        if (entries.some(e => e.isIntersecting)) setVisible(true)
+      }, { rootMargin: '300px 0px' })
+    io.observe(el)
     return () => io.disconnect()
   }, [visible])
 

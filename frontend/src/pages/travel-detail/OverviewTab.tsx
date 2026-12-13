@@ -26,7 +26,7 @@ import { JourneyHero } from '../../features/journey/JourneyView'
 import { t, tn } from '../../i18n'
 import { MAIN } from '../../config/currency'
 
-interface Props { travel: any; travelId: string; onOpenPhotos?: () => void; onPickDay?: (date: string) => void }
+interface Props { travel: any; travelId: string; onOpenPhotos?: () => void }
 
 // ─── category config ──────────────────────────────────────────────────────────
 
@@ -290,7 +290,7 @@ function AccommodationCard({ acc }: { acc: any }) {
 
 // ─── main component ───────────────────────────────────────────────────────────
 
-export default function OverviewTab({ travel, travelId, onOpenPhotos, onPickDay }: Props) {
+export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
   const [accSlide, setAccSlide] = useState(0)
   const openLightbox = useUIStore((s) => s.openLightbox)
 
@@ -433,7 +433,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos, onPickDay 
       <div className="overview-full-width"><JourneyHero travelId={travelId} /></div>
 
       {/* ── 1. Trip Calendar ── */}
-      <TripCalendar travel={travel} photos={photos} travelId={travelId} onPick={onPickDay} pinned={false} />
+      <TripCalendar travel={travel} photos={photos} travelId={travelId} pinned={false} />
 
       {/* ── 2. Gallery + Mini Map ── */}
       {(photos.length > 0 || miniMapRoutes.length > 0) && (
