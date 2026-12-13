@@ -1,0 +1,64 @@
+/* PageBar (components/ui/PageBar): headline figures and filters of every page,
+   centred in the app top bar. `is-tight` = the figures sit under one button. */
+@layer pages {
+  .page-bar { display: flex; align-items: center; justify-content: center; gap: 32px; min-width: 0; }
+  .page-bar.is-inline, .page-bar.is-tight { width: 100%; }
+  .page-bar.is-inline { position: relative; }
+  :is(.gallery-page-container, .st-page) > .page-bar.is-inline { margin-bottom: var(--s-4); }
+  .tab-content-area .page-bar.is-inline { margin-top: var(--s-3); }
+  .page-bar__line { flex: none; }
+  .page-bar.is-tight .page-bar__line { position: absolute; visibility: hidden; pointer-events: none; }
+
+  .bar-stats { display: flex; align-items: center; gap: var(--stat-gap, 36px); margin: 0; }
+  .bar-stat { display: grid; gap: 3px; white-space: nowrap; }
+  .bar-stat dt { display: flex; align-items: center; gap: 7px; font-size: var(--fs-2xs); color: var(--ink-3); }
+  .bar-stat dt svg { flex: none; width: 13px; height: 13px; }
+  .bar-stat dd { margin: 0; font-size: var(--fs-lg); font-weight: 700; font-stretch: var(--stretch-narrow); color: var(--ink); line-height: 1.1; }
+
+  /* the panel under the button */
+  .bar-stats.is-grid { display: grid; grid-template-columns: repeat(2, auto); gap: 16px 32px; padding: 12px 14px; overflow-y: auto; }
+
+  /* ── filters ─────────────────────────────────────────────── */
+  .page-bar .fbar { flex: 1 1 auto; margin: 0; }
+  .page-bar .fbar__main { justify-content: center; }
+  .page-bar .fbar__row { flex: 0 1 auto; }
+  .page-bar .fb-pill__value { max-width: 190px; }
+  /* the icon and the chosen order say it all */
+  .page-bar .fbar__trail .fb-pill__label { display: none; }
+  .page-bar .fb-search, .page-bar .fb-search input { width: 100%; }
+  .page-bar .fbar__lead { flex: 1 1 150px; max-width: 340px; }
+  /* everything fits: the bar is as wide as its controls */
+  .page-bar.is-full .fbar { flex: none; width: auto; container-type: normal; }
+  .page-bar.is-full .fbar__lead { flex: 0 0 var(--lead); }
+
+  .page-bar__toggle { flex: none; }
+  .top-bar .page-bar .fbar__main { flex-wrap: nowrap; }
+  .top-bar .page-bar .fbar__lead .fb-search { height: 34px; }
+  @container fbar (max-width: 560px) {
+    .page-bar.is-inline .page-bar__toggle { height: 38px; }
+    .page-bar.is-inline .page-bar__toggle .fb-pill__value { display: none; }
+    .page-bar.is-inline .fbar__lead { flex: 1 1 calc(100% - 70px); max-width: none; }
+  }
+
+  /* ── the app top bar around it ───────────────────────────── */
+  .top-bar:has(.page-bar) .top-bar-slot { flex: 1 1 auto; min-width: 0; }
+  .top-bar:has(.page-bar.is-full:not(.keeps-title)) .top-bar-title-stack,
+  .top-bar:has(.page-bar.has-tools) .top-bar-title-stack { display: none; }
+  /* equal sides put the bar in the middle of the screen part, as far as the sides allow */
+  .top-bar:has(.page-bar.is-full) .top-bar-main.top-bar-main { flex: 1 1 0; min-width: max-content; }
+  .top-bar:has(.page-bar.is-full) .top-bar-slot { flex: 0 0 auto; }
+  .top-bar:has(.page-bar.is-full) .top-bar-right { flex: 1 0 0; min-width: max-content; justify-content: flex-end; }
+  /* switches keep their icons (and tooltips); the room goes to the figures */
+  @media (max-width: 2000px) {
+    .top-bar:has(.page-bar) .segmented-label { display: none; }
+  }
+  @media (max-width: 1500px) {
+    .top-bar:has(.page-bar) .top-bar-right .hide-sm { display: none; }
+  }
+
+  /* a trip's day strip takes the place of its figures while it is shown */
+  .top-bar:has(.tdw-mini.is-in-bar.is-shown) .page-bar { display: none; }
+  .top-bar.top-bar:has(.tdw-mini.is-in-bar.is-shown) .top-bar-slot { flex: 1 1 auto; }
+  .top-bar.top-bar:has(.tdw-mini.is-in-bar.is-shown) .top-bar-main.top-bar-main { flex: 0 1 auto; min-width: 0; }
+  .top-bar.top-bar:has(.tdw-mini.is-in-bar.is-shown) .top-bar-right { flex: none; }
+}

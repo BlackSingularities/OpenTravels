@@ -5,10 +5,8 @@ import { queryKeys } from '../config/queryKeys'
 import { useChartPalette } from '../config/chartTheme'
 import { transportTypeLabel } from '../config/constants'
 import { formatCurrency, pluralize } from '../utils/formatters'
-import { useTopBarSlot } from '../hooks/useTopBarSlot'
-import { createPortal } from 'react-dom'
 import { Panel, Fig, Figs, Ranked, Flag, Record } from '../components/statistics/ReportParts'
-import BarStats from '../components/ui/BarStats'
+import PageBar from '../components/ui/PageBar'
 import { locale, t } from '../i18n'
 
 /**
@@ -26,7 +24,6 @@ const hours = (min: number) => (min ? `${nf.format(Math.round(min / 60))} h` : '
 // ── page ────────────────────────────────────────────────────────────────────
 
 export default function StatisticsPage() {
-  const slot = useTopBarSlot()
   const palette = useChartPalette()
   const { data: stats, isLoading } = useQuery({ queryKey: queryKeys.statistics.general(), queryFn: statisticsApi.general })
 
@@ -87,7 +84,7 @@ export default function StatisticsPage() {
   const free = act.freeCount ?? 0, paid = act.paidCount ?? 0
 
   const headline = (
-    <BarStats label={t('Podsumowanie wszystkich podróży')} stats={[
+    <PageBar label={t('Podsumowanie wszystkich podróży')} stats={[
       { icon: 'trips', label: t('Podróży'), value: g.totalTravels ?? 0 },
       { icon: 'countries', label: t('Krajów'), value: g.totalCountries ?? 0 },
       { icon: 'city', label: t('Miast'), value: g.totalCities ?? 0 },
@@ -99,7 +96,7 @@ export default function StatisticsPage() {
 
   return (
     <div className="page-container st-page" style={{ maxWidth: 'none' }}>
-      {slot ? createPortal(headline, slot) : headline}
+      {headline}
 
       <div className="st-grid">
         {/* ── the world ─────────────────────────────────────────── */}

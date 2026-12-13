@@ -33,10 +33,3 @@
   .dark .leaflet-tile-pane { filter: brightness(0.92); }
 }
 
-@layer pages {
-  /* Galeria: the filter bar takes the app top bar on wide screens */
-  .gallery-filters { margin-bottom: var(--s-5); }
-  .top-bar:has(.gallery-filters) .top-bar-slot { flex: 1 1 auto; min-width: 0; }
-  .top-bar:has(.gallery-filters) .top-bar-title-stack { display: none; }
-  .top-bar-slot .gallery-filters { width: 100%; margin: 0; }
-}

@@ -10,12 +10,6 @@
     padding: var(--s-5) var(--gutter) var(--s-16);
   }
 
-  /* stat tiles use the shared .global-stats strip (components.css) — the
-     same look as Statystyki; on the dashboard all six sit in one row. */
-  .dash-stats { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-bottom: 0; }
-  @media (max-width: 1100px) { .dash-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  @media (max-width: 560px) { .dash-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-
   /* ── secondary panels ────────────────────────────────────────── */
   .dashboard-secondary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-4); }
   .dashboard-panel {
@@ -68,9 +62,6 @@
 
   /* ── travel cards ────────────────────────────────────────────── */
   .travel-cards-section .view-header { margin-bottom: var(--s-4); }
-  /* the filter bar measures its own width (container query), so it needs a real width to measure */
-  .travel-cards-section .view-actions { flex: 1 1 360px; min-width: 0; }
-  .travel-cards-section .view-actions > .fbar { flex: 1 1 auto; min-width: 0; }
   .travel-cards-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(520px, 1fr));

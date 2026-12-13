@@ -11,7 +11,6 @@ import { fetchAllPages } from '../utils/fetchAllPages'
 import { getLinkedTransports } from '../utils/linkedTransports'
 import { useUIStore } from '../stores/uiStore'
 import { useEntityModal } from '../stores/entityModalStore'
-import { useTopBarSlot } from '../hooks/useTopBarSlot'
 import AppIcon from '../components/icons/AppIcon'
 import RegistryList, { byDateAsc, byDateDesc, byNumberDesc, type RegistryColumn } from '../components/registry/RegistryList'
 import { ItemIcon, categoryLabel } from '../components/expenses/ExpenseItemModal'
@@ -82,7 +81,6 @@ function ItemTile({ item, onOpen }: { item: any; onOpen: () => void }) {
 }
 
 export default function AttractionsPage() {
-  const slot = useTopBarSlot()
   const layout = useUIStore(s => s.attractionsLayout)
   const { openEntity, closeEntity } = useEntityModal()
   const queryClient = useQueryClient()
@@ -147,7 +145,6 @@ export default function AttractionsPage() {
         searchText={i => [i.name, i.location, i.address, i.shop, i.country, i.description, i.travelName, catName(i), subLabel(i)].filter(Boolean).join(' ')}
         searchPlaceholder={t('Nazwa, miejsce, sklep…')}
         statsLabel={t('Podsumowanie aktywności i zakupów')}
-        statsSlot={slot}
         stats={list => {
           const sum = list.reduce((s, i) => s + (i.sharedCost ? 0 : pln(i) ?? 0), 0)
           return [

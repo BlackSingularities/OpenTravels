@@ -375,6 +375,8 @@
   }
 
   .top-bar-right { display: flex; align-items: center; gap: var(--s-2); flex-shrink: 0; }
+  .top-bar-actions { display: flex; align-items: center; gap: 2px; }
+  .top-bar-actions:empty { display: none; }
   .top-bar-pager { display: inline-flex; align-items: center; gap: 2px; padding: 0 2px; border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px var(--rule); }
   .top-bar-pager .icon-btn { width: 30px; height: 30px; }
   .top-bar-pager-pos { font-size: var(--fs-xs); color: var(--ink-3); min-width: 32px; text-align: center; }

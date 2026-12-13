@@ -1,12 +1,10 @@
 import { useMemo } from 'react'
-import { createPortal } from 'react-dom'
 import { useQuery } from '@tanstack/react-query'
 import { statisticsApi } from '../api/index'
 import { queryKeys } from '../config/queryKeys'
 import { TRANSPORT_CONFIG, transportTypeLabel, normalizeTransportType } from '../config/constants'
 import { formatCurrency, pluralize } from '../utils/formatters'
-import { useTopBarSlot } from '../hooks/useTopBarSlot'
-import BarStats from '../components/ui/BarStats'
+import PageBar from '../components/ui/PageBar'
 import { Panel, Fig, Figs, Ranked, Record } from '../components/statistics/ReportParts'
 import RouteMap, { greatCircle, toLatLng, type MapLayer, type MapPin } from '../features/journey/RouteMap'
 import { locale, t } from '../i18n'
@@ -21,7 +19,6 @@ const dur = (min?: number) => {
 }
 
 export default function TransportStatisticsPage() {
-  const slot = useTopBarSlot()
   const { data, isLoading } = useQuery({ queryKey: queryKeys.statistics.transport(), queryFn: statisticsApi.transport })
 
   const airports: any[] = data?.airports ?? []
@@ -58,7 +55,7 @@ export default function TransportStatisticsPage() {
   const top = airports[0]
 
   const headline = (
-    <BarStats label={t('Podsumowanie transportu')} stats={[
+    <PageBar label={t('Podsumowanie transportu')} stats={[
       { icon: 'route', label: t('Przejazdów'), value: nf.format(data.totalTransports ?? 0) },
       { icon: 'distance', label: t('Kilometrów'), value: nf.format(data.totalKm ?? 0) },
       { icon: 'plane', label: t('Lotów'), value: data.totalFlights ?? 0 },
@@ -70,7 +67,7 @@ export default function TransportStatisticsPage() {
 
   return (
     <div className="page-container st-page" style={{ maxWidth: 'none' }}>
-      {slot ? createPortal(headline, slot) : headline}
+      {headline}
 
       <div className="st-grid">
         {/* ── the network ──────────────────────────────────────── */}

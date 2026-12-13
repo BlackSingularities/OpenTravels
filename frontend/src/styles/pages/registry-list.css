@@ -1,11 +1,10 @@
 /* Registry lists — Transport, Noclegi, Aktywności i zakupy, Wydatki (components/registry/RegistryList) */
 @layer pages {
   .reg-view { display: grid; gap: var(--s-5); }
-  .reg-view > .reg-stats { padding: var(--s-1) 0 var(--s-2); }
 
   /* ── toolbar ─────────────────────────────────────────────── */
-  .reg-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-4); }
-  .reg-chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 420px; min-width: 0; }
+  .reg-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; text-align: center; gap: var(--s-3) var(--s-4); }
+  .reg-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; flex: 1 1 420px; min-width: 0; }
   .reg-chips:empty { display: none; }
   .reg-chip {
     --tone: var(--ink);
@@ -27,9 +26,8 @@
 
   /* the shared filter toolbar (components/ui/FilterBar) inside the registry */
   .reg-filters { flex: 1 1 320px; min-width: 0; }
-  .reg-toolbar .reg-filters { margin-left: auto; }
 
-  .reg-range { display: flex; flex-wrap: wrap; gap: 8px 14px; flex-basis: 100%; }
+  .reg-range { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; flex-basis: 100%; }
   .reg-range label { display: grid; gap: 3px; font-size: var(--fs-2xs); color: var(--ink-3); }
   .reg-range input {
     height: 32px; width: 140px; padding: 0 10px;
@@ -119,8 +117,6 @@
 
   @media (max-width: 640px) {
     .reg-grid { grid-template-columns: minmax(0, 1fr); }
-    .fb-search input { width: 140px; }
-    .reg-filters { flex-basis: 100%; }
   }
 }
 
@@ -180,22 +176,6 @@
   .exp-split-legend strong { font-weight: 700; color: var(--ink); }
   .exp-split-legend em { font-style: normal; font-size: var(--fs-xs); color: var(--ink-3); }
   .exp-amount { font-size: var(--fs-lg); }
-}
-
-@layer pages {
-  /* figures + tools sharing the app top bar */
-  .reg-bar { display: flex; align-items: center; gap: var(--s-4); width: 100%; min-width: 0; }
-  /* the figures give way to the filters — they scroll, the bar never grows */
-  .reg-bar .bar-stats { flex: 0 1 auto; min-width: 0; max-width: min(42%, 460px); }
-  .reg-bar .bar-stat { padding: 0 var(--s-4); }
-  .reg-bar .bar-stat:first-child { padding-left: 0; }
-  .reg-bar .reg-filters { flex: 1 1 auto; min-width: 0; margin-left: 0; }
-  .reg-bar .fb-search input { width: 140px; }
-  /* the top bar holds one row: the search gives way instead of taking a line of its own */
-  .reg-bar .fbar__main { flex-wrap: nowrap; }
-  .reg-bar .fbar__lead { flex: 1 1 140px; }
-  .reg-bar .fbar__lead .fb-search { width: 100%; height: 34px; }
-  .reg-bar .fbar__lead .fb-search input { width: 100%; min-width: 0; }
 }
 
 @layer pages {

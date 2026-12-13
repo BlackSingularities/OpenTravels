@@ -178,19 +178,22 @@ export default function TopBar() {
           </div>
         </div>
 
-        {/* pages can portal their own controls here (e.g. the journey time ruler) */}
+        {/* pages portal their controls here (PageBar, the journey time ruler) */}
         <div id="topbar-slot" className="top-bar-slot" />
 
         <div className="top-bar-right">
+          {/* … and their actions here */}
+          <div id="topbar-actions" className="top-bar-actions" />
           {path === '/dashboard' && (
             <button
               type="button"
               className="btn-quiet"
               onClick={toggleDashboardStatsCollapsed}
               aria-expanded={!dashboardStatsCollapsed}
+              title={dashboardStatsCollapsed ? t('Pokaż zestawienia') : t('Zwiń zestawienia')}
             >
               <AppIcon name={dashboardStatsCollapsed ? 'chevron-down' : 'chevron-up'} size={15} />
-              <span className="hide-sm">{dashboardStatsCollapsed ? t('Pokaż podsumowanie') : t('Zwiń podsumowanie')}</span>
+              <span className="hide-sm">{dashboardStatsCollapsed ? t('Pokaż zestawienia') : t('Zwiń zestawienia')}</span>
             </button>
           )}
 

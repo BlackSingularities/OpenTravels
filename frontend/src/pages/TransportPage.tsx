@@ -4,13 +4,11 @@ import { useSearchParams } from 'react-router-dom'
 import { transportApi, travelsApi } from '../api/index'
 import { queryKeys } from '../config/queryKeys'
 import { useEntityModal } from '../stores/entityModalStore'
-import { useTopBarSlot } from '../hooks/useTopBarSlot'
 import TransportView from '../features/transport/TransportView'
 import { toLegs } from '../features/transport/transportItems'
 
 /** Transport registry: every leg of every travel. Same view as a travel's Transport tab. */
 export default function TransportPage() {
-  const slot = useTopBarSlot()
   const openEntity = useEntityModal(s => s.openEntity)
   const [searchParams, setSearchParams] = useSearchParams()
   const openIdHandled = useRef(false)
@@ -38,7 +36,7 @@ export default function TransportPage() {
 
   return (
     <div className="page-container" style={{ maxWidth: 'none' }}>
-      <TransportView legs={legs} isLoading={isLoading} travels={travels as Array<{ id: string; name: string }>} statsSlot={slot} />
+      <TransportView legs={legs} isLoading={isLoading} travels={travels as Array<{ id: string; name: string }>} />
     </div>
   )
 }

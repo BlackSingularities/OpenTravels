@@ -11,7 +11,6 @@
     gap: var(--s-5);
     padding: var(--s-3) var(--gutter) var(--s-16);
   }
-  .adm-stats-inline { padding-bottom: var(--s-1); }
   .adm-main { min-width: 0; }
 
   /* ── section tabs (horizontal) ─────────────────────────────── */

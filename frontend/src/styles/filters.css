@@ -103,7 +103,6 @@
     border: 0; outline: 0; background: transparent;
     font: inherit; font-size: var(--fs-sm); color: var(--ink);
   }
-  .fb-search.is-wide input { width: 260px; }
   .fb-search input::-webkit-search-cancel-button { display: none; }
   .fb-search > button { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: var(--ink-3); }
   .fb-search > button:hover { background: var(--fill); color: var(--ink); }
@@ -145,7 +144,6 @@
 
   @media (max-width: 720px) {
     .fb-search input { width: 120px; }
-    .fb-search.is-wide input { width: 150px; }
     .fb-reset span:not(.fb-pill__count) { display: none; }
   }
 
@@ -155,7 +153,7 @@
     .fbar__main { flex-wrap: wrap; row-gap: 8px; }
     .fbar__lead { flex: 1 1 100%; }
     .fbar__lead .fb-search { width: 100%; height: 38px; }
-    .fbar__lead .fb-search input, .fbar__lead .fb-search.is-wide input { width: 100%; }
+    .fbar__lead .fb-search input { width: 100%; }
     .fbar__trail .fb-pill__label { display: none; }
   }
 }

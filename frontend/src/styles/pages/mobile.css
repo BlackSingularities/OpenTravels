@@ -43,7 +43,6 @@
     .top-bar { gap: var(--s-1); padding-inline: 10px; }
     .top-bar-main { gap: var(--s-1); }
     .top-bar-right { gap: 2px; }
-    .top-bar:has(.td-bar) .top-bar-main { max-width: none; }
 
     /* bottom sheets keep clear of the home indicator */
     .expense-modal-content, .detail-modal { max-height: calc(100dvh - 24px); padding-bottom: env(safe-area-inset-bottom); }
@@ -54,9 +53,6 @@
     .editor-main { padding: var(--s-4) var(--s-3); }
     .editor-topnav { padding-inline: var(--s-3); }
 
-    /* travel expenses tab */
-    .expenses-overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .overview-card { padding: var(--s-3); gap: 10px; }
   }
 
   @media (max-width: 420px) {

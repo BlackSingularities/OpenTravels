@@ -7,7 +7,6 @@ import { queryKeys } from '../config/queryKeys'
 import { getCountryCode, getContinent } from '../utils/countryUtils'
 import { formatDate, pluralize } from '../utils/formatters'
 import { useEntityModal } from '../stores/entityModalStore'
-import { useTopBarSlot } from '../hooks/useTopBarSlot'
 import AppIcon from '../components/icons/AppIcon'
 import RegistryList, { byDateAsc, byDateDesc, byNumberDesc, type RegistryColumn } from '../components/registry/RegistryList'
 import type { CountryData } from '../components/countries/CountryModal'
@@ -62,7 +61,6 @@ function CountryTile({ c, onOpen }: { c: CountryData; onOpen: () => void }) {
 }
 
 export default function CountriesPage() {
-  const slot = useTopBarSlot()
   const openEntity = useEntityModal(s => s.openEntity)
   const { data: travels = [], isLoading } = useQuery({ queryKey: queryKeys.travels.all(), queryFn: () => travelsApi.list() })
   const { data: stats } = useQuery({ queryKey: queryKeys.statistics.general(), queryFn: statisticsApi.general })
@@ -109,7 +107,6 @@ export default function CountriesPage() {
         searchText={c => [c.name, t(c.continent ?? ''), ...c.travels.map(trip => trip.name)].filter(Boolean).join(' ')}
         searchPlaceholder={t('Kraj, podróż…')}
         statsLabel={t('Podsumowanie krajów')}
-        statsSlot={slot}
         stats={list => {
           const top = [...list].sort((a, b) => b.totalDays - a.totalDays)[0]
           return [

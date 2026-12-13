@@ -1,5 +1,5 @@
 import {
-  useEffect, useId, useLayoutEffect, useMemo, useRef, useState,
+  createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState,
   type ReactNode,
 } from 'react'
 import AppIcon, { type AppIconName } from '../icons/AppIcon'
@@ -143,14 +143,13 @@ export function FilterToggle({ label, active, onToggle, icon, count, title }: {
 
 // ── Search field ──────────────────────────────────────────────────────────────
 
-export function FilterSearch({ value, onChange, placeholder, wide }: {
+export function FilterSearch({ value, onChange, placeholder }: {
   value: string
   onChange: (v: string) => void
   placeholder: string
-  wide?: boolean
 }) {
   return (
-    <label className={`fb-search${wide ? ' is-wide' : ''}`}>
+    <label className="fb-search">
       <AppIcon name="search" size={14} />
       <input type="search" value={value} placeholder={placeholder} onChange={e => onChange(e.target.value)} />
       {value && (
@@ -163,6 +162,17 @@ export function FilterSearch({ value, onChange, placeholder, wide }: {
 }
 
 // ── The bar itself ────────────────────────────────────────────────────────────
+
+/** Set by PageBar, which measures the figures and the filters together. */
+export interface FilterFit {
+  /** There is room for every control. */
+  all: boolean
+  /** Goes first on the line: the button with the page's figures. */
+  before: ReactNode
+}
+export const FilterBarFit = createContext<FilterFit | null>(null)
+/** The least the search field is squeezed to before controls move into "Więcej". */
+const LEAD_MIN = 150
 
 export interface FilterBarProps {
   /** Pinned to the left, never collapsed (usually the search field). */
@@ -185,47 +195,62 @@ export default function FilterBar({ lead, children, trail, activeCount = 0, onRe
       .filter(c => c !== null && c !== undefined && c !== false && c !== true && c !== ''),
     [children],
   )
+  const fit = useContext(FilterBarFit)
+  const all = !!fit?.all
+  const centred = !!fit
+  const mainRef = useRef<HTMLDivElement>(null)
   const rowRef = useRef<HTMLDivElement>(null)
   const moreRef = useRef<HTMLButtonElement>(null)
-  const [visible, setVisible] = useState(items.length)
+  const [fitting, setVisible] = useState(items.length)
+  const visible = all ? items.length : fitting
   const [moreOpen, setMoreOpen] = useState(false)
 
   // Measure once per layout: how many controls fit on the row? Everything past
   // that point renders inside the overflow popover instead of running off-screen.
   useLayoutEffect(() => {
     const row = rowRef.current
-    if (!row) return
+    const main = mainRef.current
+    if (!row || !main) return
     const measure = () => {
       const kids = Array.from(row.children).filter(el => el.hasAttribute('data-fb-item')) as HTMLElement[]
       if (kids.length === 0) { setVisible(0); return }
       const style = getComputedStyle(row)
       const gap = parseFloat(style.columnGap || style.gap || '8') || 8
-      const available = row.clientWidth
+      // a centred row is only as wide as what it shows, so the room comes from the whole line
+      const wrapped = getComputedStyle(main).flexWrap === 'wrap'
+      const available = !centred ? row.clientWidth
+        : Array.from(main.children).reduce((room, el) => {
+          if (el === row || el.classList.contains('fb-pill--more')) return room
+          const isLead = el.classList.contains('fbar__lead')
+          if (wrapped && (isLead || el.classList.contains('page-bar__toggle'))) return room
+          return room - gap - (isLead ? LEAD_MIN : (el as HTMLElement).offsetWidth)
+        }, main.clientWidth)
       let used = 0
-      let fit = 0
+      let count = 0
       for (let i = 0; i < kids.length; i++) {
-        const next = used + (fit ? gap : 0) + kids[i].offsetWidth
+        const next = used + (count ? gap : 0) + kids[i].offsetWidth
         // Keep room for the "Więcej" button whenever something will be hidden.
         const reserve = i + 1 < kids.length ? gap + 104 : 0
         if (next + reserve > available) break
         used = next
-        fit++
+        count++
       }
       // Nothing fits at all → every control lives in the overflow popover,
       // which is still better than a row running off the screen.
-      setVisible(fit)
+      setVisible(count)
     }
     measure()
     const ro = new ResizeObserver(measure)
-    ro.observe(row)
+    ro.observe(centred ? main : row)
     return () => ro.disconnect()
-  }, [items.length])
+  }, [items.length, centred, all, activeCount])
 
   const hidden = items.length - Math.min(visible, items.length)
 
   return (
     <div className={`fbar${className ? ` ${className}` : ''}`}>
-      <div className="fbar__main">
+      <div className="fbar__main" ref={mainRef}>
+        {fit?.before}
         {lead && <div className="fbar__lead">{lead}</div>}
         <div className="fbar__row" ref={rowRef}>
           {items.map((child, i) => (
@@ -233,7 +258,7 @@ export default function FilterBar({ lead, children, trail, activeCount = 0, onRe
               key={i}
               data-fb-item=""
               className="fbar__item"
-              style={i >= visible ? { visibility: 'hidden', position: 'absolute', pointerEvents: 'none' } : undefined}
+              style={i >= visible ? { visibility: 'hidden', position: 'absolute', width: 'max-content', pointerEvents: 'none' } : undefined}
               aria-hidden={i >= visible || undefined}
             >
               {child}

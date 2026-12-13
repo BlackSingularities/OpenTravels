@@ -7,7 +7,6 @@ import { imgUrl } from '../utils/imageUrl'
 import { accommodationNights, effectiveCheckIn, effectiveCheckOut } from '../utils/accommodation'
 import { useUIStore } from '../stores/uiStore'
 import { useEntityModal } from '../stores/entityModalStore'
-import { useTopBarSlot } from '../hooks/useTopBarSlot'
 import AppIcon, { type AppIconName } from '../components/icons/AppIcon'
 import CountryFlag from '../components/ui/CountryFlag'
 import ImageWithFallback from '../components/ui/ImageWithFallback'
@@ -98,7 +97,6 @@ function StayTile({ row, onOpen }: { row: StayRow; onOpen: () => void }) {
 }
 
 export default function AccommodationsPage() {
-  const slot = useTopBarSlot()
   const layout = useUIStore(s => s.accommodationsLayout)
   const openEntity = useEntityModal(s => s.openEntity)
 
@@ -139,7 +137,6 @@ export default function AccommodationsPage() {
         searchText={r => [r.acc.name, r.acc.city, r.acc.address, r.acc.country, r.acc.provider, r.acc.travelName].filter(Boolean).join(' ')}
         searchPlaceholder={t('Nazwa, miasto, adres…')}
         statsLabel={t('Podsumowanie noclegów')}
-        statsSlot={slot}
         stats={items => {
           const nights = items.reduce((s, r) => s + r.nights, 0)
           const pln = items.reduce((s, r) => s + (r.pln ?? 0), 0)

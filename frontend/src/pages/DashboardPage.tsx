@@ -1,5 +1,4 @@
 import { useState, useMemo } from 'react'
-import { createPortal } from 'react-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Globe } from '../components/icons/symbols'
 import { travelsApi } from '../api/travels'
@@ -13,8 +12,7 @@ import { withBase } from '../config/env'
 import AppIcon, { ContinentIcon } from '../components/icons/AppIcon'
 import { useUIStore } from '../stores/uiStore'
 import { useCountUp } from '../hooks/useCountUp'
-import { useTopBarSlot } from '../hooks/useTopBarSlot'
-import BarStats from '../components/ui/BarStats'
+import PageBar from '../components/ui/PageBar'
 import type { AppIconName } from '../components/icons/AppIcon'
 import { locale, t, tn } from '../i18n'
 import { MAIN } from '../config/currency'
@@ -29,9 +27,6 @@ const pluralizeWizyt = (n: number) => tn(n, 'wizyta', 'wizyty', 'wizyt')
 const pluralizePodrozy = (n: number) => tn(n, 'podróż', 'podróże', 'podróży')
 
 export default function DashboardPage() {
-  // wide screens: the summary figures replace the page title in the app top bar
-  const slot = useTopBarSlot()
-  const inBar = !!slot
   const dashboardStatsCollapsed = useUIStore(s => s.dashboardStatsCollapsed)
   const [filterCountry, setFilterCountry] = useState('')
   const [filterYear, setFilterYear] = useState('')
@@ -81,30 +76,29 @@ export default function DashboardPage() {
   const longestTravels = stats?.dashboard?.longestTravels ?? []
   const continentStats = stats?.dashboard?.continentStats ?? []
 
+  const filtering = !!(filterCountry || filterYear || search)
+  const filters = (
+    <FilterBar
+      lead={<FilterSearch value={search} onChange={setSearch} placeholder={t('Szukaj podróży…')} />}
+      activeCount={[filterCountry, filterYear, search].filter(Boolean).length}
+      onReset={() => { setFilterCountry(''); setFilterYear(''); setSearch('') }}
+    >
+      <FilterPill label={t('Kraj')} icon="countries" value={filterCountry} allLabel={t('Wszystkie kraje')}
+        options={(meta?.countries ?? []).map((c: string) => ({ value: c, label: c }))}
+        onChange={setFilterCountry} />
+      <FilterPill label={t('Rok')} icon="calendar" value={filterYear} allLabel={t('Wszystkie lata')}
+        options={(meta?.years ?? []).map((y: string) => ({ value: y, label: y }))}
+        onChange={setFilterYear} />
+    </FilterBar>
+  )
+
   return (
     <div className="dashboard-view">
 
-      {/* ── Global stats: in the app top bar on wide screens (instead of the page title), tiles otherwise ── */}
-      {tiles && inBar && createPortal(
-        <BarStats label={t('Podsumowanie podróży')} stats={tiles.map(timer => ({ icon: timer.icon, label: timer.label, value: <CountUp value={timer.value} /> }))} />,
-        slot!,
-      )}
-      {tiles && !inBar && !dashboardStatsCollapsed && (
-        <div className="global-stats dash-stats">
-          {tiles.map(tile => (
-            <div key={tile.label} className="stat-card">
-              <div className="stat-emoji"><AppIcon name={tile.icon} /></div>
-              <div className="stat-content">
-                <div className="stat-value"><CountUp value={tile.value} /></div>
-                <div className="stat-label">{tile.label}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      <PageBar label={t('Podsumowanie podróży')} stats={tiles?.map(tile => ({ ...tile, value: <CountUp value={tile.value} /> }))} tools={filters} />
 
-      {/* ── Dashboard Secondary Grid ── */}
-      {!dashboardStatsCollapsed && (topCountries.length > 0 || continentStats.length > 0 || longestTravels.length > 0) && (
+      {/* ── Dashboard Secondary Grid: steps aside while filtering, so the matching trips are in view ── */}
+      {!dashboardStatsCollapsed && !filtering && (topCountries.length > 0 || continentStats.length > 0 || longestTravels.length > 0) && (
         <div className="dashboard-secondary-grid">
 
           {/* Top Countries */}
@@ -195,28 +189,11 @@ export default function DashboardPage() {
 
       {/* ── Travel Cards Section ── */}
       <div className="travel-cards-section">
-        <div className="view-header">
-          <h2 className="section-title">
-            {filtered.length !== travels.length && (
-              <span className="filter-badge">{filtered.length} z {travels.length}</span>
-            )}
-          </h2>
-          <div className="view-actions">
-            <FilterBar
-              className="dashboard-filters"
-              lead={<FilterSearch value={search} onChange={setSearch} placeholder={t('Szukaj podróży…')} />}
-              activeCount={[filterCountry, filterYear, search].filter(Boolean).length}
-              onReset={() => { setFilterCountry(''); setFilterYear(''); setSearch('') }}
-            >
-              <FilterPill label={t('Kraj')} icon="countries" value={filterCountry} allLabel={t('Wszystkie kraje')}
-                options={(meta?.countries ?? []).map((c: string) => ({ value: c, label: c }))}
-                onChange={setFilterCountry} />
-              <FilterPill label={t('Rok')} icon="calendar" value={filterYear} allLabel={t('Wszystkie lata')}
-                options={(meta?.years ?? []).map((y: string) => ({ value: y, label: y }))}
-                onChange={setFilterYear} />
-            </FilterBar>
+        {filtered.length !== travels.length && (
+          <div className="view-header">
+            <h2 className="section-title"><span className="filter-badge">{filtered.length} z {travels.length}</span></h2>
           </div>
-        </div>
+        )}
 
         {isLoading ? (
           <div className="travel-cards-grid">

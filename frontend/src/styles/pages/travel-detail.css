@@ -9,43 +9,8 @@
 
   /* ── head: manifest + actions + tabs ─────────────────────────── */
   .td-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
-  .td-head-row { display: flex; align-items: stretch; gap: var(--s-3); }
-  .td-head-actions { display: flex; flex-direction: column; gap: 8px; justify-content: center; }
-  .td-head-actions > a { justify-content: flex-start; }
-
-  .td-manifest {
-    flex: 1;
-    min-width: 0;
-    border-radius: var(--r-lg);
-    background: var(--surface);
-    box-shadow: 0 0 0 1px var(--rule), var(--e-1);
-    overflow: hidden;
-  }
-  .td-manifest-cells {
-    display: flex;
-    flex-wrap: wrap;
-  }
-  .td-manifest-cells > div {
-    flex: 1 1 92px;
-    display: flex; flex-direction: column-reverse; justify-content: flex-end;
-    gap: 2px;
-    padding: 12px 16px;
-    box-shadow: inset -1px 0 0 var(--rule-soft), inset 0 -1px 0 var(--rule-soft);
-  }
-  .td-manifest-cells > div.is-wide { flex-basis: 172px; }
-  .td-manifest-cells dt { font-size: var(--fs-2xs); color: var(--ink-3); font-weight: 550; }
-  .td-manifest-cells dd { font-size: var(--fs-lg); font-weight: 650; font-stretch: var(--stretch-narrow); line-height: 1.2; white-space: nowrap; }
-  .td-manifest-modes { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px; background: var(--surface-2); }
-  .td-manifest-modes li {
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 2px 10px 2px 8px;
-    border-radius: var(--r-pill);
-    background: var(--surface);
-    box-shadow: inset 0 0 0 1px var(--rule);
-    font-size: var(--fs-xs); color: var(--ink-2);
-  }
-  .td-manifest-modes svg { color: var(--c); }
-  .td-manifest-modes strong { font-weight: 700; color: var(--ink); }
+  .td-head-actions { display: flex; gap: 8px; }
+  .td-head-actions > a { flex: 1; justify-content: center; }
 
   .travel-detail-tabs { position: relative; margin: 0; padding: 0; border: 0; border-bottom: 1px solid var(--rule); background: none; box-shadow: none; border-radius: 0; }
   .travel-tabs, .travel-detail-tabs .travel-tabs {
@@ -479,8 +444,6 @@
     background: none; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none;
   }
   .tdw-mini.is-in-bar.is-shown { position: static; order: -1; flex: 1 1 auto; width: auto; min-width: 0; justify-content: safe center; }
-  .top-bar-slot:has(.tdw-mini.is-in-bar.is-shown) :is(.td-bar-cells, .td-bar-modes) { display: none; }
-  .top-bar-slot:has(.tdw-mini.is-in-bar.is-shown) .td-bar { width: auto; flex: none; }
   /* compact enough to fit the bar's height; the title gives up room while the days are shown */
   .top-bar:has(.tdw-mini.is-in-bar.is-shown) .top-bar-main { max-width: 24%; }
   .tdw-mini.is-in-bar .tdw-mini-run { padding-bottom: 3px; }
@@ -509,19 +472,6 @@
   /* ── transport tab ───────────────────────────────────────────── */
 
   /* ── expenses tab ────────────────────────────────────────────── */
-  .expenses-overview-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-    margin-bottom: var(--s-5);
-    border-radius: var(--r-lg);
-    background: var(--surface);
-    box-shadow: 0 0 0 1px var(--rule), var(--e-1);
-    overflow: hidden;
-  }
-  .overview-card { display: flex; align-items: center; gap: 12px; padding: var(--s-4) var(--s-5); box-shadow: -1px 0 0 var(--rule-soft); }
-  .overview-card svg { flex-shrink: 0; }
-  .overview-value { font-size: var(--fs-xl); font-weight: 650; font-stretch: var(--stretch-narrow); font-variant-numeric: tabular-nums; }
-  .overview-label { font-size: var(--fs-xs); color: var(--ink-3); }
   .expenses-chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-4); margin-bottom: var(--s-5); }
   .category-list { display: grid; gap: var(--s-3); }
   .category-item { display: grid; gap: 6px; }
@@ -535,38 +485,9 @@
   .category-bar { height: 6px; border-radius: var(--r-pill); background: var(--fill); overflow: hidden; }
   .category-bar-fill { height: 100%; border-radius: inherit; transition: width 700ms var(--ease-out); }
   @media (max-width: 767px) { .expenses-chart-grid { grid-template-columns: 1fr; } }
-
-  /* ── responsive head ─────────────────────────────────────────── */
-  @media (max-width: 900px) {
-    .td-head-row { flex-direction: column; }
-    .td-head-actions { flex-direction: row; }
-    .td-head-actions > a { flex: 1; justify-content: center; }
-  }
-  @media (max-width: 560px) {
-    .td-manifest-cells { grid-template-columns: repeat(2, 1fr); }
-    .td-manifest-cells > div.is-wide { grid-column: 1 / -1; }
-  }
 }
 
 @layer pages {
-  /* ── manifest as a compact strip inside the app top bar ───────── */
-  .top-bar-slot:has(.td-bar) { container-type: inline-size; container-name: tdbar; }
-  .top-bar:has(.td-bar) .top-bar-main { max-width: 38%; }
-  .td-bar { display: flex; align-items: center; justify-content: center; gap: var(--s-4); width: 100%; min-width: 0; }
-  .td-bar-cells { display: flex; align-items: center; min-width: 0; }
-  .td-bar-cells { column-gap: 26px; }
-  .td-bar-cells > div { display: grid; line-height: 1.15; white-space: nowrap; }
-  .td-bar-cells dd { font-size: var(--fs-md); font-weight: 650; font-stretch: var(--stretch-narrow); }
-  .td-bar-cells dt { font-size: var(--fs-2xs); color: var(--ink-3); }
-  .td-bar-modes { display: flex; gap: 4px; }
-  .td-bar-modes li { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px; border-radius: var(--r-pill); box-shadow: inset 0 0 0 1px var(--rule); font-size: var(--fs-xs); }
-  .td-bar-modes svg { color: var(--c); }
-  .td-bar-actions { display: flex; gap: 2px; padding-left: var(--s-2); }
-  @container tdbar (max-width: 1100px) { .td-bar-cells [data-prio='4'] { display: none; } }
-  @container tdbar (max-width: 900px) { .td-bar-cells [data-prio='3'] { display: none; } }
-  @container tdbar (max-width: 720px) { .td-bar-cells [data-prio='2'] { display: none; } .td-bar-modes li:nth-child(n + 4) { display: none; } }
-  @container tdbar (max-width: 520px) { .td-bar-modes { display: none; } }
-
   /* trip calendar: centre the date, the city and the photo row */
   .trip-calendar-day-date-info { justify-content: center; }
   .trip-calendar-day-location { justify-content: center; text-align: center; }

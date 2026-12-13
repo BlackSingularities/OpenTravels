@@ -5,7 +5,8 @@ import { queryKeys } from '../../config/queryKeys'
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 import { formatCurrency, formatDate } from '../../utils/formatters'
 import { EXPENSE_CATEGORIES } from '../../config/constants'
-import { CreditCard, TrendingUp, Hash } from '../../components/icons/symbols'
+import { CreditCard, TrendingUp } from '../../components/icons/symbols'
+import PageBar from '../../components/ui/PageBar'
 import EmptyState from '../../components/ui/EmptyState'
 import { t } from '../../i18n'
 import { MAIN } from '../../config/currency'
@@ -56,30 +57,11 @@ export default function ExpensesTab({ travelId, day = null }: Props) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
 
-      {/* ── Overview cards ── */}
-      <div className="expenses-overview-grid">
-        <div className="overview-card">
-          <CreditCard size={22} style={{ color: 'var(--accent-primary)' }} />
-          <div>
-            <div className="overview-value">{formatCurrency(total)}</div>
-            <div className="overview-label">{t('Łącznie ({currency})', { currency: MAIN })}</div>
-          </div>
-        </div>
-        <div className="overview-card">
-          <Hash size={22} style={{ color: 'var(--accent-secondary)' }} />
-          <div>
-            <div className="overview-value">{expenses.length}</div>
-            <div className="overview-label">{t('Pozycji')}</div>
-          </div>
-        </div>
-        <div className="overview-card">
-          <TrendingUp size={22} style={{ color: 'var(--color-warning)' }} />
-          <div>
-            <div className="overview-value">{formatCurrency(total / Math.max(expenses.length, 1))}</div>
-            <div className="overview-label">{t('Średnia')}</div>
-          </div>
-        </div>
-      </div>
+      <PageBar inline label={t('Wydatki')} stats={[
+        { icon: 'wallet', label: t('Łącznie ({currency})', { currency: MAIN }), value: formatCurrency(total) },
+        { icon: 'receipt', label: t('Pozycji'), value: expenses.length },
+        { icon: 'expense', label: t('Średnia'), value: formatCurrency(total / Math.max(expenses.length, 1)) },
+      ]} />
 
       {/* ── Chart + breakdown ── */}
       <div className="expenses-chart-grid">

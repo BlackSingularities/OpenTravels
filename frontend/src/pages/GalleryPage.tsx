@@ -1,7 +1,6 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
-import { createPortal } from 'react-dom'
-import { useTopBarSlot } from '../hooks/useTopBarSlot'
+import PageBar from '../components/ui/PageBar'
 import { Images, Camera, MapPin, Calendar, Play } from '../components/icons/symbols'
 import { photosApi } from '../api/index'
 import { queryKeys } from '../config/queryKeys'
@@ -16,7 +15,6 @@ import { t } from '../i18n'
 export default function GalleryPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const { openLightbox, galleryLayout: layout } = useUIStore()
-  const slot = useTopBarSlot()
 
   const travelId = searchParams.get('travel') ?? undefined
   const tag = searchParams.get('tag') ?? undefined
@@ -63,8 +61,7 @@ export default function GalleryPage() {
 
   const filters = (
     <FilterBar
-      className="gallery-filters"
-      lead={<FilterSearch value={search ?? ''} onChange={v => setFilter('search', v)} placeholder={t('Szukaj zdjęć…')} wide />}
+      lead={<FilterSearch value={search ?? ''} onChange={v => setFilter('search', v)} placeholder={t('Szukaj zdjęć…')} />}
       activeCount={activeCount}
       onReset={clearAll}
     >
@@ -98,8 +95,7 @@ export default function GalleryPage() {
 
   return (
     <div className="page-container gallery-page-container">
-      {/* wide screens: filters sit in the app top bar */}
-      {slot ? createPortal(filters, slot) : filters}
+      <PageBar tools={filters} />
 
       {isLoading ? (
         <div className="photo-masonry-grid photo-masonry-loading">

@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   LayoutDashboard, Users, Globe, Bot, Images, Gauge, Link2, FolderTree, Settings,
 } from '../components/icons/symbols'
 import { useAuthStore } from '../stores/authStore'
-import { useTopBarSlot } from '../hooks/useTopBarSlot'
 import { withBase } from '../config/env'
-import BarStats from '../components/ui/BarStats'
+import PageBar from '../components/ui/PageBar'
 import { useQuery } from '@tanstack/react-query'
 import { updatesApi } from '../api/updates'
 import { instanceApi } from '../api/instance'
@@ -70,7 +68,6 @@ function AdminConsole() {
   const { data: modules = [] } = useQuery({ queryKey: queryKeys.modules(), queryFn: instanceApi.modules })
   const { data: update } = useQuery({ queryKey: queryKeys.update(), queryFn: updatesApi.state })
   const unfinished = modules.filter(m => m.enabled && !m.ready).length
-  const slot = useTopBarSlot()
   const { data: users = [] } = useAdminUsers()
   const { data: analytics } = useAdminAnalytics()
   const { data: ai } = useAdminAiUsage()
@@ -95,7 +92,7 @@ function AdminConsole() {
   const tab: AdminTab = nav.find(item => item.id === params.get('tab'))?.id ?? 'overview'
 
   const stats = (
-    <BarStats
+    <PageBar
       label={t('Najważniejsze liczby')}
       stats={[
         ...(instance?.mode === 'solo' ? [] : [{ icon: 'people' as const, label: t('Konta'), value: analytics ? fmtNum(analytics.users.total) : '—' }]),
@@ -110,7 +107,7 @@ function AdminConsole() {
 
   return (
     <div className="adm">
-      {slot ? createPortal(stats, slot) : <div className="adm-stats-inline">{stats}</div>}
+      {stats}
 
       <nav className="adm-nav" aria-label={t('Zakładki panelu')}>
         {nav.map(({ id, label, icon: Icon, meta, alert }) => (

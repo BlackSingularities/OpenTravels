@@ -1,16 +1,16 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
 import { formatDate } from '../../utils/formatters'
 import AppIcon, { type AppIconName } from '../icons/AppIcon'
-import BarStats, { type BarStat } from '../ui/BarStats'
+import type { BarStat } from '../ui/BarStats'
 import EmptyState from '../ui/EmptyState'
 import FilterBar, { FilterPill, FilterSearch, FilterToggle } from '../ui/FilterBar'
+import PageBar from '../ui/PageBar'
 import { t } from '../../i18n'
 
 /**
  * The registry list shared by Transport, Noclegi, Aktywności i zakupy and
- * Wydatki: a figures line (top bar or above the list), category chips, search,
- * selects, sort, a date/number range, then month groups of tiles or a table.
+ * Wydatki: the page bar (figures, search, selects,
+ * sort), category chips, a date/number range, then month groups of tiles or a table.
  * Pages only describe their records; tiles and table cells are theirs.
  */
 
@@ -32,7 +32,8 @@ export interface RegistryListProps<T> {
   searchPlaceholder: string
   stats: (items: T[]) => BarStat[]
   statsLabel: string
-  statsSlot?: HTMLElement | null
+  /** The top bar is taken (a trip's tab): the figures and filters stand above the list. */
+  inline?: boolean
   groupSummary?: (items: T[]) => string
   /** Optional block between the toolbar and the list, fed the filtered items. */
   overview?: (items: T[]) => ReactNode
@@ -105,7 +106,6 @@ export default function RegistryList<T>(p: RegistryListProps<T>) {
     return [...map.entries()].map(([key, items]) => ({ key, items }))
   }, [filtered, sortDef, grouped, p])
 
-  const statsLine = <BarStats className="reg-stats" label={p.statsLabel} stats={p.stats(filtered)} />
   const filtersActive = chip !== 'all' || !!search || Object.values(selected).some(Boolean) || rangeCount > 0
   const reset = () => { setChip('all'); setSearch(''); setSelected({}); setRange({}) }
 
@@ -115,7 +115,6 @@ export default function RegistryList<T>(p: RegistryListProps<T>) {
 
   const tools = (
     <FilterBar
-      className="reg-filters"
       lead={<FilterSearch value={search} onChange={setSearch} placeholder={p.searchPlaceholder} />}
       trail={
         <FilterPill label={t('Sortowanie')} icon="statistics" value={sort} allLabel={t('Domyślne')}
@@ -149,10 +148,7 @@ export default function RegistryList<T>(p: RegistryListProps<T>) {
 
   return (
     <div className="reg-view">
-      {/* wide screens: figures and tools take the top bar (no page title); chips stay below */}
-      {p.statsSlot
-        ? createPortal(<div className="reg-bar">{statsLine}{tools}</div>, p.statsSlot)
-        : statsLine}
+      <PageBar label={p.statsLabel} stats={p.stats(filtered)} tools={tools} inline={p.inline} />
 
       <div className="reg-toolbar">
         <div className="reg-chips" role="tablist" aria-label={t('Kategorie')}>
@@ -168,7 +164,6 @@ export default function RegistryList<T>(p: RegistryListProps<T>) {
             </button>
           ))}
         </div>
-        {!p.statsSlot && tools}
         {moreOpen && (
           <div className="reg-range">
             {p.ranges!.flatMap(r => (['from', 'to'] as const).map(end => (

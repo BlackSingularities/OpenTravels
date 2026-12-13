@@ -78,13 +78,13 @@ function LegTile({ leg, travelName, onOpen }: { leg: TransportLeg; travelName?: 
 
 // ── view ────────────────────────────────────────────────────────────────────
 
-export default function TransportView({ legs, isLoading, travels, statsSlot, chronological = false }: {
+export default function TransportView({ legs, isLoading, travels, inline, chronological = false }: {
   legs: TransportLeg[]
   isLoading?: boolean
   /** Registry only: travel names for the tiles and the travel filter. */
   travels?: Array<{ id: string | number; name: string }>
-  /** Where the figures go — the top bar slot, or inline when null. */
-  statsSlot?: HTMLElement | null
+  /** A trip's tab: the top bar holds the trip, so the figures and filters stand above the list. */
+  inline?: boolean
   /** A single trip reads oldest → newest. */
   chronological?: boolean
 }) {
@@ -131,7 +131,7 @@ export default function TransportView({ legs, isLoading, travels, statsSlot, chr
       searchText={l => [l.from, l.to, l.fromSub, l.toSub, l.carrier, l.number, travelName(l) ?? ''].join(' ')}
       searchPlaceholder={t('Miasto, przewoźnik, numer…')}
       statsLabel={t('Podsumowanie transportu')}
-      statsSlot={statsSlot}
+      inline={inline}
       stats={items => {
         const s = legStats(items)
         return [

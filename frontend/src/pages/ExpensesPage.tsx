@@ -9,7 +9,6 @@ import { getTransportIcon } from '../utils/transportIcons'
 import { imgUrl } from '../utils/imageUrl'
 import { useUIStore } from '../stores/uiStore'
 import { useEntityModal, entityFromExpense } from '../stores/entityModalStore'
-import { useTopBarSlot } from '../hooks/useTopBarSlot'
 import AppIcon, { type AppIconName } from '../components/icons/AppIcon'
 import RegistryList, { byDateAsc, byDateDesc, byNumberDesc, type RegistryColumn } from '../components/registry/RegistryList'
 import { t } from '../i18n'
@@ -113,7 +112,6 @@ function CategorySplit({ items }: { items: any[] }) {
 }
 
 export default function ExpensesPage() {
-  const slot = useTopBarSlot()
   const layout = useUIStore(s => s.expensesLayout)
   const openEntity = useEntityModal(s => s.openEntity)
 
@@ -154,7 +152,6 @@ export default function ExpensesPage() {
         searchText={e => [title(e), e.location, e.description, travelName(e), cat(e).label, source(e).label].filter(Boolean).join(' ')}
         searchPlaceholder={t('Nazwa, miejsce…')}
         statsLabel={t('Podsumowanie wydatków')}
-        statsSlot={slot}
         stats={list => {
           const sum = list.reduce((s, e) => s + pln(e), 0)
           const days = new Set(list.map(e => String(e.date ?? '').slice(0, 10)).filter(Boolean)).size
