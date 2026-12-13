@@ -125,3 +125,13 @@ def test_api_answers_in_the_background(client, admin_token, trip, monkeypatch):
     assert thread["messages"][-1]["text"] == "Gotowe."
     assert client.get("/api/assistant/threads", headers=headers).json()[0]["id"] == thread["id"]
     assert client.post("/api/assistant/clear", headers=headers).json()["threads"] >= 1
+
+
+def test_server_notes_follow_the_client_language(client, admin_token, trip):
+    headers = {"Authorization": f"Bearer {admin_token}"}
+    thread, answer_id = svc.start_message(UID, None, "Cześć", [], None)
+    svc._update(UID, thread["id"], lambda th: svc._message(th, answer_id).update(
+        status="done", text="Gotowe", tasks=[{"id": "x", "kind": "planView", "status": "done", "note": "Plan zapisany (5 dni). Poprzednią wersję można przywrócić."}]))
+    note = lambda lang: client.get(f"/api/assistant/threads/{thread['id']}", headers={**headers, "Accept-Language": lang}).json()["messages"][1]["tasks"][0]["note"]
+    assert note("en") == "Plan saved (5 days). The previous version can be restored."
+    assert note("pl").startswith("Plan zapisany (5 dni)")

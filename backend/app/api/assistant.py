@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
+from .. import i18n
 from ..dependencies import get_current_user
 from ..services import assistant_service as svc
 from ..services.user_service import User, get_effective_user_id
@@ -47,6 +48,17 @@ def _run(action, *args, **kwargs):
         raise HTTPException(400, str(exc))
 
 
+def _shown(thread: dict) -> dict:
+    """The server's own notes in the client's language; the conversation stays as written."""
+    for m in thread["messages"]:
+        if m.get("error"):
+            m["error"] = i18n.translate(m["error"])
+        for task in m.get("tasks") or []:
+            if task.get("note"):
+                task["note"] = i18n.translate(task["note"])
+    return thread
+
+
 @router.get("/threads")
 def threads(user: User = Depends(get_current_user)):
     return svc.list_threads(_uid(user))
@@ -62,7 +74,7 @@ def thread(thread_id: str, user: User = Depends(get_current_user)):
     found = svc.get_thread(_uid(user), thread_id)
     if found is None:
         raise HTTPException(404, "Nie ma takiej rozmowy")
-    return found
+    return _shown(found)
 
 
 @router.delete("/threads/{thread_id}")
@@ -94,17 +106,17 @@ async def send(
     thread, answer_id = _run(svc.start_message, uid, thread_id or None, text, [u.filename for u in uploads], travel_id or None)
     background.add_task(svc.answer, uid, thread["id"], answer_id, text, uploads, purposes, travel_id or None,
                         bool(user.is_admin))
-    return svc.get_thread(uid, thread["id"])
+    return _shown(svc.get_thread(uid, thread["id"]))
 
 
 @router.post("/threads/{thread_id}/messages/{message_id}/changes")
 def decide(thread_id: str, message_id: str, body: Decision, user: User = Depends(get_current_user)):
-    return _run(svc.decide_app_changes, _uid(user), thread_id, message_id, body.ids, body.accept, bool(user.is_admin))
+    return _shown(_run(svc.decide_app_changes, _uid(user), thread_id, message_id, body.ids, body.accept, bool(user.is_admin)))
 
 
 @router.post("/threads/{thread_id}/messages/{message_id}/tasks/{task_id}/undo")
 def undo_task(thread_id: str, message_id: str, task_id: str, user: User = Depends(get_current_user)):
-    return _run(svc.undo_task, _uid(user), thread_id, message_id, task_id)
+    return _shown(_run(svc.undo_task, _uid(user), thread_id, message_id, task_id))
 
 
 @router.post("/clear")
