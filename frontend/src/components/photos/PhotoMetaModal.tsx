@@ -1,7 +1,11 @@
 import { useRef, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { BedDouble, Image as ImageIcon, Video, X } from '../icons/symbols'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { BedDouble, X } from '../icons/symbols'
+import AppIcon, { type AppIconName } from '../icons/AppIcon'
 import { travelsApi } from '../../api/travels'
+import { photosApi } from '../../api'
+import type { PhotoExif } from '../photo-viewer/PhotoInfoPanel'
+import type { PhotoLinkCandidate, PhotoLinkKind, PhotoLinks } from '../../types/photoLinks'
 import { queryKeys } from '../../config/queryKeys'
 import { effectiveCheckIn, effectiveCheckOut } from '../../utils/accommodation'
 import { formatDate } from '../../utils/formatters'
@@ -14,7 +18,7 @@ import LocationPicker from '../ui/LocationPicker'
 import EditorModal from '../ui/EditorModal'
 import MediaImage from '../ui/MediaImage'
 import type { Accommodation, Photo, Travel } from '../../types'
-import { t } from '../../i18n'
+import { locale, t } from '../../i18n'
 
 /** Prefer the re-signed paths — the stored `url` may carry an expired signature. */
 export const photoSrc = (photo: Photo & { url?: string }) =>
@@ -121,6 +125,97 @@ function StayHints({ travelId, date, coordinates, onPick }: {
   )
 }
 
+// --- What the file knows: one list for uploads and NAS frames alike ---
+const nf = (v: number, digits = 1) => v.toLocaleString(locale, { maximumFractionDigits: digits })
+const DATE_SOURCE: Record<string, string> = {
+  folder: t('z folderu'), month: t('z folderu miesiąca'), filename: t('z nazwy pliku'), exif: t('z EXIF'),
+  modified: t('z daty zapisu pliku'), mtime: t('z daty pliku'),
+}
+
+function fileFacts(photo: Photo, exif?: PhotoExif): Array<[string, string, string?]> {
+  const ex = exif?.exposure ?? {}
+  const cam = exif?.camera ?? {}
+  const file = exif?.file ?? {}
+  const gps = exif?.gps ?? {}
+  const dayOnly = (photo.dateSource === 'folder' || photo.dateSource === 'month') && (photo.date || '').endsWith('T12:00:00')
+  const when = dayOnly ? (photo.date || '').slice(0, 10)
+    : (photo.date || '').replace('T', ' ').slice(0, 16) + (photo.time && !(photo.date || '').includes('T') ? ` ${photo.time}` : '')
+  const w = file.width ?? photo.width
+  const h = file.height ?? photo.height
+  const rows: Array<[string, string | undefined | null | false, string?]> = [
+    [t('Aparat'), cam.camera || [cam.make, cam.model].filter(Boolean).join(' ') || photo.camera],
+    [t('Obiektyw'), cam.lens || photo.lens],
+    [t('Ogniskowa'), ex.focalLength ? `${nf(ex.focalLength, 0)} mm${ex.focalLength35 && ex.focalLength35 !== ex.focalLength ? ` (${nf(ex.focalLength35, 0)} mm ${t('pełna klatka')})` : ''}` : photo.focalLength],
+    [t('Przysłona'), ex.fNumber ? `f/${nf(ex.fNumber)}` : photo.aperture],
+    [t('Czas naświetlania'), ex.shutter || photo.shutterSpeed],
+    ['ISO', ex.iso ? String(ex.iso) : photo.iso != null ? String(photo.iso) : null],
+    [t('Korekta ekspozycji'), ex.exposureBias ? `${ex.exposureBias > 0 ? '+' : ''}${nf(ex.exposureBias)} EV` : null],
+    [t('Lampa'), ex.flash?.label],
+    [t('Data'), when.trim() || null, photo.dateSource ? DATE_SOURCE[photo.dateSource] : undefined],
+    [t('Czas polski'), photo.datePl && photo.datePl !== photo.date ? photo.datePl.replace('T', ' ').slice(0, 16) : null, photo.timezone ? t('na miejscu {timezone}', { timezone: photo.timezone }) : undefined],
+    [t('Rozdzielczość'), w && h ? `${w} × ${h}${file.megapixels ? ` · ${nf(file.megapixels)} Mpx` : ''}` : null],
+    [t('Plik'), file.sizeBytes ? `${[file.format, file.sizeBytes >= 1048576 ? `${nf(file.sizeBytes / 1048576)} MB` : `${nf(file.sizeBytes / 1024, 0)} kB`].filter(Boolean).join(' · ')}` : null],
+    [t('GPS z pliku'), gps.lat != null && gps.lon != null ? `${gps.lat.toFixed(5)}, ${gps.lon.toFixed(5)}${gps.altitude != null ? ` · ${nf(gps.altitude, 0)} m n.p.m.` : ''}` : null],
+    [t('Ścieżka'), photo.source === 'library' ? (photo.relPath || photo.filename) : null],
+  ]
+  return rows.filter((r): r is [string, string, string?] => !!r[1])
+}
+
+// --- Which activity / purchase / leg the photo belongs to ---
+const LINK_ICON: Record<PhotoLinkKind, AppIconName> = { flight: 'plane', transport: 'train', carTrip: 'car', activity: 'attraction', purchase: 'store' }
+const LINK_LABEL: Record<PhotoLinkKind, string> = {
+  flight: t('Lot'), transport: t('Przejazd'), carTrip: t('Samochód'), activity: t('Aktywność'), purchase: t('Zakup'),
+}
+
+function when(c: PhotoLinkCandidate): string {
+  if (c.inProgress) return t('w trakcie')
+  if (c.deltaMinutes == null) return t('tego dnia')
+  const a = Math.abs(c.deltaMinutes)
+  const txt = a < 60 ? `${a} min` : `${Math.floor(a / 60)} h${a % 60 ? ` ${a % 60} min` : ''}`
+  return c.deltaMinutes > 0 ? t('{txt} po zdjęciu', { txt }) : t('{txt} przed zdjęciem', { txt })
+}
+
+function LinkPicker({ data, loading, value, onChange }: {
+  data?: PhotoLinks; loading: boolean; value: string | null; onChange: (key: string | null) => void
+}) {
+  const list = data?.candidates ?? []
+  // a link to a record that is no longer close in time still shows as chosen
+  const known = new Set(list.map(c => `${c.kind}:${c.id}`))
+  const stray = (data?.linked ?? []).filter(l => !known.has(`${l.kind}:${l.id}`))
+  if (loading) return <p className="pm-note">{t('Szukam, co działo się w tym czasie…')}</p>
+  return (
+    <div className="pm-links" role="radiogroup" aria-label={t('Powiązanie zdjęcia')}>
+      <button type="button" role="radio" aria-checked={value === null} className={`pm-link${value === null ? ' is-on' : ''}`} onClick={() => onChange(null)}>
+        <span className="pm-link-icon"><AppIcon name="minus" size={15} /></span>
+        <span className="pm-link-text"><b>{t('Bez powiązania')}</b><small>{t('Zdjęcie zostaje tylko w dniu podróży')}</small></span>
+      </button>
+      {stray.map(l => (
+        <button key={`${l.kind}:${l.id}`} type="button" role="radio" aria-checked={value === `${l.kind}:${l.id}`}
+          className={`pm-link${value === `${l.kind}:${l.id}` ? ' is-on' : ''}`} onClick={() => onChange(`${l.kind}:${l.id}`)}>
+          <span className="pm-link-icon"><AppIcon name={LINK_ICON[l.kind]} size={15} /></span>
+          <span className="pm-link-text"><b>{LINK_LABEL[l.kind]}</b><small>{t('obecne powiązanie')}</small></span>
+        </button>
+      ))}
+      {list.map(c => {
+        const key = `${c.kind}:${c.id}`
+        const time = c.at.length > 10 ? `${c.at.slice(11, 16)}${c.until ? `–${c.until}` : ''}` : ''
+        return (
+          <button key={key} type="button" role="radio" aria-checked={value === key}
+            className={`pm-link${value === key ? ' is-on' : ''}${c.inProgress ? ' is-now' : ''}`} onClick={() => onChange(key)}>
+            <span className="pm-link-icon"><AppIcon name={LINK_ICON[c.kind]} size={15} /></span>
+            <span className="pm-link-text">
+              <b>{c.title || LINK_LABEL[c.kind]}</b>
+              <small>{[LINK_LABEL[c.kind], c.detail, time].filter(Boolean).join(' · ')}</small>
+            </span>
+            <em className="pm-link-when">{when(c)}</em>
+          </button>
+        )
+      })}
+      {!list.length && !stray.length && <p className="pm-note">{t('W pobliżu tego momentu podróż nie ma aktywności, zakupów ani przejazdów.')}</p>}
+    </div>
+  )
+}
+
 // --- Metadata editor modal ---
 export default function PhotoMetaModal({
   photo,
@@ -135,6 +230,7 @@ export default function PhotoMetaModal({
   onSaved: (updated: Photo) => void
   onClose: () => void
 }) {
+  const qc = useQueryClient()
   const [form, setForm] = useState<PhotoMetaForm>({
     description: photo.description ?? '',
     date: photo.date ?? '',
@@ -163,7 +259,36 @@ export default function PhotoMetaModal({
   // place it was taken (and its name) can be set — everything else comes from
   // the file and is shown for reference.
   const isLibrary = photo.source === 'library'
-  const imgSrc = photoSrc(photo)
+
+  const exifQ = useQuery<PhotoExif>({
+    queryKey: queryKeys.photos.exif(photo.id),
+    queryFn: () => photosApi.exif(photo.id),
+    staleTime: 10 * 60 * 1000,
+    retry: false,
+  })
+  const linksQ = useQuery<PhotoLinks>({
+    queryKey: ['photos', photo.id, 'links'],
+    queryFn: () => photosApi.links(photo.id),
+    retry: false,
+  })
+  const linkedKey = linksQ.data?.linked[0] ? `${linksQ.data.linked[0].kind}:${linksQ.data.linked[0].id}` : null
+  const [link, setLink] = useState<string | null | undefined>(undefined)
+  const chosenLink = link === undefined ? linkedKey : link
+  const facts = fileFacts(photo, exifQ.data)
+
+  const saveLink = async () => {
+    if (link === undefined || link === linkedKey) return
+    const [kind, id] = link ? link.split(':') as [PhotoLinkKind, string] : [null, undefined]
+    await editorApi.linkPhoto(photo.id, kind, id)
+    qc.invalidateQueries({ queryKey: ['photos', photo.id, 'links'] })
+    if (photo.travelId) {
+      qc.invalidateQueries({ queryKey: queryKeys.travels.expenseItems(photo.travelId) })
+      qc.invalidateQueries({ queryKey: queryKeys.travels.transport(photo.travelId) })
+      qc.invalidateQueries({ queryKey: queryKeys.travels.expenses(photo.travelId) })
+    }
+    qc.invalidateQueries({ queryKey: ['expense-items'] })
+    qc.invalidateQueries({ queryKey: ['transport'] })
+  }
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -187,6 +312,7 @@ export default function PhotoMetaModal({
       people: form.people.length ? form.people : undefined,
     }
     try {
+      await saveLink()
       if (isLibrary) {
         const libPatch = { coordinates: patch.coordinates ?? null, location: form.location || null }
         await libraryApi.patchItem(photo.id, libPatch)
@@ -207,90 +333,44 @@ export default function PhotoMetaModal({
   return (
     <EditorModal
       title={isVideo ? t('Metadane wideo') : t('Metadane zdjęcia')}
-      subtitle={travelName ? `${travelName} · ${photo.filename || photo.id}` : (photo.filename || photo.id)}
-      icon={isVideo
-        ? <Video size={22} />
-        : (imgSrc ? <MediaImage sources={[photo.thumbnailPath, photo.imagePath, (photo as Photo & { url?: string }).url]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} fallback={<ImageIcon size={22} />} /> : <ImageIcon size={22} />)}
-      maxWidth={760}
+      subtitle={[travelName, photo.filename || photo.id].filter(Boolean).join(' · ')}
+      icon={<AppIcon name={isVideo ? 'video' : 'camera'} size={22} />}
+      maxWidth={820}
       onClose={onClose}
       onSubmit={handleSave}
       saving={saving}
-      saveLabel={isLibrary ? t('Zapisz lokalizację') : t('Zapisz metadane')}
+      saveLabel={t('Zapisz')}
       error={error}
     >
-      {isLibrary ? (
-        <div className="form-row">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-            <div className="editor-modal-section-label">{t('Lokalizacja')}</div>
-            <LocationPicker
-              label={isVideo ? t('Miejsce nagrania') : t('Miejsce zdjęcia')}
-              coordinates={form.coordinates}
-              address={form.location}
-              onChange={(coords, addr) => {
-                set('coordinates', coords)
-                if (addr) set('location', addr)
-              }}
-            />
-            <StayHints travelId={photo.travelId} date={photo.date} coordinates={form.coordinates}
-              onPick={(coords, label) => { if (coords) set('coordinates', coords); set('location', label) }} />
-            <p className="library-meta-hint">
-              {photo.gpsSource === 'exif'
-                ? t('Współrzędne odczytane z pliku. Zmiana zostanie zapisana w aplikacji — plik na NAS-ie zostaje nietknięty.')
-                : t('Plik nie ma GPS. Wskaż miejsce, a zdjęcie pojawi się na mapie; plik na NAS-ie zostaje nietknięty.')}
-            </p>
+      <div className="pm">
+        <section className="pm-top">
+          <div className="pm-preview">
+            <MediaImage sources={[photo.thumbnailPath, photo.imagePath, (photo as Photo & { url?: string }).url]} alt=""
+              fallback={<AppIcon name={isVideo ? 'video' : 'photo'} size={28} />} />
+            {isLibrary && <span className="pm-badge">NAS</span>}
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-            <div className="editor-modal-section-label">{t('Plik na NAS-ie')}</div>
-            <dl className="library-meta-list">
-              <dt>{t('Plik')}</dt><dd title={photo.relPath}>{photo.relPath || photo.filename}</dd>
-              <dt>{t('Aparat')}</dt><dd>{photo.camera || '—'}</dd>
-              <dt>{t('Data')}</dt>
-              <dd>
-                {(photo.dateSource === 'folder' || photo.dateSource === 'month') && (photo.date || '').endsWith('T12:00:00') ? (photo.date || '').slice(0, 10) : (photo.date || '').replace('T', ' ').slice(0, 16) || '—'}
-                <small>{({ folder: ` ${t('· z folderu')}`, month: ` ${t('· z folderu miesiąca')}`, filename: ` ${t('· z nazwy pliku')}`, exif: ` ${t('· z EXIF')}`, modified: ` ${t('· z daty zapisu pliku')}`, mtime: ` ${t('· z daty pliku')}` } as Record<string, string>)[photo.dateSource ?? ''] ?? ''}</small>
-              </dd>
-              {photo.datePl && photo.datePl !== photo.date ? (
-                <>
-                  <dt>{t('Czas polski')}</dt>
-                  <dd>
-                    {photo.datePl.replace('T', ' ').slice(0, 16)}
-                    <small>{photo.timezone ? ` ${t('· na miejscu {timezone}', { timezone: photo.timezone })}` : ''}</small>
-                  </dd>
-                </>
-              ) : null}
-              {photo.width && photo.height ? (<><dt>{t('Rozmiar')}</dt><dd>{photo.width} × {photo.height}</dd></>) : null}
-            </dl>
-          </div>
-        </div>
-      ) : (
-      <div className="form-row">
+          <dl className="pm-facts">
+            {facts.map(([label, value, note]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd title={value}>{value}{note && <small> · {note}</small>}</dd>
+              </div>
+            ))}
+            {exifQ.isLoading && <div><dt>{t('Plik')}</dt><dd className="pm-muted">{t('Wczytywanie…')}</dd></div>}
+            {exifQ.isError && isLibrary && <div><dt>{t('Plik')}</dt><dd className="pm-muted">{t('NAS nie odpowiada')}</dd></div>}
+          </dl>
+        </section>
 
-        {/* Left column */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-          <div className="editor-modal-section-label">{t('Opis i lokalizacja')}</div>
-          <div className="field">
-            <label>{t('Opis')}</label>
-            <textarea
-              value={form.description}
-              onChange={e => set('description', e.target.value)}
-              rows={3}
-              placeholder={isVideo ? t('Co widać na nagraniu...') : t('Co widać na zdjęciu...')}
-            />
-          </div>
+        <section className="pm-section">
+          <div className="editor-modal-section-label">{t('Powiązanie')}</div>
+          <p className="pm-note">{t('Zdjęcie przypięte do aktywności, zakupu albo przejazdu pokazuje się też przy tym wpisie.')}</p>
+          <LinkPicker data={linksQ.data} loading={linksQ.isLoading} value={chosenLink} onChange={setLink} />
+        </section>
 
-          <div className="form-row" style={{ gap: '0.75rem' }}>
-            <div className="field">
-              <label>{t('Data')}</label>
-              <input type="date" value={form.date} onChange={e => set('date', e.target.value)} />
-            </div>
-            <div className="field">
-              <label>{t('Godzina')}</label>
-              <input type="time" value={form.time} onChange={e => set('time', e.target.value)} />
-            </div>
-          </div>
-
+        <section className="pm-section">
+          <div className="editor-modal-section-label">{t('Lokalizacja')}</div>
           <LocationPicker
-            label={isVideo ? t('Lokalizacja nagrania') : t('Lokalizacja zdjęcia')}
+            label={isVideo ? t('Miejsce nagrania') : t('Miejsce zdjęcia')}
             coordinates={form.coordinates}
             address={form.location}
             onChange={(coords, addr) => {
@@ -298,30 +378,56 @@ export default function PhotoMetaModal({
               if (addr) set('location', addr)
             }}
           />
-
-          <StayHints travelId={photo.travelId} date={form.date} coordinates={form.coordinates}
+          <StayHints travelId={photo.travelId} date={isLibrary ? photo.date : form.date} coordinates={form.coordinates}
             onPick={(coords, label) => { if (coords) set('coordinates', coords); set('location', label) }} />
+          {isLibrary && (
+            <p className="pm-note">
+              {photo.gpsSource === 'exif'
+                ? t('Współrzędne odczytane z pliku. Zmiana zostanie zapisana w aplikacji — plik na NAS-ie zostaje nietknięty.')
+                : t('Plik nie ma GPS. Wskaż miejsce, a zdjęcie pojawi się na mapie; plik na NAS-ie zostaje nietknięty.')}
+            </p>
+          )}
+        </section>
 
-          <TagInput label={t('Tagi')} values={form.tags} onChange={v => set('tags', v)} placeholder={t('np. zachód słońca, góry...')} />
-          <TagInput label={isVideo ? t('Osoby na nagraniu') : t('Osoby na zdjęciu')} values={form.people} onChange={v => set('people', v)} placeholder={t('np. Adam, Kasia...')} />
-        </div>
-
-        {/* Right column — EXIF (photos only; meaningless for video files) */}
-        {!isVideo && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-            <div className="editor-modal-section-label">{t('Dane techniczne (EXIF)')}</div>
-
+        {!isLibrary && (
+          <section className="pm-section">
+            <div className="editor-modal-section-label">{t('Opis')}</div>
             <div className="field">
-              <label>{t('Aparat')}</label>
-              <input type="text" value={form.camera} onChange={e => set('camera', e.target.value)} placeholder={t('np. Sony A7 IV')} />
+              <label>{t('Opis')}</label>
+              <textarea value={form.description} onChange={e => set('description', e.target.value)} rows={3}
+                placeholder={isVideo ? t('Co widać na nagraniu...') : t('Co widać na zdjęciu...')} />
             </div>
-
-            <div className="field">
-              <label>{t('Obiektyw')}</label>
-              <input type="text" value={form.lens} onChange={e => set('lens', e.target.value)} placeholder={t('np. FE 35mm f/1.8')} />
-            </div>
-
             <div className="form-row" style={{ gap: '0.75rem' }}>
+              <div className="field">
+                <label>{t('Data')}</label>
+                <input type="date" value={form.date} onChange={e => set('date', e.target.value)} />
+              </div>
+              <div className="field">
+                <label>{t('Godzina')}</label>
+                <input type="time" value={form.time} onChange={e => set('time', e.target.value)} />
+              </div>
+            </div>
+            <div className="form-row" style={{ gap: '0.75rem' }}>
+              <TagInput label={t('Tagi')} values={form.tags} onChange={v => set('tags', v)} placeholder={t('np. zachód słońca, góry...')} />
+              <TagInput label={isVideo ? t('Osoby na nagraniu') : t('Osoby na zdjęciu')} values={form.people} onChange={v => set('people', v)} placeholder={t('np. Adam, Kasia...')} />
+            </div>
+          </section>
+        )}
+
+        {!isLibrary && !isVideo && (
+          <details className="pm-section pm-exif-edit">
+            <summary className="editor-modal-section-label">{t('Popraw dane techniczne (EXIF)')}</summary>
+            <div className="form-row" style={{ gap: '0.75rem' }}>
+              <div className="field">
+                <label>{t('Aparat')}</label>
+                <input type="text" value={form.camera} onChange={e => set('camera', e.target.value)} placeholder={t('np. Sony A7 IV')} />
+              </div>
+              <div className="field">
+                <label>{t('Obiektyw')}</label>
+                <input type="text" value={form.lens} onChange={e => set('lens', e.target.value)} placeholder={t('np. FE 35mm f/1.8')} />
+              </div>
+            </div>
+            <div className="form-row pm-exif-row">
               <div className="field">
                 <label>{t('Ogniskowa')}</label>
                 <input type="text" value={form.focalLength} onChange={e => set('focalLength', e.target.value)} placeholder="35mm" />
@@ -330,22 +436,18 @@ export default function PhotoMetaModal({
                 <label>{t('Przysłona')}</label>
                 <input type="text" value={form.aperture} onChange={e => set('aperture', e.target.value)} placeholder="f/2.8" />
               </div>
-            </div>
-
-            <div className="form-row" style={{ gap: '0.75rem' }}>
               <div className="field">
                 <label>{t('Czas naświetlania')}</label>
                 <input type="text" value={form.shutterSpeed} onChange={e => set('shutterSpeed', e.target.value)} placeholder="1/250" />
               </div>
               <div className="field">
-                <label>{t('ISO')}</label>
+                <label>ISO</label>
                 <input type="number" min="0" value={form.iso} onChange={e => set('iso', e.target.value)} placeholder="400" />
               </div>
             </div>
-          </div>
+          </details>
         )}
       </div>
-      )}
     </EditorModal>
   )
 }

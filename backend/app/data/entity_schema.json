@@ -1,6 +1,6 @@
 {
  "generatedFrom": "frontend/src/config/entityFields.ts + constants.ts",
- "sourceHash": "81fe7d8040de6a479ac81dacc00e791410053332ef8cb220525956fb778c3a9b",
+ "sourceHash": "3f7b7008a61c2cd528d81245fe117de752cab76c22bffc65ef65598531a5e9c4",
  "sections": {
   "travel": {
    "label": "Podróż",
@@ -483,6 +483,12 @@
      "group": "Dodatkowe"
     },
     {
+     "key": "photos",
+     "label": "Zdjęcia",
+     "kind": "photos",
+     "group": "Dodatkowe"
+    },
+    {
      "key": "ticketUrls",
      "label": "Bilety",
      "kind": "attachments",
@@ -710,6 +716,12 @@
      "group": "Dodatkowe"
     },
     {
+     "key": "photos",
+     "label": "Zdjęcia",
+     "kind": "photos",
+     "group": "Dodatkowe"
+    },
+    {
      "key": "ticketUrls",
      "label": "Dokumenty",
      "kind": "attachments",
@@ -871,6 +883,12 @@
      "key": "notes",
      "label": "Notatki",
      "kind": "textarea",
+     "group": "Dodatkowe"
+    },
+    {
+     "key": "photos",
+     "label": "Zdjęcia",
+     "kind": "photos",
      "group": "Dodatkowe"
     },
     {
@@ -1113,8 +1131,7 @@
      "key": "photos",
      "label": "Zdjęcia",
      "kind": "photos",
-     "group": "Media",
-     "onlyWhen": "kind != \"purchase\""
+     "group": "Media"
     },
     {
      "key": "linkedTransports",

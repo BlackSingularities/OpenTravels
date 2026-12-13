@@ -67,6 +67,9 @@ export const editorApi = {
     if (metadata) form.append('metadata', JSON.stringify(metadata))
     return client.post('/editor/photos/upload', form).then(r => r.data)
   },
+  /** Ties a photo (upload or NAS) to one activity, purchase or leg; kind null unties it. */
+  linkPhoto: (id: string, kind: string | null, recordId?: string) =>
+    client.put(`/editor/photos/${encodeURIComponent(id)}/link`, { kind, id: recordId }).then(r => r.data),
   updatePhoto: (id: string, data: Record<string, unknown>) =>
     client.put(`/editor/photos/${id}`, data).then(r => r.data),
   deletePhoto: (id: string) =>

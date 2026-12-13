@@ -680,14 +680,14 @@ const ItemView = memo(function ItemView({ item, photosById, gps, onOpen, onOpenP
   onOpenImage: (src: string) => void
 }) {
   switch (item.kind) {
-    case 'flight': return <FlightPass item={item} gps={gps.get(item.id)} onOpen={() => onOpen({ kind: 'transport', record: { ...item.flight, type: 'flight' } })} />
-    case 'transport': return <RideTicket item={item} gps={gps.get(item.id)} onOpen={() => onOpen({ kind: 'transport', record: item.ride })} />
-    case 'car': return <CarStrip item={item} gps={gps.get(item.id)} onOpen={() => onOpen({ kind: 'transport', record: { ...item.car, type: 'car' } })} />
+    case 'flight': return <FlightPass item={item} gps={gps.get(item.id)} photosById={photosById} onOpenPhoto={onOpenPhoto} onOpen={() => onOpen({ kind: 'transport', record: { ...item.flight, type: 'flight' } })} />
+    case 'transport': return <RideTicket item={item} gps={gps.get(item.id)} photosById={photosById} onOpenPhoto={onOpenPhoto} onOpen={() => onOpen({ kind: 'transport', record: item.ride })} />
+    case 'car': return <CarStrip item={item} gps={gps.get(item.id)} photosById={photosById} onOpenPhoto={onOpenPhoto} onOpen={() => onOpen({ kind: 'transport', record: { ...item.car, type: 'car' } })} />
     case 'checkin': return <StayCard item={item} onOpenPhoto={onOpenImage} onOpen={() => onOpen({ kind: 'accommodation', record: item.stay.acc })} />
     case 'checkout': return <CheckoutRow item={item} />
     case 'arrival': return <ArrivalRow item={item} />
     case 'activity': return <ActivityCard item={item} photosById={photosById} onOpenPhoto={onOpenPhoto} onOpen={() => onOpen({ kind: 'activity', record: { ...item.item, photoItems: (item.item.photos ?? []).map(ref => photosById.get(ref)).filter(Boolean) } })} />
-    case 'purchase': return <PurchaseReceipt item={item} onOpen={() => onOpen({ kind: 'purchase', record: item.item })} />
+    case 'purchase': return <PurchaseReceipt item={item} photosById={photosById} onOpenPhoto={onOpenPhoto} onOpen={() => onOpen({ kind: 'purchase', record: item.item })} />
   }
 })
 

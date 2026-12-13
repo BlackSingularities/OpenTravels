@@ -182,11 +182,34 @@ type TicketProps<K extends JourneyItem['kind']> = {
   item: Extract<JourneyItem, { kind: K }>
   onOpen: () => void
   gps?: LatLng[]
+  /** photos tied to the record (its `photos` ids, set in the photo editor) */
+  photosById?: Map<string, Photo>
+  onOpenPhoto?: (photoId: string, ids: string[]) => void
+}
+
+/** The record's own photos — its `photos` ids resolved against the trip's photos (uploads and NAS). */
+export function LinkedPhotos({ refs: ids, photosById, onOpenPhoto }: {
+  refs?: string[]; photosById?: Map<string, Photo>; onOpenPhoto?: (photoId: string, ids: string[]) => void
+}) {
+  const refs = (ids ?? []).filter(r => typeof r === 'string').map(ref => ({ ref, photo: photosById?.get(ref) }))
+  if (!refs.length) return null
+  const all = refs.map(r => r.photo?.id).filter(Boolean) as string[]
+  return (
+    <div className="jr-card-photos">
+      {refs.slice(0, 6).map(({ ref, photo }, i) => (
+        <button key={ref} type="button" className="jr-card-photo" disabled={!photo || !onOpenPhoto}
+          onClick={() => photo && onOpenPhoto?.(photo.id, all)}>
+          <QueuedImage src={photo ? imgUrl(photo.thumbnailPath || photo.imagePath) : imgUrl(ref)} alt="" />
+          {i === 5 && refs.length > 6 && <span>+{refs.length - 6}</span>}
+        </button>
+      ))}
+    </div>
+  )
 }
 
 // ── flight: boarding pass ───────────────────────────────────────────────────
 
-export function FlightPass({ item, onOpen, gps }: TicketProps<'flight'>) {
+export function FlightPass({ item, onOpen, gps, photosById, onOpenPhoto }: TicketProps<'flight'>) {
   const f = item.flight
   const color = TRANSPORT_CONFIG.flight.color
   const fromCode = f.from?.airport || cityOf(f.from).slice(0, 3).toUpperCase()
@@ -228,6 +251,7 @@ export function FlightPass({ item, onOpen, gps }: TicketProps<'flight'>) {
         </div>
         <Fields rows={[...fields, ...noteFields(f.notes)]} />
         <Note className="jr-ticket-note" text={f.notes} withFacts={false} />
+        <LinkedPhotos refs={f.photos} photosById={photosById} onOpenPhoto={onOpenPhoto} />
       </div>
       {layer && <RouteMap layers={[layer]} className="jr-ticket-map" />}
       <CostStub cost={item.cost} label={t('Bilet')}
@@ -238,7 +262,7 @@ export function FlightPass({ item, onOpen, gps }: TicketProps<'flight'>) {
 
 // ── train / bus / ferry / … : ticket ────────────────────────────────────────
 
-export function RideTicket({ item, onOpen, gps }: TicketProps<'transport'>) {
+export function RideTicket({ item, onOpen, gps, photosById, onOpenPhoto }: TicketProps<'transport'>) {
   const transport = item.ride
   const color = TRANSPORT_CONFIG[item.mode]?.color ?? TRANSPORT_CONFIG.other.color
   const Icon = getTransportIcon(item.mode)
@@ -275,6 +299,7 @@ export function RideTicket({ item, onOpen, gps }: TicketProps<'transport'>) {
           ...noteFields(transport.notes),
         ]} />
         <Note className="jr-ticket-note" text={transport.notes} withFacts={false} />
+        <LinkedPhotos refs={transport.photos} photosById={photosById} onOpenPhoto={onOpenPhoto} />
       </div>
       {layer && <RouteMap layers={[layer]} className="jr-ticket-map" />}
       <CostStub cost={item.cost} label={t('Bilet')}
@@ -285,7 +310,7 @@ export function RideTicket({ item, onOpen, gps }: TicketProps<'transport'>) {
 
 // ── car: road strip ─────────────────────────────────────────────────────────
 
-export function CarStrip({ item, onOpen, gps }: TicketProps<'car'>) {
+export function CarStrip({ item, onOpen, gps, photosById, onOpenPhoto }: TicketProps<'car'>) {
   const c = item.car
   const color = TRANSPORT_CONFIG.car.color
   const trip = Number(c.tripCost) || 0
@@ -321,6 +346,7 @@ export function CarStrip({ item, onOpen, gps }: TicketProps<'car'>) {
           ...noteFields(c.notes),
         ]} />
         <Note className="jr-ticket-note" text={c.notes} withFacts={false} />
+        <LinkedPhotos refs={c.photos} photosById={photosById} onOpenPhoto={onOpenPhoto} />
       </div>
       {layer && <RouteMap layers={[layer]} className="jr-ticket-map" />}
       <CostStub cost={item.cost} label={t('Przejazd')}>
@@ -432,7 +458,6 @@ export function ActivityCard({ item, photosById, onOpenPhoto, onOpen }: {
   const a = item.item
   const [open, setOpen] = useState(false)
   const Icon = getActivityIcon(a.category)
-  const refs = (a.photos ?? []).map(ref => ({ ref, photo: photosById.get(ref) }))
   const longText = (a.description?.length ?? 0) > 260
   const linked = getLinkedTransports(a)
   return (
@@ -468,22 +493,7 @@ export function ActivityCard({ item, photosById, onOpenPhoto, onOpen }: {
             {a.tags?.map(entry => <span key={entry} className="jr-chip">#{entry}</span>)}
           </div>
         )}
-        {refs.length > 0 && (
-          <div className="jr-card-photos">
-            {refs.slice(0, 6).map(({ ref, photo }, i) => (
-              <button
-                key={ref}
-                type="button"
-                onClick={() => photo && onOpenPhoto(photo.id, refs.map(r => r.photo?.id).filter(Boolean) as string[])}
-                className="jr-card-photo"
-                disabled={!photo}
-              >
-                <QueuedImage src={photo ? imgUrl(photo.thumbnailPath || photo.imagePath) : imgUrl(ref)} alt="" />
-                {i === 5 && refs.length > 6 && <span>+{refs.length - 6}</span>}
-              </button>
-            ))}
-          </div>
-        )}
+        <LinkedPhotos refs={a.photos} photosById={photosById} onOpenPhoto={onOpenPhoto} />
       </div>
       <CostStub cost={item.cost} label={a.sharedCost ? t('Z przejazdem') : t('Koszt')} />
     </article>
@@ -492,7 +502,10 @@ export function ActivityCard({ item, photosById, onOpenPhoto, onOpen }: {
 
 // ── purchase: receipt ───────────────────────────────────────────────────────
 
-export function PurchaseReceipt({ item, onOpen }: { item: Extract<JourneyItem, { kind: 'purchase' }>; onOpen?: () => void }) {
+export function PurchaseReceipt({ item, onOpen, photosById, onOpenPhoto }: {
+  item: Extract<JourneyItem, { kind: 'purchase' }>; onOpen?: () => void
+  photosById?: Map<string, Photo>; onOpenPhoto?: (photoId: string, ids: string[]) => void
+}) {
   const p = item.item
   const thumb = imgUrl(p.thumbnailPath || p.imagePath)
   return (
@@ -511,6 +524,7 @@ export function PurchaseReceipt({ item, onOpen }: { item: Extract<JourneyItem, {
             {p.model3dPath && <span><AppIcon name="layers" size={12} /> {t('model 3D')}</span>}
           </p>
           {p.notes && <p className="jr-receipt-note">{p.notes}</p>}
+          <LinkedPhotos refs={p.photos} photosById={photosById} onOpenPhoto={onOpenPhoto} />
         </div>
       </div>
       <CostStub cost={item.cost} label={t('Razem')} />

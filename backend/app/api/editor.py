@@ -701,6 +701,24 @@ async def update_photo(
     return {"ok": True}
 
 
+@router.put("/photos/{photo_id}/link")
+async def link_photo(
+    photo_id: str,
+    body: Dict[str, Any] = Body(default={}),
+    current_user: User = Depends(get_current_user),
+):
+    """Tie a photo (upload or NAS item) to one activity, purchase, flight, ride or
+    car trip — ``{"kind": null}`` unties it. The id goes into the record's ``photos``."""
+    from ..services import photo_links
+    kind, record_id = body.get("kind"), body.get("id")
+    if kind and (kind not in photo_links.TABLES or not record_id):
+        raise HTTPException(400, "Nieznany rodzaj wpisu")
+    ok = photo_links.link(get_effective_user_id(current_user.id), photo_id, kind or None, record_id)
+    if not ok:
+        raise HTTPException(404, "Record not found")
+    return {"ok": True, "linked": photo_links.linked(get_effective_user_id(current_user.id), photo_id)}
+
+
 @router.delete("/photos/{photo_id}")
 async def delete_photo(
     photo_id: str,

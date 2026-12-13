@@ -1,0 +1,18 @@
+/** GET /api/photos/{id}/links — see backend services/photo_links.py. */
+export type PhotoLinkKind = 'flight' | 'carTrip' | 'transport' | 'activity' | 'purchase'
+
+export interface PhotoLinkRef { kind: PhotoLinkKind; id: string }
+
+export interface PhotoLinkCandidate extends PhotoLinkRef {
+  title: string
+  detail: string
+  /** local start, "YYYY-MM-DDTHH:MM" (or just the day) */
+  at: string
+  /** local end time "HH:MM" for legs and timed activities */
+  until: string | null
+  inProgress: boolean
+  /** start/end minus the photo's moment; null when only the day is known */
+  deltaMinutes: number | null
+}
+
+export interface PhotoLinks { linked: PhotoLinkRef[]; candidates: PhotoLinkCandidate[] }

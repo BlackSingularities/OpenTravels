@@ -210,6 +210,7 @@ const flightFields: FieldDef[] = [
   ...bookingFields,
   { key: 'checkInOpens', label: t('Otwarcie odprawy'), kind: 'datetime', group: t('Rezerwacja') },
   { key: 'notes', label: t('Notatki'), kind: 'textarea', group: t('Dodatkowe'), rows: 3 },
+  { key: 'photos', label: t('Zdjęcia'), kind: 'photos', group: t('Dodatkowe') },
   { key: 'ticketUrls', label: t('Bilety'), kind: 'attachments', group: t('Dodatkowe') },
   { key: 'from.timezone', label: t('Strefa czasowa wylotu'), kind: 'text', derived: true },
   { key: 'to.timezone', label: t('Strefa czasowa przylotu'), kind: 'text', derived: true },
@@ -241,6 +242,7 @@ const carTripFields: FieldDef[] = [
   { key: 'fuelCurrency', label: t('Waluta paliwa'), kind: 'select', options: CURRENCIES, group: t('Koszt') },
   ...bookingFields,
   { key: 'notes', label: t('Notatki'), kind: 'textarea', group: t('Dodatkowe'), rows: 3 },
+  { key: 'photos', label: t('Zdjęcia'), kind: 'photos', group: t('Dodatkowe') },
   { key: 'ticketUrls', label: t('Dokumenty'), kind: 'attachments', group: t('Dodatkowe') },
   { key: 'gpxUrl', label: t('Ślad GPX'), kind: 'text', derived: true },
   { key: 'gpxStats', label: t('Statystyki GPX'), kind: 'text', derived: true },
@@ -262,6 +264,7 @@ const otherTransportFields: FieldDef[] = [
   { key: 'currency', label: t('Waluta'), kind: 'select', options: CURRENCIES, group: t('Koszt') },
   ...bookingFields,
   { key: 'notes', label: t('Notatki'), kind: 'textarea', group: t('Dodatkowe'), rows: 3 },
+  { key: 'photos', label: t('Zdjęcia'), kind: 'photos', group: t('Dodatkowe') },
   { key: 'ticketUrls', label: t('Bilety'), kind: 'attachments', group: t('Dodatkowe') },
   { key: 'timezone', label: t('Strefa czasowa'), kind: 'text', derived: true },
   { key: 'duration', label: t('Czas trwania (min)'), kind: 'number', derived: true },
@@ -317,7 +320,7 @@ const timelineFields: FieldDef[] = [
   { key: 'address', label: t('Adres'), kind: 'text', group: t('Lokalizacja'), when: isActivity },
   { key: 'paymentMethod', label: t('Metoda płatności'), kind: 'select', options: PAYMENT_METHODS, group: t('Koszt'), when: isActivity },
   { key: 'sharedCost', label: t('Koszt wspólny z transportem'), kind: 'checkbox', group: t('Koszt'), when: isActivity },
-  { key: 'photos', label: t('Zdjęcia'), kind: 'photos', group: t('Media'), when: isActivity },
+  { key: 'photos', label: t('Zdjęcia'), kind: 'photos', group: t('Media') },
   { key: 'linkedTransports', label: t('Powiązane transporty'), kind: 'objectList', derived: true },
 ]
 

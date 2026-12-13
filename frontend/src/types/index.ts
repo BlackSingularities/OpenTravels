@@ -262,6 +262,8 @@ export interface FlightEndpoint {
 }
 
 export interface Flight extends BookingInfo {
+  /** photo ids (uploads and NAS `lib:` items) tied to the leg in the photo editor */
+  photos?: string[]
   id: string
   travelId: string
   flightNumber?: string
@@ -294,6 +296,8 @@ export interface Flight extends BookingInfo {
 }
 
 export interface CarTrip extends BookingInfo {
+  /** photo ids (uploads and NAS `lib:` items) tied to the leg in the photo editor */
+  photos?: string[]
   id: string
   travelId: string
   from: string
@@ -327,6 +331,8 @@ export interface CarTrip extends BookingInfo {
 }
 
 export interface OtherTransport extends BookingInfo {
+  /** photo ids (uploads and NAS `lib:` items) tied to the leg in the photo editor */
+  photos?: string[]
   id: string
   type: string
   travelId: string
