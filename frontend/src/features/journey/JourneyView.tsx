@@ -254,7 +254,7 @@ function RouteSpan({ journey, colors }: { journey: Journey; colors: ReturnType<t
                   return [
                     <span key={`l${k}`} className={isPlane(l.via) ? 'jr-span-arc' : 'jr-span-leg'} style={{ flexGrow: Math.max(1, l.to - l.from) }}>
                       {isPlane(l.via) && <i aria-hidden="true" />}
-                      <span className="jr-span-node"><Icon size={26} /></span>
+                      <span className="jr-span-node"><Icon size={15} /></span>
                     </span>,
                     next && (
                       <span key={`t${k}`} className="jr-span-transfer" style={{ flexGrow: Math.max(1, wait) }}
@@ -267,8 +267,8 @@ function RouteSpan({ journey, colors }: { journey: Journey; colors: ReturnType<t
               </span>
             )
           })}
-          {origin && <span className="jr-span-node is-home is-start"><AppIcon name="home" size={22} /></span>}
-          {end && <span className="jr-span-node is-home is-end"><AppIcon name="home" size={22} /></span>}
+          {origin && <span className="jr-span-node is-home is-start"><AppIcon name="home" size={14} /></span>}
+          {end && <span className="jr-span-node is-home is-end"><AppIcon name="home" size={14} /></span>}
         </div>
         <div className="jr-span-row is-under">
           {origin && <span className="jr-span-node-label is-start">{origin.city}<small>start {formatDate(origin.date, 'd MMM')}{firstHop?.km ? ` · ${km(firstHop.km)}` : ''}</small></span>}

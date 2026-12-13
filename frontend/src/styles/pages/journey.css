@@ -1287,7 +1287,7 @@
 
 @layer pages {
   /* the arc rule above targets the route svg only — keep the badge glyph its own size */
-  .jr-pass-path .jr-pass-plane svg { width: 22px; height: 22px; overflow: visible; grid-area: auto; }
+  .jr-pass-path .jr-pass-plane svg { width: 16px; height: 16px; overflow: visible; grid-area: auto; }
 }
 @layer pages {
   /* facts panel: rows always filled, no grey hole when the count doesn't divide */

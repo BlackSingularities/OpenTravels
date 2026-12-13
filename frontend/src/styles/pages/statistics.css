@@ -92,7 +92,7 @@
 
   /* records */
   .st-records { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--s-4); }
-  .st-record { position: relative; display: grid; gap: 2px; padding: 14px 16px 14px 62px; border-radius: var(--r-md); background: var(--surface-2); min-width: 0; }
+  .st-record { position: relative; display: grid; gap: 2px; padding: 14px 16px 14px 42px; border-radius: var(--r-md); background: var(--surface-2); min-width: 0; }
   .st-record-icon { position: absolute; left: 14px; top: 14px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--copper-soft); color: var(--copper-ink); }
   .st-record-label { font-size: var(--fs-2xs); font-weight: 650; color: var(--ink-3); }
   .st-record strong { font-size: var(--fs-xl); font-weight: 750; font-stretch: var(--stretch-narrow); line-height: 1.15; }

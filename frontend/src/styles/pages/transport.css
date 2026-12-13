@@ -14,7 +14,7 @@
   .tp-line { position: relative; display: grid; justify-items: center; align-content: start; gap: 0; padding-top: 0; }
   /* the icon rides above the line, the duration sits under it */
   .tp-line-track {
-    position: absolute; left: 0; right: 0; top: 37px;
+    position: absolute; left: 0; right: 0; top: 21px;
     height: 2px; border-radius: 2px;
     background: color-mix(in srgb, var(--tone) 45%, transparent);
   }

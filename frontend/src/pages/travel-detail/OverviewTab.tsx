@@ -687,12 +687,12 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos, onPickDay 
                       <div className="transport-type-stats">
                         {typeKm > 0 && (
                           <div className="transport-type-stat">
-                            <Ruler size={15} /> <span>{formatDistance(typeKm)}</span>
+                            <Ruler size={11} /> <span>{formatDistance(typeKm)}</span>
                           </div>
                         )}
                         {typeCost > 0 && (
                           <div className="transport-type-stat">
-                            <CreditCard size={15} /> <span>{formatCurrency(typeCost)}</span>
+                            <CreditCard size={11} /> <span>{formatCurrency(typeCost)}</span>
                           </div>
                         )}
                       </div>
