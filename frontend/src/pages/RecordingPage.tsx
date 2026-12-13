@@ -28,12 +28,12 @@ type Edit = { accepted: boolean; data?: Record<string, unknown>; entity?: Propos
 const KIND_LABEL = { stay: t('Nocleg'), visit: t('Miejsce'), stop: t('Krótki postój'), move: t('Przejazd') } as const
 
 function KindIcon({ it }: { it: DraftItem }) {
-  if (it.kind === 'stay') return <BedDouble size={16} />
-  if (it.kind === 'visit' || it.kind === 'stop') return <MapPin size={16} />
-  if (it.mode === 'flight') return <Plane size={16} />
-  if (it.mode === 'walk') return <Footprints size={16} />
-  if (it.mode === 'car' || it.mode === 'taxi') return <Car size={16} />
-  return <Route size={16} />
+  if (it.kind === 'stay') return <BedDouble size={18} />
+  if (it.kind === 'visit' || it.kind === 'stop') return <MapPin size={18} />
+  if (it.mode === 'flight') return <Plane size={18} />
+  if (it.mode === 'walk') return <Footprints size={18} />
+  if (it.mode === 'car' || it.mode === 'taxi') return <Car size={18} />
+  return <Route size={18} />
 }
 
 /** Rebuild a movement proposal when the user switches it between Lot / Auto / Transport. */
@@ -336,9 +336,8 @@ export default function RecordingPage() {
                           <div className="rec-item-row">
                             <input type="checkbox" aria-label={t('Zapisz')} checked={!!extraEdits[x.key]?.accepted} disabled={!!x.applied}
                               onChange={e => setExtraEdits(s => ({ ...s, [x.key]: { ...s[x.key], accepted: e.target.checked } }))} />
-                            <span className="rec-ico rec-ico--note"><Mic size={16} /></span>
                             <div className="rec-item-main">
-                              <b>{String(data.name ?? '')}</b>
+                              <b><Mic size={18} />{String(data.name ?? '')}</b>
                               <span>{ENTITY_LABEL[x.entity]}{data.price ? ` · ${data.price} ${data.currency ?? ''}` : ''}{data.date ? ` · ${data.date}` : ''}</span>
                               {x.noteIds.map(n => notesById[n] && <q key={n}>{notesById[n].text}</q>)}
                             </div>
@@ -446,7 +445,6 @@ function ItemRow({
   const data = edit?.data ?? it.proposal?.data ?? {}
   const selectable = !it.applied && (!!it.proposal || (!!it.match && it.match.action !== 'link'))
   const isMember = it.kind === 'stay' && !it.groupLead
-  const iconColor = it.kind === 'move' ? modeColor(it.mode) : undefined
 
   const sub: string[] = [`${hhmm(it.startLocal)}–${hhmm(it.endLocal)}`, fmtMinutes(it.durationMin)]
   if (it.kind === 'move') {
@@ -462,11 +460,8 @@ function ItemRow({
         {selectable
           ? <input type="checkbox" aria-label={t('Zapisz w podróży')} checked={!!edit?.accepted} onChange={e => onToggle(e.target.checked)} />
           : <span className="rec-check-ph" aria-hidden="true" />}
-        <span className="rec-ico" style={iconColor ? { background: `color-mix(in srgb, ${iconColor} 16%, transparent)`, color: iconColor } : undefined}>
-          <KindIcon it={it} />
-        </span>
         <button type="button" className="rec-item-main" onClick={onOpen} aria-expanded={open}>
-          <b>{isMember ? t('W noclegu: {place}', { place: placeLabel(it.place, 'nocleg') }) : itemTitle(it)}</b>
+          <b><KindIcon it={it} />{isMember ? t('W noclegu: {place}', { place: placeLabel(it.place, 'nocleg') }) : itemTitle(it)}</b>
           <span>{KIND_LABEL[it.kind]} · {sub.join(' · ')}</span>
           {it.match && (
             <span className="rec-match"><Link2 size={12} /> {ENTITY_LABEL[it.match.entity]}: {MATCH_ACTION[it.match.action]}
