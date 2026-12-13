@@ -1,8 +1,72 @@
 /* Reminders, their settings and travel documents. */
 
 @layer pages {
-  .reminders-page { display: grid; gap: var(--s-4); align-content: start; width: 100%; max-width: 980px; margin: 0 auto; padding: var(--s-5) var(--s-4); }
-  .reminders-lead { margin: 0; max-width: 68ch; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.5; }
+  .reminders-page { display: grid; gap: var(--s-6); align-content: start; width: 100%; max-width: 1180px; margin: 0 auto; padding: var(--s-5) var(--gutter, var(--s-4)) var(--s-8); }
+
+  /* ── reminders: intro, sections, cards ─────────────────────────── */
+  .rm-intro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3) var(--s-5); }
+  .rm-intro p { margin: 0; max-width: 68ch; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.5; }
+  .rm-intro .btn-secondary { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+  .rm-section { display: grid; gap: var(--s-3); min-width: 0; }
+  .rm-section h2 { display: flex; align-items: baseline; gap: 10px; margin: 0; font-size: var(--fs-xl); font-weight: 750; font-stretch: var(--stretch-narrow); letter-spacing: -0.01em; }
+  .rm-section h2 small { color: var(--ink-3); font-size: var(--fs-sm); font-weight: 600; }
+  .rm-section.is-due h2 { color: var(--copper-ink); }
+  .rm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: var(--s-3); margin: 0; padding: 0; list-style: none; }
+
+  .rm-card {
+    display: flex; flex-direction: column; gap: 8px; min-width: 0;
+    padding: var(--s-3) var(--s-4) var(--s-3);
+    border-radius: var(--r-lg); background: var(--surface);
+    box-shadow: 0 0 0 1px var(--rule), var(--e-1);
+  }
+  .rm-card.is-due { border-top: 3px solid var(--copper); background: linear-gradient(var(--copper-soft), var(--surface) 70px); }
+  .rm-card.is-closed { background: var(--surface-2); box-shadow: 0 0 0 1px var(--rule-soft); }
+  .rm-card.is-closed :is(h3, .rm-text) { color: var(--ink-3); }
+  .rm-card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); font-size: var(--fs-xs); }
+  .rm-kind { display: inline-flex; align-items: center; gap: 7px; min-width: 0; font-weight: 650; color: var(--ink-2); }
+  .rm-at { flex: none; font-weight: 700; color: var(--ink-3); }
+  .rm-card.is-due .rm-at { color: var(--copper-ink); }
+  .rm-card h3 { margin: 0; font-size: var(--fs-md, 1rem); font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+  .rm-card h3 a { color: inherit; text-decoration: none; }
+  .rm-card h3 a:hover { color: var(--copper-ink); text-decoration: underline; text-underline-offset: 3px; }
+  .rm-text { margin: 0; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+  .rm-facts { display: grid; margin: 2px 0 0; }
+  .rm-facts > div { display: grid; grid-template-columns: minmax(0, 40%) minmax(0, 1fr); gap: var(--s-3); padding: 5px 0; font-size: var(--fs-xs); }
+  .rm-facts > div + div { border-top: 1px solid var(--rule-soft); }
+  .rm-facts dt { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-3); }
+  .rm-facts dd { margin: 0; text-align: right; color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+  .rm-facts dd::first-letter { text-transform: uppercase; }
+  .rm-facts a { color: inherit; }
+  .rm-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: auto; padding-top: 6px; }
+  .rm-actions :is(.btn-secondary, .btn-quiet) { display: inline-flex; align-items: center; gap: 6px; }
+  .rm-actions > :last-child { margin-left: auto; }
+  .rm-actions :is(.btn-secondary, .btn-quiet, .rm-snooze) { min-height: 32px; padding-block: 4px; padding-inline: 10px; font-size: var(--fs-xs); }
+  .rm-snooze { width: auto; flex: none; padding-right: 28px; }
+
+  /* upcoming: a calendar leaf per day, its cards beside it */
+  .rm-days { display: grid; gap: var(--s-4); margin: 0; padding: 0; list-style: none; }
+  .rm-day { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: var(--s-4); align-items: start; }
+  .rm-day + .rm-day { padding-top: var(--s-4); border-top: 1px solid var(--rule-soft); }
+  .rm-day-date { position: sticky; top: var(--s-3); display: flex; align-items: center; gap: 12px; }
+  .rm-leaf { display: grid; justify-items: center; flex: none; width: 52px; overflow: hidden; border-radius: var(--r-md); background: var(--surface); box-shadow: 0 0 0 1px var(--rule), var(--e-1); }
+  .rm-leaf span { width: 100%; padding: 2px 0 1px; text-align: center; background: var(--copper); color: #fff; font-size: var(--fs-2xs); font-weight: 700; }
+  .rm-leaf strong { padding: 2px 0 4px; font-size: 1.5rem; font-weight: 800; font-stretch: var(--stretch-narrow); line-height: 1.1; color: var(--ink); }
+  .rm-day-text { display: grid; gap: 2px; min-width: 0; }
+  .rm-day-text b { font-size: var(--fs-sm); font-weight: 700; color: var(--ink); }
+  .rm-day-text b::first-letter { text-transform: uppercase; }
+  .rm-day-text small { font-size: var(--fs-xs); color: var(--ink-3); }
+
+  .rm-closed summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
+  .rm-closed summary::-webkit-details-marker { display: none; }
+  .rm-closed summary svg { transition: transform var(--t-fast); }
+  .rm-closed[open] summary svg { transform: rotate(180deg); }
+  .rm-closed h2 { color: var(--ink-2); font-size: var(--fs-lg); }
+
+  @media (max-width: 760px) {
+    .rm-day { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
+    .rm-day-date { position: static; }
+    .rm-grid { grid-template-columns: minmax(0, 1fr); }
+  }
   .reminders-group, .documents { border: 1px solid var(--rule); border-radius: var(--r-lg); background: var(--surface); }
   .reminders-group h2 { display: flex; align-items: center; gap: var(--s-2); margin: 0; padding: var(--s-3) var(--s-4); border-bottom: 1px solid var(--rule-soft); font-size: 1rem; }
   .reminders-group h2 small { color: var(--ink-3); font-size: var(--fs-sm); font-weight: 400; font-variant-numeric: tabular-nums; }
