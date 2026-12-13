@@ -13,9 +13,7 @@ import { locale, t } from '../../i18n'
 
 /** [path prefix, title, crumb, where the crumb leads back to] */
 const PAGE_TITLES: Array<[string, string, string?, string?]> = [
-  ['/statistics/transport', t('Statystyki transportu'), t('Analiza')],
-  ['/statistics/airports', t('Statystyki transportu'), t('Analiza')],
-  ['/statistics', t('Statystyki ogólne'), t('Analiza')],
+  ['/statistics', t('Statystyki'), t('Analiza')],
   ['/editor/photos', t('Edytor zdjęć'), t('Ustawienia i edycja')],
   ['/editor/bulk', t('Edytor zbiorczy'), t('Ustawienia i edycja')],
   ['/editor', t('Edytor podróży'), t('Ustawienia i edycja')],

@@ -167,13 +167,10 @@ export default function Sidebar() {
   const pending = usePendingChanges()
   const reminders = useReminders().data
   const location = useLocation()
-  const statsOnRoute = location.pathname.startsWith('/statistics')
   const toolsOnRoute = ['/admin', '/editor'].some(r => location.pathname.startsWith(r))
-  const [statsExpanded, setStatsExpanded] = useState(statsOnRoute)
   const [toolsExpanded, setToolsExpanded] = useState(toolsOnRoute)
 
   useEffect(() => { if (toolsOnRoute) setToolsExpanded(true) }, [toolsOnRoute])
-  useEffect(() => { if (statsOnRoute) setStatsExpanded(true) }, [statsOnRoute])
 
   const closeOnMobile = () => { if (isMobile()) setSidebarOpen(false) }
 
@@ -212,29 +209,7 @@ export default function Sidebar() {
 
           <div className="nav-section">
             <div className="nav-section-title">{t('Analiza i plany')}</div>
-            <div className={`nav-group${statsExpanded ? ' open' : ''}`}>
-              <button
-                type="button"
-                className={`nav-item nav-group-trigger${statsOnRoute ? ' active' : ''}`}
-                onClick={() => setStatsExpanded(v => !v)}
-                aria-expanded={statsExpanded}
-                title={t('Statystyki')}
-              >
-                <AppIcon name="statistics" size={18} />
-                <span className="nav-item-label">{t('Statystyki')}</span>
-                <AppIcon name="chevron-down" size={14} className="nav-group-chevron" />
-              </button>
-              <div className="nav-subitems">
-                <div>
-                  <NavLink to="/statistics" end className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`} onClick={closeOnMobile}>
-                    <span>{t('Ogólne')}</span>
-                  </NavLink>
-                  <NavLink to="/statistics/transport" className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`} onClick={closeOnMobile}>
-                    <span>{t('Transport i lotniska')}</span>
-                  </NavLink>
-                </div>
-              </div>
-            </div>
+            <NavItem entry={{ to: '/statistics', icon: 'statistics', label: t('Statystyki') }} onClick={closeOnMobile} />
             {modules?.reminders && <NavItem entry={{ to: '/reminders', icon: 'clock', label: t('Przypomnienia') }} count={reminders?.due} onClick={closeOnMobile} />}
             {modules?.documents && <NavItem entry={{ to: '/documents', icon: 'folder', label: t('Dokumenty') }} onClick={closeOnMobile} />}
             {modules?.ai && <NavItem entry={{ to: '/planner', icon: 'planner', label: t('Generator planów') }} onClick={closeOnMobile} />}

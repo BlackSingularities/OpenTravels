@@ -1,19 +1,11 @@
 /* ════════════════════════════════════════════════════════════════════════
-   Statystyki (general + transport) and the analytic half of Wydatki
-   Charts sit on ruled panels; rankings are bar lists, not coloured tiles.
+   Statystyki (pages/StatisticsPage) — one page read like a travel log:
+   an index of chapters on the left that follows the scroll, chapters on the
+   paper itself (no card per section), the flight network as the one picture.
    ════════════════════════════════════════════════════════════════════════ */
 
+/* report parts (components/statistics/ReportParts) */
 @layer pages {
-
-  /* continents with country flags */
-
-  /* transport statistics: airports + connections */
-
-}
-
-/* ── Statystyki ogólne: one report (pages/StatisticsPage) ─────────────── */
-@layer pages {
-  .st-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(560px, 100%), 1fr)); gap: var(--s-5); align-items: start; }
   .st-panel {
     display: grid; gap: var(--s-5);
     padding: var(--s-5) var(--s-6);
@@ -22,14 +14,6 @@
     box-shadow: 0 0 0 1px var(--rule-soft), var(--e-1);
     min-width: 0;
   }
-  .st-panel.is-wide { grid-column: 1 / -1; }
-  .st-panel.is-skeleton { height: 320px; animation: pulse 2s infinite; }
-  .st-panel-head { display: grid; gap: 4px; }
-  .st-panel-head h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-xl); font-weight: 750; font-stretch: var(--stretch-wide); }
-  .st-panel-head h2 svg { color: var(--copper); }
-  .st-panel-head p { margin: 0; font-size: var(--fs-sm); color: var(--ink-3); }
-
-  /* key numbers */
   .st-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: var(--s-4) var(--s-5); }
   .st-fig { display: grid; gap: 2px; min-width: 0; }
   .st-fig-label { font-size: var(--fs-2xs); font-weight: 600; color: var(--ink-3); }
@@ -51,46 +35,6 @@
   .st-ranked-value { display: grid; justify-items: end; font-weight: 700; color: var(--ink); white-space: nowrap; }
   .st-ranked-value small { font-size: var(--fs-2xs); font-weight: 500; color: var(--ink-3); }
   .st-flag { width: 18px; height: 13px; flex: none; border-radius: 2px; object-fit: cover; box-shadow: 0 0 0 1px var(--rule-soft); }
-
-  /* the world */
-  .st-world { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr) minmax(220px, 0.9fr); gap: var(--s-6); align-items: start; }
-  .st-orbit { display: grid; gap: var(--s-4); }
-  .st-orbit-label { font-size: var(--fs-xs); color: var(--ink-3); }
-  .st-orbit > strong { margin-top: -10px; font-size: 2.6rem; font-weight: 800; font-stretch: var(--stretch-narrow); line-height: 1; }
-  .st-meter { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; }
-  .st-meter-label { grid-column: 1 / -1; font-size: var(--fs-2xs); font-weight: 600; color: var(--ink-3); }
-  .st-meter-track { display: flex; gap: 4px; }
-  .st-meter-track i { flex: 1; height: 10px; border-radius: var(--r-pill); background: linear-gradient(90deg, var(--copper) calc(var(--f) * 100%), var(--fill) 0); }
-  .st-meter-value { font-size: var(--fs-md); font-weight: 750; }
-  .st-continents { display: grid; gap: var(--s-4); }
-  .st-continent h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 6px; font-size: var(--fs-sm); font-weight: 700; }
-  .st-continent h3 span { font-size: var(--fs-xs); color: var(--ink-3); }
-  .st-countries { display: flex; flex-wrap: wrap; gap: 6px; }
-  .st-country { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 5px; border-radius: var(--r-pill); background: var(--fill); font-size: var(--fs-xs); font-weight: 600; color: var(--ink-2); }
-  .st-compass { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .st-extreme { display: grid; gap: 1px; padding: 10px 12px; border-radius: var(--r-md); background: var(--surface-2); min-width: 0; }
-  .st-extreme span { font-size: var(--fs-2xs); font-weight: 650; color: var(--copper-ink); }
-  .st-extreme strong { font-size: var(--fs-lg); font-weight: 750; font-stretch: var(--stretch-narrow); }
-  .st-extreme em { font-style: normal; font-size: var(--fs-2xs); color: var(--ink-3); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-
-  /* rhythm */
-  .st-years { display: flex; align-items: flex-end; gap: 6px; height: 190px; overflow-x: auto; scrollbar-width: thin; }
-  .st-year { display: grid; grid-template-rows: auto 1fr auto auto; justify-items: center; gap: 4px; flex: 1 0 34px; height: 100%; }
-  .st-year-value { font-size: var(--fs-2xs); font-weight: 700; color: var(--ink-2); }
-  .st-year-bar { display: flex; align-items: flex-end; width: 100%; max-width: 30px; }
-  .st-year-bar i { display: block; width: 100%; border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--copper) 45%, var(--fill)); }
-  .st-year:hover .st-year-bar i { background: var(--copper); }
-  .st-year-label { font-size: var(--fs-2xs); font-weight: 650; color: var(--ink); }
-  .st-year-sub { font-size: 10px; color: var(--ink-4); }
-  .st-months { display: grid; gap: 8px; }
-  .st-months-row { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
-  .st-month { display: grid; gap: 4px; justify-items: center; }
-  .st-month-cell { display: grid; place-items: center; width: 100%; height: 38px; border-radius: var(--r-sm); font-size: var(--fs-xs); }
-  .st-month-label { font-size: 10px; font-weight: 600; color: var(--ink-3); text-transform: lowercase; }
-
-  .st-split { padding: 0; box-shadow: none; background: transparent; }
-
-  /* records */
   .st-records { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--s-4); }
   .st-record { position: relative; display: grid; gap: 2px; padding: 14px 16px 14px 42px; border-radius: var(--r-md); background: var(--surface-2); min-width: 0; }
   .st-record-icon { position: absolute; left: 14px; top: 14px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--copper-soft); color: var(--copper-ink); }
@@ -99,19 +43,115 @@
   .st-record-sub { font-size: var(--fs-xs); color: var(--ink-2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .st-record-sub a { color: inherit; }
   .st-record-sub a:hover { color: var(--copper-ink); text-decoration: underline; }
-
-  @media (max-width: 1100px) { .st-world { grid-template-columns: 1fr; } }
-  @media (max-width: 640px) {
-    .st-panel { padding: var(--s-4); }
-    .st-months-row { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  }
 }
 
-/* ── Statystyki transportu (pages/TransportStatisticsPage) ────────────── */
 @layer pages {
-  .sx-network { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: var(--s-6); align-items: start; }
-  .sx-map { height: 420px; border-radius: var(--r-md); overflow: hidden; box-shadow: inset 0 0 0 1px var(--rule-soft); }
+  .sx-page { max-width: none; }
+  .sx-layout { display: grid; grid-template-columns: 196px minmax(0, 1fr); gap: var(--s-8, 40px); align-items: start; }
+
+  /* ── index: chapter name over its headline number ── */
+  .sx-index { position: sticky; top: 12px; z-index: 6; }
+  .sx-index ol { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+  .sx-index a {
+    display: grid; gap: 1px; padding: 8px 12px; border-radius: var(--r-md);
+    color: var(--ink-3); text-decoration: none;
+    transition: background var(--t-fast), color var(--t-fast);
+  }
+  .sx-index a span { font-size: var(--fs-md); font-weight: 700; font-stretch: var(--stretch-wide); color: var(--ink-2); }
+  .sx-index a b { font-size: var(--fs-xs); font-weight: 600; color: var(--ink-3); }
+  .sx-index a:hover { background: var(--fill); }
+  .sx-index a[aria-current] { background: var(--surface); box-shadow: 0 0 0 1px var(--rule-soft), var(--e-1); }
+  .sx-index a[aria-current] span { color: var(--ink); }
+  .sx-index a[aria-current] b { color: var(--copper-ink); }
+  .sx-index a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  /* ── chapters ── */
+  .sx-body { display: grid; min-width: 0; }
+  .sx-ch { display: grid; gap: var(--s-6); padding: var(--s-7, 32px) 0 var(--s-8, 40px); scroll-margin-top: 8px; min-width: 0; }
+  .sx-ch + .sx-ch { border-top: 1px solid var(--rule); }
+  .sx-ch:first-child { padding-top: var(--s-2); }
+  .sx-ch-head { display: grid; gap: 6px; }
+  .sx-ch-head h2 { margin: 0; font-size: clamp(1.9rem, 2.8vw, 2.6rem); font-weight: 800; font-stretch: var(--stretch-wide); line-height: 1; letter-spacing: -0.01em; color: var(--ink); }
+  .sx-ch-head p { margin: 0; max-width: 68ch; font-size: var(--fs-md); line-height: 1.5; color: var(--ink-2); }
+  .sx-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--s-6) var(--s-8, 40px); align-items: start; }
+  .sx-skeleton { height: 360px; margin-bottom: var(--s-5); border-radius: var(--r-lg); background: var(--fill); animation: pulse 2s infinite; }
+
+  /* ── Świat: the network with the odometer laid on it ── */
+  .sx-atlas { position: relative; border-radius: var(--r-lg); overflow: hidden; background: var(--surface-2); box-shadow: 0 0 0 1px var(--rule-soft); }
+  .sx-atlas-map { height: clamp(360px, 54vh, 580px); }
+  .sx-odometer {
+    position: absolute; left: 16px; bottom: 16px; z-index: 500;
+    display: grid; gap: 10px; width: min(300px, calc(100% - 32px));
+    padding: 16px 18px; border-radius: var(--r-lg);
+    background: var(--ink); color: var(--paper);
+    box-shadow: var(--e-2);
+  }
+  .sx-atlas.is-plain { overflow: visible; background: none; box-shadow: none; }
+  .sx-atlas.is-plain .sx-odometer { position: static; width: min(360px, 100%); }
+  .sx-odometer-label { font-size: var(--fs-xs); color: color-mix(in srgb, var(--paper) 70%, transparent); }
+  .sx-odometer > strong { margin-top: -6px; font-size: 2.5rem; font-weight: 800; font-stretch: var(--stretch-narrow); line-height: 1; }
+  .sx-odometer > strong small { font-size: var(--fs-lg); font-weight: 650; }
+  .sx-gauge { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; }
+  .sx-gauge span { grid-column: 1 / -1; font-size: var(--fs-2xs); color: color-mix(in srgb, var(--paper) 70%, transparent); }
+  .sx-gauge b { font-size: var(--fs-sm); font-weight: 750; }
+  .sx-gauge-track { display: flex; gap: 3px; }
+  .sx-gauge-track i {
+    flex: 1; height: 8px; border-radius: var(--r-pill);
+    background: linear-gradient(90deg, var(--copper) calc(var(--f) * 100%), color-mix(in srgb, var(--paper) 22%, transparent) 0);
+  }
+
+  .sx-world { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(240px, 1fr); gap: var(--s-6) var(--s-8, 40px); align-items: start; }
+  .sx-continents { display: grid; gap: var(--s-4); }
+  .sx-continent h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; font-size: var(--fs-md); font-weight: 750; font-stretch: var(--stretch-wide); }
+  .sx-continent h3 span { font-size: var(--fs-xs); font-weight: 600; color: var(--ink-3); }
+  .sx-countries { display: flex; flex-wrap: wrap; gap: 6px; }
+  .sx-country { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 5px; border-radius: var(--r-pill); background: var(--surface); box-shadow: inset 0 0 0 1px var(--rule-soft); font-size: var(--fs-xs); font-weight: 600; color: var(--ink); }
+  .sx-compass { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .sx-extreme { display: grid; gap: 1px; padding: 10px 12px; border-radius: var(--r-md); background: var(--surface); box-shadow: inset 0 0 0 1px var(--rule-soft); min-width: 0; }
+  .sx-extreme span { font-size: var(--fs-2xs); font-weight: 650; color: var(--copper-ink); }
+  .sx-extreme strong { font-size: var(--fs-lg); font-weight: 750; font-stretch: var(--stretch-narrow); }
+  .sx-extreme em { font-style: normal; font-size: var(--fs-2xs); color: var(--ink-3); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .sx-code { display: inline-block; min-width: 2.6em; font-weight: 800; letter-spacing: 0.03em; color: var(--ink); }
-  .sx-years { height: 170px; }
-  @media (max-width: 1100px) { .sx-network { grid-template-columns: 1fr; } .sx-map { height: 320px; } }
+
+  /* ── Czas ── */
+  .sx-years { display: flex; align-items: flex-end; gap: 6px; height: 200px; overflow-x: auto; padding-bottom: 4px; }
+  .sx-year { display: grid; grid-template-rows: auto 1fr auto auto; justify-items: center; gap: 4px; flex: 1 0 44px; height: 100%; min-width: 44px; }
+  .sx-year-value { font-size: var(--fs-2xs); font-weight: 700; color: var(--ink-2); }
+  .sx-year-bar { display: flex; align-items: flex-end; width: 100%; max-width: 34px; }
+  .sx-year-bar i { display: block; width: 100%; border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--ink) 22%, var(--paper)); }
+  .sx-year.is-top .sx-year-bar i, .sx-year:hover .sx-year-bar i { background: var(--copper); }
+  .sx-year-label { font-size: var(--fs-xs); font-weight: 700; color: var(--ink); }
+  .sx-year-sub { font-size: 10px; line-height: 1.2; text-align: center; color: var(--ink-3); }
+  .sx-months { display: grid; gap: 8px; min-width: 0; }
+  .sx-months h3 { margin: 0; font-size: var(--fs-xs); font-weight: 700; color: var(--ink-2); }
+  .sx-months-row { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
+  .sx-month { display: grid; gap: 4px; justify-items: center; }
+  .sx-month-cell { display: grid; place-items: center; width: 100%; height: 40px; border-radius: var(--r-sm); font-size: var(--fs-xs); }
+  .sx-month-label { font-size: 10px; font-weight: 600; color: var(--ink-3); text-transform: lowercase; }
+
+  /* ── Pieniądze ── */
+  .sx-split .reg-split-track button { cursor: default; }
+  .sx-legend-item { display: inline-flex; align-items: center; gap: 7px; }
+
+  /* ── Rekordy ── */
+  .sx-records { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--s-3); }
+  .sx-records .st-record { background: var(--surface); box-shadow: 0 0 0 1px var(--rule-soft); }
+
+  /* ── narrow: the index becomes a pinned row of chapters ── */
+  @media (max-width: 1100px) {
+    .sx-layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .sx-index { top: 0; margin: 0 calc(var(--s-4) * -1); padding: 8px var(--s-4); background: color-mix(in srgb, var(--paper) 94%, transparent); backdrop-filter: blur(10px); }
+    .sx-index ol { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+    .sx-index ol::-webkit-scrollbar { display: none; }
+    .sx-index a { flex: none; padding: 6px 12px; white-space: nowrap; }
+    .sx-index a span { font-size: var(--fs-sm); }
+    .sx-ch { scroll-margin-top: 64px; }
+    .sx-world { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .sx-atlas-map { height: 320px; }
+    .sx-odometer { position: static; width: auto; border-radius: 0; }
+    .sx-months-row { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  }
+  @media (prefers-reduced-motion: reduce) { .sx-index a { transition: none; } .sx-skeleton { animation: none; } }
 }

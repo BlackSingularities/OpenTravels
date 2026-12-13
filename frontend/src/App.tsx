@@ -26,7 +26,6 @@ const AttractionsPage = lazy(() => import('./pages/AttractionsPage'))
 const TransportPage = lazy(() => import('./pages/TransportPage'))
 const ExpensesPage = lazy(() => import('./pages/ExpensesPage'))
 const StatisticsPage = lazy(() => import('./pages/StatisticsPage'))
-const TransportStatisticsPage = lazy(() => import('./pages/TransportStatisticsPage'))
 const CountriesPage = lazy(() => import('./pages/CountriesPage'))
 const TravelEditorPage = lazy(() => import('./pages/TravelEditorPage'))
 const EditorIndexPage = lazy(() => import('./pages/EditorIndexPage'))
@@ -180,8 +179,9 @@ export default function App() {
                   <Route path="accommodations" element={<AccommodationsPage />} />
                   <Route path="attractions" element={<AttractionsPage />} />
                   <Route path="statistics" element={<StatisticsPage />} />
-                  <Route path="statistics/airports" element={<Navigate to="/statistics/transport" replace />} />
-                  <Route path="statistics/transport" element={<TransportStatisticsPage />} />
+                  {/* transport and airports are a chapter of the one statistics page now */}
+                  <Route path="statistics/airports" element={<Navigate to="/statistics#sx-droga" replace />} />
+                  <Route path="statistics/transport" element={<Navigate to="/statistics#sx-droga" replace />} />
                   <Route path="countries" element={<CountriesPage />} />
                   <Route path="*" element={<NotFoundPage />} />
                 </Route>
