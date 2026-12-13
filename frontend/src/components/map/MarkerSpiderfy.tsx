@@ -4,6 +4,9 @@ import L from 'leaflet'
 
 const OVERLAP_RADIUS_PX = 26
 
+/** Group badges open themselves (ClusterLayer), never as part of a stack. */
+const isGroup = (marker: L.Marker) => String((marker.options.icon as L.DivIcon | undefined)?.options?.html ?? '').includes('mk-cluster')
+
 /**
  * Lightweight Leaflet spiderfier for the application's own markers. Clicking
  * a stack fans its markers out around their shared point and draws connector
@@ -34,7 +37,7 @@ export default function MarkerSpiderfy() {
     const markersOnMap = () => {
       const markers: L.Marker[] = []
       map.eachLayer(layer => {
-        if (layer instanceof L.Marker && !layer.options.draggable) markers.push(layer)
+        if (layer instanceof L.Marker && !layer.options.draggable && !isGroup(layer)) markers.push(layer)
       })
       return markers
     }
@@ -79,7 +82,7 @@ export default function MarkerSpiderfy() {
     }
 
     const bind = (marker: L.Marker) => {
-      if (handlers.has(marker) || marker.options.draggable) return
+      if (handlers.has(marker) || marker.options.draggable || isGroup(marker)) return
       const handler = (event: L.LeafletMouseEvent) => handleClick(event)
       handlers.set(marker, handler)
       marker.on('click', handler)

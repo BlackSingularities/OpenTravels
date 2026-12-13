@@ -68,4 +68,8 @@
   .mk-chip {
     filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 2px 3px rgba(9, 22, 35, 0.35));
   }
+
+  /* icons on a map never move: no air, wheels, road or rays, whatever draws them */
+  .leaflet-container .vehicle-cues { display: none; }
+  .leaflet-container :is(svg, svg *) { animation: none; }
 }

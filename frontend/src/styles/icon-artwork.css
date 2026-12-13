@@ -24,7 +24,6 @@
   [data-vehicle] > .vehicle-night, .map-icon-night { display: none; }
   .dark .map-icon-day { display: none; }
   .dark .map-icon-night { display: inline; }
-  .dark .map-vehicle-badge { fill: #183143; }
   .dark [data-has-night] > .vehicle-day { display: none; }
   .dark [data-vehicle] > .vehicle-night { display: inline; }
 }

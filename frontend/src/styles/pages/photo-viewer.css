@@ -28,9 +28,12 @@
     position: absolute; inset: 0 0 auto; z-index: 4;
     display: flex; align-items: center; justify-content: space-between; gap: var(--s-3);
     padding: 12px 14px;
-    background: linear-gradient(to bottom, rgba(6, 12, 18, 0.82), rgba(6, 12, 18, 0));
+    /* nothing darkens the photo: the controls carry their own shadow */
+    background: none;
     pointer-events: none;
   }
+  .pv-topbar-title { text-shadow: 0 1px 2px rgba(6, 12, 18, 0.75), 0 0 8px rgba(6, 12, 18, 0.45); }
+  .pv-topbar-actions .pv-tool { filter: drop-shadow(0 1px 2px rgba(6, 12, 18, 0.7)); }
   .pv-topbar > * { pointer-events: auto; }
   .pv-topbar-title { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: var(--fs-sm); }
   .pv-type-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-sm); background: var(--copper); color: #fff; flex-shrink: 0; }

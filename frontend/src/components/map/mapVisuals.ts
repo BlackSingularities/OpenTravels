@@ -1,6 +1,5 @@
 import L from 'leaflet'
 import { MAP_ICON_GLYPHS } from '../icons/mapIconGlyphs'
-import { airParticleMarkup } from '../icons/iconCues'
 import { iconViewBox } from '../icons/iconViewBox'
 import { isTransportGlyph, transportGlyphMarkup } from '../icons/transportGlyphs'
 import { isNasMedia, queueImageElement } from '../../utils/nasImageQueue'
@@ -20,8 +19,8 @@ type MapIconName = keyof typeof MAP_ICON_GLYPHS
 
 function glyphSvg(name: MapIconName, size: number): string {
   if (isTransportGlyph(name)) {
-    const badge = '<rect class="map-vehicle-badge" width="24" height="24" rx="6" fill="#F2F9FF"/>'
-    return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" color="#397796" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${badge}${airParticleMarkup(name)}${transportGlyphMarkup(name, size <= 16)}</svg>`
+    // on a map the vehicle stands alone: no tile behind it and no moving air or wheels
+    return `<svg viewBox="${iconViewBox('transport', name)}" width="${size}" height="${size}" color="#397796" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${transportGlyphMarkup(name, size <= 16)}</svg>`
   }
   return `<svg viewBox="${iconViewBox('interface', name)}" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MAP_ICON_GLYPHS[name]}</svg>`
 }

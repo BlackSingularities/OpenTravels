@@ -186,13 +186,6 @@
     padding: 0 4px 2px;
   }
   .map-dock__group { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; min-width: 0; }
-  .map-dock__group-label {
-    flex: none; padding: 0 2px;
-    font-size: var(--fs-2xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
-    color: var(--ink-4); white-space: nowrap;
-    transition: color var(--t-fast);
-  }
-  .map-dock__group-label:hover { color: var(--ink-2); }
   .map-dock__all { flex: none; height: 26px; padding: 0 10px; border-radius: var(--r-pill); font-size: var(--fs-2xs); font-weight: 650; color: var(--ink-3); }
   .map-dock__all:hover { background: var(--fill); color: var(--ink); }
 
@@ -239,7 +232,6 @@
     .map-dock__bar { gap: 5px; }
     .map-dock__bar .fb-pill__label { display: none; }
     .map-dock__sep { display: none; }
-    .map-dock__group-label { display: none; }
     .map-dock__layers { flex-direction: column; align-items: stretch; gap: 6px; }
     .map-dock__scroll { max-height: 30vh; overflow-y: auto; gap: 6px; padding: 0 0 2px; }
     .map-dock__all { align-self: flex-end; }

@@ -94,11 +94,6 @@ export default function MapDock(p: Props) {
           <div className="map-dock__scroll">
             {p.groups.map(group => group.layers.length > 0 && (
               <div key={group.label} className="map-dock__group">
-                <button type="button" className="map-dock__group-label"
-                  onClick={() => p.onSetGroup(group.layers.map(l => l.key), group.layers.some(l => !l.on))}
-                  title={t('Włącz lub wyłącz całą grupę')}>
-                  {group.label}
-                </button>
                 {group.layers.map(l => (
                   <button
                     key={l.key}

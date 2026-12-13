@@ -1192,7 +1192,6 @@ const en: Record<string, string> = {
   'Wyczyść': 'Clear',
   'Zwiń panel warstw': 'Collapse the layers panel',
   'Rozwiń panel warstw': 'Expand the layers panel',
-  'Włącz lub wyłącz całą grupę': 'Turn the whole group on or off',
   '{label} — kliknij, aby przełączyć; dwuklik pokazuje tylko tę warstwę': '{label}: click to toggle, double-click to show only this layer',
   'Pokaż wszystko': 'Show all',
   'Ukryj wszystko': 'Hide all',
