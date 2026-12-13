@@ -8,6 +8,8 @@ export interface ExifData {
   shutterSpeed?: string
   iso?: string
   coordinates?: string
+  /** EXIF OffsetTimeOriginal ("+02:00"): what the camera thought its zone was */
+  offset?: string
 }
 
 // EXIF extraction via exifr (lazy import to avoid blocking the initial bundle).
@@ -16,7 +18,7 @@ export async function extractExif(file: File): Promise<ExifData> {
     const exifr = await import('exifr')
     const exif = await exifr.parse(file, {
       tiff: true, exif: true, gps: true,
-      pick: ['DateTimeOriginal', 'Make', 'Model', 'LensModel', 'FocalLength',
+      pick: ['DateTimeOriginal', 'OffsetTimeOriginal', 'Make', 'Model', 'LensModel', 'FocalLength',
              'FNumber', 'ExposureTime', 'ISO', 'latitude', 'longitude'],
     })
     if (!exif) return {}
@@ -26,10 +28,13 @@ export async function extractExif(file: File): Promise<ExifData> {
     if (exif.DateTimeOriginal) {
       const d = new Date(exif.DateTimeOriginal)
       if (!isNaN(d.getTime())) {
-        result.date = d.toISOString().slice(0, 10)
-        result.time = d.toTimeString().slice(0, 5)
+        // the camera's wall clock as written, never shifted through UTC
+        const pad = (n: number) => String(n).padStart(2, '0')
+        result.date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+        result.time = `${pad(d.getHours())}:${pad(d.getMinutes())}`
       }
     }
+    if (typeof exif.OffsetTimeOriginal === 'string') result.offset = exif.OffsetTimeOriginal
     if (exif.Make || exif.Model) {
       result.camera = [exif.Make, exif.Model].filter(Boolean).join(' ')
     }

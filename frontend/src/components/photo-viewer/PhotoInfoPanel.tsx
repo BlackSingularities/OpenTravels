@@ -66,8 +66,21 @@ export function splitStamp(stamp?: string, time?: string) {
   return {
     day: `${Number(d)} ${MONTHS[Number(mo) - 1]} ${y}`,
     weekday: WEEKDAYS[date.getDay()],
+    dayNum: Number(d),
+    monthShort: date.toLocaleDateString(locale, { month: 'short' }).replace('.', ''),
+    year: y,
     time: entry || time || undefined,
   }
+}
+
+/** "+02:00" for a zone at a wall time (taken as UTC: off only across a clock change). */
+function zoneOffset(zone?: string | null, wall?: string): string | undefined {
+  if (!zone || !wall || wall.length < 16) return undefined
+  try {
+    const part = new Intl.DateTimeFormat('en-US', { timeZone: zone, timeZoneName: 'longOffset' })
+      .formatToParts(new Date(`${wall.slice(0, 19).replace(' ', 'T')}Z`)).find(x => x.type === 'timeZoneName')?.value
+    return !part ? undefined : part === 'GMT' ? '+00:00' : part.replace('GMT', '')
+  } catch { return undefined }
 }
 
 const compassPoint = (deg: number) => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(deg / 45) % 8]
@@ -171,7 +184,14 @@ export default function PhotoInfoPanel({
   const coords: [number, number] | null = recordCoords ?? (gps.lat != null && gps.lon != null ? [gps.lat, gps.lon] : null)
   const coordText = coords ? `${coords[0].toFixed(6)}, ${coords[1].toFixed(6)}` : ''
 
-  const taken = splitStamp(entry.original || (photo.date && photo.date.length > 10 ? photo.date : photo.date ? `${photo.date}${photo.time ? `T${photo.time}` : ''}` : undefined), photo.time)
+  // the time at the place (the server turns the camera's Polish clock into it);
+  // the camera's own clock is shown apart when it says something else
+  const placeStamp = photo.date && photo.date.length > 10 ? photo.date : photo.date && photo.time ? `${photo.date}T${photo.time}` : undefined
+  const shownStamp = placeStamp || entry.original || photo.date || undefined
+  const taken = splitStamp(shownStamp, photo.time)
+  const offset = placeStamp ? zoneOffset(photo.timezone, placeStamp) : entry.offset
+  const cameraClock = entry.original && placeStamp && entry.original.slice(0, 16) !== placeStamp.replace(' ', 'T').slice(0, 16)
+    ? `${entry.original.replace('T', ' ').slice(0, 16)}${entry.offset ? ` (UTC${entry.offset})` : ''}` : undefined
   const dateFromFolderOnly = isLibrary && (photo.dateSource === 'folder' || photo.dateSource === 'month') && !entry.original
 
   const triangle = [
@@ -188,32 +208,36 @@ export default function PhotoInfoPanel({
   return (
     <aside className="pv-panel" aria-label={t('Informacje o zdjęciu')} onClick={e => e.stopPropagation()}>
       <header className="pv-panel-head">
-        <div className="pv-kicker">
-          {isVideo ? t('Wideo') : t('Zdjęcie')}
-          {taken && <> · {taken.weekday}</>}
-        </div>
         <h3 className="pv-title">{title}</h3>
-        {taken && (
-          <div className="pv-when">
-            <Calendar size={13} />
-            <span>{taken.day}</span>
-            {taken.time && !dateFromFolderOnly && <span className="pv-when-time">{taken.time.slice(0, 5)}</span>}
-            {entry.offset && <span className="pv-chip pv-chip-quiet">{t('UTC')}{entry.offset}</span>}
-          </div>
-        )}
-        {(photo.travelId || photo.location) && (
-          <div className="pv-head-links">
-            {photo.travelId && (
-              <Link to={`/travel/${photo.travelId}/photos`} className="pv-chip pv-chip-link" onClick={() => useUIStore.getState().closeLightbox()}>
-                <Luggage size={12} />{travelName || t('Podróż')}
-              </Link>
-            )}
-            {photo.location && photo.location !== title && (
-              <span className="pv-chip"><MapPin size={12} />{photo.location}</span>
-            )}
-          </div>
-        )}
+        {photo.location && photo.location !== title && <p className="pv-place"><MapPin size={13} />{photo.location}</p>}
       </header>
+
+      {taken && (
+        <div className="pv-date" aria-label={t('Kiedy zrobiono')}>
+          <div className="pv-date-leaf" aria-hidden="true">
+            <span>{taken.monthShort}</span>
+            <strong>{taken.dayNum}</strong>
+          </div>
+          <div className="pv-date-text">
+            <span className="pv-date-day">{taken.weekday}, {taken.day}</span>
+            {taken.time && !dateFromFolderOnly
+              ? <span className="pv-date-time"><b>{taken.time.slice(0, 5)}</b>{offset && <small title={photo.timezone || undefined}>{t('UTC')}{offset}{photo.timezone ? ` · ${photo.timezone.split('/').pop()?.replace(/_/g, ' ')}` : ''}</small>}</span>
+              : <span className="pv-date-note">{t('znany tylko dzień')}</span>}
+            {cameraClock && <span className="pv-date-note">{t('zegar aparatu: {time}', { time: cameraClock })}</span>}
+          </div>
+        </div>
+      )}
+
+      {photo.travelId && (
+        <Link to={`/travel/${photo.travelId}/photos`} className="pv-trip" onClick={() => useUIStore.getState().closeLightbox()}>
+          <span className="pv-trip-icon"><Luggage size={18} /></span>
+          <span className="pv-trip-text">
+            <small>{t('Podróż')}</small>
+            <strong>{travelName || t('Podróż')}</strong>
+          </span>
+          <ExternalLink size={14} className="pv-trip-go" />
+        </Link>
+      )}
 
       {!isVideo && triangle.length > 0 && (
         <div className="pv-exposure" role="group" aria-label={t('Parametry ekspozycji')}>
@@ -294,8 +318,9 @@ export default function PhotoInfoPanel({
       <Section icon={<Calendar size={14} />} title={t('Czas')}>
         <div className="pv-grid">
           <Field label={t('Wykonano')} value={taken ? `${taken.day}${taken.time && !dateFromFolderOnly ? `, ${taken.time}` : ''}` : undefined} wide
-            hint={isLibrary && photo.dateSource ? DATE_SOURCE[photo.dateSource] : entry.original ? t('z EXIF') : undefined} />
-          <Field label={t('Strefa czasowa')} value={entry.offset ? `UTC${entry.offset}` : photo.timezone} />
+            hint={isLibrary && photo.dateSource ? DATE_SOURCE[photo.dateSource] : !placeStamp && entry.original ? t('z EXIF') : undefined} />
+          <Field label={t('Strefa czasowa')} value={photo.timezone ? `${photo.timezone}${offset ? ` (UTC${offset})` : ''}` : offset ? `UTC${offset}` : undefined} />
+          <Field label={t('Zegar aparatu')} value={cameraClock} hint={cameraClock ? t('przeliczono na czas miejscowy') : undefined} />
           <Field label={t('Zdigitalizowano')} value={entry.digitized && entry.digitized !== entry.original ? entry.digitized.replace('T', ' ') : undefined} />
           <Field label={t('Zmodyfikowano')} value={entry.modified && entry.modified !== entry.original ? entry.modified.replace('T', ' ') : undefined} />
           <Field label={t('Czas GPS (UTC)')} value={gps.timestamp ? gps.timestamp.replace('T', ' ').replace('Z', '') : undefined} />

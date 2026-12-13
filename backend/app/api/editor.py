@@ -620,6 +620,12 @@ async def upload_photo(
     # accidental re-upload of the exact same file. Checked before upload_image()
     # touches the bytes, so it survives whatever downstream processing does.
     duplicate_of = svc.find_duplicate_photo(uid, len(file_bytes))
+    # a camera without GPS writes Polish time: store the time at the place
+    if meta.get("date") and meta.get("time") and not meta.get("timezone"):
+        from ..services.library_service import camera_time_at_place
+        meta.update(camera_time_at_place(uid, travel_id, str(meta["date"]), str(meta["time"]),
+                                         meta.get("coordinates"), meta.pop("offset", None)))
+    meta.pop("offset", None)
     url = svc.upload_image(
         user_id=uid,
         travel_id=travel_id,

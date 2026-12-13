@@ -769,6 +769,51 @@ def local_to_polish(wall: str, lat: float, lon: float) -> str:
 
 DAY_ONLY_SOURCES = ("folder", "month", "filename", "path", "mtime")
 
+
+def camera_time_at_place(user_id: int, travel_id: Optional[str], date: str, time: str,
+                         coordinates: Any = None, offset: Optional[str] = None) -> Dict[str, Any]:
+    """Wall time at the place for a frame uploaded with the camera's EXIF clock —
+    the same rule as NAS frames: with a GPS fix the clock is already local; a
+    camera without GPS keeps Polish time (its EXIF offset, when written, is the
+    Polish one) and is moved to the zone of the trip's stay at that moment.
+    Returns {"date", "time", "timezone", "datePl"?} — unchanged when unknown."""
+    import json
+    from zoneinfo import ZoneInfo
+    from .derived_fields import _as_coord, _tz_for
+
+    out: Dict[str, Any] = {"date": date, "time": time}
+    if not date or len(date) < 10 or not time or len(time) < 5:
+        return out
+    wall = f"{date[:10]}T{time[:5]}:00"
+    coord = _as_coord(coordinates)
+    if coord:
+        out["timezone"] = _tz_for(coord)
+        return out
+    home = ZoneInfo(home_timezone())
+    try:
+        moment = datetime.strptime(wall, "%Y-%m-%dT%H:%M:%S").replace(tzinfo=home)
+    except ValueError:
+        return out
+    if offset:
+        own = moment.strftime("%z")
+        if own and offset.replace(":", "") != own:
+            return out  # the camera was set to another zone: its clock is local already
+    stays: List[Tuple[datetime, str]] = []
+    if travel_id:
+        with db() as conn:
+            row = conn.execute("SELECT data FROM travels WHERE id=? AND user_id=?", (travel_id, user_id)).fetchone()
+        if row:
+            try:
+                stays = _travel_zones(json.loads(row["data"]))
+            except (TypeError, ValueError):
+                stays = []
+    tz = _zone_at(stays, moment.astimezone(timezone.utc)) if stays else home_timezone()
+    local = _local(moment, tz)
+    out.update({"date": local[:10], "time": local[11:16], "timezone": tz})
+    if local[:16] != wall[:16]:
+        out["datePl"] = wall
+    return out
+
 def _zone_or_none(name: Optional[str]):
     from zoneinfo import ZoneInfo
     try:

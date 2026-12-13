@@ -1287,7 +1287,6 @@ const en: Record<string, string> = {
   'piątek': 'Friday',
   'z folderu miesiąca': 'from the month folder',
   'Informacje o zdjęciu': 'Photo information',
-  'Wideo': 'Video',
   'UTC': 'UTC',
   'Parametry ekspozycji': 'Exposure settings',
   'Aparat i ekspozycja': 'Camera and exposure',
@@ -2872,6 +2871,11 @@ const en: Record<string, string> = {
   'Przejazd przed i po tym postoju stanie się jednym przejazdem': 'The legs before and after this stop become one leg',
   'Postój techniczny: połącz przejazdy': 'Technical stop: join the legs',
   'Rozdziel': 'Split',
+  'Kiedy zrobiono': 'When it was taken',
+  'znany tylko dzień': 'only the day is known',
+  'zegar aparatu: {time}': 'camera clock: {time}',
+  'Zegar aparatu': 'Camera clock',
+  'przeliczono na czas miejscowy': 'converted to local time',
 
 // data: values stored in Polish, translated when shown
   'Muzeum': 'Museum',
