@@ -1,6 +1,7 @@
 import { forwardRef, type CSSProperties, type SVGProps } from 'react'
 import { transportGlyphs, vehicleNightArtwork, vehicleDarkTones, vehicleStrokeWidth, type TransportGlyphName, type VehicleLayer } from './transportGlyphs'
 import { vehicleCues, vehicleStyle } from './iconCues'
+import { iconViewBox } from './iconViewBox'
 
 export interface TransportIconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
   name: TransportGlyphName
@@ -39,7 +40,7 @@ const TransportIcon = forwardRef<SVGSVGElement, TransportIconProps>(function Tra
   return (
     <svg
       ref={ref}
-      viewBox="0 0 24 24"
+      viewBox={iconViewBox('transport', name)}
       width={size}
       height={size}
       fill="none"
@@ -67,7 +68,7 @@ const TransportIcon = forwardRef<SVGSVGElement, TransportIconProps>(function Tra
       {cue && <g className="vehicle-cues" stroke="currentColor" aria-hidden="true">
         {cue.tracks?.map(([x, y, endX, endY]) => <path key={x + ':' + y} d={'M' + x + ' ' + y + 'L' + endX + ' ' + endY} className="vehicle-track" pathLength={1} />)}
         {cue.wheels?.map(([x, y, radius]) => <path key={x} className="vehicle-wheel"
-          style={{ transformOrigin: x + 'px ' + y + 'px' }} d={'M' + (x - radius) + ' ' + y + 'h' + (2 * radius) + 'M' + x + ' ' + y + 'v-' + radius} />)}
+          d={'M' + (x - radius) + ' ' + y + 'h' + (2 * radius) + 'M' + x + ' ' + y + 'v-' + radius} />)}
       </g>}
     </svg>
   )

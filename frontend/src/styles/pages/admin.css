@@ -115,7 +115,7 @@
   .admin-linkbox { display: grid; gap: 6px; margin-top: var(--s-3); padding: 10px 12px; border-radius: var(--r-lg); background: color-mix(in srgb, var(--info) 6%, var(--surface)); border: 1px solid color-mix(in srgb, var(--info) 22%, transparent); }
   .admin-linkbox--expired { background: color-mix(in srgb, var(--bad) 6%, var(--surface)); border-color: color-mix(in srgb, var(--bad) 25%, transparent); }
   .admin-linkbox-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 0.72rem; }
-  .admin-linkbox-label { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: var(--ink-2); }
+  .admin-linkbox-label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--ink-2); }
   .admin-linkbox-exp { color: var(--ink-3); font-variant-numeric: tabular-nums; }
   .admin-linkbox--expired .admin-linkbox-exp { color: var(--bad); font-weight: 600; }
   .admin-linkbox-row { display: flex; gap: 6px; min-width: 0; }

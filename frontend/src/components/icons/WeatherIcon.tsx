@@ -1,5 +1,6 @@
 import { forwardRef, type SVGProps } from 'react'
 import { getWeatherGlyph, weatherGlyphs } from './weatherGlyphs'
+import { iconViewBox } from './iconViewBox'
 
 interface WeatherIconProps extends SVGProps<SVGSVGElement> {
   code?: string | null
@@ -16,7 +17,7 @@ const WeatherIcon = forwardRef<SVGSVGElement, WeatherIconProps>(function Weather
       key={name}
       ref={ref}
       className={className ? "weather-symbol " + className : "weather-symbol"}
-      viewBox="0 0 32 32"
+      viewBox={iconViewBox('weather', name)}
       width={size}
       height={size}
       fill="none"

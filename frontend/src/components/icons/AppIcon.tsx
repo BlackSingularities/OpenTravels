@@ -12,7 +12,7 @@ export interface AppIconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
   title?: string
 }
 
-const AppIcon = forwardRef<SVGSVGElement, AppIconProps>(function AppIcon({ name, size = 20, title, style, color, ...props }, ref) {
+const AppIcon = forwardRef<SVGSVGElement, AppIconProps>(function AppIcon({ name, size = 18, title, style, color, ...props }, ref) {
   const label = { 'aria-hidden': title ? undefined : true, role: title ? 'img' : undefined, 'aria-label': title }
   const heading = title ? <title>{title}</title> : null
   let Icon = artworkIcons.get(name)

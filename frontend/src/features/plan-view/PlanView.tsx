@@ -118,7 +118,7 @@ export default function PlanView({ travelId, editable = false, onOpenScratchpad 
   return <section className="tpv">
     {toolbar}{status}{party}
     <p className="tpv-progress">
-      <span><b>{prog.done}</b> z {prog.all} {t('punktów planu wykonane')}</span>
+      <span><b>{prog.done}</b> / {prog.all} {t('punktów planu wykonane')}</span>
       <span>{facts.people} {tn(facts.people, 'osoba', 'osoby', 'osób')}: {facts.party.map(p => p.age != null && p.age < 18 ? `${p.name} (${p.age})` : p.name).join(', ')}</span>
     </p>
 

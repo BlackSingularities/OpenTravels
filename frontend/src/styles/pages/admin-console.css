@@ -275,7 +275,7 @@
   .adm-ai-provider.is-ready { background: var(--surface); box-shadow: inset 0 0 0 1px var(--rule); }
   .adm-ai-provider-head { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
   .adm-ai-provider-head b { font-size: var(--fs-md); }
-  .adm-ai-docs { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); color: var(--link); }
+  .adm-ai-docs { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-xs); color: var(--link); }
   .adm-ai-meta { display: grid; align-content: end; gap: 2px; padding-bottom: 6px; font-size: var(--fs-xs); color: var(--ink-3); }
   .adm-ai-clear { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-xs); color: var(--bad); }
   .adm-ai-more { justify-self: start; }

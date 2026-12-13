@@ -135,14 +135,14 @@
   .plan-day-head { display: grid; gap: 3px; min-width: 0; }
   .plan-day-head strong { font-size: var(--fs-lg); font-stretch: var(--stretch-wide); }
   .plan-day-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: var(--fs-xs); color: var(--ink-3); }
-  .plan-day-meta span { display: inline-flex; align-items: center; gap: 4px; }
+  .plan-day-meta span { display: inline-flex; align-items: center; gap: 6px; }
   .plan-intensity { letter-spacing: 1px; color: var(--copper); }
   .plan-intensity .dim { color: var(--fill-strong); }
   .plan-day-body { padding: 14px 16px 16px; }
   .plan-blocks { display: grid; gap: 8px; }
   .plan-block { display: grid; grid-template-columns: minmax(84px, auto) 1fr; gap: var(--s-4); padding: 10px 12px; border-radius: var(--r-md); background: var(--surface-2); box-shadow: inset 3px 0 0 var(--teal); }
   .plan-block-time { display: grid; gap: 2px; align-content: start; font-size: var(--fs-sm); font-weight: 700; font-stretch: var(--stretch-narrow); font-variant-numeric: tabular-nums; }
-  .plan-block-time span { display: inline-flex; align-items: center; gap: 3px; font-size: var(--fs-2xs); font-weight: 500; color: var(--ink-3); }
+  .plan-block-time span { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-2xs); font-weight: 500; color: var(--ink-3); }
   .plan-block-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
   .plan-block-head strong { font-size: var(--fs-md); }
   .plan-block-type { font-size: var(--fs-xs); color: var(--ink-3); }

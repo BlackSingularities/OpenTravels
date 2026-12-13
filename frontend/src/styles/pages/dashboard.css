@@ -54,6 +54,7 @@
   .top-country-info h4, .continent-info h4, .longest-travel-header h4 { font-size: var(--fs-sm); font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .top-country-stats, .continent-stats, .longest-travel-info { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 2px; font-size: var(--fs-xs); color: var(--ink-3); }
   .top-country-stats span, .continent-stats span, .longest-travel-info span { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+  .longest-travel-info .longest-travel-dates { gap: 5px; }
   .stat-highlight { color: var(--ink-2); }
   .stat-highlight strong, .longest-travel-days strong { color: var(--copper-ink); font-weight: 700; }
   .longest-travel-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

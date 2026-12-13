@@ -230,7 +230,7 @@
   }
   .nav-subitem::before {
     content: '';
-    position: absolute; left: -18px; top: 50%;
+    position: absolute; left: -10px; top: 50%;
     width: 7px; height: 7px; margin-top: -3.5px;
     border-radius: 50%;
     background: var(--rail);

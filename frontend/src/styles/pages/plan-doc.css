@@ -308,7 +308,7 @@
   .plan-option-line b { color: var(--ink); font-weight: 650; }
   .plan-option-times, .plan-option-dur { font-variant-numeric: tabular-nums; }
   .plan-option-dur { color: var(--ink-3); }
-  .plan-option-link { display: inline-flex; align-items: center; gap: 3px; color: var(--link); font-size: var(--fs-xs); }
+  .plan-option-link { display: inline-flex; align-items: center; gap: 5px; color: var(--link); font-size: var(--fs-xs); }
   .plan-option-chosen { font-size: var(--fs-2xs); font-weight: 650; color: var(--copper-ink); background: var(--surface); border: 1px solid var(--copper-line); border-radius: 999px; padding: 0 7px; }
   .plan-option-note { margin: 3px 0 0; font-size: var(--fs-xs); color: var(--ink-3); }
   .plan-option-price { display: grid; justify-items: end; text-align: right; padding-top: 2px; }

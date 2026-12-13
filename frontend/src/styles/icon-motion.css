@@ -35,6 +35,8 @@
     }
 
     :root:not(.icon-motion-off) .vehicle-wheel {
+      transform-box: fill-box;
+      transform-origin: center bottom;
       stroke: #243B54;
       opacity: .96;
       animation: wheel-turn 2.2s linear infinite;

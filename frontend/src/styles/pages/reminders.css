@@ -7,7 +7,7 @@
   .reminders-group h2 { display: flex; align-items: center; gap: var(--s-2); margin: 0; padding: var(--s-3) var(--s-4); border-bottom: 1px solid var(--rule-soft); font-size: 1rem; }
   .reminders-group h2 small { color: var(--ink-3); font-size: var(--fs-sm); font-weight: 400; font-variant-numeric: tabular-nums; }
   .reminders-group ul, .documents { margin: 0; padding: 0; list-style: none; }
-  .reminder, .document { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: var(--s-3); padding: var(--s-3) var(--s-4); }
+  .reminder, .document { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: var(--s-3); padding: var(--s-3) var(--s-4); }
   :is(.reminder, .document) + li { border-top: 1px solid var(--rule-soft); }
   .reminder-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-md); background: var(--surface-2); color: var(--ink-2); }
   .reminder.is-due .reminder-icon { background: var(--copper-soft); color: var(--copper-ink); }
