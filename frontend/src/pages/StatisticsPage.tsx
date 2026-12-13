@@ -8,6 +8,7 @@ import { TRANSPORT_CONFIG, transportTypeLabel, normalizeTransportType } from '..
 import { formatCurrency, pluralize } from '../utils/formatters'
 import { Fig, Figs, Ranked, Flag, Record } from '../components/statistics/ReportParts'
 import PageBar from '../components/ui/PageBar'
+import FilterBar, { FilterPill } from '../components/ui/FilterBar'
 import RouteMap, { greatCircle, toLatLng, type MapLayer, type MapPin } from '../features/journey/RouteMap'
 import { locale, t } from '../i18n'
 
@@ -193,250 +194,241 @@ export default function StatisticsPage() {
         { icon: 'calendar', label: t('Dni w drodze'), value: nf.format(g.totalDays ?? 0) },
         { icon: 'distance', label: t('Kilometrów'), value: nf.format(km) },
         { icon: 'wallet', label: t('Wydano'), value: money(fin.totalPln) },
-      ]} />
+      ]} tools={chapters.length > 1 ? (
+        <FilterBar>
+          <FilterPill icon="layers" neutral label={t('Rozdział')} value={active} allLabel={t('Rozdział')}
+            options={chapters.map(c => ({ value: c.id, label: c.title }))}
+            onChange={id => go(id || chapters[0].id)} />
+        </FilterBar>
+      ) : undefined} />
 
-      <div className="sx-layout">
-        <nav className="sx-index" aria-label={t('Rozdziały statystyk')}>
-          <ol>
-            {chapters.map(c => (
-              <li key={c.id}>
-                <a href={`#sx-${c.id}`} aria-current={active === c.id ? 'location' : undefined}
-                  onClick={e => { e.preventDefault(); go(c.id) }}>
-                  <span>{c.title}</span>
-                  {c.figure && <b className="num">{c.figure}</b>}
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
-
-        <div className="sx-body">
-          {/* ── Świat: the network map is the page's picture ─────────── */}
-          <Chapter id="swiat" title={t('Świat')}
-            lead={sentence([
-              `${pluralize(g.totalCountries ?? 0, 'kraj', 'kraje', 'krajów')} ${t('na')} ${pluralize(continents.length, 'kontynencie', 'kontynentach', 'kontynentach')}`,
-              g.totalCities ? pluralize(g.totalCities, 'miasto', 'miasta', 'miast') : '',
-              airports.length ? `${pluralize(airports.length, 'lotnisko', 'lotniska', 'lotnisk')} ${t('na mapie lotów')}` : '',
-            ])}>
-            <div className={`sx-atlas${network.layers.length ? '' : ' is-plain'}`}>
-              {network.layers.length > 0 && <RouteMap layers={network.layers} pins={network.pins} className="sx-atlas-map" />}
-              <div className="sx-odometer">
-                <span className="sx-odometer-label">{t('Przebyty dystans')}</span>
-                <strong className="num">{nf.format(km)}<small> km</small></strong>
-                <div className="sx-gauge" title={t('{km} okrążenia Ziemi', { km: n1.format(laps) })}>
-                  <span>{t('Okrążenia Ziemi')}</span>
-                  <div className="sx-gauge-track">
-                    {Array.from({ length: Math.min(12, Math.max(1, Math.ceil(laps))) }).map((_, i) => (
-                      <i key={i} style={{ '--f': Math.min(1, Math.max(0, laps - i)) } as React.CSSProperties} />
-                    ))}
-                  </div>
-                  <b className="num">{n1.format(laps)}×</b>
-                </div>
-                <div className="sx-gauge" title={t('{km}% drogi na Księżyc', { km: n1.format((km / MOON_KM) * 100) })}>
-                  <span>{t('Droga na Księżyc')}</span>
-                  <div className="sx-gauge-track is-single"><i style={{ '--f': Math.min(1, km / MOON_KM) } as React.CSSProperties} /></div>
-                  <b className="num">{n1.format(Math.min(999, (km / MOON_KM) * 100))}%</b>
-                </div>
-              </div>
+      {/* the flight network opens the page, edge to edge, fading into the paper */}
+      <div className={`sx-atlas${network.layers.length ? '' : ' is-plain'}`}>
+        {network.layers.length > 0 && <RouteMap layers={network.layers} pins={network.pins} className="sx-atlas-map" />}
+        <div className="sx-odometer">
+          <span className="sx-odometer-label">{t('Przebyty dystans')}</span>
+          <strong className="num">{nf.format(km)}<small> km</small></strong>
+          <div className="sx-gauge" title={t('{km} okrążenia Ziemi', { km: n1.format(laps) })}>
+            <span>{t('Okrążenia Ziemi')}</span>
+            <div className="sx-gauge-track">
+              {Array.from({ length: Math.min(12, Math.max(1, Math.ceil(laps))) }).map((_, i) => (
+                <i key={i} style={{ '--f': Math.min(1, Math.max(0, laps - i)) } as React.CSSProperties} />
+              ))}
             </div>
+            <b className="num">{n1.format(laps)}×</b>
+          </div>
+          <div className="sx-gauge" title={t('{km}% drogi na Księżyc', { km: n1.format((km / MOON_KM) * 100) })}>
+            <span>{t('Droga na Księżyc')}</span>
+            <div className="sx-gauge-track is-single"><i style={{ '--f': Math.min(1, km / MOON_KM) } as React.CSSProperties} /></div>
+            <b className="num">{n1.format(Math.min(999, (km / MOON_KM) * 100))}%</b>
+          </div>
+        </div>
+      </div>
 
-            <div className="sx-world">
-              <div className="sx-continents">
-                {continents.map(([name, countries]) => (
-                  <div key={name} className="sx-continent">
-                    <h3>{name} <span className="num">{countries.length}</span></h3>
-                    <div className="sx-countries">
-                      {countries.map(c => <span key={c} className="sx-country"><Flag country={c} />{c}</span>)}
-                    </div>
+      <div className="sx-body">
+        {/* ── Świat: the network map is the page's picture ─────────── */}
+        <Chapter id="swiat" title={t('Świat')}
+          lead={sentence([
+            `${pluralize(g.totalCountries ?? 0, 'kraj', 'kraje', 'krajów')} ${t('na')} ${pluralize(continents.length, 'kontynencie', 'kontynentach', 'kontynentach')}`,
+            g.totalCities ? pluralize(g.totalCities, 'miasto', 'miasta', 'miast') : '',
+            airports.length ? `${pluralize(airports.length, 'lotnisko', 'lotniska', 'lotnisk')} ${t('na mapie lotów')}` : '',
+          ])}>
+          <div className="sx-world">
+            <div className="sx-continents">
+              {continents.map(([name, countries]) => (
+                <div key={name} className="sx-continent">
+                  <h3>{name} <span className="num">{countries.length}</span></h3>
+                  <div className="sx-countries">
+                    {countries.map(c => <span key={c} className="sx-country"><Flag country={c} />{c}</span>)}
+                  </div>
+                </div>
+              ))}
+            </div>
+            {geo.extremes && (
+              <div className="sx-compass" aria-label={t('Najdalej wysunięte miejsca')}>
+                {([
+                  ['north', t('Najdalej na północ'), (e: any) => `${n1.format(e.lat)}°N`],
+                  ['east', t('Najdalej na wschód'), (e: any) => `${n1.format(e.lon)}°E`],
+                  ['south', t('Najdalej na południe'), (e: any) => `${n1.format(Math.abs(e.lat))}°${e.lat < 0 ? 'S' : 'N'}`],
+                  ['west', t('Najdalej na zachód'), (e: any) => `${n1.format(Math.abs(e.lon))}°${e.lon < 0 ? 'W' : 'E'}`],
+                ] as const).map(([k, label, fmt]) => geo.extremes[k] && (
+                  <div key={k} className={`sx-extreme is-${k}`}>
+                    <span>{label}</span>
+                    <strong className="num">{fmt(geo.extremes[k])}</strong>
+                    <em>{geo.extremes[k].location}</em>
                   </div>
                 ))}
               </div>
-              {geo.extremes && (
-                <div className="sx-compass" aria-label={t('Najdalej wysunięte miejsca')}>
-                  {([
-                    ['north', t('Najdalej na północ'), (e: any) => `${n1.format(e.lat)}°N`],
-                    ['east', t('Najdalej na wschód'), (e: any) => `${n1.format(e.lon)}°E`],
-                    ['south', t('Najdalej na południe'), (e: any) => `${n1.format(Math.abs(e.lat))}°${e.lat < 0 ? 'S' : 'N'}`],
-                    ['west', t('Najdalej na zachód'), (e: any) => `${n1.format(Math.abs(e.lon))}°${e.lon < 0 ? 'W' : 'E'}`],
-                  ] as const).map(([k, label, fmt]) => geo.extremes[k] && (
-                    <div key={k} className={`sx-extreme is-${k}`}>
-                      <span>{label}</span>
-                      <strong className="num">{fmt(geo.extremes[k])}</strong>
-                      <em>{geo.extremes[k].location}</em>
-                    </div>
-                  ))}
-                </div>
-              )}
+            )}
+          </div>
+          <div className="sx-cols">
+            <Ranked title={t('Kraje według podróży')} rows={(ch.countryVisits ?? []).map((c: any) => ({ name: <><Flag country={c.name} />{c.name}</>, value: c.visits }))} unit="×" />
+            <Ranked title={t('Lotniska')} limit={8} rows={airports.map(a => ({
+              key: a.code, name: <><b className="sx-code">{a.code}</b>{a.city}</>, value: a.visits, label: `${a.visits}×`,
+              sub: t('{departures} wylotów · {arrivals} przylotów', { departures: a.departures, arrivals: a.arrivals }),
+            }))} />
+          </div>
+        </Chapter>
+
+        {/* ── Czas ─────────────────────────────────────────────────── */}
+        <Chapter id="czas" title={t('Czas')}
+          lead={<>{pluralize(g.totalDays ?? 0, 'dzień', 'dni', 'dni')} {t('w drodze, średnio')} {n1.format(g.avgTripDays ?? 0)} {t('na podróż')}{pat.mostActiveMonth ? t(', najczęściej w: {mostActiveMonth}', { mostActiveMonth: pat.mostActiveMonth }) : ''}.</>}>
+          {yearly.length > 0 && (
+            <div className="sx-years" role="img" aria-label={t('Dni w podróży i loty w kolejnych latach')}>
+              {yearly.map(y => {
+                const fy = flightsByYear.get(String(y.year))
+                return (
+                  <div key={y.year} className={`sx-year${y.year === pat.mostActiveYear ? ' is-top' : ''}`}
+                    title={t('{year}: {days} dni, {count}', { year: y.year, days: y.days, count: pluralize(y.count, 'podróż', 'podróże', 'podróży') }) + (fy ? `, ${pluralize(fy.count, 'lot', 'loty', 'lotów')}` : '')}>
+                    <span className="sx-year-value num">{y.days}</span>
+                    <span className="sx-year-bar"><i style={{ height: `${Math.max(3, (y.days / maxYearDays) * 100)}%` }} /></span>
+                    <span className="sx-year-label num">{y.year}</span>
+                    <span className="sx-year-sub">{pluralize(y.count, 'podróż', 'podróże', 'podróży')}{fy ? <>, {pluralize(fy.count, 'lot', 'loty', 'lotów')}</> : null}</span>
+                  </div>
+                )
+              })}
             </div>
+          )}
+          <div className="sx-cols">
+            {monthly.length > 0 && (
+              <div className="sx-months">
+                <h3>{t('Dni w drodze według miesiąca')}</h3>
+                <div className="sx-months-row">
+                  {monthly.map(m => {
+                    const f = m.days / maxMonthDays
+                    return (
+                      <div key={m.month} className="sx-month" title={t('{month}: {days} dni', { month: m.month, days: m.days })}>
+                        <span className="sx-month-cell" style={{ background: m.days ? palette.scale(f) : 'var(--fill)', color: f > 0.55 ? '#fff' : 'var(--ink-2)' }}>
+                          <b className="num">{m.days || ''}</b>
+                        </span>
+                        <span className="sx-month-label">{m.month.slice(0, 3)}</span>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+            {seasonTotal > 0 && (
+              <Ranked title={t('Pory roku')} rows={seasons.map(([s, v]) => ({ name: s, value: v, label: `${v} · ${Math.round((v / seasonTotal) * 100)}%` }))} />
+            )}
+          </div>
+        </Chapter>
+
+        {/* ── Droga: flights and the ground in one place ──────────── */}
+        {chapters.some(c => c.id === 'droga') && (
+          <Chapter id="droga" title={t('Droga')}
+            lead={sentence([
+              flights ? `${pluralize(flights, 'lot', 'loty', 'lotów')}${x.totalFlightMinutes ? ` (${dur(x.totalFlightMinutes)} ${t('w powietrzu')})` : ''}` : '',
+              x.totalCarRentals ? pluralize(x.totalCarRentals, 'przejazd autem', 'przejazdy autem', 'przejazdów autem') : '',
+              x.totalOther ? pluralize(x.totalOther, 'inny przejazd', 'inne przejazdy', 'innych przejazdów') : '',
+            ])}>
+            <Figs>
+              <Fig label={t('W powietrzu')} value={x.totalFlightKm ? `${nf.format(x.totalFlightKm)} km` : '—'} sub={x.avgFlightKm ? t('średni lot {km} km', { km: nf.format(x.avgFlightKm) }) : undefined} />
+              <Fig label={t('Autem')} value={x.totalCarKm ? `${nf.format(x.totalCarKm)} km` : '—'} sub={x.avgCarKm ? t('średnio {avgCarKm} km', { avgCarKm: nf.format(x.avgCarKm) }) : undefined} />
+              <Fig label={t('Inne środki')} value={x.totalOtherKm ? `${nf.format(x.totalOtherKm)} km` : '—'} />
+              <Fig label={t('Średnio za lot')} value={money(x.avgFlightCost ?? tr.avgFlightCost)} sub={x.totalFlightCost ? t('{x} za wszystkie', { x: money(x.totalFlightCost) }) : undefined} />
+              <Fig label={t('Koszt aut')} value={money(x.totalCarCost)} />
+              <Fig label={t('Koszt innych')} value={money(x.totalOtherCost)} />
+            </Figs>
             <div className="sx-cols">
-              <Ranked title={t('Kraje według podróży')} rows={(ch.countryVisits ?? []).map((c: any) => ({ name: <><Flag country={c.name} />{c.name}</>, value: c.visits }))} unit="×" />
-              <Ranked title={t('Lotniska')} limit={8} rows={airports.map(a => ({
-                key: a.code, name: <><b className="sx-code">{a.code}</b>{a.city}</>, value: a.visits, label: `${a.visits}×`,
-                sub: t('{departures} wylotów · {arrivals} przylotów', { departures: a.departures, arrivals: a.arrivals }),
+              <Ranked title={t('Dystans według środka')} unit=" km" rows={(ch.transportDistance ?? []).map((d: any) => ({ name: d.name, value: d.km }))} />
+              <Ranked title={t('Najczęstsze połączenia')} rows={(x.topConnections ?? []).map((c: any) => ({
+                key: `${c.from}-${c.to}`, name: `${c.from} → ${c.to}`, value: c.count, label: `${c.count}×`,
+                sub: [byCode.get(c.from)?.city, byCode.get(c.to)?.city].filter(Boolean).join(' → ') || undefined,
               }))} />
+              <Ranked title={t('Linie lotnicze')} unit="×" rows={(x.topAirlines ?? air.topAirlines ?? []).map((a: any) => ({ name: a.name, value: a.count }))} />
+              <Ranked title={t('Samoloty')} unit="×" rows={(x.topAircraft ?? air.topAircraft ?? []).map((a: any) => ({ name: a.name, value: a.count }))} />
+              <Ranked title={t('Klasy')} rows={classes.map(([k, v]) => ({ name: k, value: v, label: `${v}× · ${Math.round((v / Math.max(1, flights)) * 100)}%` }))} />
+              <Ranked title={t('Inne środki transportu')} rows={(x.otherByType ?? []).map((e: any) => ({
+                key: e.name, name: transportTypeLabel(normalizeTransportType(e.name)), value: e.count, label: `${e.count}×`,
+                sub: [e.km ? `${nf.format(e.km)} km` : '', e.cost ? money(e.cost) : ''].filter(Boolean).join(' · ') || undefined,
+              }))} />
+              <Ranked title={t('Przewoźnicy')} unit="×" rows={(x.topOtherOperators ?? []).map((o: any) => ({ name: o.name, value: o.count }))} />
             </div>
           </Chapter>
+        )}
 
-          {/* ── Czas ─────────────────────────────────────────────────── */}
-          <Chapter id="czas" title={t('Czas')}
-            lead={<>{pluralize(g.totalDays ?? 0, 'dzień', 'dni', 'dni')} {t('w drodze, średnio')} {n1.format(g.avgTripDays ?? 0)} {t('na podróż')}{pat.mostActiveMonth ? t(', najczęściej w: {mostActiveMonth}', { mostActiveMonth: pat.mostActiveMonth }) : ''}.</>}>
-            {yearly.length > 0 && (
-              <div className="sx-years" role="img" aria-label={t('Dni w podróży i loty w kolejnych latach')}>
-                {yearly.map(y => {
-                  const fy = flightsByYear.get(String(y.year))
-                  return (
-                    <div key={y.year} className={`sx-year${y.year === pat.mostActiveYear ? ' is-top' : ''}`}
-                      title={t('{year}: {days} dni, {count}', { year: y.year, days: y.days, count: pluralize(y.count, 'podróż', 'podróże', 'podróży') }) + (fy ? `, ${pluralize(fy.count, 'lot', 'loty', 'lotów')}` : '')}>
-                      <span className="sx-year-value num">{y.days}</span>
-                      <span className="sx-year-bar"><i style={{ height: `${Math.max(3, (y.days / maxYearDays) * 100)}%` }} /></span>
-                      <span className="sx-year-label num">{y.year}</span>
-                      <span className="sx-year-sub">{pluralize(y.count, 'podróż', 'podróże', 'podróży')}{fy ? <>, {pluralize(fy.count, 'lot', 'loty', 'lotów')}</> : null}</span>
-                    </div>
-                  )
-                })}
+        {/* ── Pieniądze ────────────────────────────────────────────── */}
+        {chapters.some(c => c.id === 'pieniadze') && (
+          <Chapter id="pieniadze" title={t('Pieniądze')}
+            lead={<>{money(fin.totalPln)} {t('łącznie')}, {money(fin.avgPerDay)} {t('na dzień w drodze')}, {money(fin.avgPerCountry)} {t('na kraj')}.</>}>
+            {splitTotal > 0 && (
+              <div className="reg-split sx-split">
+                <div className="reg-split-track">
+                  {split.map(p => <button key={p.label} type="button" tabIndex={-1} style={{ '--w': p.v, '--c': p.tone } as React.CSSProperties} title={`${p.label}: ${money(p.v)}`} />)}
+                </div>
+                <ul className="reg-split-legend">
+                  {split.map(p => (
+                    <li key={p.label} style={{ '--c': p.tone } as React.CSSProperties}>
+                      <span className="sx-legend-item"><i />{p.label}<strong className="num">{money(p.v)}</strong><em className="num">{Math.round((p.v / splitTotal) * 100)}%</em></span>
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
             <div className="sx-cols">
-              {monthly.length > 0 && (
-                <div className="sx-months">
-                  <h3>{t('Dni w drodze według miesiąca')}</h3>
-                  <div className="sx-months-row">
-                    {monthly.map(m => {
-                      const f = m.days / maxMonthDays
-                      return (
-                        <div key={m.month} className="sx-month" title={t('{month}: {days} dni', { month: m.month, days: m.days })}>
-                          <span className="sx-month-cell" style={{ background: m.days ? palette.scale(f) : 'var(--fill)', color: f > 0.55 ? '#fff' : 'var(--ink-2)' }}>
-                            <b className="num">{m.days || ''}</b>
-                          </span>
-                          <span className="sx-month-label">{m.month.slice(0, 3)}</span>
-                        </div>
-                      )
-                    })}
-                  </div>
-                </div>
-              )}
-              {seasonTotal > 0 && (
-                <Ranked title={t('Pory roku')} rows={seasons.map(([s, v]) => ({ name: s, value: v, label: `${v} · ${Math.round((v / seasonTotal) * 100)}%` }))} />
-              )}
+              <Ranked title={t('Najdroższe podróże')} rows={(ch.expenseByTravel ?? []).map((e: any) => ({
+                key: e.id, name: <Link to={`/travel/${e.id}`}>{e.name}</Link>, value: e.amount, label: money(e.amount),
+                sub: e.perDay ? t('{perDay} / dzień', { perDay: money(e.perDay) }) : undefined,
+              }))} />
             </div>
           </Chapter>
+        )}
 
-          {/* ── Droga: flights and the ground in one place ──────────── */}
-          {chapters.some(c => c.id === 'droga') && (
-            <Chapter id="droga" title={t('Droga')}
-              lead={sentence([
-                flights ? `${pluralize(flights, 'lot', 'loty', 'lotów')}${x.totalFlightMinutes ? ` (${dur(x.totalFlightMinutes)} ${t('w powietrzu')})` : ''}` : '',
-                x.totalCarRentals ? pluralize(x.totalCarRentals, 'przejazd autem', 'przejazdy autem', 'przejazdów autem') : '',
-                x.totalOther ? pluralize(x.totalOther, 'inny przejazd', 'inne przejazdy', 'innych przejazdów') : '',
-              ])}>
-              <Figs>
-                <Fig label={t('W powietrzu')} value={x.totalFlightKm ? `${nf.format(x.totalFlightKm)} km` : '—'} sub={x.avgFlightKm ? t('średni lot {km} km', { km: nf.format(x.avgFlightKm) }) : undefined} />
-                <Fig label={t('Autem')} value={x.totalCarKm ? `${nf.format(x.totalCarKm)} km` : '—'} sub={x.avgCarKm ? t('średnio {avgCarKm} km', { avgCarKm: nf.format(x.avgCarKm) }) : undefined} />
-                <Fig label={t('Inne środki')} value={x.totalOtherKm ? `${nf.format(x.totalOtherKm)} km` : '—'} />
-                <Fig label={t('Średnio za lot')} value={money(x.avgFlightCost ?? tr.avgFlightCost)} sub={x.totalFlightCost ? t('{x} za wszystkie', { x: money(x.totalFlightCost) }) : undefined} />
-                <Fig label={t('Koszt aut')} value={money(x.totalCarCost)} />
-                <Fig label={t('Koszt innych')} value={money(x.totalOtherCost)} />
-              </Figs>
-              <div className="sx-cols">
-                <Ranked title={t('Dystans według środka')} unit=" km" rows={(ch.transportDistance ?? []).map((d: any) => ({ name: d.name, value: d.km }))} />
-                <Ranked title={t('Najczęstsze połączenia')} rows={(x.topConnections ?? []).map((c: any) => ({
-                  key: `${c.from}-${c.to}`, name: `${c.from} → ${c.to}`, value: c.count, label: `${c.count}×`,
-                  sub: [byCode.get(c.from)?.city, byCode.get(c.to)?.city].filter(Boolean).join(' → ') || undefined,
-                }))} />
-                <Ranked title={t('Linie lotnicze')} unit="×" rows={(x.topAirlines ?? air.topAirlines ?? []).map((a: any) => ({ name: a.name, value: a.count }))} />
-                <Ranked title={t('Samoloty')} unit="×" rows={(x.topAircraft ?? air.topAircraft ?? []).map((a: any) => ({ name: a.name, value: a.count }))} />
-                <Ranked title={t('Klasy')} rows={classes.map(([k, v]) => ({ name: k, value: v, label: `${v}× · ${Math.round((v / Math.max(1, flights)) * 100)}%` }))} />
-                <Ranked title={t('Inne środki transportu')} rows={(x.otherByType ?? []).map((e: any) => ({
-                  key: e.name, name: transportTypeLabel(normalizeTransportType(e.name)), value: e.count, label: `${e.count}×`,
-                  sub: [e.km ? `${nf.format(e.km)} km` : '', e.cost ? money(e.cost) : ''].filter(Boolean).join(' · ') || undefined,
-                }))} />
-                <Ranked title={t('Przewoźnicy')} unit="×" rows={(x.topOtherOperators ?? []).map((o: any) => ({ name: o.name, value: o.count }))} />
-              </div>
-            </Chapter>
-          )}
-
-          {/* ── Pieniądze ────────────────────────────────────────────── */}
-          {chapters.some(c => c.id === 'pieniadze') && (
-            <Chapter id="pieniadze" title={t('Pieniądze')}
-              lead={<>{money(fin.totalPln)} {t('łącznie')}, {money(fin.avgPerDay)} {t('na dzień w drodze')}, {money(fin.avgPerCountry)} {t('na kraj')}.</>}>
-              {splitTotal > 0 && (
-                <div className="reg-split sx-split">
-                  <div className="reg-split-track">
-                    {split.map(p => <button key={p.label} type="button" tabIndex={-1} style={{ '--w': p.v, '--c': p.tone } as React.CSSProperties} title={`${p.label}: ${money(p.v)}`} />)}
-                  </div>
-                  <ul className="reg-split-legend">
-                    {split.map(p => (
-                      <li key={p.label} style={{ '--c': p.tone } as React.CSSProperties}>
-                        <span className="sx-legend-item"><i />{p.label}<strong className="num">{money(p.v)}</strong><em className="num">{Math.round((p.v / splitTotal) * 100)}%</em></span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              <div className="sx-cols">
-                <Ranked title={t('Najdroższe podróże')} rows={(ch.expenseByTravel ?? []).map((e: any) => ({
-                  key: e.id, name: <Link to={`/travel/${e.id}`}>{e.name}</Link>, value: e.amount, label: money(e.amount),
-                  sub: e.perDay ? t('{perDay} / dzień', { perDay: money(e.perDay) }) : undefined,
-                }))} />
-              </div>
-            </Chapter>
-          )}
-
-          {/* ── Noclegi ──────────────────────────────────────────────── */}
-          {chapters.some(c => c.id === 'noclegi') && (
-            <Chapter id="noclegi" title={t('Noclegi')}
-              lead={<>{pluralize(acc.totalStays ?? 0, 'nocleg', 'noclegi', 'noclegów')}, {pluralize(acc.totalNights ?? 0, 'noc', 'noce', 'nocy')}{acc.avgCostPerNight ? <>, {money(acc.avgCostPerNight)} {t('średnio za noc')}</> : null}.</>}>
-              <Figs>
-                <Fig label={t('Nocy na pobyt')} value={n1.format(acc.avgNightsPerStay ?? 0)} />
-                <Fig label={t('Najdłuższy pobyt')} value={acc.longestStay?.nights ? pluralize(acc.longestStay.nights, 'noc', 'noce', 'nocy') : '—'} sub={acc.longestStay?.city} />
-                <Fig label={t('Koszt noclegów')} value={money(acc.totalCost)} />
-              </Figs>
-              <div className="sx-cols">
-                <Ranked title={t('Usługodawcy')} unit="×" rows={(ch.accommodationProviders ?? []).map((p: any) => ({ name: p.name, value: p.count }))} />
-                <Ranked title={t('Udogodnienia')} unit="×" rows={Object.entries((acc.amenities ?? {}) as Record<string, number>).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ name: AMENITY[k] ?? k, value: v }))} />
-              </div>
-            </Chapter>
-          )}
-
-          {/* ── Na miejscu ───────────────────────────────────────────── */}
-          {chapters.some(c => c.id === 'na-miejscu') && (
-            <Chapter id="na-miejscu" title={t('Na miejscu')}
-              lead={sentence([
-                act.total ? pluralize(act.total, 'aktywność', 'aktywności', 'aktywności') : '',
-                g.totalSouvenirs ? pluralize(g.totalSouvenirs, 'zakup', 'zakupy', 'zakupów') : '',
-                pho.total ? pluralize(pho.total, 'zdjęcie', 'zdjęcia', 'zdjęć') : '',
-              ])}>
-              <Figs>
-                <Fig label={t('Bezpłatne aktywności')} value={act.total ? `${Math.round((free / Math.max(1, free + paid)) * 100)}%` : '—'} sub={t('{free} z {all}', { free, all: free + paid })} />
-                <Fig label={t('Średnio za aktywność')} value={money(act.avgCost)} />
-                <Fig label={t('Na zakupy')} value={money(sov.totalCost)} sub={sov.avgCost ? t('{avgCost} średnio', { avgCost: money(sov.avgCost) }) : undefined} />
-                <Fig label={t('Zdjęć na podróż')} value={g.totalTravels && pho.total ? nf.format(pho.total / g.totalTravels) : '—'} />
-              </Figs>
-              <div className="sx-cols">
-                <Ranked title={t('Rodzaje aktywności')} unit="×" rows={(ch.activitySubcategories ?? []).map((a: any) => ({ name: a.name, value: a.count }))} />
-                <Ranked title={t('Rodzaje zakupów')} unit="×" rows={(ch.souvenirTypes ?? []).map((s: any) => ({ name: s.name, value: s.count }))} />
-                <Ranked title={t('Aparaty')} rows={Object.entries((pho.byCameras ?? {}) as Record<string, number>).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ name: k, value: v }))} />
-              </div>
-            </Chapter>
-          )}
-
-          {/* ── Rekordy ──────────────────────────────────────────────── */}
-          <Chapter id="rekordy" title={t('Rekordy')}>
-            <div className="sx-records">
-              {rec.longestTravel && <Record icon="calendar" label={t('Najdłuższa podróż')} value={pluralize(rec.longestTravel.days, 'dzień', 'dni', 'dni')} sub={<Link to={`/travel/${rec.longestTravel.id}`}>{rec.longestTravel.name}</Link>} />}
-              {expensiveTravel && <Record icon="wallet" label={t('Najdroższa podróż')} value={money(expensiveTravel.amount)} sub={<Link to={`/travel/${expensiveTravel.id}`}>{expensiveTravel.name}</Link>} />}
-              {topCountry && <Record icon="countries" label={t('Najdłużej w kraju')} value={pluralize(topCountry.days, 'dzień', 'dni', 'dni')} sub={topCountry.name} />}
-              {longestFlight?.distance > 0 && <Record icon="plane" label={t('Najdłuższy lot')} value={`${nf.format(longestFlight.distance)} km`} sub={[longestFlight.route, longestFlight.duration ? dur(longestFlight.duration) : ''].filter(Boolean).join(', ')} />}
-              {priciestFlight && (priciestFlight.pricePln ?? priciestFlight.price) > 0 && <Record icon="ticket" label={t('Najdroższy lot')} value={money(priciestFlight.pricePln ?? priciestFlight.price)} sub={priciestFlight.route} />}
-              {frequentRoute && <Record icon="route" label={t('Najczęstsza trasa')} value={`${frequentRoute.count}×`} sub={frequentRoute.route} />}
-              {topAirport && <Record icon="pin" label={t('Najczęstsze lotnisko')} value={`${topAirport.visits}×`} sub={`${topAirport.code}${topAirport.city ? `, ${topAirport.city}` : ''}`} />}
-              {(x.topAirlines ?? [])[0] && <Record icon="plane" label={t('Ulubiona linia')} value={`${x.topAirlines[0].count}×`} sub={x.topAirlines[0].name} />}
-              {x.longestCarTrip?.distance > 0 && <Record icon="car" label={t('Najdłuższa jazda')} value={`${nf.format(x.longestCarTrip.distance)} km`} sub={[x.longestCarTrip.from, x.longestCarTrip.to].filter(Boolean).join(' → ')} />}
-              {acc.topProvider && <Record icon="hotel" label={t('Ulubiony usługodawca')} value={`${acc.topProvider.count}×`} sub={acc.topProvider.name} />}
-              {pho.topCamera && <Record icon="camera" label={t('Ulubiony aparat')} value={t('{count} zdjęć', { count: nf.format(pho.topCamera.count) })} sub={pho.topCamera.name} />}
+        {/* ── Noclegi ──────────────────────────────────────────────── */}
+        {chapters.some(c => c.id === 'noclegi') && (
+          <Chapter id="noclegi" title={t('Noclegi')}
+            lead={<>{pluralize(acc.totalStays ?? 0, 'nocleg', 'noclegi', 'noclegów')}, {pluralize(acc.totalNights ?? 0, 'noc', 'noce', 'nocy')}{acc.avgCostPerNight ? <>, {money(acc.avgCostPerNight)} {t('średnio za noc')}</> : null}.</>}>
+            <Figs>
+              <Fig label={t('Nocy na pobyt')} value={n1.format(acc.avgNightsPerStay ?? 0)} />
+              <Fig label={t('Najdłuższy pobyt')} value={acc.longestStay?.nights ? pluralize(acc.longestStay.nights, 'noc', 'noce', 'nocy') : '—'} sub={acc.longestStay?.city} />
+              <Fig label={t('Koszt noclegów')} value={money(acc.totalCost)} />
+            </Figs>
+            <div className="sx-cols">
+              <Ranked title={t('Usługodawcy')} unit="×" rows={(ch.accommodationProviders ?? []).map((p: any) => ({ name: p.name, value: p.count }))} />
+              <Ranked title={t('Udogodnienia')} unit="×" rows={Object.entries((acc.amenities ?? {}) as Record<string, number>).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ name: AMENITY[k] ?? k, value: v }))} />
             </div>
           </Chapter>
-        </div>
+        )}
+
+        {/* ── Na miejscu ───────────────────────────────────────────── */}
+        {chapters.some(c => c.id === 'na-miejscu') && (
+          <Chapter id="na-miejscu" title={t('Na miejscu')}
+            lead={sentence([
+              act.total ? pluralize(act.total, 'aktywność', 'aktywności', 'aktywności') : '',
+              g.totalSouvenirs ? pluralize(g.totalSouvenirs, 'zakup', 'zakupy', 'zakupów') : '',
+              pho.total ? pluralize(pho.total, 'zdjęcie', 'zdjęcia', 'zdjęć') : '',
+            ])}>
+            <Figs>
+              <Fig label={t('Bezpłatne aktywności')} value={act.total ? `${Math.round((free / Math.max(1, free + paid)) * 100)}%` : '—'} sub={t('{free} z {all}', { free, all: free + paid })} />
+              <Fig label={t('Średnio za aktywność')} value={money(act.avgCost)} />
+              <Fig label={t('Na zakupy')} value={money(sov.totalCost)} sub={sov.avgCost ? t('{avgCost} średnio', { avgCost: money(sov.avgCost) }) : undefined} />
+              <Fig label={t('Zdjęć na podróż')} value={g.totalTravels && pho.total ? nf.format(pho.total / g.totalTravels) : '—'} />
+            </Figs>
+            <div className="sx-cols">
+              <Ranked title={t('Rodzaje aktywności')} unit="×" rows={(ch.activitySubcategories ?? []).map((a: any) => ({ name: a.name, value: a.count }))} />
+              <Ranked title={t('Rodzaje zakupów')} unit="×" rows={(ch.souvenirTypes ?? []).map((s: any) => ({ name: s.name, value: s.count }))} />
+              <Ranked title={t('Aparaty')} rows={Object.entries((pho.byCameras ?? {}) as Record<string, number>).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ name: k, value: v }))} />
+            </div>
+          </Chapter>
+        )}
+
+        {/* ── Rekordy ──────────────────────────────────────────────── */}
+        <Chapter id="rekordy" title={t('Rekordy')}>
+          <div className="sx-records">
+            {rec.longestTravel && <Record icon="calendar" label={t('Najdłuższa podróż')} value={pluralize(rec.longestTravel.days, 'dzień', 'dni', 'dni')} sub={<Link to={`/travel/${rec.longestTravel.id}`}>{rec.longestTravel.name}</Link>} />}
+            {expensiveTravel && <Record icon="wallet" label={t('Najdroższa podróż')} value={money(expensiveTravel.amount)} sub={<Link to={`/travel/${expensiveTravel.id}`}>{expensiveTravel.name}</Link>} />}
+            {topCountry && <Record icon="countries" label={t('Najdłużej w kraju')} value={pluralize(topCountry.days, 'dzień', 'dni', 'dni')} sub={topCountry.name} />}
+            {longestFlight?.distance > 0 && <Record icon="plane" label={t('Najdłuższy lot')} value={`${nf.format(longestFlight.distance)} km`} sub={[longestFlight.route, longestFlight.duration ? dur(longestFlight.duration) : ''].filter(Boolean).join(', ')} />}
+            {priciestFlight && (priciestFlight.pricePln ?? priciestFlight.price) > 0 && <Record icon="ticket" label={t('Najdroższy lot')} value={money(priciestFlight.pricePln ?? priciestFlight.price)} sub={priciestFlight.route} />}
+            {frequentRoute && <Record icon="route" label={t('Najczęstsza trasa')} value={`${frequentRoute.count}×`} sub={frequentRoute.route} />}
+            {topAirport && <Record icon="pin" label={t('Najczęstsze lotnisko')} value={`${topAirport.visits}×`} sub={`${topAirport.code}${topAirport.city ? `, ${topAirport.city}` : ''}`} />}
+            {(x.topAirlines ?? [])[0] && <Record icon="plane" label={t('Ulubiona linia')} value={`${x.topAirlines[0].count}×`} sub={x.topAirlines[0].name} />}
+            {x.longestCarTrip?.distance > 0 && <Record icon="car" label={t('Najdłuższa jazda')} value={`${nf.format(x.longestCarTrip.distance)} km`} sub={[x.longestCarTrip.from, x.longestCarTrip.to].filter(Boolean).join(' → ')} />}
+            {acc.topProvider && <Record icon="hotel" label={t('Ulubiony usługodawca')} value={`${acc.topProvider.count}×`} sub={acc.topProvider.name} />}
+            {pho.topCamera && <Record icon="camera" label={t('Ulubiony aparat')} value={t('{count} zdjęć', { count: nf.format(pho.topCamera.count) })} sub={pho.topCamera.name} />}
+          </div>
+        </Chapter>
       </div>
     </div>
   )

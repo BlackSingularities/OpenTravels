@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useTopBarSlot } from '../hooks/useTopBarSlot'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { assistantApi, isBusy } from '../api/assistant'
@@ -39,6 +40,8 @@ export default function AssistantPage() {
   const [listOpen, setListOpen] = useState(() => localStorage.getItem('assistant-list') !== 'false')
   const [bar, setBar] = useState<HTMLElement | null>(null)
   useEffect(() => { setBar(document.getElementById('topbar-actions')) }, [])
+  // "Nowa rozmowa" takes the page title's place in the top bar (the list keeps it on narrow screens)
+  const slot = useTopBarSlot(1024)
   const panel = (params.get('panel') as Panel) || 'chat'
   const setPanel = (next: Panel) => setParams(p => { const n = new URLSearchParams(p); n.set('panel', next); return n }, { replace: true })
 
@@ -111,7 +114,7 @@ export default function AssistantPage() {
         title={listShown ? t('Ukryj rozmowy') : t('Pokaż rozmowy')} aria-label={listShown ? t('Ukryj rozmowy') : t('Pokaż rozmowy')}>
         <PanelLeftOpen size={17} />
       </button>
-      {!listShown && <Link to={newHref} className="icon-btn" title={t('Nowa rozmowa')} aria-label={t('Nowa rozmowa')}><Pencil size={17} /></Link>}
+      {!slot && !listShown && <Link to={newHref} className="icon-btn" title={t('Nowa rozmowa')} aria-label={t('Nowa rozmowa')}><Pencil size={17} /></Link>}
       <button type="button" className={`as-inbox-toggle${panel === 'inbox' ? ' is-on' : ''}`} aria-expanded={panel === 'inbox'} onClick={toggleInbox} title={t('Skrzynka propozycji')}>
         <Mail size={16} /><span className="hide-sm">{t('Skrzynka')}</span>
         {pending.total > 0 && <span className="as-count">{pending.total}</span>}
@@ -122,12 +125,13 @@ export default function AssistantPage() {
   return (
     <div className={`as-page${listShown ? ' has-list' : ''}${panel === 'inbox' ? ' has-inbox' : ''}`}>
       {bar && createPortal(controls, bar)}
+      {slot && createPortal(<Link to={newHref} className="btn-secondary as-new-top" onClick={closeList}><Pencil size={15} />{t('Nowa rozmowa')}</Link>, slot)}
       {(listShown && narrow) || (panel === 'inbox' && narrow)
         ? <button type="button" className="as-scrim" aria-label={t('Zamknij')} onClick={() => setPanel('chat')} /> : null}
       {listShown && (
         <aside className="as-side" aria-label={t('Rozmowy')}>
           <div className="as-side-scroll">
-            <Threads threads={threads} travels={travels} activeId={threadId} newHref={newHref} onOpen={closeList} onRemove={id => remove.mutate(id)} />
+            <Threads threads={threads} travels={travels} activeId={threadId} newHref={slot ? undefined : newHref} onOpen={closeList} onRemove={id => remove.mutate(id)} />
             {recorder && <Recordings onError={fail} />}
           </div>
           <button type="button" className="as-clear" disabled={clear.isPending} onClick={async () => {

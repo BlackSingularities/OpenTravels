@@ -21,7 +21,8 @@ export default function Threads({ threads, travels, activeId, newHref, onOpen, o
   threads: AssistantThreadSummary[]
   travels: TravelSummary[]
   activeId?: string
-  newHref: string
+  /** Omitted when the top bar carries the "Nowa rozmowa" button. */
+  newHref?: string
   /** A conversation (or a new one) was picked — narrow screens close the list. */
   onOpen: () => void
   onRemove: (id: string) => void
@@ -41,7 +42,7 @@ export default function Threads({ threads, travels, activeId, newHref, onOpen, o
 
   return (
     <>
-      <Link to={newHref} className="as-new" onClick={onOpen}><Pencil size={17} />{t('Nowa rozmowa')}</Link>
+      {newHref && <Link to={newHref} className="as-new" onClick={onOpen}><Pencil size={17} />{t('Nowa rozmowa')}</Link>}
       {threads.length > 8 && (
         <label className="as-search">
           <Search size={15} />

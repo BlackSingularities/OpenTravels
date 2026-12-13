@@ -34,6 +34,7 @@
   }
   .as-side-scroll { display: flex; flex-direction: column; gap: var(--s-5); flex: 1; min-height: 0; padding: var(--s-3); overflow-y: auto; }
   .as-side-scroll > * { flex: none; }
+  .as-new-top { display: inline-flex; align-items: center; gap: 8px; height: 34px; white-space: nowrap; }
   .as-new, .as-clear {
     display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 0 10px;
     border: 0; border-radius: var(--r-md); background: none;

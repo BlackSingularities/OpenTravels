@@ -2797,7 +2797,7 @@ const en: Record<string, string> = {
   'maks.': 'max.',
   'zapisane w podróży': 'saved in the trip',
   'Świat': 'World',
-  'Rozdziały statystyk': 'Statistics chapters',
+  'Rozdział': 'Chapter',
   'na': 'on',
   'na mapie lotów': 'on the flight map',
   'Najdalej wysunięte miejsca': 'Furthest points',
