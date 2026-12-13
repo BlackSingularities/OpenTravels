@@ -5,7 +5,8 @@ import type { BarStat } from '../ui/BarStats'
 import EmptyState from '../ui/EmptyState'
 import FilterBar, { FilterPill, FilterSearch, FilterToggle } from '../ui/FilterBar'
 import PageBar from '../ui/PageBar'
-import { t } from '../../i18n'
+import { useChartPalette } from '../../config/chartTheme'
+import { locale, t } from '../../i18n'
 
 /**
  * The registry list shared by Transport, Noclegi, Aktywności i zakupy and
@@ -18,6 +19,8 @@ export interface RegistryChip<T> { key: string; label: string; color?: string; i
 export interface RegistrySelect<T> { key: string; /** Short name shown on the pill, e.g. "Kraj". Falls back to `all`. */ label?: string; all: string; options: Array<{ value: string; label: string }>; value: (item: T) => string | undefined }
 export interface RegistrySort<T> { value: string; label: string; compare: (a: T, b: T) => number; /** groups by month while active */ byDate?: boolean }
 export interface RegistryRange<T> { key: string; label: string; kind: 'date' | 'number'; value: (item: T) => string | number | null | undefined }
+/** The measure of the split bar: kilometres, nights, money… */
+export interface RegistrySplit<T> { label: string; value: (item: T) => number; format: (n: number) => string }
 export interface RegistryColumn<T> { label: string; cell: (item: T) => ReactNode; num?: boolean }
 
 export interface RegistryListProps<T> {
@@ -37,6 +40,10 @@ export interface RegistryListProps<T> {
   groupSummary?: (items: T[]) => string
   /** Optional block between the toolbar and the list, fed the filtered items. */
   overview?: (items: T[]) => ReactNode
+  /** What the split bar under the chips measures (default: how many records). */
+  split?: RegistrySplit<T>
+  /** Name of the chip that gathers records no other chip matches (default „Inne”). */
+  otherLabel?: string
   chips?: RegistryChip<T>[]
   selects?: RegistrySelect<T>[]
   sorts: RegistrySort<T>[]
@@ -67,18 +74,27 @@ export default function RegistryList<T>(p: RegistryListProps<T>) {
   const [grouped, setGrouped] = useState(readGrouped)
   const toggleGrouped = () => setGrouped(g => { writeGrouped(!g); return !g })
 
+  const palette = useChartPalette()
+  // a chip without its own colour takes one from the chart palette, the same in the split bar
   const chips = useMemo(
-    () => (p.chips ?? []).map(c => ({ ...c, n: p.items.filter(c.match).length })).filter(c => c.n > 0),
-    [p.chips, p.items],
+    () => {
+      if (!p.chips) return []
+      const own = p.chips.map(c => ({ ...c, n: p.items.filter(c.match).length })).filter(c => c.n > 0)
+        .map((c, i) => ({ ...c, color: c.color ?? palette.seriesAt(i), dot: !c.icon }))
+      // records no chip matches get one more, so the chips and the split bar always add up
+      const rest = (item: T) => !own.some(c => c.match(item))
+      const n = p.items.filter(rest).length
+      return n ? [...own, { key: '__other', label: p.otherLabel ?? t('Inne'), color: 'var(--ink-4)', dot: true, icon: undefined, match: rest, n }] : own
+    },
+    [p.chips, p.items, p.otherLabel, palette],
   )
   const rangeCount = Object.values(range).filter(Boolean).length
   const sortDef = p.sorts.find(s => s.value === sort) ?? p.sorts[0]
 
-  const filtered = useMemo(() => {
+  // everything but the chip: the split bar shows the share of every category
+  const unchipped = useMemo(() => {
     const q = search.trim().toLowerCase()
-    const active = chips.find(c => c.key === chip)
-    const out = p.items.filter(item => {
-      if (active && !active.match(item)) return false
+    return p.items.filter(item => {
       if (q && !p.searchText(item).toLowerCase().includes(q)) return false
       for (const s of p.selects ?? []) if (selected[s.key] && s.value(item) !== selected[s.key]) return false
       for (const r of p.ranges ?? []) {
@@ -93,8 +109,25 @@ export default function RegistryList<T>(p: RegistryListProps<T>) {
       }
       return true
     })
-    return out.sort(sortDef.compare)
-  }, [p.items, p.selects, p.ranges, p.searchText, chips, chip, search, selected, range, sortDef])
+  }, [p.items, p.selects, p.ranges, p.searchText, search, selected, range])
+  const filtered = useMemo(() => {
+    const active = chips.find(c => c.key === chip)
+    return (active ? unchipped.filter(active.match) : [...unchipped]).sort(sortDef.compare)
+  }, [unchipped, chips, chip, sortDef])
+
+  const split = useMemo(() => {
+    const count: RegistrySplit<T> = { label: t('Liczba'), value: () => 1, format: (n: number) => n.toLocaleString(locale) }
+    const build = (measure: RegistrySplit<T>) => {
+      const parts = chips
+        .map(c => ({ key: c.key, label: c.label, color: c.color, v: unchipped.filter(c.match).reduce((s, x) => s + (measure.value(x) || 0), 0) }))
+        .filter(x => x.v > 0)
+        .sort((a, b) => b.v - a.v)
+      const total = parts.reduce((s, x) => s + x.v, 0)
+      return parts.length > 0 && total > 0 ? { parts, total, measure } : null
+    }
+    // nothing to measure (no distances, no prices yet): the bar counts records instead
+    return (p.split && build(p.split)) || build(count)
+  }, [chips, unchipped, p.split])
 
   const groups = useMemo(() => {
     if (!grouped || !sortDef.byDate) return [{ key: 'all', items: filtered }]
@@ -160,7 +193,7 @@ export default function RegistryList<T>(p: RegistryListProps<T>) {
           {chips.map(c => (
             <button key={c.key} type="button" role="tab" aria-selected={chip === c.key} className="reg-chip"
               style={c.color ? { '--tone': c.color } as React.CSSProperties : undefined} onClick={() => setChip(c.key)}>
-              {c.icon}{c.label} <span className="num">{c.n}</span>
+              {c.dot ? <i className="reg-chip-dot" aria-hidden="true" /> : c.icon}{c.label} <span className="num">{c.n}</span>
             </button>
           ))}
         </div>
@@ -180,6 +213,29 @@ export default function RegistryList<T>(p: RegistryListProps<T>) {
           <p className="reg-result">{t('Pasuje')} <strong>{filtered.length}</strong> z {p.items.length}</p>
         )}
       </div>
+
+      {split && !p.inline && !p.isLoading && (
+        <section className="reg-split" aria-label={t('Podział: {x}', { x: split.measure.label })}>
+          <div className="reg-split-track">
+            {split.parts.map(x => (
+              <button key={x.key} type="button" className={chip === x.key ? 'is-on' : chip !== 'all' ? 'is-off' : undefined}
+                style={{ '--w': x.v, '--c': x.color } as React.CSSProperties}
+                title={`${x.label}: ${split.measure.format(x.v)}`} aria-label={`${x.label}: ${split.measure.format(x.v)}`}
+                onClick={() => setChip(chip === x.key ? 'all' : x.key)} />
+            ))}
+          </div>
+          <ul className="reg-split-legend">
+            {split.parts.map(x => (
+              <li key={x.key} style={{ '--c': x.color } as React.CSSProperties}>
+                <button type="button" aria-pressed={chip === x.key} className={chip !== 'all' && chip !== x.key ? 'is-off' : undefined}
+                  onClick={() => setChip(chip === x.key ? 'all' : x.key)}>
+                  <i />{x.label}<strong className="num">{split.measure.format(x.v)}</strong><em className="num">{Math.round((x.v / split.total) * 100)}%</em>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {p.overview && !p.isLoading && filtered.length > 0 && p.overview(filtered)}
 

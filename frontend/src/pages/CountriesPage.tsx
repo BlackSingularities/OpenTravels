@@ -11,7 +11,7 @@ import AppIcon from '../components/icons/AppIcon'
 import RegistryList, { byDateAsc, byDateDesc, byNumberDesc, type RegistryColumn } from '../components/registry/RegistryList'
 import type { CountryData } from '../components/countries/CountryModal'
 import type { TravelSummary } from '../types'
-import { locale, t } from '../i18n'
+import { locale, t, tn } from '../i18n'
 
 /** Kraje: every visited country, built from the travels list (+ cities from statistics). */
 
@@ -101,6 +101,7 @@ export default function CountriesPage() {
     <div className="page-container" style={{ maxWidth: 'none' }}>
       <RegistryList<CountryData>
         items={countries}
+        split={{ label: t('Dni'), value: c => c.totalDays, format: n => `${n.toLocaleString(locale)} ${tn(n, 'dzień', 'dni', 'dni')}` }}
         isLoading={isLoading}
         itemKey={c => c.name}
         dateOf={c => c.lastVisit ?? ''}

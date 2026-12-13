@@ -88,29 +88,6 @@ function ExpenseTile({ e, travelName, onOpen }: { e: any; travelName?: string; o
 }
 
 /** Category split of the filtered rows — one bar, the legend carries the sums. */
-function CategorySplit({ items }: { items: any[] }) {
-  const parts = Object.keys(CATS)
-    .map(k => ({ k, c: CATS[k], v: items.filter(e => catKey(e) === k).reduce((s, e) => s + pln(e), 0) }))
-    .filter(p => p.v > 0)
-    .sort((a, b) => b.v - a.v)
-  const total = parts.reduce((s, p) => s + p.v, 0)
-  if (!total) return null
-  return (
-    <section className="exp-split" aria-label={t('Podział wydatków')}>
-      <div className="exp-split-track">
-        {parts.map(p => <span key={p.k} style={{ '--w': p.v, '--c': p.c.tone } as React.CSSProperties} title={`${p.c.label}: ${formatCurrency(Math.round(p.v))}`} />)}
-      </div>
-      <ul className="exp-split-legend">
-        {parts.map(p => (
-          <li key={p.k} style={{ '--c': p.c.tone } as React.CSSProperties}>
-            <i />{p.c.label}<strong className="num">{formatCurrency(Math.round(p.v))}</strong><em className="num">{Math.round((p.v / total) * 100)}%</em>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
 export default function ExpensesPage() {
   const layout = useUIStore(s => s.expensesLayout)
   const openEntity = useEntityModal(s => s.openEntity)
@@ -166,7 +143,7 @@ export default function ExpensesPage() {
           ]
         }}
         groupSummary={list => `${list.length} · ${formatCurrency(Math.round(list.reduce((s, e) => s + pln(e), 0)))}`}
-        overview={list => <CategorySplit items={list} />}
+        split={{ label: t('Wydatki'), value: e => pln(e), format: n => formatCurrency(Math.round(n)) }}
         chips={chips}
         selects={[
           { key: 'travel', label: t('Podróż'), all: t('Wszystkie podróże'), options: (travels as any[]).map(entry => ({ value: String(entry.id), label: entry.name })), value: e => (e.travelId != null ? String(e.travelId) : undefined) },

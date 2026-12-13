@@ -139,6 +139,7 @@ export default function AttractionsPage() {
     <div className="page-container" style={{ maxWidth: 'none' }}>
       <RegistryList<any>
         items={items as any[]}
+        split={{ label: t('Wydano'), value: i => (i.sharedCost ? 0 : pln(i) ?? 0), format: n => formatCurrency(Math.round(n)) }}
         isLoading={isLoading}
         itemKey={i => String(i.id)}
         dateOf={i => String(i.date ?? '').slice(0, 10)}

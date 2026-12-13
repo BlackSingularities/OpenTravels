@@ -131,6 +131,8 @@ export default function AccommodationsPage() {
     <div className="page-container" style={{ maxWidth: 'none' }}>
       <RegistryList<StayRow>
         items={rows}
+        otherLabel={t('Bez serwisu')}
+        split={{ label: t('Noce'), value: r => r.nights, format: n => pluralize(n, 'noc', 'noce', 'nocy') }}
         isLoading={isLoading}
         itemKey={r => r.key}
         dateOf={r => r.checkIn.slice(0, 10)}

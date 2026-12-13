@@ -124,6 +124,7 @@ export default function TransportView({ legs, isLoading, travels, inline, chrono
   return (
     <RegistryList<TransportLeg>
       items={legs}
+      split={{ label: t('Dystans'), value: l => l.km ?? 0, format: n => `${Math.round(n).toLocaleString(locale)} km` }}
       isLoading={isLoading}
       itemKey={l => l.id}
       domId={l => ((l.record as { id?: string } | undefined)?.id ? `rec-${(l.record as { id?: string }).id}` : undefined)}
