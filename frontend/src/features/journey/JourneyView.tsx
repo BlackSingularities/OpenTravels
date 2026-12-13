@@ -856,14 +856,17 @@ function SideMap({ journey, active, gps, open, onToggle, onOpenPhoto }: {
   return (
     <aside className="jr-side" aria-label={t('Mapa dnia')}>
       <div className="jr-side-sticky">
-        <div className="jr-side-head">
-          {open && day && <span>{formatDate(day.date, 'EEEE, d MMMM')}</span>}
-          <button type="button" className="jr-side-toggle" onClick={onToggle} aria-expanded={open} title={open ? t('Ukryj mapę') : t('Pokaż mapę')}>
-            <AppIcon name={open ? 'eye-off' : 'map'} size={14} />{open ? t('Ukryj mapę') : t('Mapa')}
+        {/* the toggle sits on the map; with the map folded away it is all that is left of it */}
+        {!open && (
+          <button type="button" className="jr-side-toggle is-folded" onClick={onToggle} aria-expanded={false} title={t('Pokaż mapę')}>
+            <AppIcon name="map" size={14} />{t('Pokaż mapę')}
           </button>
-        </div>
+        )}
         {open && (map?.any ? (
           <figure className="jr-daymap">
+            <button type="button" className="jr-side-toggle is-on-map" onClick={onToggle} aria-expanded title={t('Ukryj mapę')}>
+              <AppIcon name="eye-off" size={14} />{t('Ukryj mapę')}
+            </button>
             <figcaption className="jr-daymap-legend">
               {map.layers.length > 0 && <i style={{ '--c': 'var(--cat-transport)' } as React.CSSProperties}>{t('trasy')}</i>}
               {map.pins.some(p => p.color === PIN.stay) && <i style={{ '--c': PIN.stay } as React.CSSProperties}>{t('nocleg')}</i>}
@@ -873,10 +876,16 @@ function SideMap({ journey, active, gps, open, onToggle, onOpenPhoto }: {
             </figcaption>
             <RouteMap layers={map.layers} pins={map.pins} className="jr-daymap-map" />
           </figure>
-        ) : <p className="jr-side-empty">{t('Ten dzień nie ma nic do pokazania na mapie.')}</p>)}
-        {open && day && day.photos.length > 0 && (
+        ) : (
+          <div className="jr-side-empty">
+            <button type="button" className="jr-side-toggle is-on-map" onClick={onToggle} aria-expanded title={t('Ukryj mapę')}>
+              <AppIcon name="eye-off" size={14} />{t('Ukryj mapę')}
+            </button>
+            {t('Ten dzień nie ma nic do pokazania na mapie.')}
+          </div>
+        ))}
+        {day && day.photos.length > 0 && (
           <section className="jr-side-photos" aria-label={t('Zdjęcia dnia')}>
-            <div className="jr-side-head"><span>{t('Zdjęcia dnia')}</span><em className="num">{day.photos.length}</em></div>
             <DayPhotos key={day.date} photos={day.photos} onOpen={onOpenPhoto} fill />
           </section>
         )}

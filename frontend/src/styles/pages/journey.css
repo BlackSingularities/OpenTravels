@@ -1639,14 +1639,12 @@
 @layer pages {
   /* ── travel tab: feed + one pinned map column (shared head/toggle with the Plan tab) ── */
   .jr-cols { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 25vw, 380px); gap: var(--s-6); align-items: start; }
-  .jr-cols.is-map-hidden { grid-template-columns: minmax(0, 1fr) auto; }
   .jr-side { min-width: 0; align-self: stretch; }
   /* the whole column stays put; only the photo list under the map scrolls */
   .jr-side-sticky { --side-top: 8px; position: sticky; top: var(--side-top); z-index: 5; display: flex; flex-direction: column; gap: 6px; max-height: calc(100vh - var(--topbar-height, 58px) - var(--side-top) - 20px); }
   .jr--stream .jr-side-sticky { --side-top: calc(var(--bar-h, 0px) + var(--dn-h, 150px)); padding-top: 12px; }
   .jr-side-sticky > .jr-daymap, .jr-side-sticky > .jr-side-head, .jr-side-sticky > .jr-side-empty { flex: none; }
-  .jr-side-photos { display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; min-height: 140px; margin-top: 6px; }
-  .jr-side-photos .jr-side-head em { font-style: normal; font-weight: 600; color: var(--ink-3); }
+  .jr-side-photos { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 140px; }
   .jr-side-photos .jr-photos.is-fill { flex: 1 1 auto; min-height: 0; max-height: none; margin: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-right: 2px; }
   .jr-side .jr-daymap { margin: 0; }
   .jr-side .jr-daymap-map { height: clamp(300px, 46vh, 520px); }
@@ -1662,6 +1660,11 @@
     font: inherit; font-size: var(--fs-2xs); font-weight: 650; cursor: pointer;
   }
   .jr-side-toggle:hover { border-color: var(--rule-strong); color: var(--ink); }
+  /* on the map canvas, top-right, above the tiles */
+  .jr-side-toggle.is-on-map { position: absolute; top: 8px; right: 8px; z-index: 600; margin: 0; box-shadow: var(--e-1); }
+  .jr-side-toggle.is-folded { align-self: flex-end; margin: 0; }
+  .jr-side-empty { position: relative; }
+  .jr-side-empty:has(.is-on-map) { padding-top: calc(var(--s-6) + 26px); }
   .jr-side-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   /* with the map beside it, a day's photos stay under its events */
   .jr-feed.is-sidemap .jr-day.has-aside { grid-template-columns: var(--rail-w) minmax(0, 1fr); }
