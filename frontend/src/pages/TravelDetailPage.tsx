@@ -252,7 +252,7 @@ export default function TravelDetailPage() {
             travel={travel}
             travelId={travelId!}
             mode={DAY_WINDOWS[activeTab]}
-            onPick={pickDay}
+            onPick={activeTab === 'map' ? undefined : pickDay}
             selected={filters ? dayFilter : undefined}
             onItem={filters ? focusRecord : undefined}
           />
