@@ -369,6 +369,8 @@ export interface Photo {
   thumbnailPath: string
   /** Absent/'photo' for regular photos; 'video' for admin-uploaded clips sharing this same table. */
   mediaType?: 'photo' | 'video'
+  /** Length of a video in seconds (NAS / Immich). */
+  duration?: number | null
   location?: string
   coordinates?: Coordinates
   date?: string

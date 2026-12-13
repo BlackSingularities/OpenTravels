@@ -1,3 +1,4 @@
+import VideoMark, { needsVideoTag } from './VideoMark'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Camera, HardDrive, MapPin, Play, ZoomIn } from '../icons/symbols'
 import { clsx } from 'clsx'
@@ -89,9 +90,8 @@ export default function PhotoMasonryGrid({
                 style={knownAspect(photo) ? { aspectRatio: String(knownAspect(photo)) } : undefined}
                 onClick={() => onOpenPhoto(photo.id, photoIds)}
               >
-                {photo.mediaType === 'video' ? (
-                  <video src={imgUrl(photo.thumbnailPath ?? photo.imagePath)} muted playsInline
-                    preload={photo.source === 'library' ? 'none' : 'metadata'} />
+                {needsVideoTag(photo) ? (
+                  <video src={imgUrl(photo.imagePath)} muted playsInline preload="metadata" />
                 ) : (
                   <QueuedImage
                     src={imgUrl(photo.thumbnailPath ?? photo.imagePath)}
@@ -101,7 +101,7 @@ export default function PhotoMasonryGrid({
                 )}
                 <span className="photo-masonry-shade" />
                 <span className="photo-masonry-zoom">{photo.mediaType === 'video' ? <Play size={18} /> : <ZoomIn size={18} />}</span>
-                {photo.mediaType === 'video' && <span className="photo-masonry-video-badge"><Play size={11} /></span>}
+                <VideoMark photo={photo} />
                 {photo.source === 'library' && (
                   /* a frame that lives on the NAS — the app only links to it */
                   <span className="photo-masonry-source" title={t('Z biblioteki na NAS-ie')}><HardDrive size={11} /></span>

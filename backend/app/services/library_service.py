@@ -401,6 +401,98 @@ def read_photo_meta(path: Path) -> Dict[str, Any]:
     return meta
 
 
+_ISO6709 = re.compile(r"([+-]\d+(?:\.\d+)?)([+-]\d+(?:\.\d+)?)")
+
+
+def read_video_meta(path: Path) -> Dict[str, Any]:
+    """Recording time, GPS, size (as displayed) and length of a video, from its
+    container. `creation_time` is UTC (QuickTime/MP4), turned into Polish wall
+    time like every `taken_at`. Any failure degrades to an empty dict."""
+    meta: Dict[str, Any] = {}
+    try:
+        import av
+    except ImportError:
+        return meta
+    try:
+        with av.open(str(path), metadata_errors="ignore") as box:
+            tags = {str(k).lower(): str(v) for k, v in (box.metadata or {}).items()}
+            if box.duration:
+                meta["duration"] = round(box.duration / 1_000_000, 1)
+            if box.streams.video:
+                vs = box.streams.video[0]
+                tags = {**{str(k).lower(): str(v) for k, v in (vs.metadata or {}).items()}, **tags}
+                w, h = vs.codec_context.width, vs.codec_context.height
+                rotate = abs(_video_rotation(vs, _first_key_frame(box, vs))) % 180
+                if w and h:
+                    meta["width"], meta["height"] = (h, w) if rotate == 90 else (w, h)
+                if not meta.get("duration") and vs.duration and vs.time_base:
+                    meta["duration"] = round(float(vs.duration * vs.time_base), 1)
+    except Exception:
+        return meta
+    raw = tags.get("creation_time") or tags.get("com.apple.quicktime.creationdate") or tags.get("date")
+    if raw:
+        try:
+            from zoneinfo import ZoneInfo
+            moment = datetime.fromisoformat(raw.strip().replace("Z", "+00:00"))
+            if moment.tzinfo is None:
+                moment = moment.replace(tzinfo=timezone.utc)
+            if moment.year >= 1990:  # unset clocks write 1904 / 1970
+                meta["taken_at"] = moment.astimezone(ZoneInfo(home_timezone())).strftime("%Y-%m-%dT%H:%M:%S")
+        except (ValueError, TypeError):
+            pass
+    spot = tags.get("com.apple.quicktime.location.iso6709") or tags.get("location") or tags.get("location-eng")
+    m = _ISO6709.match(spot.strip()) if spot else None
+    if m:
+        lat, lon = float(m.group(1)), float(m.group(2))
+        if (lat or lon) and abs(lat) <= 90 and abs(lon) <= 180:
+            meta["lat"], meta["lon"] = lat, lon
+    return meta
+
+
+def _video_rotation(stream, frame=None) -> int:
+    """Display rotation in degrees counter-clockwise (what PIL's rotate takes):
+    the display matrix of a decoded frame, else the old `rotate` tag (clockwise)."""
+    turn = int(getattr(frame, "rotation", 0) or 0) if frame is not None else 0
+    if turn:
+        return turn
+    try:
+        tag = (stream.metadata or {}).get("rotate")
+        return -int(float(tag)) if tag else 0
+    except (TypeError, ValueError):
+        return 0
+
+
+def _first_key_frame(box, stream, at: float = 0):
+    stream.codec_context.skip_frame = "NONKEY"  # key frames only: a seek reads little
+    if at and stream.time_base:
+        try:
+            box.seek(int(at / stream.time_base), stream=stream, backward=True, any_frame=False)
+        except Exception:
+            pass
+    return next(box.decode(stream), None)
+
+
+def _video_frame(source: Path, edge: int):
+    """A frame from about a tenth into the video (past a black fade-in),
+    upright and at most `edge` px on its long side."""
+    import av
+    from PIL import Image
+
+    with av.open(str(source), metadata_errors="ignore") as box:
+        vs = box.streams.video[0]
+        length = (box.duration or 0) / 1_000_000
+        frame = _first_key_frame(box, vs, min(1.0, length * 0.1) if length else 0)
+        if frame is None:
+            raise FileNotFoundError(str(source))
+        turn = _video_rotation(vs, frame)
+        img = frame.to_image()
+    if turn:
+        img = img.rotate(turn, expand=True)
+    if max(img.size) > edge:
+        img.thumbnail((edge, edge), Image.Resampling.LANCZOS)
+    return img
+
+
 # ── scanning ──────────────────────────────────────────────────────────────────
 
 _scan_lock = threading.Lock()
@@ -410,6 +502,8 @@ _scan_state: Dict[int, Dict[str, Any]] = {}
 # Bump when the indexing rules change: rows from an older revision are re-read
 # on the next scan even if the file itself did not change.
 INDEX_REV = 5  # 3: width/height corrected for EXIF rotation; 4: DateTimeOriginal from the Exif sub-IFD wins; 5: GPS frames keep local time in EXIF
+# videos count on their own, so a change for them does not re-read every photo
+VIDEO_REV = 101  # 101: recording time, GPS, size and length from the container
 
 
 def cancel_scan(user_id: int) -> Dict[str, Any]:
@@ -551,21 +645,22 @@ def _run_scan(user_id: int, folder_ids: Optional[List[str]], full: bool) -> None
                 item_id = item_id_for(user_id, path)
                 seen.add(item_id)
                 prior = known.get(item_id)
+                media_type = "video" if ext in VIDEO_EXTS else "photo"
+                rev = INDEX_REV if media_type == "photo" else VIDEO_REV
                 if (prior and not full and prior[0] == st.st_size and abs(prior[1] - st.st_mtime) < 1
-                        and prior[2] == INDEX_REV):
+                        and prior[2] == rev):
                     continue
 
                 rel = path.relative_to(root)
                 rel_parts = list(rel.parts[:-1])
-                media_type = "video" if ext in VIDEO_EXTS else "photo"
-                meta = read_photo_meta(path) if media_type == "photo" else {}
+                meta = read_photo_meta(path) if media_type == "photo" else read_video_meta(path)
 
                 # The capture time (EXIF DateTimeOriginal, Polish time) wins: the
                 # day on the NAS is only a fallback for files that lost it. The
                 # place's own day is worked out later by match_travels.
                 day, date_source = date_from_path(rel_parts, path.name)
                 exif_at = meta.get("taken_at")
-                if exif_at and meta.get("lat") is not None and meta.get("lon") is not None:
+                if exif_at and media_type == "photo" and meta.get("lat") is not None and meta.get("lon") is not None:
                     # a device that knows where it is (phone, drone) also keeps
                     # the local clock: its EXIF time is wall time at the fix
                     exif_at = local_to_polish(exif_at, meta["lat"], meta["lon"])
@@ -585,7 +680,7 @@ def _run_scan(user_id: int, folder_ids: Optional[List[str]], full: bool) -> None
                     item_id, user_id, folder["id"], str(path), rel.as_posix(), path.name, media_type,
                     camera, taken_at, date_source, meta.get("lat"), meta.get("lon"),
                     "exif" if meta.get("lat") is not None else None,
-                    meta.get("width"), meta.get("height"), st.st_size, st.st_mtime, INDEX_REV,
+                    meta.get("width"), meta.get("height"), st.st_size, st.st_mtime, rev, meta.get("duration"),
                 ))
                 if prior:
                     updated += 1
@@ -674,14 +769,14 @@ def _flush(batch: List[tuple]) -> None:
             """
             INSERT INTO library_items
               (id, user_id, folder_id, path, rel_path, filename, media_type, camera,
-               taken_at, date_source, lat, lon, gps_source, width, height, size, mtime, index_rev, scanned_at)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, strftime('%Y-%m-%dT%H:%M:%SZ','now'))
+               taken_at, date_source, lat, lon, gps_source, width, height, size, mtime, index_rev, duration, scanned_at)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, strftime('%Y-%m-%dT%H:%M:%SZ','now'))
             ON CONFLICT(id, user_id) DO UPDATE SET
               folder_id=excluded.folder_id, path=excluded.path, rel_path=excluded.rel_path,
               filename=excluded.filename, media_type=excluded.media_type, camera=excluded.camera,
               taken_at=excluded.taken_at, date_source=excluded.date_source,
               width=excluded.width, height=excluded.height, size=excluded.size, mtime=excluded.mtime,
-              index_rev=excluded.index_rev, missing=0, scanned_at=excluded.scanned_at,
+              index_rev=excluded.index_rev, duration=excluded.duration, missing=0, scanned_at=excluded.scanned_at,
               -- coordinates set by hand win over whatever the file says
               lat=CASE WHEN library_items.gps_source='manual' THEN library_items.lat ELSE excluded.lat END,
               lon=CASE WHEN library_items.gps_source='manual' THEN library_items.lon ELSE excluded.lon END,
@@ -1118,8 +1213,6 @@ def render_preview(user_id: int, item: Dict[str, Any], kind: str = "thumb",
     NAS — `bytes` is None when the browser's copy (`if_none_match`) is current.
     Raises OSError when the file is gone or cannot be decoded. Blocking: call
     it through `run_on_nas`."""
-    if item.get("mediaType") != "photo":
-        raise FileNotFoundError(item.get("path"))
     if immich.is_remote(item["path"]):
         etag = f'"{item["libraryId"]}-{kind}-{int(item["mtime"])}"'
         key = f"{user_id}:{item['libraryId']}"
@@ -1163,7 +1256,8 @@ def render_preview(user_id: int, item: Dict[str, Any], kind: str = "thumb",
         if not _heif_ready:
             _ensure_heif()
             _heif_ready = True
-        img = _decode(source, _THUMB_SIZE if kind == "thumb" else _VIEW_SIZE)
+        edge = _THUMB_SIZE if kind == "thumb" else _VIEW_SIZE
+        img = _decode(source, edge) if item.get("mediaType") != "video" else _video_frame(source, edge)
         buf = io.BytesIO()
         img.save(buf, "WEBP", quality=80 if kind == "thumb" else 86, method=4 if kind == "thumb" else 2)
         data = buf.getvalue()
@@ -1228,8 +1322,9 @@ def _row_to_item(row, user_id: int) -> Dict[str, Any]:
         "favorite": bool(row["favorite"]),
         "hidden": bool(row["hidden"]),
         "imagePath": media_url(user_id, row["id"], "full"),
-        "thumbnailPath": media_url(user_id, row["id"], "thumb") if row["media_type"] == "photo" else None,
-        "previewPath": media_url(user_id, row["id"], "view") if row["media_type"] == "photo" else None,
+        "thumbnailPath": media_url(user_id, row["id"], "thumb"),
+        "previewPath": media_url(user_id, row["id"], "view"),
+        "duration": row["duration"] if "duration" in keys else None,
         "tags": [],
     }
 
@@ -1433,7 +1528,8 @@ def map_pins(user_id: int, travel_ids: Optional[set] = None) -> List[Dict[str, A
         pins.append({
             "id": f"lib:{row['id']}",
             "coordinates": [row["lat"], row["lon"]],
-            "thumbnailPath": media_url(user_id, row["id"], "thumb") if row["media_type"] == "photo" else None,
+            "thumbnailPath": media_url(user_id, row["id"], "thumb"),
+            "mediaType": row["media_type"],
             "location": row["location"],
             "title": row["filename"],
             "date": row["local_at"] or row["taken_at"],

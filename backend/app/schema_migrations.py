@@ -96,9 +96,15 @@ def _self_hosted(conn: sqlite3.Connection) -> None:
         conn.execute("INSERT OR IGNORE INTO app_settings (key, value) VALUES (?,?)", (key, value))
 
 
+def _video_duration(conn: sqlite3.Connection) -> None:
+    """Length of library videos in seconds, read with their other metadata."""
+    add_column(conn, "library_items", "duration", "REAL")
+
+
 MIGRATIONS: Sequence[Migration] = (
     Migration(1, "legacy_columns", _legacy_columns),
     Migration(2, "self_hosted", _self_hosted),
+    Migration(3, "video_duration", _video_duration),
 )
 
 

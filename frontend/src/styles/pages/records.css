@@ -100,7 +100,17 @@
   /* size known up front (aspect-ratio on the tile): the image fills it exactly */
   .photo-masonry-item[style*='aspect-ratio'] img, .photo-masonry-item[style*='aspect-ratio'] video { height: 100%; min-height: 0; }
   .photo-masonry-item:hover img, .photo-masonry-item:hover video { transform: scale(1.04); }
-  .photo-masonry-video-badge { position: absolute; top: 8px; left: 8px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(9, 22, 35, 0.6); color: #fff; }
+  /* a video on any photo tile: play sign + length over the frame, no plate behind */
+  .video-mark {
+    position: absolute; left: 7px; bottom: 6px; z-index: 2;
+    display: inline-flex; align-items: center; gap: 6px;
+    color: #fff; font-size: var(--fs-xs); font-weight: 650; line-height: 1;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+    pointer-events: none;
+  }
+  .video-mark svg { filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6)); }
+  .video-mark.is-compact { left: 4px; bottom: 4px; }
+  .video-thumb { position: relative; display: inline-flex; flex: none; }
   /* frames linked from the NAS, never copied into the application */
   .photo-masonry-source { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(9, 22, 35, 0.55); color: #fff; opacity: 0.85; }
   .photo-lightbox-fallback {

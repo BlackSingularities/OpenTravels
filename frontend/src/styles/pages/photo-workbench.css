@@ -37,7 +37,6 @@
   .pw-tile.is-sel { box-shadow: 0 0 0 3px var(--copper); }
   .pw-tile.is-sel .pw-tile-hit img { transform: scale(0.92); border-radius: 6px; }
   .pw-tile-missing { display: grid; place-items: center; height: 100%; font-size: var(--fs-xs); color: var(--ink-3); padding: 8px; text-align: center; }
-  .pw-tile-play { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; pointer-events: none; filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.6)); }
   .pw-tile-check { position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; border-radius: 50%; border: 2px solid #fff; background: rgba(9, 22, 35, 0.25); display: grid; place-items: center; color: #fff; pointer-events: none; opacity: 0; transition: opacity 0.12s; }
   .pw-tile:hover .pw-tile-check, .pw-tile.is-sel .pw-tile-check { opacity: 1; }
   .pw-tile.is-sel .pw-tile-check { background: var(--copper); border-color: var(--copper); }

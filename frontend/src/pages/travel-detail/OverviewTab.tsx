@@ -1,3 +1,4 @@
+import VideoMark from '../../components/ui/VideoMark'
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -451,6 +452,7 @@ export default function OverviewTab({ travel, travelId, onOpenPhotos }: Props) {
                     <div className="photo-preview-overlay">
                       <Camera size={16} />
                     </div>
+                    <VideoMark photo={p} />
                     {(p.location || p.description) && (
                       <div className="photo-preview-tag">
                         <MapPin size={10} /> {p.location || p.description}

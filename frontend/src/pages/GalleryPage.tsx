@@ -1,7 +1,8 @@
+import VideoMark, { needsVideoTag } from '../components/ui/VideoMark'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import PageBar from '../components/ui/PageBar'
-import { Images, Camera, MapPin, Calendar, Play } from '../components/icons/symbols'
+import { Images, Camera, MapPin, Calendar } from '../components/icons/symbols'
 import { photosApi } from '../api/index'
 import { queryKeys } from '../config/queryKeys'
 import { useUIStore } from '../stores/uiStore'
@@ -152,9 +153,9 @@ function PhotoListView({ photos, hasMore, isFetchingMore, onLoadMore, onOpen }: 
           onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
         >
           <div style={{ position: 'relative', flexShrink: 0 }}>
-            {photo.mediaType === 'video' ? (
+            {needsVideoTag(photo) ? (
               <video
-                src={imgUrl(photo.thumbnailPath || photo.imagePath)}
+                src={imgUrl(photo.imagePath)}
                 muted playsInline preload="metadata"
                 style={{
                   width: 56, height: 56, objectFit: 'cover',
@@ -174,14 +175,7 @@ function PhotoListView({ photos, hasMore, isFetchingMore, onLoadMore, onOpen }: 
                 loading="lazy"
               />
             )}
-            {photo.mediaType === 'video' && (
-              <span style={{
-                position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: 'white', textShadow: '0 1px 6px rgba(0,0,0,0.6)', pointerEvents: 'none',
-              }}>
-                <Play size={16} fill="white" />
-              </span>
-            )}
+            <VideoMark photo={photo} compact />
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{

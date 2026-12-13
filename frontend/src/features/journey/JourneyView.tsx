@@ -1,3 +1,4 @@
+import VideoMark from '../../components/ui/VideoMark'
 import { useStoredToggle } from '../../hooks/useStoredToggle'
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -578,7 +579,7 @@ const DayPhotos = memo(function DayPhotos({ photos, onOpen, fill = false }: {
               style={knownAspect(p) ? { aspectRatio: String(knownAspect(p)) } : undefined}
               aria-label={p.description || p.location || t('Zdjęcie')}>
               <QueuedImage src={imgUrl(p.thumbnailPath || p.imagePath)} alt="" decoding="async" />
-              {p.mediaType === 'video' && <span className="jr-photo-video"><AppIcon name="play" size={18} /></span>}
+              <VideoMark photo={p} />
             </button>
           ))}
         </div>

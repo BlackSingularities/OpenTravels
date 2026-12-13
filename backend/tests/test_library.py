@@ -313,7 +313,7 @@ def test_rows_of_a_removed_folder_never_come_back(uid: int, library_root):
     # a row written by a scan that outlived its folder
     lib._flush([(
         "orphan1", uid, "gone-folder", "/x.jpg", "x.jpg", "x.jpg", "photo", "Dron",
-        "2024-07-02T12:00:00", "folder", None, None, None, None, None, 1, 1.0, lib.INDEX_REV,
+        "2024-07-02T12:00:00", "folder", None, None, None, None, None, 1, 1.0, lib.INDEX_REV, None,
     )])
     assert lib.purge_orphans(uid) == 1
     lib.remove_folder(uid, folder["id"])

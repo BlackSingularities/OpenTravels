@@ -1,3 +1,4 @@
+import VideoMark from '../../components/ui/VideoMark'
 import { useId, useState } from 'react'
 import type { JourneyItem, Money, Stay } from './buildJourney'
 import { datePart } from './buildJourney'
@@ -200,6 +201,7 @@ export function LinkedPhotos({ refs: ids, photosById, onOpenPhoto }: {
         <button key={ref} type="button" className="jr-card-photo" disabled={!photo || !onOpenPhoto}
           onClick={() => photo && onOpenPhoto?.(photo.id, all)}>
           <QueuedImage src={photo ? imgUrl(photo.thumbnailPath || photo.imagePath) : imgUrl(ref)} alt="" />
+          {photo && <VideoMark photo={photo} compact />}
           {i === 5 && refs.length > 6 && <span>+{refs.length - 6}</span>}
         </button>
       ))}

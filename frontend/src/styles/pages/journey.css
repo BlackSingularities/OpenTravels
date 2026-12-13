@@ -487,7 +487,6 @@
   .jr-photos[data-count='1'] .jr-photo:first-child { grid-column: span 4; }
   .jr-photo img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 600ms var(--ease-out), filter var(--t-base); }
   .jr-photo:hover img { transform: scale(1.06); }
-  .jr-photo-video { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; background: rgba(9, 22, 35, 0.25); }
 
   /* ── night band ──────────────────────────────────────────────── */
   .jr-night {

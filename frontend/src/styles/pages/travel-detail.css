@@ -339,9 +339,13 @@
     cursor: zoom-in;
     transition: transform var(--t-base) var(--ease-out);
   }
-  .activity-photo-thumbnail { width: calc(33.333% - 3px); }
-  .calendar-photo-thumbnail { width: calc(25% - 3px); }
+  /* each frame sits in a .video-thumb box (room for the video mark); the box takes the share of the row */
+  .activity-item-photos > .video-thumb { width: calc(33.333% - 3px); }
+  .trip-calendar-day-photos > .video-thumb { width: calc(25% - 3px); }
+  .activity-photo-thumbnail, .calendar-photo-thumbnail { width: 100%; }
+  .video-thumb:hover { z-index: 2; }
   .activity-photo-thumbnail:hover, .calendar-photo-thumbnail:hover { transform: scale(1.12); position: relative; z-index: 2; }
+  .video-thumb:hover .video-mark { display: none; }
   .activity-photo-more, .calendar-photo-more {
     display: grid; place-items: center;
     flex: 0 0 auto; aspect-ratio: 1;

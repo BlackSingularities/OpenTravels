@@ -1,3 +1,4 @@
+import VideoMark, { needsVideoTag } from '../../components/ui/VideoMark'
 import { useModule } from '../../hooks/useInstance'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
@@ -5,7 +6,7 @@ import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-quer
 import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from '../../lib/leaflet-react'
 import L from 'leaflet'
 import {
-  AlertTriangle, Check, CheckSquare, Eye, EyeOff, FolderTree, HardDrive, Info, Loader2, MapPin, MapPinOff, Play, Search, Star,
+  AlertTriangle, Check, CheckSquare, Eye, EyeOff, FolderTree, HardDrive, Info, Loader2, MapPin, MapPinOff, Search, Star,
   Trash2, Upload, X, Luggage, Settings,
 } from '../../components/icons/symbols'
 import { photosApi } from '../../api/index'
@@ -401,17 +402,16 @@ function Act({ icon, label, onClick, disabled, danger }: { icon: ReactNode; labe
 
 function Tile({ photo, selected, travel, onClick, onDetails }: { photo: Photo; selected: boolean; travel?: string; onClick: (e: React.MouseEvent | React.KeyboardEvent) => void; onDetails: () => void }) {
   const lib = isLib(photo)
-  const video = photo.mediaType === 'video'
   const src = imgUrl(lib ? photo.thumbnailPath || photo.previewPath || photo.imagePath : photo.thumbnailPath || photo.imagePath)
   const [failed, setFailed] = useState(false)
   const where = hasCoordinates(photo)
   return <li className={`pw-tile${selected ? ' is-sel' : ''}${lib ? ' is-nas' : ' is-up'}`}>
     <button type="button" className="pw-tile-hit" aria-pressed={selected} aria-label={`${photo.filename}${selected ? t(', zaznaczone') : ''}`}
       onClick={onClick} onKeyDown={e => { if (e.key === ' ' && e.shiftKey) { e.preventDefault(); onClick(e) } }}>
-      {video && !lib ? <video src={src} muted playsInline preload="metadata" />
+      {needsVideoTag(photo) ? <video src={imgUrl(photo.imagePath)} muted playsInline preload="metadata" />
         : failed || !src ? <span className="pw-tile-missing">{lib ? t('NAS nie odpowiada') : t('Brak podglądu')}</span>
         : <QueuedImage src={src} alt="" decoding="async" onError={() => setFailed(true)} />}
-      {video && <span className="pw-tile-play"><Play size={18} /></span>}
+      <VideoMark photo={photo} />
     </button>
     <span className="pw-tile-check" aria-hidden>{selected && <Check size={13} strokeWidth={3} />}</span>
     <span className={`pw-tile-src${lib ? ' is-nas' : ''}`} title={lib ? `NAS: ${photo.relPath ?? photo.filename}` : t('Wgrane do aplikacji')}>{lib ? <HardDrive size={11} /> : <Upload size={11} />}{lib ? 'NAS' : 'wgrane'}</span>

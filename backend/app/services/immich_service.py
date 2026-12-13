@@ -200,6 +200,7 @@ def assets(user_id: int, folder_id: str, progress: Callable[[int], bool]) -> lis
                     f"{PREFIX}{a['id']}", name, name, "video" if a["type"] == "VIDEO" else "photo", camera,
                     taken.astimezone(home).strftime("%Y-%m-%dT%H:%M:%S"), "exif", lat, lon, "exif" if at else None,
                     exif.get("exifImageWidth"), exif.get("exifImageHeight"), size, changed, INDEX_REV,
+                    _seconds(a.get("duration")),
                 )
             page = found.get("nextPage")
             if progress(len(rows)):
@@ -211,6 +212,16 @@ def assets(user_id: int, folder_id: str, progress: Callable[[int], bool]) -> lis
 
 def _asset(item: dict) -> str:
     return item["path"][len(PREFIX):]
+
+
+def _seconds(value) -> Optional[float]:
+    """Immich gives a video's length as "H:MM:SS.ffffff" (photos: "0:00:00.00000")."""
+    try:
+        h, m, s = str(value).split(":")
+        total = int(h) * 3600 + int(m) * 60 + float(s)
+    except (ValueError, TypeError):
+        return None
+    return round(total, 1) or None
 
 
 def preview(user_id: int, item: dict, kind: str) -> bytes:

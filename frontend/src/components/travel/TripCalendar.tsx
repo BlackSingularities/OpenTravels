@@ -1,3 +1,4 @@
+import VideoMark from '../ui/VideoMark'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTopBarSlot } from '../../hooks/useTopBarSlot'
@@ -581,13 +582,15 @@ export default function TripCalendar({ travel, travelId, photos: photosProp, mod
                             {actPhotos.length > 0 && (
                               <div className="activity-item-photos">
                                 {actPhotos.slice(0, actPhotos.length > 6 ? 5 : 6).map(p => (
-                                  <QueuedImage
-                                    key={p.id}
-                                    src={imgUrl(p.thumbnailPath ?? p.imagePath) ?? undefined}
-                                    alt={p.description ?? p.location ?? ''}
-                                    className="activity-photo-thumbnail"
-                                    onClick={e => { e.stopPropagation(); openLightbox(p.id, allPhotoIds) }}
-                                  />
+                                  <span key={p.id} className="video-thumb">
+                                    <QueuedImage
+                                      src={imgUrl(p.thumbnailPath ?? p.imagePath) ?? undefined}
+                                      alt={p.description ?? p.location ?? ''}
+                                      className="activity-photo-thumbnail"
+                                      onClick={e => { e.stopPropagation(); openLightbox(p.id, allPhotoIds) }}
+                                    />
+                                    <VideoMark photo={p} compact />
+                                  </span>
                                 ))}
                                 {actPhotos.length > 6 && (
                                   <div className="activity-photo-more"><span><Camera size={13} /></span><span>+{actPhotos.length - 5}</span></div>
@@ -601,13 +604,15 @@ export default function TripCalendar({ travel, travelId, photos: photosProp, mod
                       {dayPhotos.length > 0 && (
                         <div className="trip-calendar-day-photos">
                           {dayPhotos.slice(0, dayPhotos.length > photoCap ? photoCap - 1 : photoCap).map(p => (
-                            <QueuedImage
-                              key={p.id}
-                              src={imgUrl(p.thumbnailPath ?? p.imagePath) ?? undefined}
-                              alt={p.description ?? p.location ?? ''}
-                              className="calendar-photo-thumbnail"
-                              onClick={e => { e.stopPropagation(); if (onItem) onItem(p.id, dateKey); else openLightbox(p.id, allPhotoIds) }}
-                            />
+                            <span key={p.id} className="video-thumb">
+                              <QueuedImage
+                                src={imgUrl(p.thumbnailPath ?? p.imagePath) ?? undefined}
+                                alt={p.description ?? p.location ?? ''}
+                                className="calendar-photo-thumbnail"
+                                onClick={e => { e.stopPropagation(); if (onItem) onItem(p.id, dateKey); else openLightbox(p.id, allPhotoIds) }}
+                              />
+                              <VideoMark photo={p} compact />
+                            </span>
                           ))}
                           {dayPhotos.length > photoCap && (
                             <div className="calendar-photo-more"><span><Camera size={13} /></span><span>+{dayPhotos.length - photoCap + 1}</span></div>
