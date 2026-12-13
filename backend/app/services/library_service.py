@@ -776,7 +776,7 @@ def camera_time_at_place(user_id: int, travel_id: Optional[str], date: str, time
     the same rule as NAS frames: with a GPS fix the clock is already local; a
     camera without GPS keeps Polish time (its EXIF offset, when written, is the
     Polish one) and is moved to the zone of the trip's stay at that moment.
-    Returns {"date", "time", "timezone", "datePl"?} — unchanged when unknown."""
+    Returns {"date", "time", "timezone", "clockZone", "datePl"?} — unchanged when unknown."""
     import json
     from zoneinfo import ZoneInfo
     from .derived_fields import _as_coord, _tz_for
@@ -787,7 +787,9 @@ def camera_time_at_place(user_id: int, travel_id: Optional[str], date: str, time
     wall = f"{date[:10]}T{time[:5]}:00"
     coord = _as_coord(coordinates)
     if coord:
-        out["timezone"] = _tz_for(coord)
+        tz = _tz_for(coord)
+        if tz:
+            out.update({"timezone": tz, "clockZone": tz})
         return out
     home = ZoneInfo(home_timezone())
     try:
@@ -809,7 +811,8 @@ def camera_time_at_place(user_id: int, travel_id: Optional[str], date: str, time
                 stays = []
     tz = _zone_at(stays, moment.astimezone(timezone.utc)) if stays else home_timezone()
     local = _local(moment, tz)
-    out.update({"date": local[:10], "time": local[11:16], "timezone": tz})
+    # clockZone: the zone `date` + `time` are written in (photo_time.clock_zone)
+    out.update({"date": local[:10], "time": local[11:16], "timezone": tz, "clockZone": tz})
     if local[:16] != wall[:16]:
         out["datePl"] = wall
     return out

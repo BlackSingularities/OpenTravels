@@ -73,6 +73,9 @@ def clock_zone(photo: Dict[str, Any]) -> str:
     if photo.get("source") == "library":
         # NAS items come as wall time at the place with its zone (Polish when unknown)
         return str(photo.get("timezone") or home_timezone())
+    if photo.get("clockZone"):
+        # an upload whose time was already moved to the place (camera_time_at_place)
+        return str(photo["clockZone"])
     if not is_phone(photo.get("camera")):
         return home_timezone()
     if photo.get("timezone"):

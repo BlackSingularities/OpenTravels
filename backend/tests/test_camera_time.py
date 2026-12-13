@@ -23,6 +23,10 @@ def test_polish_clock_moves_to_the_stay_zone(client: TestClient):
     out = camera_time_at_place(991, trip, "2026-07-31", "15:59", None, "+02:00")
     assert (out["date"], out["time"], out["timezone"]) == ("2026-07-31", "09:59", "America/New_York")
     assert out["datePl"] == "2026-07-31T15:59:00"
+    # hints, links and ordering read the same moment as before the move: 13:59 UTC
+    from app.services.photo_location_hints import photo_moment
+    moment, day_only, _ = photo_moment({"camera": "SONY ILCE-7M3", **out})
+    assert not day_only and moment.strftime("%Y-%m-%dT%H:%M") == "2026-07-31T13:59"
 
 
 def test_local_clocks_stay_as_they_are(client: TestClient):
