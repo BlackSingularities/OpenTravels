@@ -49,11 +49,21 @@
 
   /* ── grid ── */
   .tpv-grid { display: grid; grid-template-columns: minmax(0, 1fr) var(--tpv-side-w); gap: var(--s-6); align-items: start; }
-  .tpv-side { min-width: 0; align-self: stretch; }
-  .tpv-side { display: flex; flex-direction: column; gap: var(--s-4); }
-  /* the map is the only pinned part; the cards below scroll up under it */
-  .tpv-side-map { position: sticky; top: 64px; z-index: 5; display: grid; gap: 6px; padding: 12px 0 8px; background: var(--paper); }
-  .tpv-side-sticky { display: flex; flex-direction: column; gap: var(--s-4); }
+  /* the whole column is pinned just under the top bar: the map stands still and
+     only the bookings, budget and tips under it scroll */
+  .tpv-side {
+    --side-top: 8px;
+    min-width: 0; position: sticky; top: var(--side-top); z-index: 5;
+    display: flex; flex-direction: column; gap: var(--s-3);
+    max-height: calc(100vh - var(--topbar-height, 58px) - var(--side-top) - 12px);
+  }
+  .tpv-side-map { display: grid; gap: 6px; flex: none; }
+  .tpv-side-sticky {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    display: flex; flex-direction: column; gap: var(--s-4);
+    padding-bottom: 4px; scrollbar-width: thin;
+  }
+  .tpv-side.is-map-hidden .tpv-side-sticky { overflow: visible; }
 
   /* ── days: the same spine as „Dzień po dniu”, the side column stays ── */
   .tpv-progress { margin: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; font-size: var(--fs-sm); color: var(--ink-3); }
@@ -176,7 +186,7 @@
   .tpv-day-notes svg { color: var(--warn); flex: none; margin-top: 2px; }
 
   /* ── side cards ── */
-  .tpv-map { position: relative; height: clamp(280px, 42vh, 430px); border-radius: var(--r-lg); overflow: hidden; border: 1px solid var(--rule); background: var(--surface-3); flex: none; }
+  .tpv-map { position: relative; height: clamp(240px, 40vh, 420px); border-radius: var(--r-lg); overflow: hidden; border: 1px solid var(--rule); background: var(--surface-3); flex: none; }
   .tpv-map .tpv-map-canvas { position: absolute; inset: 0; width: auto; height: auto; }
   .tpv-map-empty { position: absolute; inset: auto 12px 12px 12px; padding: 8px 10px; border-radius: var(--r-md); background: var(--surface); font-size: var(--fs-xs); color: var(--ink-3); z-index: 500; }
   .tpv-pin { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--navy); color: #fff; font: 700 12px/1 var(--font-sans); font-stretch: var(--stretch-narrow); box-shadow: 0 0 0 3px #fff, 0 3px 8px rgba(0, 0, 0, 0.3); }
@@ -255,7 +265,8 @@
   @media (max-width: 1100px) {
     .tpv-grid { grid-template-columns: minmax(0, 1fr); }
     .tpv-side { order: -1; }
-    .tpv-side-map { position: static; padding-top: 0; }
+    .tpv-side { position: static; max-height: none; }
+    .tpv-side-sticky { overflow: visible; }
   }
   @media (max-width: 620px) {
     .tpv-jday-head { flex-direction: column; }

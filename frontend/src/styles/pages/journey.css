@@ -1636,8 +1636,8 @@
   .jr-cols.is-map-hidden { grid-template-columns: minmax(0, 1fr) auto; }
   .jr-side { min-width: 0; align-self: stretch; }
   /* the whole column stays put; only the photo list under the map scrolls */
-  .jr-side-sticky { --side-top: 64px; position: sticky; top: var(--side-top); z-index: 5; display: flex; flex-direction: column; gap: 6px; padding-top: 12px; max-height: calc(100vh - var(--topbar-height, 58px) - var(--side-top) - 20px); }
-  .jr--stream .jr-side-sticky { --side-top: calc(var(--bar-h, 0px) + var(--dn-h, 150px)); }
+  .jr-side-sticky { --side-top: 8px; position: sticky; top: var(--side-top); z-index: 5; display: flex; flex-direction: column; gap: 6px; max-height: calc(100vh - var(--topbar-height, 58px) - var(--side-top) - 20px); }
+  .jr--stream .jr-side-sticky { --side-top: calc(var(--bar-h, 0px) + var(--dn-h, 150px)); padding-top: 12px; }
   .jr-side-sticky > .jr-daymap, .jr-side-sticky > .jr-side-head, .jr-side-sticky > .jr-side-empty { flex: none; }
   .jr-side-photos { display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; min-height: 140px; margin-top: 6px; }
   .jr-side-photos .jr-side-head em { font-style: normal; font-weight: 600; color: var(--ink-3); }
