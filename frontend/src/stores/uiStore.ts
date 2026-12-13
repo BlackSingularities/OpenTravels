@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { syncBrandFavicon } from '../components/brand/syncBrandFavicon'
 import {
   DEFAULT_MAP_PROVIDER,
   isMapProviderKey,
@@ -39,6 +40,7 @@ interface UIStore {
 
 const savedDark = localStorage.getItem('dark_mode') === 'true'
 if (savedDark) document.documentElement.classList.add('dark')
+syncBrandFavicon(savedDark)
 const savedIconMotion = localStorage.getItem('icon-motion') !== 'false'
 document.documentElement.classList.toggle('icon-motion-off', !savedIconMotion)
 
@@ -80,6 +82,7 @@ export const useUIStore = create<UIStore>((set) => ({
       const next = !s.darkMode
       localStorage.setItem('dark_mode', String(next))
       document.documentElement.classList.toggle('dark', next)
+      syncBrandFavicon(next)
       return { darkMode: next }
     }),
   setIconMotion: (enabled) => {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import BrandLogo from './components/brand/BrandLogo'
+import { syncBrandFavicon } from './components/brand/syncBrandFavicon'
 import { createInterfaceIcon } from './components/icons/InterfaceIcon'
 import interfaceArtwork from './components/icons/interfaceArtwork.json'
 import { transportGlyphs } from './components/icons/transportGlyphs'
@@ -24,6 +25,7 @@ function IconPreview() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
+    syncBrandFavicon(dark)
     document.documentElement.classList.toggle('icon-motion-off', !motion)
   }, [dark, motion])
 

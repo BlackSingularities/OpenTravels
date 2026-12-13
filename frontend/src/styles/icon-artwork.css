@@ -1,4 +1,7 @@
 @layer components {
+  .brand-mark-night, .dark .brand-mark-day { display: none; }
+  .dark .brand-mark-night { display: inline; }
+
   @media (prefers-reduced-motion: no-preference) {
     :root:not(.icon-motion-off) .brand-plane { animation: brand-flight 4.8s ease-in-out infinite; }
     :root:not(.icon-motion-off) .brand-air { animation: brand-air 2.8s linear infinite; }
