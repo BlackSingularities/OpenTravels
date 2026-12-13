@@ -19,7 +19,13 @@ export default function Recordings({ onError }: { onError: (e: unknown) => void 
   const fromFile = useMutation({
     mutationFn: async (file: File) => {
       const rec = await recorderApi.create({ name: file.name.replace(/\.(gpx|csv)$/i, ''), status: 'stopped' })
-      await recorderApi.importTrack(rec.id, file, { replace: true })
+      try {
+        await recorderApi.importTrack(rec.id, file, { replace: true })
+      } catch (e) {
+        // an unreadable file leaves no empty recording behind
+        await recorderApi.remove(rec.id).catch(() => undefined)
+        throw e
+      }
       return rec
     },
     onSuccess: rec => {

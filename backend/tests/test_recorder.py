@@ -230,3 +230,39 @@ def test_recorder_slot_falls_back_to_main(monkeypatch):
     r = ap.resolve("recorder")
     assert (r["id"], r["model"], r["temperature"], r["apiKey"]) == ("anthropic", "claude-x", 0.1, "sk-ant")
     assert ap.resolve()["model"] == "main/model"
+
+
+def _gpx(start, count, step=3):
+    from datetime import datetime, timezone
+    pts = "".join(
+        f'<trkpt lat="{50 + k * 0.0001:.6f}" lon="{20 + k * 0.0001:.6f}">'
+        f"<time>{datetime.fromtimestamp(start + k * step, timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}</time></trkpt>" for k in range(count))
+    return f'<?xml version="1.0"?><gpx version="1.0" xmlns="http://www.topografix.com/GPX/1/0"><trk><trkseg>{pts}</trkseg></trk></gpx>'.encode()
+
+
+def test_import_of_a_whole_day_has_no_batch_limit(client: TestClient, admin_token: str):
+    h = _headers(admin_token)
+    client.post("/api/recorder/recordings", headers=h, json={"id": "rec-long-01"})
+    r = client.post("/api/recorder/recordings/rec-long-01/import", headers=h,
+                    files={"file": ("dzien.gpx", _gpx(_ts(2026, 7, 19, 8), 15365), "application/gpx+xml")})
+    assert r.status_code == 200, r.text
+    assert r.json()["points"] == 15365
+    from app.services import recorder_service
+    assert len(recorder_service.load_points(1, "rec-long-01")) == 15365
+
+
+def test_failed_import_keeps_the_fixes_it_was_to_replace(client: TestClient, admin_token: str, monkeypatch):
+    from app.services import recorder_service
+    h = _headers(admin_token)
+    client.post("/api/recorder/recordings", headers=h, json={"id": "rec-keep-01"})
+    t0 = _ts(2026, 7, 20, 8)
+    client.post("/api/recorder/recordings/rec-keep-01/points", headers=h, json={"points": _still((50.0, 20.0), t0, t0 + 600)})
+    before = len(recorder_service.load_points(1, "rec-keep-01"))
+
+    def broken(*a, **k):
+        raise ValueError("x")
+    monkeypatch.setattr(recorder_service, "_insert_points", broken)
+    r = client.post("/api/recorder/recordings/rec-keep-01/import", headers=h,
+                    files={"file": ("a.gpx", _gpx(t0, 200), "application/gpx+xml")})
+    assert r.status_code == 400
+    assert before > 0 and len(recorder_service.load_points(1, "rec-keep-01")) == before

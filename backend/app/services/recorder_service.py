@@ -241,6 +241,12 @@ def _opt_float(v: Any) -> Optional[float]:
 def add_points(user_id: int, rec_id: str, points: list[dict], src: str = "device") -> dict:
     if len(points) > MAX_BATCH:
         raise ValueError(f"Za dużo punktów w jednej paczce (max {MAX_BATCH})")
+    with db() as conn:
+        return _insert_points(conn, user_id, rec_id, points, src)
+
+
+def _insert_points(conn, user_id: int, rec_id: str, points: list[dict], src: str) -> dict:
+    """No limit of their number: an imported file of a whole day has tens of thousands."""
     rows = []
     for p in points:
         t = _norm_t(p.get("t"))
@@ -253,17 +259,16 @@ def add_points(user_id: int, rec_id: str, points: list[dict], src: str = "device
             _opt_float(p.get("acc")), _opt_float(p.get("alt")), _opt_float(p.get("spd")),
             int(off) if isinstance(off, (int, float)) else None, src,
         ))
-    with db() as conn:
-        if not conn.execute("SELECT 1 FROM recordings WHERE id=? AND user_id=?", (rec_id, user_id)).fetchone():
-            raise LookupError("Nie znaleziono rejestracji")
-        before = conn.total_changes
-        conn.executemany(
-            "INSERT OR IGNORE INTO recording_points (user_id, recording_id, t, lat, lon, acc, alt, spd, tz_offset, src)"
-            " VALUES (?,?,?,?,?,?,?,?,?,?)",
-            rows,
-        )
-        inserted = conn.total_changes - before
-        return {"received": len(points), "accepted": len(rows), "inserted": inserted, "stats": _stats(conn, user_id, rec_id)}
+    if not conn.execute("SELECT 1 FROM recordings WHERE id=? AND user_id=?", (rec_id, user_id)).fetchone():
+        raise LookupError("Nie znaleziono rejestracji")
+    before = conn.total_changes
+    conn.executemany(
+        "INSERT OR IGNORE INTO recording_points (user_id, recording_id, t, lat, lon, acc, alt, spd, tz_offset, src)"
+        " VALUES (?,?,?,?,?,?,?,?,?,?)",
+        rows,
+    )
+    inserted = conn.total_changes - before
+    return {"received": len(points), "accepted": len(rows), "inserted": inserted, "stats": _stats(conn, user_id, rec_id)}
 
 
 def load_points(user_id: int, rec_id: str) -> list[dict]:
@@ -433,7 +438,8 @@ def import_track(
             "points": len(pts), "replaced": removed, "at": _now_iso(),
         })
         _save(conn, user_id, rec)
-    result = add_points(user_id, rec_id, pts, src=src)
+        # the same transaction: the replaced fixes go only when the new ones are in
+        result = _insert_points(conn, user_id, rec_id, pts, src)
     return {"source": src, "from": t0, "to": t1, "points": len(pts), "replaced": removed, "stats": result["stats"]}
 
 
