@@ -28,7 +28,7 @@ from typing import Any, Callable, Optional
 
 from ..database import db
 from . import ai_editor_service as editor
-from . import pool_service
+from . import pool_service, web_search
 from .ai_app_sections import RECORD_SECTIONS
 
 HISTORY_MESSAGES = 16
@@ -65,6 +65,8 @@ Questions: answer from the data in the context (knownTravels with their records,
 travelFacts with counted totals per trip, appState). You may compare and add up
 several trips. Quote numbers from the data, never estimate them; when something
 is missing say so. Amounts in travelFacts are in the main currency (appState.mainCurrency).
+Facts about the world (opening hours, prices, timetables) that the data lacks may come
+from a web search when you have one; say which they are.
 A pure question returns "changes": [] and "tasks": [].
 
 Corrections: the person may correct an earlier proposal in the next message. When
@@ -313,10 +315,11 @@ async def answer(user_id: int, thread_id: str, answer_id: str, text: str, upload
     # The history ends before the message being answered.
     past = {**thread, "messages": thread["messages"][:-2]}
     try:
-        draft = await editor.create_ai_draft(
-            user_id, "edit" if travel_id else "auto", travel_id, text, "replace", uploads, purposes, is_admin=is_admin,
-            assistant={"rules": RULES, "history": _history(past),
-                       "context": {"travelFacts": travel_facts(user_id), "selectedTravelId": travel_id}})
+        with web_search.collecting() as web:
+            draft = await editor.create_ai_draft(
+                user_id, "edit" if travel_id else "auto", travel_id, text, "replace", uploads, purposes, is_admin=is_admin,
+                assistant={"rules": RULES, "history": _history(past),
+                           "context": {"travelFacts": travel_facts(user_id), "selectedTravelId": travel_id}})
     except Exception as exc:  # the person sees why and can send again
         message = str(exc) or exc.__class__.__name__
         return _update(user_id, thread_id, lambda th: _message(th, answer_id).update(status="error", error=message))
@@ -338,7 +341,7 @@ async def answer(user_id: int, thread_id: str, answer_id: str, text: str, upload
             proposals=[{"title": c.get("title") or "", "section": c.get("section"), "action": c.get("action")} for c in records],
             appChanges=[{**c, "status": "pending"} for c in others],
             appDraft={k: draft.get(k) for k in ("travelId", "attachments", "sessionId", "mode")} if others else None,
-            tasks=tasks,
+            tasks=tasks, sources=web.sources, webFailed=web.failed,
         )
         if not th.get("travelId") and draft.get("travelId"):
             th["travelId"] = draft.get("travelId")

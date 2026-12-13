@@ -1,11 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Dict, Optional
 
 from ..dependencies import get_admin_user
 from ..services.user_service import User, get_smtp_settings, save_smtp_settings, get_ai_settings, save_ai_settings
 from ..services.ai_editor_service import list_openrouter_models
 from ..services.ai_providers import PROVIDERS, base_setting, key_setting, list_models, providers_overview
+from ..services.web_search import MAX_SEARCHES, settings as web_search_settings
 from ..i18n import t
 
 router = APIRouter(prefix="/api/settings", tags=["settings"])
@@ -35,6 +36,9 @@ class AiSettings(BaseModel):
     ai_recorder_provider: Optional[str] = None
     ai_recorder_model: Optional[str] = None
     ai_recorder_temperature: Optional[float] = None
+    # The model may search the web, at most this many times per call.
+    ai_web_search: Optional[bool] = None
+    ai_web_search_max: Optional[int] = Field(default=None, ge=1, le=MAX_SEARCHES)
     providers: Optional[Dict[str, ProviderSettings]] = None
 
 
@@ -71,6 +75,7 @@ async def test_smtp(_: User = Depends(get_admin_user)):
 async def get_ai(_: User = Depends(get_admin_user)):
     raw = get_ai_settings(mask_secret=False)
     cfg = get_ai_settings(mask_secret=True)
+    web = web_search_settings(raw)
     return {
         "ai_openrouter_api_key": cfg.get("ai_openrouter_api_key", ""),
         "ai_main_provider": cfg.get("ai_main_provider") or "openrouter",
@@ -79,6 +84,8 @@ async def get_ai(_: User = Depends(get_admin_user)):
         "ai_recorder_provider": cfg.get("ai_recorder_provider", ""),
         "ai_recorder_model": cfg.get("ai_recorder_model", ""),
         "ai_recorder_temperature": float(cfg.get("ai_recorder_temperature") or 0.1),
+        "ai_web_search": web["enabled"],
+        "ai_web_search_max": web["max"],
         "apiKeyConfigured": bool(cfg.get("ai_openrouter_api_key")),
         "providers": providers_overview(raw),
     }

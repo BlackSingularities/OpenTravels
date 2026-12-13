@@ -37,6 +37,10 @@ export interface AssistantMessage {
   status?: 'thinking' | 'done' | 'error'
   error?: string
   warnings?: string[]
+  /** Web pages the answer is based on. */
+  sources?: Array<{ url: string; title: string }>
+  /** The provider refused the web search; the answer comes without it. */
+  webFailed?: boolean
   /** The inbox pool the record proposals went to, and their ids. */
   pool?: string | null
   itemIds?: string[]

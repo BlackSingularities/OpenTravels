@@ -565,6 +565,7 @@ async def create_ai_draft(user_id: int, mode: str, travel_id: Optional[str], pro
             {"role": "user", "content": content_parts},
         ],
         "plugins": [{"id": "file-parser", "pdf": {"engine": "mistral-ocr"}}],
+        "web": not incoming,  # never for text from outside (see web_search)
     }
     # Takes up to minutes; the server keeps answering others meanwhile.
     response = await run_in_threadpool(chat, provider, payload)

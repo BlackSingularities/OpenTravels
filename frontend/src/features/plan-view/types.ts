@@ -70,6 +70,8 @@ export interface PlanViewDoc {
   generatedAt?: string
   model?: string
   author?: string
+  /** Web pages the plan is based on. */
+  sources?: Array<{ url: string; title: string }>
   modules: {
     overview?: { title: string; lede: string; highlights: string[]; updatedAt: string }
     days?: PvDay[]

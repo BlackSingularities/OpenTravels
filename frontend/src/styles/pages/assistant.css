@@ -33,6 +33,7 @@
     background: var(--surface-2); border-inline-end: 1px solid var(--rule-soft);
   }
   .as-side-scroll { display: flex; flex-direction: column; gap: var(--s-5); flex: 1; min-height: 0; padding: var(--s-3); overflow-y: auto; }
+  .as-side-scroll > * { flex: none; }
   .as-new, .as-clear {
     display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 0 10px;
     border: 0; border-radius: var(--r-md); background: none;
@@ -76,6 +77,7 @@
   .as-text { font-size: var(--fs-md); line-height: 1.65; overflow-wrap: anywhere; }
   .as-travel { justify-self: start; font-size: var(--fs-xs); font-weight: 700; color: var(--copper-ink); text-decoration: none; }
   .as-travel:hover { text-decoration: underline; }
+  .as-web-failed { padding: 0; }
   .as-msg-tools { display: flex; gap: 2px; margin: -6px 0 0 -6px; }
   .as-thinking { display: flex; align-items: center; gap: 10px; margin: 0; font-size: var(--fs-md); color: var(--ink-3); }
   .as-dots { display: inline-flex; gap: 4px; }

@@ -14,6 +14,7 @@ from typing import Any, Optional
 from ..database import db
 from . import app_schema, editor_service
 from . import external_context_service as ext
+from . import web_search
 from .currency_service import currency_service
 from .geocoding_service import geocoding_service
 from .openrouter_client import complete_json
@@ -289,13 +290,15 @@ def generate_plan(user_id: int, request: dict) -> dict:
     profile = build_style_profile(user_id)
     context = _destination_context(request)
 
-    parsed, model = complete_json(
-        _SYSTEM_PROMPT,
-        _build_prompt(request, profile, context, day_count, start, end),
-        max_tokens=32000,
-        usage_user_id=user_id,
-        usage_operation="planner_generate",
-    )
+    with web_search.collecting() as web:
+        parsed, model = complete_json(
+            _SYSTEM_PROMPT,
+            _build_prompt(request, profile, context, day_count, start, end),
+            max_tokens=32000,
+            usage_user_id=user_id,
+            usage_operation="planner_generate",
+            web=True,
+        )
 
     plan = dict(parsed)
     meta = plan.setdefault("meta", {})
@@ -315,7 +318,7 @@ def generate_plan(user_id: int, request: dict) -> dict:
     plan["coordinates"] = context.get("coordinates")
     plan["request"] = request
     plan["styleProfile"] = profile
-    plan["sources"] = context.get("sources") or []
+    plan["sources"] = [*(context.get("sources") or []), *web.entries()]
 
     save_plan(user_id, plan)
     return plan
@@ -352,9 +355,12 @@ def regenerate_section(user_id: int, plan_id: str, section: str, instruction: st
         f"Kształt sekcji jest taki, jak w pełnym schemacie planu ({day_count} dni):\n" + _plan_schema(day_count),
     ])
 
-    parsed, model = complete_json(_SYSTEM_PROMPT, prompt, max_tokens=20000, usage_user_id=user_id, usage_operation="planner_regenerate")
+    with web_search.collecting() as web:
+        parsed, model = complete_json(_SYSTEM_PROMPT, prompt, max_tokens=20000, usage_user_id=user_id, usage_operation="planner_regenerate", web=True)
     if section in parsed:
         plan[section] = parsed[section]
+        known = {s.get("url") for s in plan.get("sources") or []}
+        plan["sources"] = [*(plan.get("sources") or []), *(s for s in web.entries() if s["url"] not in known)]
         plan.setdefault("meta", {})["generatedBy"] = model
         save_plan(user_id, plan, plan_id)
     return plan

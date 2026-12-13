@@ -28,7 +28,7 @@ def test_local_provider_needs_no_key(monkeypatch):
 def test_openai_compatible_drops_openrouter_extensions(monkeypatch):
     sent = {}
 
-    def fake_http(url, headers, payload=None, method="GET", label="AI"):
+    def fake_http(url, headers, payload=None, method="GET", label="AI", timeout=0):
         sent.update(url=url, headers=headers, payload=payload)
         return {"choices": [{"message": {"content": "{}"}}]}
 
@@ -47,7 +47,7 @@ def test_openai_compatible_drops_openrouter_extensions(monkeypatch):
 def test_anthropic_adapter_converts_both_ways(monkeypatch):
     sent = {}
 
-    def fake_http(url, headers, payload=None, method="GET", label="AI"):
+    def fake_http(url, headers, payload=None, method="GET", label="AI", timeout=0):
         sent.update(url=url, headers=headers, payload=payload)
         return {"content": [{"type": "text", "text": '{"ok": true}'}], "stop_reason": "max_tokens",
                 "usage": {"input_tokens": 10, "output_tokens": 5}, "model": "claude-x"}

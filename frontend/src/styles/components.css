@@ -624,4 +624,12 @@
   .note-facts > div { min-width: 0; max-width: 100%; }
   .note-facts dt { display: flex; align-items: center; gap: 6px; font-size: var(--fs-2xs); color: var(--ink-3); }
   .note-facts dd { margin: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+
+  /* web pages an AI answer is based on */
+  .web-sources { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--fs-xs); }
+  .web-sources__label { display: inline-flex; align-items: center; gap: 6px; margin-inline-end: 4px; color: var(--ink-3); }
+  .web-sources a { display: inline-flex; gap: 6px; max-width: 280px; padding: 4px 10px; border-radius: var(--r-pill); background: var(--fill); color: var(--ink-2); text-decoration: none; }
+  .web-sources a:hover { background: var(--fill-strong); color: var(--ink); }
+  .web-sources b { flex: none; font-weight: 650; color: var(--ink); }
+  .web-sources a span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 }

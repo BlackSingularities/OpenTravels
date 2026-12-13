@@ -27,9 +27,11 @@ import math
 import re
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+from . import web_search
 from .text_style import plain_dashes
 
 ITEM_KINDS = ("transport", "flight", "stay", "sight", "activity", "free", "note")
@@ -298,6 +300,8 @@ def clean_view(raw: Any) -> Dict[str, Any]:
                 items.append({"tone": t.get("tone") if t.get("tone") in TONES else "info", "text": _s(t.get("text"), 1500)})
         out_mods["tips"] = {"items": items, "updatedAt": _s(tips.get("updatedAt"), 40) or _now()}
     view: Dict[str, Any] = {"version": 1, "party": _clean_party(raw.get("party")), "modules": out_mods}
+    if sources := web_search.clean_sources([s for s in raw["sources"] if isinstance(s, dict)] if isinstance(raw.get("sources"), list) else []):
+        view["sources"] = sources[:40]
     for key in ("generatedAt", "model", "author"):
         if raw.get(key):
             view[key] = _s(raw.get(key), 80)
@@ -499,7 +503,7 @@ def _ai(system: str, prompt: str, user_id: int, images: Optional[List[str]] = No
     content: Any = prompt
     if images:
         content = [{"type": "text", "text": prompt}] + [{"type": "image_url", "image_url": {"url": u}} for u in images]
-    parsed, model = complete_json(system, content, max_tokens=16000, usage_user_id=user_id, usage_operation=op)
+    parsed, model = complete_json(system, content, max_tokens=16000, usage_user_id=user_id, usage_operation=op, web=True)
     return (parsed if isinstance(parsed, dict) else {}), model
 
 
@@ -684,19 +688,26 @@ def generate(user_id: int, travel_id: str, scope: str = "all", geocode: Optional
     day_fn = runner or generate_day
     images = _scratch_images(travel)
     model = ""
+    # A whole new plan starts its list of web pages afresh; one part adds to it.
+    pages = [] if scope == "all" else list(view.get("sources") or [])
 
     if scope == "all" or scope.startswith("day:"):
         targets = facts["travel"]["days"] if scope == "all" else [scope[4:]]
         for d in targets:
             if not _DATE.match(d):
                 raise ValueError("Nieprawidłowa data dnia.")
-        with ThreadPoolExecutor(max_workers=4) as pool:
-            results = list(pool.map(lambda d: day_fn(user_id, travel, facts, d, old_days.get(d), scratch, images, geocode), targets))
+        with web_search.collecting() as web, ThreadPoolExecutor(max_workers=4) as pool:
+            # each worker runs in a copy of this context: the language and the collected web pages
+            jobs = [pool.submit(copy_context().run, day_fn, user_id, travel, facts, d, old_days.get(d), scratch, images, geocode) for d in targets]
+            results = [job.result() for job in jobs]
+        pages += web.sources
         for day, model in results:
             old_days[day["date"]] = day
         view["modules"]["days"] = [old_days[k] for k in sorted(old_days)]
     if scope in ("all", "frame"):
-        data, model = generate_frame(user_id, facts, view["modules"].get("days") or [], scratch)
+        with web_search.collecting() as web:
+            data, model = generate_frame(user_id, facts, view["modules"].get("days") or [], scratch)
+        pages += web.sources
         stamp = _now()
         if isinstance(data.get("overview"), dict):
             view["modules"]["overview"] = {**data["overview"], "updatedAt": stamp}
@@ -716,6 +727,7 @@ def generate(user_id: int, travel_id: str, scope: str = "all", geocode: Optional
     if model:
         view["model"] = model
     view["author"] = "ai"
+    view["sources"] = pages
     return save_view(user_id, travel_id, view, keep_previous=True)
 
 

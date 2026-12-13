@@ -21,6 +21,7 @@ from typing import Any, Optional
 
 from ..database import db
 from . import external_context_service as ext
+from . import web_search
 from .canonical import effective_checkin, effective_checkout, visited_cities
 from .currency_service import currency_service
 from .data_service import get_data_service
@@ -358,7 +359,7 @@ def _generate_places(metrics: dict, travel: dict, only_city: Optional[str] = Non
             "Zwróć obiekt JSON dokładnie w tym kształcie (jedno miasto, lista jednoelementowa):\n" + _places_schema(),
         ])
 
-        parsed, model_used = complete_json(_SYSTEM_PROMPT, prompt, max_tokens=16000, usage_user_id=user_id, usage_operation="summary_generate")
+        parsed, model_used = complete_json(_SYSTEM_PROMPT, prompt, max_tokens=16000, usage_user_id=user_id, usage_operation="summary_generate", web=True)
         for place in parsed.get("places") or []:
             place.setdefault("city", city["city"])
             place.setdefault("country", city.get("country") or country_fallback)
@@ -427,9 +428,10 @@ def generate_summary(user_id: int, travel_id: str, scope: str = "all", city: Opt
     model_used: Optional[str] = None
 
     if scope in ("all", "places"):
-        places, place_sources, model_used = _generate_places(metrics, travel, only_city=city)
+        with web_search.collecting() as web:
+            places, place_sources, model_used = _generate_places(metrics, travel, only_city=city)
         result["places"] = places
-        sources.extend(place_sources)
+        sources.extend([*place_sources, *web.entries()])
 
     if scope in ("all", "climate"):
         climate, climate_sources = _generate_climate(metrics, travel)
@@ -459,7 +461,9 @@ def generate_summary(user_id: int, travel_id: str, scope: str = "all", city: Opt
             "Fakty o krajach (angielski):\n" + json.dumps(country_facts, ensure_ascii=False)[:8000],
             "Zwróć obiekt JSON dokładnie w tym kształcie:\n" + _rest_schema(),
         ])
-        parsed, model_used = complete_json(_SYSTEM_PROMPT, prompt, max_tokens=24000, usage_user_id=user_id, usage_operation="summary_generate")
+        with web_search.collecting() as web:
+            parsed, model_used = complete_json(_SYSTEM_PROMPT, prompt, max_tokens=24000, usage_user_id=user_id, usage_operation="summary_generate", web=True)
+        sources.extend(web.entries())
 
         wanted = {
             "narrative": ("headline", "lead", "narrative", "phases", "route"),

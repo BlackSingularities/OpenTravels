@@ -18,6 +18,7 @@ import { queryKeys } from '../../config/queryKeys'
 import { mediaUrl } from '../../config/env'
 import { useEntityModal } from '../../stores/entityModalStore'
 import MarkdownText from '../../components/ui/MarkdownText'
+import WebSources from '../../components/ui/WebSources'
 import type { PlanViewDoc, PvBooking, PvDay, PvFacts, PvItem, PvMode } from './types'
 import {
   MODE_LABEL, bookedCosts, budget, itemMode, itemTotal, km, longDate, minutes, money, progress, routeStrip, shortDate, weekday,
@@ -152,6 +153,7 @@ export default function PlanView({ travelId, editable = false, onOpenScratchpad 
       </aside>
     </div>
     {view.generatedAt && <p className="tpv-foot">{t('Plan ułożony')} {new Date(view.generatedAt).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })}{view.model ? ` · ${view.model}` : ''}. {t('Ceny i rozkłady to stan z planowania — sprawdź je przed wyjazdem.')}</p>}
+    {!!view.sources?.length && <WebSources sources={view.sources} />}
     {executing && <ExecuteDialog travelId={travelId} item={executing} onClose={() => setExecuting(null)} onDone={v => { setView(v); setExecuting(null) }} />}
   </section>
 }

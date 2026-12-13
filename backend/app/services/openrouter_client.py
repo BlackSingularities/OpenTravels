@@ -20,7 +20,8 @@ MIN_USABLE_MAX_TOKENS = 2000
 _AFFORDABLE_TOKENS_RE = re.compile(r"can only afford (\d+)")
 
 
-def json_request(url: str, api_key: Optional[str] = None, payload: Optional[dict] = None, method: str = "GET") -> dict:
+def json_request(url: str, api_key: Optional[str] = None, payload: Optional[dict] = None, method: str = "GET",
+                 timeout: int = REQUEST_TIMEOUT_SECONDS) -> dict:
     headers = {
         "Content-Type": "application/json",
         "X-OpenRouter-Title": "Travels 2.0 AI Editor",
@@ -30,21 +31,21 @@ def json_request(url: str, api_key: Optional[str] = None, payload: Optional[dict
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
     req = request.Request(url, data=data, headers=headers, method=method)
     try:
-        with request.urlopen(req, timeout=REQUEST_TIMEOUT_SECONDS) as resp:
+        with request.urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")
         raise RuntimeError(f"OpenRouter error {exc.code}: {detail}") from exc
 
 
-def chat_completion(payload: dict, api_key: str, base: str = OPENROUTER_API) -> dict:
+def chat_completion(payload: dict, api_key: str, base: str = OPENROUTER_API, timeout: int = REQUEST_TIMEOUT_SECONDS) -> dict:
     """Call OpenRouter chat completions, auto-shrinking max_tokens once if the
     account's credit balance can't cover the requested amount — this is a
     balance issue, not a "too much data" issue, so retrying smaller usually
     still produces a usable (if shorter) draft instead of hard failing."""
     url = f"{base.rstrip('/')}/chat/completions"
     try:
-        return json_request(url, api_key, payload, "POST")
+        return json_request(url, api_key, payload, "POST", timeout)
     except RuntimeError as exc:
         detail = str(exc)
         if "OpenRouter error 402" not in detail:
@@ -57,7 +58,7 @@ def chat_completion(payload: dict, api_key: str, base: str = OPENROUTER_API) -> 
                 "danych, tylko limitu kredytów. Doładuj konto na https://openrouter.ai/settings/credits."
             ) from exc
         retry_payload = {**payload, "max_tokens": affordable - 200}
-        return json_request(url, api_key, retry_payload, "POST")
+        return json_request(url, api_key, retry_payload, "POST", timeout)
 
 
 def setting_float(value: Any, default: float) -> float:
@@ -222,10 +223,12 @@ def complete_json(
     usage_user_id: Optional[int] = None,
     usage_operation: str = "ai",
     feature: Optional[str] = None,
+    web: bool = False,
 ) -> tuple[dict, str]:
     """Ask the configured model for one JSON object. Returns (parsed, model_id).
 
-    ``feature`` selects a per-feature slot (provider + model) from ai_providers."""
+    ``feature`` selects a per-feature slot (provider + model) from ai_providers.
+    ``web`` lets the model search the web when the administrator allowed it (see web_search)."""
     from .ai_providers import chat
     from .text_style import NO_DASH_RULE
 
@@ -240,6 +243,7 @@ def complete_json(
             {"role": "system", "content": f"{system_prompt}\n\n{NO_DASH_RULE}"},
             {"role": "user", "content": user_prompt},
         ],
+        "web": web,
     }
     response = chat(provider, payload)
     if usage_user_id is not None:

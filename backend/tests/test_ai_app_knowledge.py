@@ -99,7 +99,7 @@ def _read_keys(*funcs) -> set:
 
 
 # keys a validator reads that are server bookkeeping, not something to edit
-_INTERNAL = {"modules", "items", "updatedAt", "generatedAt", "model", "author", "url", "caption", "token", "cells"}
+_INTERNAL = {"modules", "items", "updatedAt", "generatedAt", "model", "author", "sources", "url", "caption", "token", "cells"}
 
 
 @pytest.mark.parametrize("section,keys", [

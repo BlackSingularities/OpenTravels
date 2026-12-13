@@ -5,6 +5,7 @@ import { assistantApi, type AppChange, type AssistantMessage, type AssistantTask
 import { ArrowDown, ArrowUp, CalendarDays, Check, Copy, Loader2, Paperclip, Plus, Route, Sparkles, Ticket, Undo2, Wallet, X } from '../../components/icons/symbols'
 import { FilterPill } from '../../components/ui/FilterBar'
 import MarkdownText from '../../components/ui/MarkdownText'
+import WebSources from '../../components/ui/WebSources'
 import { SECTION_LABELS, type EntitySection } from '../../config/entityFields'
 import { queryKeys } from '../../config/queryKeys'
 import { t, tn } from '../../i18n'
@@ -192,6 +193,8 @@ function Message({ message, thread, travels, onOpenInbox, onError }: {
             {travel && <Link className="as-travel" to={`/travel/${travel.id}`}>{travel.name}</Link>}
             <MarkdownText text={message.text || t('Gotowe.')} className="as-text" />
             {!!message.warnings?.length && <ul className="as-warnings">{message.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>}
+            {!!message.sources?.length && <WebSources sources={message.sources} />}
+            {message.webFailed && <p className="as-muted as-web-failed">{t('Dostawca AI odrzucił wyszukiwanie w internecie, więc odpowiedź powstała bez niego.')}</p>}
             <Proposals message={message} thread={thread} onOpenInbox={onOpenInbox} />
             <AppChanges message={message} thread={thread} onError={onError} />
             <Tasks message={message} thread={thread} onOpenInbox={onOpenInbox} onError={onError} />

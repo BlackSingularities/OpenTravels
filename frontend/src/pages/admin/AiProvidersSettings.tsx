@@ -18,6 +18,7 @@ interface ProviderRow {
   hint?: string | null
   ready: boolean
   files: boolean
+  web: boolean
 }
 
 interface AiConfig {
@@ -27,6 +28,8 @@ interface AiConfig {
   ai_recorder_provider: string
   ai_recorder_model: string
   ai_recorder_temperature: number
+  ai_web_search: boolean
+  ai_web_search_max: number
   providers: ProviderRow[]
 }
 
@@ -45,11 +48,13 @@ export default function AiProvidersSettings() {
   const [bases, setBases] = useState<Record<string, string>>({})
   const [clear, setClear] = useState<Record<string, boolean>>({})
   const [slots, setSlots] = useState<Record<Slot, { provider: string; model: string; temperature: string }> | null>(null)
+  const [web, setWeb] = useState({ on: false, max: '3' })
   const [pickFor, setPickFor] = useState<Slot>('main')
   const [modelQuery, setModelQuery] = useState('')
   const [showAll, setShowAll] = useState(false)
 
   if (ai && !slots) {
+    setWeb({ on: ai.ai_web_search, max: String(ai.ai_web_search_max) })
     setSlots({
       main: { provider: ai.ai_main_provider || 'openrouter', model: ai.ai_openrouter_model || '', temperature: String(ai.ai_openrouter_temperature ?? 0.2) },
       recorder: { provider: ai.ai_recorder_provider || '', model: ai.ai_recorder_model || '', temperature: String(ai.ai_recorder_temperature ?? 0.1) },
@@ -87,6 +92,8 @@ export default function AiProvidersSettings() {
         ai_recorder_provider: slots!.recorder.provider,
         ai_recorder_model: slots!.recorder.model.trim(),
         ai_recorder_temperature: parseFloat(slots!.recorder.temperature) || 0.1,
+        ai_web_search: web.on,
+        ai_web_search_max: Math.min(10, Math.max(1, Math.round(Number(web.max)) || 3)),
         providers: providerPatch,
       })
     },
@@ -145,6 +152,7 @@ export default function AiProvidersSettings() {
                     <div className="adm-ai-meta">
                       <span>{p.kind === 'anthropic' ? 'API Messages (natywne)' : 'API zgodne z OpenAI'}</span>
                       <span>{p.files ? t('obrazy i PDF') : t('obrazy; PDF pomijane')}</span>
+                      {p.web && <span>{t('wyszukiwanie w internecie')}</span>}
                     </div>
                   )}
                 </div>
@@ -203,6 +211,25 @@ export default function AiProvidersSettings() {
               </fieldset>
             )
           })}
+
+          <fieldset className="adm-ai-slot">
+            <legend>{t('Wyszukiwanie w internecie')}</legend>
+            <p className="adm-hint">
+              {t('Model szuka sam i tylko wtedy, gdy odpowiedź zależy od czegoś, czego nie ma w danych i co się zmienia, np. godzin otwarcia, cen albo rozkładów. Dotyczy Asystenta, planów i podsumowań. Maile są zawsze czytane bez internetu. Każde wyszukiwanie jest płatne u dostawcy, zwykle około 1 centa.')}
+            </p>
+            <div className="adm-form-grid">
+              <label className="adm-ai-check">
+                <input type="checkbox" checked={web.on} onChange={e => setWeb(w => ({ ...w, on: e.target.checked }))} /> {t('Pozwól modelowi szukać w internecie')}
+              </label>
+              <label className="field">
+                <span className="field-label">{t('Najwięcej wyszukiwań na jedno zapytanie do modelu')}</span>
+                <input type="number" min="1" max="10" step="1" value={web.max} disabled={!web.on} onChange={e => setWeb(w => ({ ...w, max: e.target.value }))} />
+              </label>
+            </div>
+            {web.on && !byId[slots.main.provider]?.web && (
+              <p className="adm-notice">{t('{provider} nie ma tu wyszukiwania. Działa z dostawcami: {list}.', { provider: byId[slots.main.provider]?.label ?? '', list: providers.filter(p => p.web).map(p => p.label).join(', ') })}</p>
+            )}
+          </fieldset>
 
           {modelError && <p className="adm-notice" role="alert">{modelError}</p>}
           {list.length > 0 && (

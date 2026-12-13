@@ -12,13 +12,17 @@ Settings (``app_settings``, ``ai_*`` keys, API keys encrypted at rest):
   ``ai_openrouter_temperature`` — legacy names kept so existing installs keep
   working) and the recorder slot (``ai_recorder_provider`` / ``_model`` /
   ``_temperature``; an empty model falls back to the main slot).
+* ``ai_web_search`` / ``ai_web_search_max``: whether the model may search the web
+  and how many times per call (see ``web_search``).
 """
 from __future__ import annotations
 
 import json
+import re
 from typing import Any, Optional
 from urllib import error, request
 
+from . import web_search
 from .user_service import get_ai_settings
 
 REQUEST_TIMEOUT_SECONDS = 120
@@ -26,11 +30,11 @@ REQUEST_TIMEOUT_SECONDS = 120
 # kind: "openai" = OpenAI-compatible /chat/completions; "anthropic" = Messages API.
 PROVIDERS: dict[str, dict[str, Any]] = {
     "openrouter": {"label": "OpenRouter", "kind": "openai", "base": "https://openrouter.ai/api/v1",
-                   "docs": "https://openrouter.ai/keys", "files": True},
+                   "docs": "https://openrouter.ai/keys", "files": True, "web": True},
     "openai": {"label": "OpenAI", "kind": "openai", "base": "https://api.openai.com/v1",
                "docs": "https://platform.openai.com/api-keys"},
     "anthropic": {"label": "Anthropic (Claude)", "kind": "anthropic", "base": "https://api.anthropic.com/v1",
-                  "docs": "https://console.anthropic.com/settings/keys", "files": True},
+                  "docs": "https://console.anthropic.com/settings/keys", "files": True, "web": True},
     "google": {"label": "Google Gemini", "kind": "openai", "base": "https://generativelanguage.googleapis.com/v1beta/openai",
                "docs": "https://aistudio.google.com/apikey"},
     "mistral": {"label": "Mistral", "kind": "openai", "base": "https://api.mistral.ai/v1",
@@ -113,16 +117,17 @@ def resolve(feature: str = "main") -> dict:
     p = provider_config(pid, cfg)
     if not model or not is_ready(p):
         raise ValueError("AI settings are not configured")
-    return {**p, "model": model, "temperature": temperature}
+    return {**p, "model": model, "temperature": temperature, "webSearch": web_search.settings(cfg)}
 
 
 # ── HTTP ────────────────────────────────────────────────────────────────────
 
-def _http(url: str, headers: dict, payload: Optional[dict] = None, method: str = "GET", label: str = "AI") -> dict:
+def _http(url: str, headers: dict, payload: Optional[dict] = None, method: str = "GET", label: str = "AI",
+          timeout: int = REQUEST_TIMEOUT_SECONDS) -> dict:
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
     req = request.Request(url, data=data, headers={"Content-Type": "application/json", **headers}, method=method)
     try:
-        with request.urlopen(req, timeout=REQUEST_TIMEOUT_SECONDS) as resp:
+        with request.urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")
@@ -173,13 +178,39 @@ def _with_language(payload: dict) -> dict:
 def chat(p: dict, payload: dict) -> dict:
     """Send an OpenAI-style payload to provider ``p`` (from ``resolve``)."""
     payload = _with_language({**payload, "model": payload.get("model") or p["model"]})
+    wants_web = bool(payload.pop("web", False))
+    web = p.get("webSearch") or {}
+    if wants_web and web.get("enabled") and p.get("web"):
+        try:
+            response = _send(p, web_search.with_guidance(payload, web["max"]), web["max"])
+            web_search.record(response)
+            return response
+        except RuntimeError as exc:
+            # A model, region or account without search must not break the feature itself.
+            if not re.search(r"error (400|403|404|422)\b", str(exc)):
+                raise
+            response = _send(p, payload)
+            web_search.record_failure(str(exc))
+            return response
+    return _send(p, payload)
+
+
+def _send(p: dict, payload: dict, searches: int = 0) -> dict:
+    """One provider call; ``searches`` > 0 gives the model the provider's web search."""
+    payload = dict(payload)
     if payload.get("temperature") is None and p.get("temperature") is not None:
         payload["temperature"] = p["temperature"]
     if p["kind"] == "anthropic":
-        return _anthropic_chat(p, payload)
+        return _anthropic_chat(p, payload, searches)
     if p["id"] == "openrouter":
         from .openrouter_client import chat_completion
-        return chat_completion(payload, p["apiKey"], base=p["base"])
+        if not searches:
+            return chat_completion(payload, p["apiKey"], base=p["base"])
+        payload["tools"] = [*(payload.get("tools") or []), {"type": "openrouter:web_search", "parameters": {
+            "max_uses": searches, "max_results": 5, "max_total_results": 5 * searches}}]
+        response = chat_completion(payload, p["apiKey"], base=p["base"], timeout=web_search.TIMEOUT_SECONDS)
+        message = (response.get("choices") or [{}])[0].get("message") or {}
+        return {**response, "sources": web_search.citations(message)}
     body = {k: v for k, v in payload.items() if k != "plugins"}  # OpenRouter-only extension
     if not p.get("files"):
         body["messages"] = [_inline_files_as_text(m) for m in body.get("messages") or []]
@@ -244,7 +275,7 @@ def _to_anthropic_content(content: Any) -> Any:
     return out
 
 
-def _anthropic_chat(p: dict, payload: dict) -> dict:
+def _anthropic_chat(p: dict, payload: dict, searches: int = 0) -> dict:
     system = "\n\n".join(
         m["content"] if isinstance(m.get("content"), str) else json.dumps(m.get("content"))
         for m in payload.get("messages") or [] if m.get("role") == "system"
@@ -264,9 +295,28 @@ def _anthropic_chat(p: dict, payload: dict) -> dict:
         body["system"] = system
     if payload.get("temperature") is not None:
         body["temperature"] = min(max(float(payload["temperature"]), 0.0), 1.0)
-    resp = _http(f"{p['base']}/messages", _anthropic_headers(p), body, "POST", p["label"])
-    text = "".join(block.get("text") or "" for block in resp.get("content") or [] if block.get("type") == "text")
-    usage = resp.get("usage") or {}
+    if searches:
+        # The basic version works on every model and runs no code of its own.
+        body["tools"] = [{"type": "web_search_20250305", "name": "web_search", "max_uses": searches}]
+    resp = _anthropic_send(p, body, bool(searches))
+    blocks = list(resp.get("content") or [])
+    tokens = [resp.get("usage") or {}]
+    # A long search pauses the turn; sending the answer back unchanged continues it.
+    for _ in range(4):
+        if resp.get("stop_reason") != "pause_turn":
+            break
+        body["messages"] = [*messages, {"role": "assistant", "content": blocks}]
+        resp = _anthropic_send(p, body, True)
+        blocks += resp.get("content") or []
+        tokens.append(resp.get("usage") or {})
+    # What the model says between searches is not part of the answer.
+    last = max((i for i, b in enumerate(blocks) if b.get("type") == "web_search_tool_result"), default=-1)
+    final = [b for b in blocks[last + 1:] if b.get("type") == "text"]
+    text = "".join(b.get("text") or "" for b in final)
+    cited = [c for b in final for c in b.get("citations") or []]
+    # A failed search has one error object in place of the list of results.
+    read = [r for b in blocks if b.get("type") == "web_search_tool_result" and isinstance(b.get("content"), list) for r in b["content"]]
+    usage = {k: sum(int(u.get(k) or 0) for u in tokens) for k in ("input_tokens", "output_tokens")}
     return {
         "choices": [{
             "message": {"role": "assistant", "content": text},
@@ -274,7 +324,21 @@ def _anthropic_chat(p: dict, payload: dict) -> dict:
         }],
         "usage": {"prompt_tokens": usage.get("input_tokens"), "completion_tokens": usage.get("output_tokens")},
         "model": resp.get("model"),
+        "sources": web_search.clean_sources(cited or read[:web_search.READ_PAGES]),
     }
+
+
+def _anthropic_send(p: dict, body: dict, searching: bool = False) -> dict:
+    url, headers = f"{p['base']}/messages", _anthropic_headers(p)
+    timeout = web_search.TIMEOUT_SECONDS if searching else REQUEST_TIMEOUT_SECONDS
+    try:
+        return _http(url, headers, body, "POST", p["label"], timeout)
+    except RuntimeError as exc:
+        # Newer Claude models take no temperature.
+        if "error 400" in str(exc) and "temperature" in str(exc) and "temperature" in body:
+            body.pop("temperature")
+            return _http(url, headers, body, "POST", p["label"], timeout)
+        raise
 
 
 # ── model lists ─────────────────────────────────────────────────────────────
@@ -329,5 +393,6 @@ def providers_overview(cfg: Optional[dict] = None) -> list[dict]:
             "hint": meta.get("hint"),
             "ready": is_ready(p),
             "files": bool(meta.get("files")),
+            "web": bool(meta.get("web")),
         })
     return out
