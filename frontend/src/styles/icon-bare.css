@@ -71,5 +71,5 @@
 
   /* icons on a map never move: no air, wheels, road or rays, whatever draws them */
   .leaflet-container .vehicle-cues { display: none; }
-  .leaflet-container :is(svg, svg *) { animation: none; }
+  .leaflet-container .leaflet-marker-pane :is(svg, svg *) { animation: none; }
 }
