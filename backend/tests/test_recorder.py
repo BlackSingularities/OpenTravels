@@ -298,3 +298,47 @@ def test_recordings_waiting_for_review_share_the_inbox(client: TestClient, admin
     assert client.post("/api/recorder/recordings/rec-inbox-0001/apply", headers=h, json={}).json()["ok"]
     assert all(r["id"] != "rec-inbox-0001" for r in client.get("/api/pool", headers=h).json()["recordings"])
     assert travel_id not in client.get("/api/pool/count", headers=h).json()["pools"]
+
+
+def _draft_leg(key, start, end, km, mode="car"):
+    return {"key": key, "index": int(key[1:]), "kind": "move", "mode": mode, "modeConfidence": 0.6,
+            "start": start, "end": end, "startLocal": f"2026-07-19T{start // 3600:02d}:{start % 3600 // 60:02d}",
+            "endLocal": f"2026-07-19T{end // 3600:02d}:{end % 3600 // 60:02d}", "tz": "UTC", "tzEnd": "UTC",
+            "fromCoord": [51.0, -114.0], "toCoord": [51.2, -115.5], "distanceKm": km,
+            "durationMin": (end - start) // 60, "avgKmh": 80, "p85Kmh": 90, "maxKmh": 110, "pointCount": 100,
+            "noteIds": [], "photoIds": [], "accepted": True}
+
+
+def test_merge_legs_through_a_technical_stop(client: TestClient, admin_token: str):
+    from app.database import db
+    from app.services import recorder_service as rs
+    h = {"Authorization": f"Bearer {admin_token}"}
+    client.post("/api/recorder/recordings", headers=h, json={"id": "rec-merge-01"})
+    uid = client.get("/api/auth/me", headers=h).json()["id"]
+    stop = {"key": "s1", "index": 1, "kind": "stop", "start": 36000, "end": 37200, "startLocal": "2026-07-19T10:00",
+            "endLocal": "2026-07-19T10:20", "center": [51.1, -114.8], "durationMin": 20, "pointCount": 20,
+            "noteIds": ["n1"], "photoIds": [], "accepted": False}
+    items = [_draft_leg("s0", 30000, 36000, 147.8), stop, _draft_leg("s2", 37200, 39000, 38.3)]
+    with db() as conn:
+        rec = rs._load(conn, uid, "rec-merge-01")
+        rec["draft"] = {"items": items, "extras": [{"key": "x0", "afterKey": "s1", "entity": "purchase", "data": {}}], "geotags": []}
+        rs._save(conn, uid, rec)
+
+    r = client.post("/api/recorder/recordings/rec-merge-01/merge", headers=h, json={"from": "s0", "to": "s2"})
+    assert r.status_code == 200, r.text
+    draft = r.json()
+    assert [it["key"] for it in draft["items"]] == ["s0"]
+    leg = draft["items"][0]
+    assert leg["distanceKm"] == 186.1 and leg["endLocal"] == "2026-07-19T10:50" and leg["stopsInside"] == 1
+    assert leg["noteIds"] == ["n1"] and leg["proposal"]["entity"] == "carTrip"
+    assert draft["extras"][0]["afterKey"] == "s0"
+
+    r = client.post("/api/recorder/recordings/rec-merge-01/merge", headers=h, json={"split": "s0"})
+    assert [it["key"] for it in r.json()["items"]] == ["s0", "s1", "s2"]
+
+    items[1] = {**stop, "kind": "stay"}
+    with db() as conn:
+        rec = rs._load(conn, uid, "rec-merge-01")
+        rec["draft"]["items"] = items
+        rs._save(conn, uid, rec)
+    assert client.post("/api/recorder/recordings/rec-merge-01/merge", headers=h, json={"from": "s0", "to": "s2"}).status_code == 400

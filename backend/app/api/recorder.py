@@ -192,6 +192,20 @@ async def analyze(
         raise HTTPException(502, str(exc))
 
 
+@router.post("/recordings/{rec_id}/merge")
+async def merge(rec_id: str, body: Dict[str, Any] = Body(default={}), current_user: User = Depends(get_current_user)):
+    """Join legs ``from``..``to`` of the draft into one (a technical stop between them);
+    ``{"split": key}`` puts a merged leg's parts back."""
+    try:
+        if body.get("split"):
+            return svc.split_move(_uid(current_user), rec_id, str(body["split"]))
+        return svc.merge_moves(_uid(current_user), rec_id, str(body.get("from") or ""), str(body.get("to") or ""))
+    except LookupError:
+        _not_found()
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+
+
 @router.post("/recordings/{rec_id}/apply")
 async def apply(rec_id: str, body: Dict[str, Any] = Body(default={}), current_user: User = Depends(get_current_user)):
     try:

@@ -19,6 +19,9 @@ export const recorderApi = {
   track: (id: string): Promise<TrackPoint[]> => client.get(`/recorder/recordings/${id}/track`).then(r => r.data),
   analyze: (id: string, ai: boolean): Promise<RecordingDraft> =>
     client.post(`/recorder/recordings/${id}/analyze`, { ai }, { timeout: 300_000 }).then(r => r.data),
+  /** Join legs from..to through the stops between them into one; split puts a joined leg back. */
+  merge: (id: string, body: { from: string; to: string } | { split: string }): Promise<RecordingDraft> =>
+    client.post(`/recorder/recordings/${id}/merge`, body).then(r => r.data),
   apply: (id: string, body: ApplyBody): Promise<ApplyResult> =>
     client.post(`/recorder/recordings/${id}/apply`, body).then(r => r.data),
   importTrack: (id: string, file: File, opts: { start?: string; end?: string; replace: boolean }) => {

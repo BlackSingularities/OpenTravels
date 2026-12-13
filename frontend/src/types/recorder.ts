@@ -73,6 +73,9 @@ export interface DraftItem {
   noteIds: string[]
   photoIds: string[]
   applied?: { entity: string; id: string; action: string } | null
+  /** a leg joined through technical stops: how many stops it swallowed, and its parts */
+  stopsInside?: number
+  mergedFrom?: DraftItem[]
 }
 
 export interface DraftExtra {

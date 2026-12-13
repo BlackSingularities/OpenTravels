@@ -192,6 +192,31 @@ export default function RecordingPage() {
     mutationFn: () => recorderApi.remove(recordingId),
     onSuccess: () => { invalidate(); navigate('/assistant?panel=inbox') },
   })
+  // A stop between two legs (no stay, nothing saved or matched) can be a technical stop:
+  // the two legs and everything between them become one leg.
+  const mergeRange = (key: string): { from: string; to: string } | null => {
+    const i = items.findIndex(x => x.key === key)
+    const free = (x: DraftItem) => !x.applied && !x.match
+    let a = i - 1
+    while (a >= 0 && (items[a].kind === 'stop' || items[a].kind === 'visit') && free(items[a])) a--
+    let b = i + 1
+    while (b < items.length && (items[b].kind === 'stop' || items[b].kind === 'visit') && free(items[b])) b++
+    const prev = items[a], next = items[b]
+    return prev?.kind === 'move' && next?.kind === 'move' && free(prev) && free(next) && free(items[i]) ? { from: prev.key, to: next.key } : null
+  }
+  const merge = useMutation({
+    mutationFn: (body: { from: string; to: string } | { split: string }) => recorderApi.merge(recordingId, body),
+    onSuccess: (d, body) => {
+      // keep the person's choices; the joined leg (or the restored parts) take the server's
+      const fresh = 'split' in body
+        ? new Set(d.items.map(x => x.key).filter(k => !(k in edits) || k === body.split))
+        : new Set([body.from])
+      setEdits(prev => Object.fromEntries(d.items.map(x => [x.key, fresh.has(x.key) || !prev[x.key] ? { accepted: x.accepted } : prev[x.key]])))
+      qc.setQueryData(queryKeys.recorder.recording(recordingId), (old: Recording | undefined) => (old ? { ...old, draft: d } : old))
+      if (!('split' in body)) setFocus(body.from)
+    },
+    onError: e => setNotice({ tone: 'danger', text: errorText(e) }),
+  })
   const noteEdit = useMutation({
     mutationFn: ({ id, text }: { id: string; text: string | null }) =>
       text === null ? recorderApi.deleteNote(recordingId, id) : recorderApi.updateNote(recordingId, id, text),
@@ -317,12 +342,12 @@ export default function RecordingPage() {
               <div className="rec-review-head">
                 <div>
                   <b>{draft.usedAi ? t('Propozycje po analizie AI') : t('Propozycje z analizy śladu')}</b>
-                  <span>{fmtEpoch(Date.parse(draft.generatedAt) / 1000)}{draft.model ? ` · ${draft.model}` : ''}</span>
+                  <span>{fmtEpoch(Date.parse(draft.generatedAt) / 1000)}</span>
                 </div>
                 <label className="rec-check"><input type="checkbox" checked={showMinor} onChange={e => setShowMinor(e.target.checked)} /> {t('Krótkie postoje')}</label>
               </div>
 
-              {draft.remarks.length > 0 && <AiRemarks remarks={draft.remarks} items={items} model={draft.model} onPick={pick} />}
+              {draft.remarks.length > 0 && <AiRemarks remarks={draft.remarks} items={items} onPick={pick} />}
 
               {days.map(([day, list]) => (
                 <section key={day} className="rec-day">
@@ -353,6 +378,9 @@ export default function RecordingPage() {
                           entity, data: convertProposal(it, entity, edits[it.key]?.data ?? it.proposal?.data ?? {}),
                         })}
                         onNote={(id, text) => noteEdit.mutate({ id, text })}
+                        onMerge={(() => { const r = it.kind === 'move' ? null : mergeRange(it.key); return r ? () => merge.mutate(r) : undefined })()}
+                        onSplit={it.mergedFrom?.length && !it.applied ? () => merge.mutate({ split: it.key }) : undefined}
+                        merging={merge.isPending}
                       />
                     ))}
                   </ol>
@@ -464,8 +492,11 @@ const CHANGE_LABEL: Record<string, string> = {
 }
 
 function ItemRow({
-  it, edit, open, focused, notes, photos, spark, travelId, onToggle, onOpen, onData, onEntity, onNote,
+  it, edit, open, focused, notes, photos, spark, travelId, onToggle, onOpen, onData, onEntity, onNote, onMerge, onSplit, merging,
 }: {
+  onMerge?: () => void
+  onSplit?: () => void
+  merging?: boolean
   it: DraftItem
   edit?: Edit
   open: boolean
@@ -523,6 +554,7 @@ function ItemRow({
               {it.aiMode && <span className="rec-pill rec-pill--ai"><Sparkles size={10} /> AI</span>}
               {unsure && <span className="rec-pill rec-pill--warn" title={t('Pewność rozpoznania środka transportu')}>{t('pewność {n}%', { n: Math.round((it.modeConfidence ?? 0) * 100) })}</span>}
               {it.night && !isMember && <span className="rec-pill">{t('noc')}</span>}
+              {isMove && !!it.stopsInside && <span className="rec-pill" title={t('Połączone przez postoje techniczne')}>{t('z postojem')} ×{it.stopsInside}</span>}
             </span>
             <b><KindIcon it={it} />{isMember ? t('W noclegu: {place}', { place: placeLabel(it.place, 'nocleg') }) : itemTitle(it)}</b>
             <span className="rec-figline">
@@ -551,12 +583,15 @@ function ItemRow({
           )}
         </div>
 
-        {(verdict || it.applied) && (
+        {(verdict || it.applied || onMerge || onSplit) && (
           <div className="rec-item-foot">
             {it.applied
               ? <span className="rec-verdict rec-verdict--done"><Check size={12} /> {t('zapisane w podróży')}</span>
               : verdict && <span className={`rec-verdict rec-verdict--${verdict.tone}`}>{verdict.tone === 'link' || verdict.tone === 'upd' ? <Link2 size={12} /> : null}{verdict.text}</span>}
             {it.match && <span className="rec-verdict-name">{it.match.name}</span>}
+            {onMerge && <button type="button" className="rec-merge" disabled={merging} onClick={onMerge}
+              title={t('Przejazd przed i po tym postoju stanie się jednym przejazdem')}><Route size={12} /> {t('Postój techniczny: połącz przejazdy')}</button>}
+            {onSplit && <button type="button" className="rec-merge" disabled={merging} onClick={onSplit}><Route size={12} /> {t('Rozdziel')}</button>}
           </div>
         )}
 

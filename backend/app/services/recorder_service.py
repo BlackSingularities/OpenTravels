@@ -1194,6 +1194,97 @@ def _ai_refine(user_id, rec, ctx, items, extras, notes_by_id, loose_notes) -> tu
 
 # ── apply ───────────────────────────────────────────────────────────────────
 
+def _move_kmh(dist_km: float, minutes: float) -> float:
+    return round(dist_km / (minutes / 60), 1) if minutes else 0.0
+
+
+def merge_moves(user_id: int, rec_id: str, first: str, last: str) -> dict:
+    """Join the legs from ``first`` to ``last`` (both moves) into one, swallowing the
+    stops between them — a technical stop, a change of nothing. Only short stops and
+    visits may lie between; a night stay or a matched/applied item may not. The parts
+    are kept on the merged leg (``mergedFrom``) so ``split_move`` can restore them."""
+    with db() as conn:
+        rec = _load(conn, user_id, rec_id)
+    if not rec:
+        raise LookupError("Nie znaleziono rejestracji")
+    draft = rec.get("draft") or {}
+    items: list[dict] = draft.get("items") or []
+    keys = [it["key"] for it in items]
+    if first not in keys or last not in keys:
+        raise ValueError("Nie ma takiego odcinka")
+    i, j = sorted((keys.index(first), keys.index(last)))
+    run = items[i:j + 1]
+    if len(run) < 2 or run[0]["kind"] != "move" or run[-1]["kind"] != "move":
+        raise ValueError("Połączyć można tylko przejazdy")
+    for it in run:
+        if it.get("applied"):
+            raise ValueError("Ten odcinek jest już zapisany w podróży")
+        if it["kind"] == "stay":
+            raise ValueError("Między przejazdami jest nocleg — tych przejazdów nie da się połączyć")
+    moves = [it for it in run if it["kind"] == "move"]
+    a, b = run[0], run[-1]
+    main = max(moves, key=lambda m: m.get("distanceKm") or 0)
+    dist = round(sum(m.get("distanceKm") or 0 for m in moves), 2)
+    minutes = round((b["end"] - a["start"]) / 60)
+    merged = {
+        **a,
+        "mode": main.get("mode"),
+        "modeConfidence": min(m.get("modeConfidence") or 0 for m in moves),
+        "end": b["end"], "endLocal": b["endLocal"], "tzEnd": b.get("tzEnd"),
+        "toCoord": b["toCoord"], "toPlace": b.get("toPlace"), "toName": b.get("toName"),
+        "distanceKm": dist, "durationMin": minutes,
+        # average while moving: the stops in between do not slow the leg down
+        "avgKmh": _move_kmh(dist, sum(m.get("durationMin") or 0 for m in moves)),
+        "p85Kmh": max(m.get("p85Kmh") or 0 for m in moves),
+        "maxKmh": max(m.get("maxKmh") or 0 for m in moves),
+        "pointCount": sum(it.get("pointCount") or 0 for it in run),
+        "noteIds": [n for it in run for n in it.get("noteIds") or []],
+        "photoIds": [p for it in run for p in it.get("photoIds") or []],
+        "stopsInside": sum(1 for it in run if it["kind"] != "move") + sum(m.get("stopsInside") or 0 for m in moves),
+        "mergedFrom": [x for it in run for x in (it.get("mergedFrom") or [it])],
+        "match": None,
+    }
+    merged.pop("proposal", None)
+    notes_by_id = {n["id"]: n for n in rec.get("notes") or []}
+    merged["proposal"] = build_proposal(merged, notes_by_id)
+    merged["accepted"] = True
+    gone = {it["key"] for it in run[1:]}
+    for ex in draft.get("extras") or []:
+        if ex.get("afterKey") in gone:
+            ex["afterKey"] = merged["key"]
+    draft["items"] = items[:i] + [merged] + items[j + 1:]
+    return _save_draft(user_id, rec_id, draft)
+
+
+def split_move(user_id: int, rec_id: str, key: str) -> dict:
+    """Undo ``merge_moves``: put the original legs and stops back."""
+    with db() as conn:
+        rec = _load(conn, user_id, rec_id)
+    if not rec:
+        raise LookupError("Nie znaleziono rejestracji")
+    draft = rec.get("draft") or {}
+    items: list[dict] = draft.get("items") or []
+    idx = next((n for n, it in enumerate(items) if it["key"] == key), None)
+    if idx is None or not items[idx].get("mergedFrom"):
+        raise ValueError("Ten przejazd nie jest połączony")
+    if items[idx].get("applied"):
+        raise ValueError("Ten odcinek jest już zapisany w podróży")
+    parts = [dict(p) for p in items[idx]["mergedFrom"]]
+    draft["items"] = items[:idx] + parts + items[idx + 1:]
+    return _save_draft(user_id, rec_id, draft)
+
+
+def _save_draft(user_id: int, rec_id: str, draft: dict) -> dict:
+    draft["summary"] = _summary(draft.get("items") or [], draft.get("extras") or [], draft.get("geotags") or [])
+    with db() as conn:
+        rec = _load(conn, user_id, rec_id)
+        if not rec:
+            raise LookupError("Nie znaleziono rejestracji")
+        rec["draft"] = draft
+        _save(conn, user_id, rec)
+    return draft
+
+
 def _gpx_bytes(points: list[dict], name: str) -> bytes:
     def iso(t):
         return datetime.fromtimestamp(t, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")

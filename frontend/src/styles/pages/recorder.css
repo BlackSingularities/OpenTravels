@@ -156,6 +156,10 @@
   .rec-verdict--upd { background: var(--teal-soft); color: var(--teal-ink); }
   .rec-verdict--done { background: var(--ok-soft); color: var(--ok); }
   .rec-verdict-name { color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .rec-merge { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; height: 26px; padding: 0 10px; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); color: var(--ink-2); font: inherit; font-size: var(--fs-xs); font-weight: 600; cursor: pointer; }
+  .rec-merge:hover:not(:disabled) { border-color: var(--copper); color: var(--copper-ink); background: var(--copper-soft); }
+  .rec-merge:disabled { opacity: 0.6; cursor: default; }
+  .rec-merge:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
   /* ── track analysis panel ───────────────────────────────────── */
   .rta { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: var(--s-5); margin-bottom: var(--s-5); padding: var(--s-4) var(--s-5); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--e-0); }

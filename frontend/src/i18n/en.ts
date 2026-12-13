@@ -2868,6 +2868,11 @@ const en: Record<string, string> = {
   'Pasuje do filtrów': 'Matching filters',
   'Odznacz dzień': 'Deselect day',
   'Zaznacz dzień': 'Select day',
+  'Połączone przez postoje techniczne': 'Joined through technical stops',
+  'z postojem': 'with a stop',
+  'Przejazd przed i po tym postoju stanie się jednym przejazdem': 'The legs before and after this stop become one leg',
+  'Postój techniczny: połącz przejazdy': 'Technical stop: join the legs',
+  'Rozdziel': 'Split',
 
 // data: values stored in Polish, translated when shown
   'Muzeum': 'Museum',

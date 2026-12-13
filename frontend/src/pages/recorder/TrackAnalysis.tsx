@@ -242,14 +242,14 @@ export function SpeedSpark({ samples, color, from, to }: { samples: SpeedSample[
 /* ── model remarks: segment ids turn into links to the segment ─────────── */
 
 export function AiRemarks({
-  remarks, items, model, onPick,
+  remarks, items, onPick,
 }: {
   remarks: string[]
   items: DraftItem[]
-  model: string | null
   onPick: (key: string) => void
 }) {
-  const byKey = useMemo(() => Object.fromEntries(items.map(i => [i.key, i])), [items])
+  // a part of a joined leg points at the joined leg
+  const byKey = useMemo(() => Object.fromEntries(items.flatMap(i => [...(i.mergedFrom ?? []).map(p => [p.key, i] as const), [i.key, i] as const])), [items])
   const render = (text: string) =>
     text.split(/\b(s\d+)\b/).map((part, i) => {
       const it = i % 2 ? byKey[part] : undefined
@@ -266,7 +266,6 @@ export function AiRemarks({
     <section className="rta-remarks" aria-label={t('Uwagi modelu')}>
       <div className="rta-remarks-head">
         <Sparkles size={14} /> <b>{t('Uwagi modelu')}</b>
-        {model && <span>{model}</span>}
       </div>
       <ol>
         {remarks.map((r, i) => <li key={i}><span>{render(r)}</span></li>)}
