@@ -266,3 +266,35 @@ def test_failed_import_keeps_the_fixes_it_was_to_replace(client: TestClient, adm
                     files={"file": ("a.gpx", _gpx(t0, 200), "application/gpx+xml")})
     assert r.status_code == 400
     assert before > 0 and len(recorder_service.load_points(1, "rec-keep-01")) == before
+
+
+def test_recordings_waiting_for_review_share_the_inbox(client: TestClient, admin_token: str):
+    h = _headers(admin_token)
+    travel_id = client.post("/api/editor/travels", headers=h, json={
+        "name": "Lizbona, skrzynka", "startDate": "2026-01-10", "endDate": "2026-01-12", "countries": ["Portugalia"],
+    }).json()["id"]
+    before = client.get("/api/pool/count", headers=h).json()
+    client.post("/api/recorder/recordings", headers=h, json={"id": "rec-inbox-0001", "travelId": travel_id})
+    pts = _day_track()
+    for i in range(0, len(pts), 1000):
+        client.post("/api/recorder/recordings/rec-inbox-0001/points", headers=h, json={"points": pts[i:i + 1000]})
+    client.put("/api/recorder/recordings/rec-inbox-0001", headers=h, json={"status": "stopped"})
+
+    # Stopped, not analysed yet: one thing to do for that trip.
+    queue = client.get("/api/pool", headers=h).json()["recordings"]
+    mine = next(r for r in queue if r["id"] == "rec-inbox-0001")
+    assert mine["status"] == "stopped" and mine["travelId"] == travel_id
+    assert client.get("/api/pool/count", headers=h).json()["pools"].get(travel_id) == 1
+
+    # Analysed: its ticked proposals count towards the trip, like the chat's.
+    client.post("/api/recorder/recordings/rec-inbox-0001/analyze", headers=h, json={})
+    mine = next(r for r in client.get("/api/pool", headers=h).json()["recordings"] if r["id"] == "rec-inbox-0001")
+    assert mine["status"] == "analyzed" and mine["waiting"] > 0
+    count = client.get("/api/pool/count", headers=h).json()
+    assert count["pools"][travel_id] == mine["waiting"]
+    assert count["total"] == before["total"] + mine["waiting"]
+
+    # Saved: it leaves the inbox.
+    assert client.post("/api/recorder/recordings/rec-inbox-0001/apply", headers=h, json={}).json()["ok"]
+    assert all(r["id"] != "rec-inbox-0001" for r in client.get("/api/pool", headers=h).json()["recordings"])
+    assert travel_id not in client.get("/api/pool/count", headers=h).json()["pools"]

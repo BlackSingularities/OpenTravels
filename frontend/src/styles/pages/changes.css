@@ -30,4 +30,10 @@
   .change-form { display: grid; gap: var(--s-3); padding-top: var(--s-2); }
   .changes-actions { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: var(--s-2); padding: var(--s-3) var(--s-4); border-top: 1px solid var(--rule); border-radius: 0 0 var(--r-lg) var(--r-lg); background: var(--surface); }
   .changes-banner { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin: var(--s-3) 0; padding: var(--s-2) var(--s-3); border: 1px solid var(--copper-line); border-radius: var(--r-md); background: var(--copper-soft); color: var(--copper-ink); font-size: var(--fs-sm); }
+  .changes-rec-body { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) var(--s-4); }
+  .changes-rec-body p { margin: 0; flex: 1 1 260px; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.5; }
+  .changes-rec-body b { color: var(--ink); }
+  .changes-rec-ai { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: var(--copper-soft); color: var(--copper-ink); font-size: 10.5px; font-weight: 650; vertical-align: 1px; }
+  .changes-rec-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+  .changes-rec-actions a { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
 }

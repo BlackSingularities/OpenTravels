@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FileText, Mail, Pencil, Sparkles, Undo2 } from '../../components/icons/symbols'
-import { changesApi, type ChangePool, type ChangeSource, type PendingChange } from '../../api/changes'
+import { changesApi, type ChangePool, type ChangeSource, type PendingChange, type RecordingReview } from '../../api/changes'
+import RecordingReviewCard from './RecordingReviewCard'
 import { travelsApi } from '../../api/travels'
 import EntityFieldsForm from '../../components/forms/EntityFieldsForm'
 import { confirm } from '../../components/ui/confirm'
@@ -95,8 +96,10 @@ function Item({ item, source, ticked, onTick, onSaved, onError, titles, travelId
   )
 }
 
-function Pool({ pool, travels, onDone, onError }: {
+function Pool({ pool, recordings, travels, onDone, onError }: {
   pool: ChangePool
+  /** GPS recordings of the same trip waiting for review: proposals too, reviewed on a map. */
+  recordings: RecordingReview[]
   travels: TravelSummary[]
   onDone: (message?: string) => void
   onError: (err: unknown) => void
@@ -124,6 +127,8 @@ function Pool({ pool, travels, onDone, onError }: {
       <header className="changes-pool-head">
         {pool.travel ? (
           <h2><Link to={`/travel/${pool.travel.id}`}>{pool.travel.name}</Link><small>{formatDateRange(pool.travel.startDate, pool.travel.endDate)}</small></h2>
+        ) : !pool.items.length ? (
+          <h2>{t('Nagrania bez podróży')}<small>{t('Podróż wybierzesz przy przeglądaniu nagrania albo utworzysz nową przy zapisie.')}</small></h2>
         ) : (
           <>
             <h2>{t('Nieprzypisane')}<small>{t('Zatwierdź, aby utworzyć nową podróż, albo wskaż istniejącą.')}</small></h2>
@@ -134,6 +139,7 @@ function Pool({ pool, travels, onDone, onError }: {
           </>
         )}
       </header>
+      {recordings.map(rec => <RecordingReviewCard key={rec.id} rec={rec} onError={onError} />)}
       {pool.sources.map(source => {
         const own = pool.items.filter(i => i.sourceId === source.id)
         const Icon = source.kind === 'mail' ? Mail : Sparkles
@@ -154,7 +160,7 @@ function Pool({ pool, travels, onDone, onError }: {
           </div>
         )
       })}
-      <footer className="changes-actions">
+      {pool.items.length > 0 && <footer className="changes-actions">
         <button type="button" className="btn-primary" disabled={busy || !selected.length} onClick={() => apply.mutate()}>{t('Zatwierdź wybrane ({n})', { n: selected.length })}</button>
         <button type="button" className="btn-secondary" disabled={busy || !selected.length} onClick={async () => {
           if (await confirm(t('Odrzucone propozycje znikną z listy. Podróż się nie zmieni.'), { title: t('Odrzucić wybrane?'), confirmLabel: t('Odrzuć'), cancelLabel: t('Anuluj') })) reject.mutate()
@@ -162,12 +168,15 @@ function Pool({ pool, travels, onDone, onError }: {
         <button type="button" className="btn-quiet" onClick={() => setTicks(Object.fromEntries(pool.items.map(i => [i.id, !selected.length && tickedAtStart(i)])))}>
           {selected.length ? t('Odznacz wszystko') : t('Zaznacz wszystko')}
         </button>
-      </footer>
+      </footer>}
     </section>
   )
 }
 
 export type InboxFilter = 'all' | 'new' | string
+
+/** Group of recordings without a trip (same key as the server's count). */
+const RECORDINGS_POOL = 'new-recordings'
 
 /** Proposals from the Assistant and forwarded e-mails; nothing here is saved until accepted.
  *  ``filter``: every pool, only trips that do not exist yet ("new") or one trip's id. */
@@ -201,29 +210,41 @@ export default function Inbox({ filter, onFilter, focus }: {
   const undo = useMutation({ mutationFn: changesApi.undo, onSuccess: () => done(t('Operacja cofnięta. Propozycje wróciły na listę.')), onError: failed })
 
   if (isLoading || !data) return <div className="changes-page"><div className="skeleton" style={{ height: 240 }} /></div>
-  const pools = data.pools.filter(p => filter === 'all' || (filter === 'new' ? !p.travel : p.id === filter))
+  // Recordings join their trip's group; a trip with only a recording gets a group of its own.
+  const recordings = data.recordings ?? []
+  const all: ChangePool[] = [...data.pools]
+  for (const rec of recordings) {
+    const id = rec.travelId ?? RECORDINGS_POOL
+    if (all.some(p => p.id === id)) continue
+    const travel = rec.travelId ? travels.find(x => x.id === rec.travelId) : undefined
+    all.push({ id, travel: travel ? { id: travel.id, name: travel.name, startDate: travel.startDate, endDate: travel.endDate } : null, sources: [], items: [] })
+  }
+  all.sort((a, b) => Number(!a.travel) - Number(!b.travel) || (a.travel?.startDate ?? '').localeCompare(b.travel?.startDate ?? ''))
+  const recsOf = (p: ChangePool) => recordings.filter(r => (r.travelId ?? RECORDINGS_POOL) === p.id)
+  const pools = all.filter(p => filter === 'all' || (filter === 'new' ? !p.travel : p.id === filter))
   const history = data.history.filter(b => filter === 'all' || b.travelId === filter)
-  const count = (p: ChangePool) => p.items.length
+  const count = (p: ChangePool) => p.items.length + recsOf(p).reduce((n, r) => n + Math.max(1, r.waiting), 0)
   return (
     <div className="changes-page" ref={listRef}>
       <label className="changes-filter">
         <span>{t('Pokaż')}</span>
         <select className="field-select" value={filter} onChange={e => onFilter(e.target.value)}>
-          <option value="all">{t('Wszystkie podróże')} ({data.pools.reduce((n, p) => n + count(p), 0)})</option>
-          {data.pools.some(p => !p.travel) && (
-            <option value="new">{t('Nieprzypisane')} ({data.pools.filter(p => !p.travel).reduce((n, p) => n + count(p), 0)})</option>
+          <option value="all">{t('Wszystkie podróże')} ({all.reduce((n, p) => n + count(p), 0)})</option>
+          {all.some(p => !p.travel) && (
+            <option value="new">{t('Nieprzypisane')} ({all.filter(p => !p.travel).reduce((n, p) => n + count(p), 0)})</option>
           )}
-          {travels.filter(x => x.id === filter || data.pools.some(p => p.id === x.id)).map(x => (
-            <option key={x.id} value={x.id}>{x.name} ({data.pools.find(p => p.id === x.id)?.items.length ?? 0})</option>
-          ))}
+          {travels.filter(x => x.id === filter || all.some(p => p.id === x.id)).map(x => {
+            const own = all.find(p => p.id === x.id)
+            return <option key={x.id} value={x.id}>{x.name} ({own ? count(own) : 0})</option>
+          })}
         </select>
       </label>
       {result && <OperationAlert tone={result.ok ? 'success' : 'danger'} message={result.text} onClose={() => setResult(null)} />}
-      {pools.map(pool => <div key={pool.id} data-pool={pool.id}><Pool pool={pool} travels={travels} onDone={done} onError={failed} /></div>)}
+      {pools.map(pool => <div key={pool.id} data-pool={pool.id}><Pool pool={pool} recordings={recsOf(pool)} travels={travels} onDone={done} onError={failed} /></div>)}
       {!pools.length && (
         <EmptyState title={t('Nic nie czeka na zatwierdzenie')} description={inbox
-          ? t('Trafiają tu propozycje Asystenta i zmiany z przesłanych maili.')
-          : t('Trafiają tu propozycje Asystenta.')} />
+          ? t('Trafiają tu propozycje Asystenta, zmiany z przesłanych maili i nagrania GPS do przejrzenia.')
+          : t('Trafiają tu propozycje Asystenta i nagrania GPS do przejrzenia.')} />
       )}
       {history.length > 0 && (
         <section className="changes-history">

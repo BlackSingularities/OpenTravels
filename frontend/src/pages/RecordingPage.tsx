@@ -16,6 +16,8 @@ import EntityFieldsForm from '../components/forms/EntityFieldsForm'
 import OperationAlert from '../components/ui/OperationAlert'
 import { confirm } from '../components/ui/confirm'
 import RecordingMap from './recorder/RecordingMap'
+import TrackAnalysis, { AiRemarks, SpeedSpark, segColor } from './recorder/TrackAnalysis'
+import { analyzeTrack, speedSeries, type SpeedSample } from './recorder/trackMetrics'
 import {
   ENTITY_LABEL, ENTITY_SECTION, MATCH_ACTION, MOVE_ENTITIES, STATUS_LABEL,
   dayLabel, fmtEpoch, fmtMinutes, hhmm, itemTitle, modeColor, placeLabel, recordingSpan, errorText,
@@ -114,8 +116,22 @@ export default function RecordingPage() {
     return [...map.entries()]
   }, [visible])
 
+  const analysis = useMemo(() => (items.length ? analyzeTrack(items, track) : null), [items, track])
+  const sparks = useMemo(() => Object.fromEntries(items.filter(i => i.kind === 'move')
+    .map(i => [i.key, speedSeries(track, i.start, i.end)])), [items, track])
+  const dayStats = useMemo(() => Object.fromEntries((analysis?.days ?? []).map(d => [d.date, d])), [analysis])
+  const pick = (k: string) => {
+    setFocus(k)
+    setOpen(k)
+    if (!showMinor && items.find(i => i.key === k)?.kind === 'stop') setShowMinor(true)
+    requestAnimationFrame(() => document.getElementById(`rec-${k}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
+  }
+
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: queryKeys.recorder.all() })
+    // a recording waiting for review is part of the inbox and its counter
+    qc.invalidateQueries({ queryKey: queryKeys.changes.list() })
+    qc.invalidateQueries({ queryKey: queryKeys.changes.count() })
   }
 
   const analyze = useMutation({
@@ -170,7 +186,7 @@ export default function RecordingPage() {
   })
   const remove = useMutation({
     mutationFn: () => recorderApi.remove(recordingId),
-    onSuccess: () => { invalidate(); navigate('/assistant?panel=threads') },
+    onSuccess: () => { invalidate(); navigate('/assistant?panel=inbox') },
   })
   const noteEdit = useMutation({
     mutationFn: ({ id, text }: { id: string; text: string | null }) =>
@@ -195,7 +211,7 @@ export default function RecordingPage() {
 
   return (
     <div className="page-container recording-page">
-      <Link to="/assistant?panel=threads" className="rec-back"><ArrowLeft size={15} /> {t('Asystent')}</Link>
+      <Link to="/assistant?panel=inbox" className="rec-back"><ArrowLeft size={15} /> {t('Skrzynka')}</Link>
 
       <header className="rec-head">
         <div className="rec-head-main">
@@ -278,6 +294,8 @@ export default function RecordingPage() {
 
       {notice && <OperationAlert tone={notice.tone} message={notice.text} onClose={() => setNotice(null)} />}
 
+      {draft && analysis && analysis.days.length > 0 && <TrackAnalysis data={analysis} focusKey={focus} onPick={pick} />}
+
       <div className="rec-layout">
         <div className="rec-review">
           {!draft ? (
@@ -298,18 +316,28 @@ export default function RecordingPage() {
                 <label className="rec-check"><input type="checkbox" checked={showMinor} onChange={e => setShowMinor(e.target.checked)} /> {t('Krótkie postoje')}</label>
               </div>
 
-              {draft.remarks.length > 0 && (
-                <ul className="rec-remarks">{draft.remarks.map((r, i) => <li key={i}><Sparkles size={13} /> {r}</li>)}</ul>
-              )}
+              {draft.remarks.length > 0 && <AiRemarks remarks={draft.remarks} items={items} model={draft.model} onPick={pick} />}
 
               {days.map(([day, list]) => (
                 <section key={day} className="rec-day">
-                  <h2 className="rec-day-title">{dayLabel(day)}</h2>
-                  <ol className="rec-items">
+                  <h2 className="rec-day-title">
+                    <span>{dayLabel(day)}</span>
+                    {dayStats[day] && (
+                      <small>
+                        {dayStats[day].distanceKm.toLocaleString(locale)} km · {t('w ruchu')} {fmtMinutes(dayStats[day].movingMin)}
+                        {dayStats[day].byMode.length > 0 && ' · '}
+                        {dayStats[day].byMode.slice(0, 4).map(m => (
+                          <i key={m.mode} className="rec-day-mode" style={{ background: modeColor(m.mode) }} title={TRANSPORT_TYPE_LABELS[m.mode] ?? m.mode} />
+                        ))}
+                      </small>
+                    )}
+                  </h2>
+                  <ol className="rec-items rec-spine">
                     {list.map(it => (
                       <ItemRow key={it.key} it={it}
                         edit={edits[it.key]} open={open === it.key} focused={focus === it.key}
                         notes={it.noteIds.map(n => notesById[n]).filter(Boolean)}
+                        spark={sparks[it.key]}
                         photos={it.photoIds.map(id => rec.photos?.[id]).filter(Boolean) as Array<{ thumb?: string }>}
                         travelId={rec.travelId ?? undefined}
                         onToggle={v => setItem(it.key, { accepted: v })}
@@ -388,11 +416,11 @@ export default function RecordingPage() {
         </div>
 
         <aside className="rec-aside">
-          <RecordingMap track={track} items={items} accepted={accepted} focusKey={focus} onPick={k => { setFocus(k); setOpen(k); document.getElementById(`rec-${k}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }} />
+          <RecordingMap track={track} items={items} accepted={accepted} focusKey={focus} onPick={pick} />
           <div className="rec-legend">
             <span><i style={{ background: '#2c64a8' }} /> {t('Nocleg')}</span>
             <span><i style={{ background: '#b7791f' }} /> {t('Miejsce')}</span>
-            {['walk', 'car', 'train', 'bus', 'flight'].map(m => (
+            {(analysis?.byMode.length ? analysis.byMode.map(m => m.mode) : ['walk', 'car', 'train', 'bus', 'flight']).map(m => (
               <span key={m}><i style={{ background: modeColor(m) }} /> {TRANSPORT_TYPE_LABELS[m] ?? m}</span>
             ))}
           </div>
@@ -425,8 +453,12 @@ function NoteLine({ note, onSave }: { note: RecordingNote; onSave: (text: string
   )
 }
 
+const CHANGE_LABEL: Record<string, string> = {
+  actualCheckIn: t('rzeczywiste zameldowanie'), actualCheckOut: t('wymeldowanie'), coordinates: t('współrzędne'), time: t('godzina'),
+}
+
 function ItemRow({
-  it, edit, open, focused, notes, photos, travelId, onToggle, onOpen, onData, onEntity, onNote,
+  it, edit, open, focused, notes, photos, spark, travelId, onToggle, onOpen, onData, onEntity, onNote,
 }: {
   it: DraftItem
   edit?: Edit
@@ -434,6 +466,7 @@ function ItemRow({
   focused: boolean
   notes: RecordingNote[]
   photos: Array<{ thumb?: string }>
+  spark?: SpeedSample[]
   travelId?: string
   onToggle: (v: boolean) => void
   onOpen: () => void
@@ -445,63 +478,103 @@ function ItemRow({
   const data = edit?.data ?? it.proposal?.data ?? {}
   const selectable = !it.applied && (!!it.proposal || (!!it.match && it.match.action !== 'link'))
   const isMember = it.kind === 'stay' && !it.groupLead
+  const color = segColor(it)
+  const isMove = it.kind === 'move'
+  const unsure = isMove && it.modeConfidence !== undefined && it.modeConfidence < 0.6
+  const nights = it.kind === 'stay' && it.groupLead && it.groupNights
+    ? `${it.groupNights} ${tn(it.groupNights, 'noc', 'noce', 'nocy')}` : null
 
-  const sub: string[] = [`${hhmm(it.startLocal)}–${hhmm(it.endLocal)}`, fmtMinutes(it.durationMin)]
-  if (it.kind === 'move') {
-    sub.push(`${it.distanceKm?.toLocaleString(locale)} km`, t('śr. {avgKmh} km/h', { avgKmh: it.avgKmh }))
-    sub.push(`${TRANSPORT_TYPE_LABELS[it.mode ?? 'other'] ?? it.mode}${it.modeConfidence !== undefined && it.modeConfidence < 0.6 ? ` ${t('(niepewne)')}` : ''}${it.aiMode ? ' · AI' : ''}`)
-  } else if (it.kind === 'stay' && it.groupLead && it.groupNights) {
-    sub.push(`${it.groupNights} ${tn(it.groupNights, 'noc', 'noce', 'nocy')}`)
+  // What saving this row will do: the decision, not only the data.
+  let verdict: { tone: 'new' | 'link' | 'upd' | 'off'; text: string } | null = null
+  if (it.match) {
+    const ch = Object.keys(it.match.changes)
+    verdict = it.match.action === 'link'
+      ? { tone: 'link', text: t('W podróży: {entity}', { entity: ENTITY_LABEL[it.match.entity] }) }
+      : { tone: 'upd', text: `${MATCH_ACTION[it.match.action]}${ch.length ? ` · ${ch.map(k => CHANGE_LABEL[k] ?? k).join(', ')}` : ''}` }
+  } else if (it.proposal && entity) {
+    verdict = edit?.accepted
+      ? { tone: 'new', text: t('Nowy wpis · {entity}', { entity: ENTITY_LABEL[entity] }) }
+      : { tone: 'off', text: t('Pominięte · {entity}', { entity: ENTITY_LABEL[entity] }) }
   }
 
   return (
-    <li id={`rec-${it.key}`} className={`rec-item rec-item--${it.kind}${edit?.accepted ? ' is-on' : ''}${focused ? ' is-focused' : ''}${it.applied ? ' is-applied' : ''}${isMember ? ' is-member' : ''}`}>
-      <div className="rec-item-row">
-        {selectable
-          ? <input type="checkbox" aria-label={t('Zapisz w podróży')} checked={!!edit?.accepted} onChange={e => onToggle(e.target.checked)} />
-          : <span className="rec-check-ph" aria-hidden="true" />}
-        <button type="button" className="rec-item-main" onClick={onOpen} aria-expanded={open}>
-          <b><KindIcon it={it} />{isMember ? t('W noclegu: {place}', { place: placeLabel(it.place, 'nocleg') }) : itemTitle(it)}</b>
-          <span>{KIND_LABEL[it.kind]} · {sub.join(' · ')}</span>
-          {it.match && (
-            <span className="rec-match"><Link2 size={12} /> {ENTITY_LABEL[it.match.entity]}: {MATCH_ACTION[it.match.action]}
-              {it.match.action === 'update' && Object.keys(it.match.changes).length > 0 && ` (${Object.keys(it.match.changes).map(k => ({ actualCheckIn: t('rzeczywiste zameldowanie'), actualCheckOut: t('wymeldowanie'), coordinates: t('współrzędne'), time: t('godzina') } as Record<string, string>)[k] ?? k).join(', ')})`}
-            </span>
-          )}
-          {it.aiNote && <span className="rec-ai-note"><Sparkles size={12} /> {it.aiNote}</span>}
-          {notes.map(n => <q key={n.id}>{n.text}</q>)}
-        </button>
-        {photos.length > 0 && (
-          <div className="rec-thumbs">
-            {photos.slice(0, 3).map((p, i) => p.thumb && <img key={i} src={mediaUrl(p.thumb)} alt="" loading="lazy" />)}
-            {photos.length > 3 && <span>+{photos.length - 3}</span>}
-          </div>
-        )}
-        {it.applied
-          ? <span className="rec-applied"><Check size={13} /> {t('zapisane')}</span>
-          : it.proposal && <button type="button" className="icon-btn" onClick={onOpen} aria-label={t('Edytuj')}><ChevronDown size={16} className={open ? 'rot' : undefined} /></button>}
+    <li id={`rec-${it.key}`} className={`rec-step rec-step--${it.kind}${focused ? ' is-focused' : ''}${isMember ? ' is-member' : ''}`}
+      style={{ ['--seg' as string]: color }}>
+      <div className="rec-step-time">
+        <b>{hhmm(it.startLocal)}</b>
+        {it.durationMin >= 10 && <span>{hhmm(it.endLocal)}</span>}
       </div>
+      <div className="rec-step-rail" aria-hidden="true"><span className="rec-step-node" /></div>
 
-      {open && !it.applied && it.proposal && entity && (
-        <div className="rec-item-edit">
-          {it.kind === 'move' && (
-            <div className="segmented rec-entity-switch" role="radiogroup" aria-label={t('Rodzaj wpisu')}>
-              {MOVE_ENTITIES.map(e => (
-                <button key={e} type="button" role="radio" aria-checked={entity === e} className={entity === e ? 'is-active' : ''} onClick={() => onEntity(e)}>
-                  {ENTITY_LABEL[e]}
-                </button>
-              ))}
-            </div>
-          )}
-          <EntityFieldsForm section={ENTITY_SECTION[entity]} value={data} onChange={onData} travelId={travelId} />
-          {notes.length > 0 && (
-            <div className="rec-item-notes">
-              <span className="field-label">{t('Notatki głosowe z tego odcinka')}</span>
-              {notes.map(n => <NoteLine key={n.id} note={n} onSave={entry => onNote(n.id, entry)} />)}
-            </div>
+      <div className={`rec-item rec-item--${it.kind}${edit?.accepted ? ' is-on' : ''}${focused ? ' is-focused' : ''}${it.applied ? ' is-applied' : ''}${isMember ? ' is-member' : ''}`}>
+        <div className="rec-item-row">
+          {selectable
+            ? <input type="checkbox" aria-label={t('Zapisz w podróży')} checked={!!edit?.accepted} onChange={e => onToggle(e.target.checked)} />
+            : <span className="rec-check-ph" aria-hidden="true" />}
+          <button type="button" className="rec-item-main" onClick={onOpen} aria-expanded={open}>
+            <span className="rec-item-kicker">
+              <em style={{ color }}>{isMove ? (TRANSPORT_TYPE_LABELS[it.mode ?? 'other'] ?? it.mode) : KIND_LABEL[it.kind]}</em>
+              {it.aiMode && <span className="rec-pill rec-pill--ai"><Sparkles size={10} /> AI</span>}
+              {unsure && <span className="rec-pill rec-pill--warn" title={t('Pewność rozpoznania środka transportu')}>{t('pewność {n}%', { n: Math.round((it.modeConfidence ?? 0) * 100) })}</span>}
+              {it.night && !isMember && <span className="rec-pill">{t('noc')}</span>}
+            </span>
+            <b><KindIcon it={it} />{isMember ? t('W noclegu: {place}', { place: placeLabel(it.place, 'nocleg') }) : itemTitle(it)}</b>
+            <span className="rec-figline">
+              <span>{fmtMinutes(it.durationMin)}</span>
+              {isMove && it.distanceKm !== undefined && <span><strong>{it.distanceKm.toLocaleString(locale)}</strong> km</span>}
+              {isMove && it.avgKmh !== undefined && <span>{t('śr.')} <strong>{Math.round(it.avgKmh)}</strong> km/h</span>}
+              {isMove && it.maxKmh ? <span>{t('maks.')} {Math.round(it.maxKmh)}</span> : null}
+              {nights && <span><strong>{nights}</strong></span>}
+              {it.pointCount > 0 && <span className="rec-figline-muted">{it.pointCount.toLocaleString(locale)} {t('pkt')}</span>}
+            </span>
+            {it.aiNote && <span className="rec-ai-note"><Sparkles size={12} /> {it.aiNote}</span>}
+            {notes.map(n => <q key={n.id}>{n.text}</q>)}
+          </button>
+
+          <div className="rec-item-side">
+            {isMove && spark && <SpeedSpark samples={spark} color={color} from={it.start} to={it.end} />}
+            {photos.length > 0 && (
+              <div className="rec-thumbs">
+                {photos.slice(0, 3).map((p, i) => p.thumb && <img key={i} src={mediaUrl(p.thumb)} alt="" loading="lazy" />)}
+                {photos.length > 3 && <span>+{photos.length - 3}</span>}
+              </div>
+            )}
+          </div>
+          {!it.applied && it.proposal && (
+            <button type="button" className="icon-btn" onClick={onOpen} aria-label={t('Edytuj')}><ChevronDown size={16} className={open ? 'rot' : undefined} /></button>
           )}
         </div>
-      )}
+
+        {(verdict || it.applied) && (
+          <div className="rec-item-foot">
+            {it.applied
+              ? <span className="rec-verdict rec-verdict--done"><Check size={12} /> {t('zapisane w podróży')}</span>
+              : verdict && <span className={`rec-verdict rec-verdict--${verdict.tone}`}>{verdict.tone === 'link' || verdict.tone === 'upd' ? <Link2 size={12} /> : null}{verdict.text}</span>}
+            {it.match && <span className="rec-verdict-name">{it.match.name}</span>}
+          </div>
+        )}
+
+        {open && !it.applied && it.proposal && entity && (
+          <div className="rec-item-edit">
+            {isMove && (
+              <div className="segmented rec-entity-switch" role="radiogroup" aria-label={t('Rodzaj wpisu')}>
+                {MOVE_ENTITIES.map(e => (
+                  <button key={e} type="button" role="radio" aria-checked={entity === e} className={entity === e ? 'is-active' : ''} onClick={() => onEntity(e)}>
+                    {ENTITY_LABEL[e]}
+                  </button>
+                ))}
+              </div>
+            )}
+            <EntityFieldsForm section={ENTITY_SECTION[entity]} value={data} onChange={onData} travelId={travelId} />
+            {notes.length > 0 && (
+              <div className="rec-item-notes">
+                <span className="field-label">{t('Notatki głosowe z tego odcinka')}</span>
+                {notes.map(n => <NoteLine key={n.id} note={n} onSave={entry => onNote(n.id, entry)} />)}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
     </li>
   )
 }

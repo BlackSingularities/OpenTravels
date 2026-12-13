@@ -10,6 +10,7 @@ as nobody edited the same fields afterwards.
 """
 import hashlib
 import json
+import logging
 import shutil
 import uuid
 from datetime import date, datetime, timedelta, timezone
@@ -21,6 +22,8 @@ from . import ai_editor_service as editor
 from . import app_schema
 from .data_service import get_data_service
 from .user_service import _now_iso
+
+log = logging.getLogger(__name__)
 
 NEW_PREFIX = "new-"
 ROW_TABLES = ("flights", "car_trips", "other_transports", "photos", "souvenirs", "expenses")
@@ -231,7 +234,7 @@ def overview(user_id: int) -> dict:
             "items": _describe(user_id, items),
         })
     pools.sort(key=lambda p: (p["travel"] is None, (p["travel"] or {}).get("startDate") or ""))
-    return {"pools": pools, "history": [{
+    return {"pools": pools, "recordings": _recordings(user_id), "history": [{
         "id": b["id"], "travelId": b["travel_id"], "title": b["title"], "createdAt": b["created_at"],
         "count": len(json.loads(b["items"])), "undoneAt": b["undone_at"], "canUndo": b["undo"] is not None,
     } for b in batches]}
@@ -243,7 +246,28 @@ def counts(user_id: int) -> dict:
             "SELECT pool, COUNT(*) n FROM change_items i WHERE user_id=? AND status='pending' AND "
             "(pool LIKE 'new-%' OR EXISTS (SELECT 1 FROM travels t WHERE t.id=i.pool AND t.user_id=i.user_id)) GROUP BY pool",
             (user_id,)).fetchall()
-    return {"total": sum(r["n"] for r in rows), "pools": {r["pool"]: r["n"] for r in rows}}
+    by_pool = {r["pool"]: r["n"] for r in rows}
+    # A GPS recording waiting for review is part of the same inbox: its proposals count
+    # towards its trip, one that is not analysed yet counts as one thing to do.
+    for rec in _recordings(user_id):
+        key = rec["travelId"] or RECORDINGS_POOL
+        by_pool[key] = by_pool.get(key, 0) + max(1, rec["waiting"])
+    return {"total": sum(by_pool.values()), "pools": by_pool}
+
+
+RECORDINGS_POOL = "new-recordings"
+
+
+def _recordings(user_id: int) -> list[dict]:
+    from . import recorder_service  # the recorder imports the editor too; keep the import lazy
+    from .. import modules
+    if not modules.is_active("recorder"):
+        return []
+    try:
+        return recorder_service.review_queue(user_id)
+    except Exception:  # the inbox must open even when one recording is unreadable
+        log.exception("recorder review queue failed")
+        return []
 
 
 def context_for_ai(user_id: int) -> dict:

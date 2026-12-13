@@ -1545,7 +1545,7 @@
   .jr-span-row.is-rail { height: 66px; --rail-y: 50px; }
   .jr-span-row.is-under { height: 30px; }
   /* the line the whole trip runs on */
-  .jr-span-line { position: absolute; top: var(--rail-y); left: -22px; right: -22px; height: 0; border-top: 2px dashed var(--rule-strong); }
+  .jr-span-line { position: absolute; top: var(--rail-y); left: -22px; right: -22px; height: 2px; margin-top: -1px; border-radius: 1px; background: var(--rule); }
   /* a city: name and dates centred over its band */
   .jr-span-city {
     position: absolute; bottom: 0; transform: translateX(-50%);
@@ -1568,12 +1568,12 @@
   /* the stay itself, from check-in to check-out, with a notch at every midnight */
   .jr-span-bar {
     position: absolute; top: var(--rail-y); z-index: 1;
-    height: 16px; margin-top: -8px; border-radius: var(--r-pill);
+    height: 10px; margin-top: -5px; border-radius: var(--r-pill);
     background: var(--c);
     transform-origin: left center;
     animation: jr-span-grow 620ms var(--ease-out) both; animation-delay: calc(var(--i) * 80ms + 120ms);
   }
-  .jr-span-bar i { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: color-mix(in srgb, var(--surface) 70%, transparent); }
+  .jr-span-bar i { position: absolute; top: 2px; bottom: 2px; width: 1px; background: color-mix(in srgb, var(--surface) 55%, transparent); }
   /* a hop: centred on the time it really takes, at least wide enough to draw each leg;
      a connection lays its legs and transfers out in proportion to their minutes */
   .jr-span-hop {
@@ -1583,17 +1583,19 @@
     left: clamp(calc(var(--legs) * 29px), var(--c), calc(100% - var(--legs) * 29px));
     display: flex; align-items: flex-end;
   }
-  .jr-span-arc, .jr-span-leg { position: relative; flex: 1 1 0; min-width: 40px; }
+  .jr-span-arc, .jr-span-leg { position: relative; flex: 1 1 0; min-width: 56px; }
   /* on the ground: a copper stroke on the rail, its icon in the middle */
   .jr-span-leg { height: 4px; margin-bottom: -2px; border-radius: 2px; background: var(--copper); }
   /* in the air: an arc over the rail, the plane at its top */
-  .jr-span-arc { height: 34px; }
-  .jr-span-arc > i {
-    position: absolute; inset: 0;
-    border: 2px dashed var(--copper); border-bottom: 0; border-radius: 50% 50% 0 0 / 100% 100% 0 0;
-    animation: jr-span-fly 700ms var(--ease-out) both; animation-delay: calc(var(--i) * 80ms + 260ms);
-  }
-  .jr-span-arc > .jr-span-node { top: 0; }
+  .jr-span-arc { height: 40px; }
+  .jr-span-sky { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; animation: jr-span-fly 700ms var(--ease-out) both; animation-delay: calc(var(--i) * 80ms + 260ms); }
+  .jr-span-sky path { fill: none; stroke: var(--copper); stroke-width: 2; stroke-linecap: round; }
+  /* takeoff and landing sit on the rail */
+  .jr-span-end { position: absolute; bottom: 0; z-index: 2; width: 8px; height: 8px; margin-bottom: -4px; border-radius: 50%; background: var(--surface); box-shadow: inset 0 0 0 2px var(--copper); }
+  .jr-span-end.is-from { left: -4px; }
+  .jr-span-end.is-to { right: -4px; }
+  /* the plane rides the top of its arc */
+  .jr-span-arc > .jr-span-node { top: 14px; padding: 2px 3px; border-radius: var(--r-pill); background: var(--surface); color: var(--copper-ink); }
   /* a transfer: a ring on the rail as long as the wait, the stop's code under it */
   .jr-span-transfer {
     position: relative; flex: 1 1 0; min-width: 12px; max-width: 24px; height: 10px; margin: 0 2px -5px;
@@ -1620,7 +1622,7 @@
   .jr-cal-day.is-trip.is-tinted::before { background: color-mix(in srgb, var(--c) 20%, transparent); }
   .jr-cal-day.is-tinted.is-first, .jr-cal-day.is-tinted.is-last { color: #fff; }
 
-  @media (prefers-reduced-motion: reduce) { .jr-span-bar, .jr-span-city, .jr-span-arc > i { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .jr-span-bar, .jr-span-city, .jr-span-sky { animation: none; } }
 }
 
 @layer pages {
@@ -1633,9 +1635,17 @@
   .jr-cols { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 25vw, 380px); gap: var(--s-6); align-items: start; }
   .jr-cols.is-map-hidden { grid-template-columns: minmax(0, 1fr) auto; }
   .jr-side { min-width: 0; align-self: stretch; }
-  .jr-side-sticky { position: sticky; top: 64px; z-index: 5; display: grid; gap: 6px; padding-top: 12px; }
+  /* the whole column stays put; only the photo list under the map scrolls */
+  .jr-side-sticky { --side-top: 64px; position: sticky; top: var(--side-top); z-index: 5; display: flex; flex-direction: column; gap: 6px; padding-top: 12px; max-height: calc(100vh - var(--topbar-height, 58px) - var(--side-top) - 20px); }
+  .jr--stream .jr-side-sticky { --side-top: calc(var(--bar-h, 0px) + var(--dn-h, 150px)); }
+  .jr-side-sticky > .jr-daymap, .jr-side-sticky > .jr-side-head, .jr-side-sticky > .jr-side-empty { flex: none; }
+  .jr-side-photos { display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; min-height: 140px; margin-top: 6px; }
+  .jr-side-photos .jr-side-head em { font-style: normal; font-weight: 600; color: var(--ink-3); }
+  .jr-side-photos .jr-photos.is-fill { flex: 1 1 auto; min-height: 0; max-height: none; margin: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-right: 2px; }
   .jr-side .jr-daymap { margin: 0; }
   .jr-side .jr-daymap-map { height: clamp(300px, 46vh, 520px); }
+  /* with the day's photos under it the map gives them room */
+  .jr-side-sticky:has(.jr-side-photos) .jr-daymap-map { height: clamp(220px, 34vh, 400px); }
   .jr-side-empty { margin: 0; padding: var(--s-6) var(--s-4); border-radius: var(--r-lg); background: var(--surface-2); font-size: var(--fs-sm); color: var(--ink-3); text-align: center; }
   .jr-side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; font-size: var(--fs-xs); font-weight: 650; color: var(--ink-2); }
   .jr-side-head span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1654,7 +1664,8 @@
   @media (max-width: 1100px) {
     .jr-cols, .jr-cols.is-map-hidden { grid-template-columns: minmax(0, 1fr); }
     .jr-side { order: -1; }
-    .jr-side-sticky { position: static; padding-top: 0; }
+    .jr-side-sticky { position: static; padding-top: 0; max-height: none; }
+    .jr-side-photos .jr-photos.is-fill { max-height: 420px; }
   }
   @media (max-width: 860px) { .jr-feed.is-sidemap .jr-day-aside .jr-photos { margin-left: 0; } }
 }

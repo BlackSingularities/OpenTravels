@@ -147,6 +147,55 @@ def list_recordings(user_id: int) -> list[dict]:
     return out
 
 
+def _waiting(draft: dict) -> int:
+    """Proposals of a draft that saving would still write (ticked, not saved yet)."""
+    items = sum(
+        1 for it in draft.get("items") or []
+        if not it.get("applied") and it.get("accepted")
+        and (it.get("proposal") or (it.get("match") or {}).get("action") not in (None, "link"))
+    )
+    extras = sum(1 for x in draft.get("extras") or [] if not x.get("applied") and x.get("accepted"))
+    return items + extras
+
+
+def review_queue(user_id: int) -> list[dict]:
+    """Recordings that wait for the user, for the shared inbox: stopped but not analysed
+    yet, or analysed with proposals not saved. Live and saved ones stay out."""
+    out = []
+    with db() as conn:
+        travels = {r["id"] for r in conn.execute("SELECT id FROM travels WHERE user_id=?", (user_id,))}
+        for row in conn.execute("SELECT id FROM recordings WHERE user_id=?", (user_id,)).fetchall():
+            rec = _load(conn, user_id, row["id"])
+            if not rec or rec.get("status") not in ("stopped", "analyzed"):
+                continue
+            draft = rec.get("draft") or {}
+            waiting = _waiting(draft) if draft else 0
+            if draft and not waiting:
+                continue
+            stats = _stats(conn, user_id, row["id"])
+            if not draft and stats["pointCount"] < 2:
+                continue
+            summary = draft.get("summary") or {}
+            out.append({
+                "id": rec["id"],
+                "name": rec.get("name"),
+                "travelId": rec.get("travelId") if rec.get("travelId") in travels else None,
+                "status": "analyzed" if draft else "stopped",
+                "firstAt": stats["firstAt"],
+                "lastAt": stats["lastAt"],
+                "pointCount": stats["pointCount"],
+                "waiting": waiting,
+                "byEntity": summary.get("byEntity") or {},
+                "updates": summary.get("updates") or 0,
+                "distanceKm": summary.get("distanceKm"),
+                "noteCount": len(rec.get("notes") or []),
+                "usedAi": bool(draft.get("usedAi")),
+                "generatedAt": draft.get("generatedAt"),
+            })
+    out.sort(key=lambda r: r.get("firstAt") or 0, reverse=True)
+    return out
+
+
 def get_recording(user_id: int, rec_id: str) -> Optional[dict]:
     with db() as conn:
         rec = _load(conn, user_id, rec_id)

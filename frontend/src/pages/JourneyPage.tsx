@@ -35,7 +35,7 @@ const LazyTravel = memo(function LazyTravel({ travel, eager }: { travel: TravelS
   return (
     <div ref={ref} className={visible ? 'jrs-travel-body' : 'jrs-travel-body is-pending'}>
       {visible
-        ? <JourneyView travelId={travel.id} variant="stream" />
+        ? <JourneyView travelId={travel.id} variant="stream" sideMap />
         : <div className="skeleton jrs-placeholder" aria-hidden="true" />}
     </div>
   )

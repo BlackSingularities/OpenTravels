@@ -39,6 +39,25 @@ export interface ChangePool {
   items: PendingChange[]
 }
 
+/** A GPS recording that waits in the inbox: not analysed yet, or analysed and not saved. */
+export interface RecordingReview {
+  id: string
+  name: string | null
+  travelId: string | null
+  status: 'stopped' | 'analyzed'
+  firstAt: number | null
+  lastAt: number | null
+  pointCount: number
+  /** Ticked proposals that saving would write. */
+  waiting: number
+  byEntity: Record<string, number>
+  updates: number
+  distanceKm: number | null
+  noteCount: number
+  usedAi: boolean
+  generatedAt: string | null
+}
+
 export interface ChangeBatch {
   id: string
   travelId: string
@@ -50,7 +69,7 @@ export interface ChangeBatch {
 }
 
 export const changesApi = {
-  list: () => client.get('/pool').then(r => r.data as { pools: ChangePool[]; history: ChangeBatch[] }),
+  list: () => client.get('/pool').then(r => r.data as { pools: ChangePool[]; recordings?: RecordingReview[]; history: ChangeBatch[] }),
   count: () => client.get('/pool/count').then(r => r.data as { total: number; pools: Record<string, number> }),
   edit: (id: string, data: Record<string, unknown>) => client.patch(`/pool/items/${id}`, { data }),
   apply: (pool: string, items: PendingChange[]) =>

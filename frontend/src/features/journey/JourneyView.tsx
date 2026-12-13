@@ -253,7 +253,12 @@ function RouteSpan({ journey, colors }: { journey: Journey; colors: ReturnType<t
                   const wait = next ? Math.round(next.from - l.to) : 0
                   return [
                     <span key={`l${k}`} className={isPlane(l.via) ? 'jr-span-arc' : 'jr-span-leg'} style={{ flexGrow: Math.max(1, l.to - l.from) }}>
-                      {isPlane(l.via) && <i aria-hidden="true" />}
+                      {isPlane(l.via) && (
+                        <svg className="jr-span-sky" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true">
+                          <path d="M0 30 C 18 4, 82 4, 100 30" vectorEffect="non-scaling-stroke" />
+                        </svg>
+                      )}
+                      {isPlane(l.via) && <><i className="jr-span-end is-from" aria-hidden="true" /><i className="jr-span-end is-to" aria-hidden="true" /></>}
                       <span className="jr-span-node"><Icon size={15} /></span>
                     </span>,
                     next && (
@@ -539,7 +544,12 @@ function DayNav({ days, active, max, onJump }: { days: JourneyDay[]; active: str
 
 // ── one day ─────────────────────────────────────────────────────────────────
 
-const DayPhotos = memo(function DayPhotos({ photos, onOpen }: { photos: Photo[]; onOpen: (id: string, ids: string[]) => void }) {
+const DayPhotos = memo(function DayPhotos({ photos, onOpen, fill = false }: {
+  photos: Photo[]
+  onOpen: (id: string, ids: string[]) => void
+  /** in the pinned side column the block takes the height left under the map and scrolls on its own */
+  fill?: boolean
+}) {
   const ref = useRef<HTMLDivElement>(null)
   const [cols, setCols] = useState(3)
   // as many ~160 px columns as fit — an uneven grid where every photo keeps
@@ -558,7 +568,7 @@ const DayPhotos = memo(function DayPhotos({ photos, onOpen }: { photos: Photo[];
   const ids = photos.map(p => p.id)
   // past a few rows the block scrolls (styles cap the height)
   return (
-    <div ref={ref} className={`jr-photos jr-photos--masonry${photos.length > 9 ? ' is-scroll' : ''}`}>
+    <div ref={ref} className={`jr-photos jr-photos--masonry${fill ? ' is-fill' : photos.length > 9 ? ' is-scroll' : ''}`}>
       {columns.map((column, i) => (
         <div key={i} className="jr-photos-col">
           {column.map(p => (
@@ -772,8 +782,9 @@ const Day = memo(function Day({ day, until, merged, photosById, gps, onOpen, onO
   const map = useMemo(() => dayMapData(day, gps, onOpenPhoto), [day, gps, onOpenPhoto])
   // hovering / focusing an item highlights it on the day map
   const [hoverId, setHoverId] = useState<string | null>(null)
+  // with the pinned side column both the map and the photos live there
   const showMap = map.any && !noMap
-  const hasAside = showMap || day.photos.length > 0
+  const hasAside = showMap || (!noMap && day.photos.length > 0)
   return (
     <section className={`jr-day${day.inRange ? '' : ' is-outside'}${empty && !day.night ? ' is-empty' : ''}${hasAside ? ' has-aside' : ''}`} id={`day-${day.date}`} data-date={day.date} aria-label={formatDate(day.date, 'EEEE, d MMMM yyyy')}>
       <span className="jr-node" aria-hidden="true" />
@@ -828,7 +839,7 @@ const Day = memo(function Day({ day, until, merged, photosById, gps, onOpen, onO
             <RouteMap layers={map.layers} pins={map.pins} activeId={hoverId} className="jr-daymap-map" />
           </figure>
         )}
-        <DayPhotos photos={day.photos} onOpen={onOpenPhoto} />
+        {!noMap && <DayPhotos photos={day.photos} onOpen={onOpenPhoto} />}
         </aside>
       )}
     </section>
@@ -863,6 +874,12 @@ function SideMap({ journey, active, gps, open, onToggle, onOpenPhoto }: {
             <RouteMap layers={map.layers} pins={map.pins} className="jr-daymap-map" />
           </figure>
         ) : <p className="jr-side-empty">{t('Ten dzień nie ma nic do pokazania na mapie.')}</p>)}
+        {open && day && day.photos.length > 0 && (
+          <section className="jr-side-photos" aria-label={t('Zdjęcia dnia')}>
+            <div className="jr-side-head"><span>{t('Zdjęcia dnia')}</span><em className="num">{day.photos.length}</em></div>
+            <DayPhotos key={day.date} photos={day.photos} onOpen={onOpenPhoto} fill />
+          </section>
+        )}
       </div>
     </aside>
   )
@@ -971,6 +988,18 @@ export default function JourneyView({ travelId, variant = 'full', hero = true, d
   const openEntity = useEntityModal(st => st.openEntity)
   const [active, setActive] = useState<string | null>(null)
   const feedRef = useRef<HTMLDivElement>(null)
+  // the pinned side column starts under the pinned day strip, whose height depends on the trip
+  const rootRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const root = rootRef.current
+    const nav = root?.querySelector<HTMLElement>(':scope > .jr-daynav')
+    if (!root || !nav || !sideMap) return
+    const set = () => root.style.setProperty('--dn-h', `${nav.offsetHeight}px`)
+    set()
+    const ro = new ResizeObserver(set)
+    ro.observe(nav)
+    return () => ro.disconnect()
+  })
   const fillRef = useRef<HTMLSpanElement>(null)
 
   const { travelQ, photosQ, loading, journey } = useJourney(travelId)
@@ -1075,7 +1104,7 @@ export default function JourneyView({ travelId, variant = 'full', hero = true, d
   const hasContent = journey.days.some(d => d.items.length || d.photos.length)
 
   return (
-    <div className={variant === 'stream' ? 'jr jr--stream' : 'jr'}>
+    <div ref={rootRef} className={variant === 'stream' ? 'jr jr--stream' : 'jr'}>
       {hero && <Hero travel={travel} journey={journey} />}
 
       {dayNav && journey.days.length > 0 && <DayNav days={journey.days} active={active} max={journey.totals.maxDayCost} onJump={jump} />}
