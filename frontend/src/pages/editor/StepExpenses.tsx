@@ -1,7 +1,8 @@
 import { useModule } from '../../hooks/useInstance'
+import { FilterSearch } from '../../components/ui/FilterBar'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { ImagePlus, Link2, X, Check, Ticket, ShoppingBag, Search, Users, Wallet } from '../../components/icons/symbols'
+import { ImagePlus, Link2, X, Check, Ticket, ShoppingBag, Users, Wallet } from '../../components/icons/symbols'
 import { travelsApi } from '../../api/travels'
 import { editorApi } from '../../api/editor'
 import { CURRENCIES, ACTIVITY_CATEGORIES, PURCHASE_CATEGORIES, PAYMENT_METHODS, parseCoordInput, purchaseCategoryLabel } from '../../config/constants'
@@ -400,13 +401,12 @@ export default function StepExpenses({ travelId, tripStart }: StepExpensesProps)
 
   return (
     <EdStep title={t('Aktywności i zakupy')}
-      lead={t('Co robiliście i co kupiliście: bilety wstępu, wycieczki, jedzenie, pamiątki. Aktywność może wskazać przejazd, który obejmowała — wtedy jej cena trafia tam jako wspólny koszt.')}
       figures={items.length ? [
-        { label: t('Aktywności'), value: nActivity },
-        { label: t('Zakupy'), value: items.length - nActivity },
-        { label: t('Na aktywności'), value: actPln != null ? fmtMoney(Math.round(actPln)) : '—' },
-        { label: t('Na zakupy'), value: buyPln != null ? fmtMoney(Math.round(buyPln)) : '—' },
-        { label: t('Razem'), value: totalPln != null ? fmtMoney(Math.round(totalPln)) : '—' },
+        { icon: 'attraction', label: t('Aktywności'), value: nActivity },
+        { icon: 'store', label: t('Zakupy'), value: items.length - nActivity },
+        { icon: 'ticket', label: t('Na aktywności'), value: actPln != null ? fmtMoney(Math.round(actPln)) : '—' },
+        { icon: 'receipt', label: t('Na zakupy'), value: buyPln != null ? fmtMoney(Math.round(buyPln)) : '—' },
+        { icon: 'wallet', label: t('Razem'), value: totalPln != null ? fmtMoney(Math.round(totalPln)) : '—' },
       ] : undefined}
       actions={<EdAdd label={t('Dodaj')} options={[
         { key: 'activity', label: t('Aktywność'), icon: <Ticket size={16} /> },
@@ -418,8 +418,7 @@ export default function StepExpenses({ travelId, tripStart }: StepExpensesProps)
           { key: 'activity', label: t('Aktywności'), count: nActivity, icon: <Ticket size={14} /> },
           { key: 'purchase', label: t('Zakupy'), count: items.length - nActivity, icon: <ShoppingBag size={14} /> },
         ]} />
-        <label className="ed-search"><Search size={14} /><input value={q} onChange={e => setQ(e.target.value)} placeholder={t('Szukaj nazwy, miejsca, sklepu…')} aria-label={t('Szukaj')} />
-          {q && <button type="button" className="icon-btn" onClick={() => setQ('')} aria-label={t('Wyczyść')}><X size={12} /></button>}</label>
+        <FilterSearch value={q} onChange={setQ} placeholder={t('Szukaj nazwy, miejsca, sklepu…')} />
       </> : undefined}>
       {toast.node}
       {loading ? <EdLoading /> : items.length === 0 ? (

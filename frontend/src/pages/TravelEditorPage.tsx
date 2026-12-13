@@ -226,12 +226,11 @@ function RecapStep({ travelId, travelData, onGo }: {
 
   return (
     <EdStep title={(entry?.name as string) || t('Przegląd')}
-      lead={t('Wszystko, co jest zapisane w tej podróży. Kliknij kartę, żeby przejść do jej kroku.')}
       figures={[
-        { label: t('Termin'), value: startDate ? `${fmtShortDate(startDate)} – ${fmtShortDate(endDate)}` : '—' },
-        { label: t('Dni'), value: days || '—' },
-        { label: t('Kraje'), value: countries.length || '—' },
-        { label: t('Uczestnicy'), value: participants.length || '—' },
+        { icon: 'calendar', label: t('Termin'), value: startDate ? `${fmtShortDate(startDate)} – ${fmtShortDate(endDate)}` : '—' },
+        { icon: 'clock', label: t('Dni'), value: days || '—' },
+        { icon: 'countries', label: t('Kraje'), value: countries.length || '—' },
+        { icon: 'people', label: t('Uczestnicy'), value: participants.length || '—' },
       ]}
       actions={travelId ? <Link to={`/travel/${travelId}`} className="btn-primary" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}><Eye size={15} />{t('Otwórz widok podróży')}</Link> : undefined}>
       <div className="ed-recap">

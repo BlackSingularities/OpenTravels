@@ -1,44 +1,57 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Children, Fragment, isValidElement, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronDown, Copy, Pencil, Plus, Trash2 } from '../../components/icons/symbols'
 import { locale, t } from '../../i18n'
 import { MAIN } from '../../config/currency'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
+import PageBar from '../../components/ui/PageBar'
+import FilterBar, { FilterPill, FilterSearch } from '../../components/ui/FilterBar'
+import type { BarStat } from '../../components/ui/BarStats'
+import type { AppIconName } from '../../components/icons/AppIcon'
 
 /* Shared building blocks of the travel editor's record steps (Noclegi, Transport,
    Wydatki, Podsumowanie): one header with figures, chip filters with counts,
    rows grouped by day, one empty state and one toast. Forms stay in EditorModal. */
 
-export interface Figure { label: string; value: ReactNode; hint?: string }
+export interface Figure { label: string; value: ReactNode; hint?: string; icon?: AppIconName }
 
-export function EdStep({ title, lead, figures, actions, toolbar, children, className }: {
-  title: string; lead?: ReactNode; figures?: Figure[]; actions?: ReactNode; toolbar?: ReactNode; children: ReactNode; className?: string
+/** Collapse a fragment into its children so FilterBar can place each control on its own. */
+const controlsOf = (node: ReactNode): ReactNode[] => {
+  const list = Children.toArray(isValidElement(node) && node.type === Fragment ? (node.props as { children?: ReactNode }).children : node)
+  return list.flatMap(c => (isValidElement(c) && c.type === Fragment ? controlsOf(c) : [c]))
+}
+
+/** A step of the editor, laid out like the app's other pages: figures (with icons) and
+ *  filters centred in the app top bar (PageBar), actions on its right. */
+export function EdStep({ title = '', figures, actions, toolbar, children, className }: {
+  title?: string; figures?: Figure[]; actions?: ReactNode; toolbar?: ReactNode; children: ReactNode; className?: string
 }) {
+  const [bar, setBar] = useState<HTMLElement | null>(null)
+  const wide = useMediaQuery('(min-width: 641px)')
+  useEffect(() => { setBar(document.getElementById('topbar-actions')) }, [])
+  const stats: BarStat[] = (figures ?? []).map(f => ({ icon: f.icon ?? 'list', label: f.label, value: f.value }))
+  const controls = toolbar ? controlsOf(toolbar) : []
+  const search = controls.find(c => isValidElement(c) && c.type === FilterSearch)
+  const rest = controls.filter(c => c !== search)
+  const acts = actions ? <div className="ed-head-actions">{actions}</div> : null
   return <section className={`ed-step${className ? ` ${className}` : ''}`}>
-    <header className="ed-head">
-      <div className="ed-head-text">
-        <h2>{title}</h2>
-        {lead && <p>{lead}</p>}
-      </div>
-      {actions && <div className="ed-head-actions">{actions}</div>}
-      {figures && figures.length > 0 && <dl className="ed-figures">
-        {figures.map(f => <div key={f.label} title={f.hint}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}
-      </dl>}
-    </header>
-    {toolbar && <div className="ed-toolbar">{toolbar}</div>}
+    {(stats.length > 0 || controls.length > 0) && <PageBar label={title} stats={stats}
+      tools={controls.length ? <FilterBar lead={search}>{rest}</FilterBar> : undefined} />}
+    {acts && (bar && wide ? createPortal(acts, bar) : acts)}
     {children}
   </section>
 }
 
 export interface Chip<K extends string> { key: K; label: string; count?: number; icon?: ReactNode }
-export function EdChips<K extends string>({ chips, value, onChange, label = t('Filtr') }: {
-  chips: Chip<K>[]; value: K; onChange: (k: K) => void; label?: string
+/** One choice of several (the first one is "all"), as a filter pill like on the registry pages. */
+export function EdChips<K extends string>({ chips, value, onChange, label = t('Filtr'), icon }: {
+  chips: Chip<K>[]; value: K; onChange: (k: K) => void; label?: string; icon?: AppIconName
 }) {
-  return <div className="ed-chips" role="group" aria-label={label}>
-    {chips.map(c => <button key={c.key} type="button" aria-pressed={value === c.key} onClick={() => onChange(c.key)}
-      className={c.count === 0 && value !== c.key ? 'is-empty' : undefined}>
-      {c.icon}{c.label}{c.count != null && <small>{c.count}</small>}
-    </button>)}
-  </div>
+  const [all, ...rest] = chips
+  return <FilterPill label={label} icon={icon} value={value === all.key ? undefined : value}
+    allLabel={all.count != null ? `${all.label} (${all.count})` : all.label}
+    options={rest.map(c => ({ value: c.key, label: c.label, count: c.count }))}
+    onChange={v => onChange((v || all.key) as K)} />
 }
 
 /** Primary "Dodaj" button; with several kinds it opens a small menu. */

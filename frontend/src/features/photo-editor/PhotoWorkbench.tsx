@@ -25,6 +25,7 @@ import PhotoMetaModal from '../../components/photos/PhotoMetaModal'
 import LocationHints from '../../components/photos/LocationHints'
 import { confirm } from '../../components/ui/confirm'
 import { EdChips, EdEmpty, EdStep, dayLabel, useEdToast } from '../editor-kit/EditorKit'
+import { FilterPill, FilterSearch, FilterToggle } from '../../components/ui/FilterBar'
 import type { LocationHint } from '../../types/locationHints'
 import type { PaginatedResponse, Photo, TravelSummary } from '../../types'
 import { locale, t, tn } from '../../i18n'
@@ -266,45 +267,40 @@ export default function PhotoWorkbench({ travelId }: { travelId?: string }) {
   const filtered = source !== 'all' || gps !== 'all' || !!search || !!year || travelFilter !== 'all'
   const fmtN = (n?: number) => (n == null ? '…' : n.toLocaleString(locale))
 
-  return <EdStep className={`pw${scoped ? ' is-scoped' : ''}`} title={t('Zdjęcia')}
-    lead={scoped ? t('Kadry z NAS trafiają do tej podróży same, gdy ich data mieści się w terminie wyjazdu. Nic nie jest kopiowane — miniatury powstają z plików na NAS.')
-      : t('Kadry z NAS są tylko podlinkowane: przypiszesz je do podróży, ukryjesz albo ustawisz im miejsce, ale pliki zawsze zostają na NAS.')}
+  return <EdStep className={`pw${scoped ? ' is-scoped' : ''}`}
     actions={<>
       {isAdmin && hasLibrary && <Link className="btn-secondary" to="/admin?tab=library"><Settings size={15} />{t('Biblioteka NAS')}</Link>}
       {canUpload && <button type="button" className="btn-primary ed-add" onClick={() => fileRef.current?.click()}><Upload size={15} />{t('Wgraj z dysku')}</button>}
       <input ref={fileRef} type="file" multiple accept={isAdmin ? 'image/*,video/*' : 'image/*'} hidden onChange={e => { if (e.target.files?.length) void handleFiles(e.target.files); e.target.value = '' }} />
     </>}
+    title={t('Zdjęcia')}
     figures={[
-      { label: t('Zdjęcia'), value: fmtN(counts?.all) },
-      ...(hasLibrary ? [{ label: t('Z biblioteki NAS'), value: fmtN(counts?.nas) }] : []),
-      { label: t('Wgrane'), value: fmtN(counts?.up) },
-      { label: t('Z lokalizacją'), value: <>{fmtN(located)}{pct(located) != null && <small>{pct(located)}%</small>}</> },
-      { label: t('Bez lokalizacji'), value: fmtN(counts?.noGps), hint: t('Zaznacz je i kliknij miejsce na mapie albo wybierz podpowiedź.') },
-      ...(uploadingCount > 0 ? [{ label: t('Wgrywanie'), value: <><Loader2 size={14} className="app-spin" /> {uploadingCount}</> }] : []),
+      { icon: 'photo', label: t('Zdjęcia'), value: fmtN(counts?.all) },
+      ...(hasLibrary ? [{ icon: 'folder' as const, label: t('Z biblioteki NAS'), value: fmtN(counts?.nas) }] : []),
+      { icon: 'upload', label: t('Wgrane'), value: fmtN(counts?.up) },
+      { icon: 'pin', label: t('Z lokalizacją'), value: <>{fmtN(located)}{pct(located) != null && <small>{pct(located)}%</small>}</> },
+      { icon: 'alert', label: t('Bez lokalizacji'), value: fmtN(counts?.noGps) },
+      ...(uploadingCount > 0 ? [{ icon: 'refresh' as const, label: t('Wgrywanie'), value: uploadingCount }] : []),
     ]}
     toolbar={<>
-      {hasLibrary && <EdChips value={source} onChange={setSource} label={t('Źródło')} chips={[
-        { key: 'all', label: t('Wszystkie'), count: counts?.all },
-        { key: 'library', label: 'NAS', count: counts?.nas, icon: <HardDrive size={14} /> },
-        { key: 'upload', label: t('Wgrane'), count: counts?.up, icon: <Upload size={14} /> },
+      <FilterSearch value={q} onChange={setQ} placeholder={t('Plik, folder, miejsce…')} />
+      {hasLibrary && <EdChips value={source} onChange={setSource} label={t('Źródło')} icon="folder" chips={[
+        { key: 'all', label: t('Wgrane i z NAS-a'), count: counts?.all },
+        { key: 'library', label: t('Biblioteka NAS'), count: counts?.nas },
+        { key: 'upload', label: t('Wgrane do aplikacji'), count: counts?.up },
       ]} />}
-      <EdChips value={gps} onChange={setGps} label={t('Lokalizacja')} chips={[
-        { key: 'all', label: t('Każda lokalizacja') },
-        { key: 'no', label: t('Bez lokalizacji'), count: counts?.noGps, icon: <MapPinOff size={14} /> },
-        { key: 'yes', label: t('Z lokalizacją'), count: located, icon: <MapPin size={14} /> },
+      <EdChips value={gps} onChange={setGps} label={t('Lokalizacja')} icon="pin" chips={[
+        { key: 'all', label: t('Wszystkie') },
+        { key: 'no', label: t('Bez lokalizacji'), count: counts?.noGps },
+        { key: 'yes', label: t('Z lokalizacją'), count: located },
       ]} />
-      {!scoped && <select value={travelFilter} onChange={e => setTravelFilter(e.target.value)} aria-label={t('Podróż')}>
-        <option value="all">{t('Wszystkie podróże')}</option>
-        <option value="none">{t('Kadry NAS bez podróży')}</option>
-        {travels.map(trip => <option key={trip.id} value={trip.id}>{trip.name}</option>)}
-      </select>}
-      {!scoped && years.length > 0 && <select value={year} onChange={e => setYear(e.target.value)} aria-label={t('Rok')}>
-        <option value="">{t('Każdy rok')}</option>{years.map(y => <option key={y} value={y}>{y}</option>)}
-      </select>}
-      <label className="pw-check"><input type="checkbox" checked={missingFirst} onChange={e => setMissingFirst(e.target.checked)} />{t('Najpierw bez lokalizacji')}</label>
-      {hasNas && <button type="button" className={`pw-viewtoggle${view === 'hidden' ? ' is-on' : ''}`} aria-pressed={view === 'hidden'} onClick={() => setView(v => v === 'hidden' ? 'visible' : 'hidden')}>
-        {view === 'hidden' ? <Eye size={14} /> : <EyeOff size={14} />}{view === 'hidden' ? t('Wróć do widocznych') : t('Ukryte')}</button>}
-      <label className="ed-search"><Search size={14} /><input value={q} onChange={e => setQ(e.target.value)} placeholder={t('Plik, folder, miejsce…')} aria-label={t('Szukaj')} />{q && <button type="button" className="pw-search-clear" aria-label={t('Wyczyść')} onClick={() => setQ('')}><X size={12} /></button>}</label>
+      {!scoped && <FilterPill label={t('Podróż')} icon="trips" value={travelFilter === 'all' ? undefined : travelFilter} allLabel={t('Wszystkie podróże')}
+        options={[{ value: 'none', label: t('Kadry NAS bez podróży') }, ...travels.map(trip => ({ value: trip.id, label: trip.name }))]}
+        onChange={v => setTravelFilter(v || 'all')} />}
+      {!scoped && years.length > 0 && <FilterPill label={t('Rok')} icon="calendar" value={year || undefined} allLabel={t('Wszystkie lata')}
+        options={years.map(y => ({ value: y, label: y }))} onChange={v => setYear(v)} />}
+      <FilterToggle label={t('Najpierw bez lokalizacji')} icon="pin" active={missingFirst} onToggle={() => setMissingFirst(v => !v)} />
+      {hasNas && <FilterToggle label={t('Ukryte')} icon="eye" active={view === 'hidden'} onToggle={() => setView(v => v === 'hidden' ? 'visible' : 'hidden')} />}
     </>}>
 
     {staged.length > 0 && <div className="pw-staged">

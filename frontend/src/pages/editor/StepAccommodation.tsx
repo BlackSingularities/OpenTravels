@@ -293,12 +293,11 @@ export default function StepAccommodation({ travelId, onDataChange, tripStart }:
 
   return (
     <EdStep title={t('Noclegi')}
-      lead={t('Gdzie spaliście, od kiedy do kiedy i za ile. Jeśli zameldowanie wyszło inaczej niż w rezerwacji, wpisz rzeczywiste godziny — liczba nocy i oś czasu wezmą je pod uwagę.')}
       figures={items.length ? [
-        { label: t('Noclegi'), value: items.length },
-        { label: t('Nocy'), value: nights || '—' },
-        { label: t('Koszt'), value: costPln != null ? fmtMoney(Math.round(costPln)) : '—' },
-        { label: t('Średnio za noc'), value: costPln != null && nights ? fmtMoney(Math.round(costPln / nights)) : '—' },
+        { icon: 'bed', label: t('Noclegi'), value: items.length },
+        { icon: 'calendar', label: t('Nocy'), value: nights || '—' },
+        { icon: 'wallet', label: t('Koszt'), value: costPln != null ? fmtMoney(Math.round(costPln)) : '—' },
+        { icon: 'receipt', label: t('Średnio za noc'), value: costPln != null && nights ? fmtMoney(Math.round(costPln / nights)) : '—' },
       ] : undefined}
       actions={<EdAdd label={t('Dodaj nocleg')} onAdd={openAdd} />}>
       {toast.node}

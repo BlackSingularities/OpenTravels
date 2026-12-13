@@ -71,14 +71,13 @@ export default function StepTravelSummary({ travelId }: Props) {
   const c = metrics?.counts
   return (
     <EdStep className="summary-step" title={t('Podsumowanie')}
-      lead={t('Rzeczowy opis wyjazdu i każdej miejscowości. Liczby pochodzą z zapisanych noclegów, przejazdów i wydatków.{x}', { x: hasAi ? ` ${t('Asystent pisze podsumowanie z danych podróży; czeka ono w skrzynce, aż je zatwierdzisz.')}` : '' })}
       figures={c ? [
-        { label: t('Dni'), value: metrics?.days || '—' },
-        { label: t('Miejscowości'), value: c.cities },
-        { label: t('Nocy'), value: c.nights },
-        { label: t('Przejazdy'), value: c.flights + c.carTrips + c.otherTransports },
-        { label: t('Aktywności'), value: c.activities },
-        { label: t('Dystans'), value: metrics?.distance?.totalKm ? <>{Math.round(metrics.distance.totalKm).toLocaleString(locale)}<small>km</small></> : '—' },
+        { icon: 'calendar', label: t('Dni'), value: metrics?.days || '—' },
+        { icon: 'city', label: t('Miejscowości'), value: c.cities },
+        { icon: 'bed', label: t('Nocy'), value: c.nights },
+        { icon: 'route', label: t('Przejazdy'), value: c.flights + c.carTrips + c.otherTransports },
+        { icon: 'attraction', label: t('Aktywności'), value: c.activities },
+        { icon: 'distance', label: t('Dystans'), value: metrics?.distance?.totalKm ? <>{Math.round(metrics.distance.totalKm).toLocaleString(locale)}<small>km</small></> : '—' },
       ] : undefined}
       actions={<>
         {hasAi && <Link className="btn-secondary" to={askAssistant(travelId, t('Napisz podsumowanie tej podróży'))}>

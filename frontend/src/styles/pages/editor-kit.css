@@ -9,6 +9,9 @@
   .ed-head-text h2 { margin: 0; font-size: var(--fs-xl); font-stretch: var(--stretch-wide); font-weight: 700; color: var(--ink); letter-spacing: -0.01em; }
   .ed-head-text p { margin: 4px 0 0; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.5; max-width: 68ch; }
   .ed-head-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  /* actions of a step sit on the right of the app top bar, compact like other pages' controls */
+  .top-bar-actions .ed-head-actions { flex-wrap: nowrap; gap: 6px; margin-right: 6px; }
+  .top-bar-actions .ed-head-actions :is(.btn-primary, .btn-secondary) { height: 32px; padding-block: 0; font-size: var(--fs-sm); white-space: nowrap; }
   .ed-figures { grid-column: 1 / -1; margin: 0; display: flex; flex-wrap: wrap; gap: 0; border-top: 1px solid var(--rule); padding-top: var(--s-3); }
   .ed-figures > div { padding: 0 var(--s-5) 0 0; margin-right: var(--s-5); min-width: 0; }
   .ed-figures > div + div { padding-left: 0; }

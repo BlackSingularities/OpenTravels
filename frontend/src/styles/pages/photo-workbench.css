@@ -2,9 +2,6 @@
 
 @layer pages {
   .ed-step.pw { --pw-nas: var(--teal); --pw-up: var(--copper); padding-bottom: 72px; max-width: none; }
-  .pw:not(.is-scoped) .ed-toolbar { top: 60px; }
-  .pw .ed-toolbar { z-index: 15; }
-  .pw .ed-search button { border: 0; background: none; color: var(--ink-3); cursor: pointer; display: grid; padding: 0; }
   .pw-days { gap: var(--s-3); }
   .pw-day-count { font-style: normal; font-size: var(--fs-xs); font-weight: 500; color: var(--ink-3); }
   .pw-day-pick { margin-left: auto; font-size: var(--fs-xs); font-weight: 600; }
@@ -57,7 +54,7 @@
   @media (hover: none) { .pw-tile-info, .pw-tile-check { opacity: 1; } }
   .pw-sentinel { display: grid; place-items: center; min-height: 40px; }
 
-  .pw-side { position: sticky; top: 172px; display: grid; gap: 8px; }
+  .pw-side { position: sticky; top: 76px; display: grid; gap: 8px; }
   .pw-maphint { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); color: var(--ink-2); font-size: var(--fs-sm); }
   .pw-maphint svg { flex: none; margin-top: 2px; color: var(--ink-3); }
   .pw-maphint.is-armed { background: var(--copper-soft); color: var(--copper-ink); }

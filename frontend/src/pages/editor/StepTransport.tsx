@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
+import { FilterSearch } from '../../components/ui/FilterBar'
 import { useQuery } from '@tanstack/react-query'
-import { Link2, Route, Satellite, Search, Ticket, X } from '../../components/icons/symbols'
+import { Link2, Route, Satellite, Ticket } from '../../components/icons/symbols'
 import { Car, Plane } from '../../components/icons/vehicleIcons'
 import { travelsApi } from '../../api/travels'
 import { queryKeys } from '../../config/queryKeys'
@@ -66,18 +67,16 @@ export default function StepTransport({ travelId, tripStart }: { travelId: strin
   const filterLabel = chips.find(c => c.key === filter)?.label
 
   return <EdStep title={t('Transport')}
-    lead={t('Wszystkie przejazdy tej podróży w jednym miejscu, ułożone po dniach. Cena w {currency}, czas i dystans liczą się same z kursu waluty, stref czasowych i śladu GPX.', { currency: MAIN })}
     figures={rows.length ? [
-      { label: t('Przejazdy'), value: stats.count },
-      { label: t('Dystans'), value: stats.km ? <>{stats.km.toLocaleString(locale)}<small>km</small></> : '—' },
-      { label: t('W drodze'), value: stats.minutes ? fmtMinutes(stats.minutes) : '—' },
-      { label: t('Koszt'), value: stats.pln ? fmtMoney(stats.pln) : '—', hint: t('Suma cen w {currency}; ceny z powiązanych aktywności nie są doliczane', { currency: MAIN }) },
+      { icon: 'route', label: t('Przejazdy'), value: stats.count },
+      { icon: 'distance', label: t('Dystans'), value: stats.km ? <>{stats.km.toLocaleString(locale)}<small>km</small></> : '—' },
+      { icon: 'clock', label: t('W drodze'), value: stats.minutes ? fmtMinutes(stats.minutes) : '—' },
+      { icon: 'wallet', label: t('Koszt'), value: stats.pln ? fmtMoney(stats.pln) : '—', hint: t('Suma cen w {currency}; ceny z powiązanych aktywności nie są doliczane', { currency: MAIN }) },
     ] : undefined}
     actions={<EdAdd label={t('Dodaj przejazd')} options={filter !== 'all' ? addOptions.filter(o => o.key === filter) : addOptions} onAdd={add} />}
     toolbar={rows.length > 0 ? <>
       <EdChips chips={chips} value={filter} onChange={setFilter} label={t('Rodzaj transportu')} />
-      <label className="ed-search"><Search size={14} /><input value={q} onChange={e => setQ(e.target.value)} placeholder={t('Szukaj miasta, przewoźnika…')} aria-label={t('Szukaj')} />
-        {q && <button type="button" className="icon-btn" onClick={() => setQ('')} aria-label={t('Wyczyść')}><X size={12} /></button>}</label>
+      <FilterSearch value={q} onChange={setQ} placeholder={t('Szukaj miasta, przewoźnika…')} />
     </> : undefined}>
     {toast.node}
     {isLoading ? <EdLoading /> : rows.length === 0 ? (
