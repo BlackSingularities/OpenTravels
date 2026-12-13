@@ -211,7 +211,7 @@
     overflow: hidden;
     position: relative;
     margin-left: 19px;
-    padding-left: 14px;
+    padding-left: 4px;
   }
 
   .nav-subitem {
@@ -228,17 +228,12 @@
     text-decoration: none;
     transition: color var(--t-fast), background var(--t-fast);
   }
-  .nav-subitem::before {
-    content: '';
-    position: absolute; left: -10px; top: 50%;
-    width: 7px; height: 7px; margin-top: -3.5px;
-    border-radius: 50%;
-    background: var(--rail);
-    box-shadow: 0 0 0 1.5px rgba(159, 177, 195, 0.45);
-  }
+  /* sub-item icon (coloured by itself, never tinted): dimmer until hovered or active */
+  .nav-subitem svg { flex: 0 0 auto; opacity: 0.7; transition: opacity var(--t-fast); }
   .nav-subitem:hover { color: var(--rail-ink); background: rgba(255, 255, 255, 0.04); }
-  .nav-subitem.active { color: #fff; }
-  .nav-subitem.active::before { background: var(--copper); box-shadow: 0 0 0 3px rgba(232, 135, 79, 0.25); }
+  .nav-subitem:hover svg { opacity: 1; }
+  .nav-subitem.active { color: #fff; background: rgba(255, 255, 255, 0.07); }
+  .nav-subitem.active svg { opacity: 1; }
   .nav-subitem span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
 
   /* footer */
@@ -253,6 +248,10 @@
   .sidebar-plan { flex: 1; min-width: 0; }
 
   /* ── compact rail (desktop) ───────────────────────────────────── */
+  /* the sidebar names the page: its title stays for screen readers only */
+  @media (min-width: 1024px) {
+    .top-bar-title-stack.is-in-sidebar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  }
   @media (min-width: 1024px) {
     .app-layout.sidebar-collapsed .sidebar { width: var(--sidebar-rail); }
     .app-layout.sidebar-collapsed .sidebar-header { padding: 0; justify-content: center; position: relative; }

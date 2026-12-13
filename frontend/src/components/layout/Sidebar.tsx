@@ -232,16 +232,20 @@ export default function Sidebar() {
             <div className="nav-subitems">
               <div>
                 <NavLink to="/editor" end className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`} onClick={closeOnMobile}>
+                  <AppIcon name="trips" size={15} />
                   <span>{t('Edytor podróży')}</span>
                 </NavLink>
                 <NavLink to="/editor/bulk" className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`} onClick={closeOnMobile}>
+                  <AppIcon name="layers" size={15} />
                   <span>{t('Edytor zbiorczy')}</span>
                 </NavLink>
                 <NavLink to="/editor/photos" className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`} onClick={closeOnMobile}>
+                  <AppIcon name="photo" size={15} />
                   <span>{t('Edytor zdjęć')}</span>
                 </NavLink>
                 {isAdmin && (
                   <NavLink to="/admin" className={({ isActive }) => `nav-subitem${isActive ? ' active' : ''}`} onClick={closeOnMobile}>
+                    <AppIcon name="shield" size={15} />
                     <span>{t('Panel administratora')}</span>
                   </NavLink>
                 )}

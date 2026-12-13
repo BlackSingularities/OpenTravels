@@ -11,6 +11,12 @@ import AppIcon, { type AppIconName } from '../icons/AppIcon'
 import type { TravelSummary } from '../../types'
 import { locale, t } from '../../i18n'
 
+/* Pages from the sidebar carry no title in the top bar while the sidebar is on
+   screen (from 1024 px): their name is marked there. The title stays on a trip,
+   a new trip and a recording, and on narrow screens, where the sidebar is a drawer;
+   elsewhere it is kept for screen readers only. */
+const SHOWN_TITLES = ['/travel/new', '/assistant/recordings']
+
 /** [path prefix, title, crumb, where the crumb leads back to] */
 const PAGE_TITLES: Array<[string, string, string?, string?]> = [
   ['/statistics', t('Statystyki'), t('Analiza')],
@@ -130,6 +136,8 @@ export default function TopBar() {
     : page?.[2]
 
   const crumbHref = travelIdForTitle && travelIdForTitle !== 'new' ? undefined : page?.[3]
+  const showTitle = (!!travelIdForTitle && travelIdForTitle !== 'new')
+    || SHOWN_TITLES.some(prefix => path.startsWith(prefix))
 
   const currentIndex = allTravels.findIndex(trip => trip.id === travelId)
   const newer = currentIndex > 0 ? allTravels[currentIndex - 1] : null
@@ -161,7 +169,7 @@ export default function TopBar() {
           >
             <AppIcon name="menu" size={18} />
           </button>
-          <div className="top-bar-title-stack">
+          <div className={`top-bar-title-stack${showTitle ? '' : ' is-in-sidebar'}`}>
             {crumb && (crumbHref
               ? <Link to={crumbHref} className="top-bar-crumb is-back"><AppIcon name="chevron-left" size={12} />{crumb}</Link>
               : <span className="top-bar-crumb">{crumb}</span>)}
