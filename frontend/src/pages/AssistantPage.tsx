@@ -1,25 +1,28 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { assistantApi, isBusy } from '../api/assistant'
 import { travelsApi } from '../api/travels'
-import { Plus, Trash2 } from '../components/icons/symbols'
+import { Mail, PanelLeftOpen, Pencil, Trash2, X } from '../components/icons/symbols'
 import { confirm } from '../components/ui/confirm'
 import { queryKeys } from '../config/queryKeys'
 import Chat from '../features/assistant/Chat'
 import Recordings from '../features/assistant/Recordings'
+import Threads from '../features/assistant/Threads'
 import Inbox, { type InboxFilter } from '../features/changes/Inbox'
 import { errorText } from '../features/instance/options'
 import { usePendingChanges } from '../hooks/usePendingChanges'
 import { useModule } from '../hooks/useInstance'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 import { t } from '../i18n'
 import type { TravelSummary } from '../types'
-import { fmtDateTimeShort } from './admin/adminData'
 
 type Panel = 'chat' | 'inbox' | 'threads'
 
-/** One place for everything the app does with AI: a conversation, the inbox of
- *  proposals (from the chat and forwarded e-mails) and the GPS recordings. */
+/** One place for everything the app does with AI: the conversation in the middle,
+ *  past ones and GPS recordings in a list on the left, the inbox of proposals
+ *  (from the chat and forwarded e-mails) in a panel on the right. */
 export default function AssistantPage() {
   const { threadId } = useParams()
   const [params, setParams] = useSearchParams()
@@ -31,12 +34,17 @@ export default function AssistantPage() {
   const [travelId, setTravelId] = useState(params.get('travel') ?? '')
   const [filter, setFilter] = useState<InboxFilter>(params.get('inbox') ?? 'all')
   const [focus, setFocus] = useState<string | null>(null)
+  // below this width the list and the inbox slide over the chat
+  const narrow = useMediaQuery('(max-width: 1180px)')
+  const [listOpen, setListOpen] = useState(() => localStorage.getItem('assistant-list') !== 'false')
+  const [bar, setBar] = useState<HTMLElement | null>(null)
+  useEffect(() => { setBar(document.getElementById('topbar-actions')) }, [])
   const panel = (params.get('panel') as Panel) || 'chat'
   const setPanel = (next: Panel) => setParams(p => { const n = new URLSearchParams(p); n.set('panel', next); return n }, { replace: true })
 
   const { data: travels = [] } = useQuery<TravelSummary[]>({ queryKey: queryKeys.travels.all(), queryFn: () => travelsApi.list() })
   const { data: threads = [] } = useQuery({ queryKey: queryKeys.assistant.threads(), queryFn: assistantApi.threads })
-  const { data: thread } = useQuery({
+  const { data: thread, isLoading: threadLoading } = useQuery({
     queryKey: queryKeys.assistant.thread(threadId ?? ''),
     queryFn: () => assistantApi.thread(threadId!),
     enabled: !!threadId,
@@ -87,70 +95,72 @@ export default function AssistantPage() {
     setPanel('inbox')
   }
 
-  const threadList = (
-    <aside className="as-side">
-      <Link to={travelId ? `/assistant?travel=${travelId}` : '/assistant'} className="btn-primary as-new" onClick={() => setPanel('chat')}>
-        <Plus size={16} />{t('Nowa rozmowa')}
-      </Link>
-      <div className="as-side-block">
-        <div className="as-side-head"><h3>{t('Rozmowy')}</h3></div>
-        {threads.length === 0 ? <p className="as-muted">{t('Jeszcze nie rozmawialiście.')}</p> : (
-          <ul className="as-threads">
-            {threads.map(x => (
-              <li key={x.id} className={x.id === threadId ? 'is-active' : undefined}>
-                <Link to={`/assistant/${x.id}`} className="as-thread" onClick={() => setPanel('chat')}>
-                  <span className="as-thread-title">{x.title || t('Nowa rozmowa')}</span>
-                  <small>{[travels.find(tr => tr.id === x.travelId)?.name, fmtDateTimeShort(x.updatedAt)].filter(Boolean).join(' · ')}</small>
-                </Link>
-                <button type="button" className="icon-btn as-thread-del" title={t('Usuń rozmowę')} aria-label={t('Usuń rozmowę')}
-                  onClick={async () => {
-                    if (await confirm(t('Rozmowa zniknie. Propozycje w skrzynce i zapisane dane zostają.'), { title: t('Usunąć rozmowę?'), confirmLabel: t('Usuń'), cancelLabel: t('Anuluj') })) remove.mutate(x.id)
-                  }}><Trash2 size={14} /></button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-      {recorder && <Recordings onError={fail} />}
-      <button type="button" className="btn-quiet as-clear" disabled={clear.isPending} onClick={async () => {
-        if (await confirm(
-          t('Znikną wszystkie rozmowy i surowe ślady nagrań już przeniesionych do podróży. Zapisane wpisy, trasy GPX przejazdów i propozycje czekające w skrzynce zostają.'),
-          { title: t('Wyczyścić Asystenta?'), confirmLabel: t('Wyczyść'), cancelLabel: t('Anuluj') },
-        )) clear.mutate()
-      }}><Trash2 size={14} />{t('Wyczyść Asystenta')}</button>
-    </aside>
+  const toggleList = () => {
+    if (narrow) { setPanel(panel === 'threads' ? 'chat' : 'threads'); return }
+    setListOpen(open => { localStorage.setItem('assistant-list', String(!open)); return !open })
+  }
+  const toggleInbox = () => setPanel(panel === 'inbox' ? 'chat' : 'inbox')
+  const listShown = narrow ? panel === 'threads' : listOpen
+  const closeList = () => { if (narrow) setPanel('chat') }
+  const newHref = travelId ? `/assistant?travel=${travelId}` : '/assistant'
+
+  // the page's own switches live in the app top bar, next to the theme
+  const controls = (
+    <>
+      <button type="button" className="icon-btn" aria-expanded={listShown} onClick={toggleList}
+        title={listShown ? t('Ukryj rozmowy') : t('Pokaż rozmowy')} aria-label={listShown ? t('Ukryj rozmowy') : t('Pokaż rozmowy')}>
+        <PanelLeftOpen size={17} />
+      </button>
+      {!listShown && <Link to={newHref} className="icon-btn" title={t('Nowa rozmowa')} aria-label={t('Nowa rozmowa')}><Pencil size={17} /></Link>}
+      <button type="button" className={`as-inbox-toggle${panel === 'inbox' ? ' is-on' : ''}`} aria-expanded={panel === 'inbox'} onClick={toggleInbox} title={t('Skrzynka propozycji')}>
+        <Mail size={16} /><span className="hide-sm">{t('Skrzynka')}</span>
+        {pending.total > 0 && <span className="as-count">{pending.total}</span>}
+      </button>
+    </>
   )
 
   return (
-    <div className={`as-page is-${panel}`}>
-      <nav className="segmented as-tabs" aria-label={t('Widok Asystenta')}>
-        <button type="button" className={panel === 'threads' ? 'active' : ''} onClick={() => setPanel('threads')}>{t('Rozmowy')}</button>
-        <button type="button" className={panel === 'chat' ? 'active' : ''} onClick={() => setPanel('chat')}>{t('Czat')}</button>
-        <button type="button" className={panel === 'inbox' ? 'active' : ''} onClick={() => setPanel('inbox')}>
-          {t('Skrzynka')}{pending.total > 0 && <span className="as-count">{pending.total}</span>}
-        </button>
-      </nav>
-      {threadList}
+    <div className={`as-page${listShown ? ' has-list' : ''}${panel === 'inbox' ? ' has-inbox' : ''}`}>
+      {bar && createPortal(controls, bar)}
+      {(listShown && narrow) || (panel === 'inbox' && narrow)
+        ? <button type="button" className="as-scrim" aria-label={t('Zamknij')} onClick={() => setPanel('chat')} /> : null}
+      {listShown && (
+        <aside className="as-side" aria-label={t('Rozmowy')}>
+          <div className="as-side-scroll">
+            <Threads threads={threads} travels={travels} activeId={threadId} newHref={newHref} onOpen={closeList} onRemove={id => remove.mutate(id)} />
+            {recorder && <Recordings onError={fail} />}
+          </div>
+          <button type="button" className="as-clear" disabled={clear.isPending} onClick={async () => {
+            if (await confirm(
+              t('Znikną wszystkie rozmowy i surowe ślady nagrań już przeniesionych do podróży. Zapisane wpisy, trasy GPX przejazdów i propozycje czekające w skrzynce zostają.'),
+              { title: t('Wyczyścić Asystenta?'), confirmLabel: t('Wyczyść'), cancelLabel: t('Anuluj') },
+            )) clear.mutate()
+          }}><Trash2 size={15} />{t('Wyczyść Asystenta')}</button>
+        </aside>
+      )}
       <Chat
         key={threadId ?? 'new'}
         thread={threadId ? thread : undefined}
+        loading={threadLoading}
         travels={travels}
-        travelId={travelId}
+        travelId={travelId || thread?.travelId || ''}
         onTravel={setTravelId}
-        onSend={(text, files) => send.mutate({ text, files })}
-        sending={send.isPending}
+        onSend={(text, files) => send.mutateAsync({ text, files })}
+        outgoing={send.isPending ? send.variables : undefined}
         error={error}
         onError={fail}
         onOpenInbox={openInbox}
         initialText={params.get('prompt') ?? undefined}
       />
-      <aside className="as-inbox" aria-label={t('Skrzynka propozycji')}>
-        <div className="as-inbox-head">
-          <h2>{t('Skrzynka')}</h2>
-          {pending.total > 0 && <span className="as-count">{pending.total}</span>}
-        </div>
-        <Inbox filter={filter} onFilter={next => { setFilter(next); setFocus(null) }} focus={focus} />
-      </aside>
+      {panel === 'inbox' && (
+        <aside className="as-inbox" aria-label={t('Skrzynka propozycji')}>
+          <div className="as-inbox-head">
+            <h2>{t('Skrzynka')}</h2>
+            <button type="button" className="icon-btn" onClick={() => setPanel('chat')} title={t('Zamknij')} aria-label={t('Zamknij')}><X size={15} /></button>
+          </div>
+          <Inbox filter={filter} onFilter={next => { setFilter(next); setFocus(null) }} focus={focus} />
+        </aside>
+      )}
     </div>
   )
 }

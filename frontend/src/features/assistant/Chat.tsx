@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { assistantApi, type AppChange, type AssistantMessage, type AssistantTask, type AssistantThread } from '../../api/assistant'
-import { Loader2, Paperclip, Send, Sparkles, Undo2, X } from '../../components/icons/symbols'
+import { ArrowDown, ArrowUp, CalendarDays, Check, Copy, Loader2, Paperclip, Plus, Route, Sparkles, Ticket, Undo2, Wallet, X } from '../../components/icons/symbols'
+import { FilterPill } from '../../components/ui/FilterBar'
 import MarkdownText from '../../components/ui/MarkdownText'
 import { SECTION_LABELS, type EntitySection } from '../../config/entityFields'
 import { queryKeys } from '../../config/queryKeys'
@@ -25,12 +26,38 @@ const SECTION_NAMES: Record<string, string> = {
 }
 const sectionName = (s: string) => SECTION_LABELS[s as EntitySection] ?? SECTION_NAMES[s] ?? s
 
-export const SUGGESTIONS = [
-  t('Dodaj lot z załączonego biletu'),
-  t('Ile wydałem na noclegi we wszystkich podróżach?'),
-  t('Zrób plan podróży dzień po dniu'),
-  t('Przeanalizuj ostatnie nagranie'),
+const SUGGESTIONS: Array<{ icon: typeof Ticket; title: string; text: string }> = [
+  { icon: Ticket, title: t('Wczytaj bilet'), text: t('Dodaj lot z załączonego biletu') },
+  { icon: Wallet, title: t('Policz wydatki'), text: t('Ile wydałem na noclegi we wszystkich podróżach?') },
+  { icon: CalendarDays, title: t('Ułóż plan'), text: t('Zrób plan podróży dzień po dniu') },
+  { icon: Route, title: t('Opisz nagranie'), text: t('Przeanalizuj ostatnie nagranie') },
 ]
+
+/** The clipboard API needs https; a home server often runs without it. */
+async function copyText(text: string) {
+  if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return }
+  const area = Object.assign(document.createElement('textarea'), { value: text })
+  area.style.cssText = 'position:fixed;opacity:0'
+  document.body.append(area)
+  area.select()
+  document.execCommand('copy')
+  area.remove()
+}
+
+function CopyButton({ text }: { text: string }) {
+  const [done, setDone] = useState(false)
+  useEffect(() => {
+    if (!done) return
+    const timer = window.setTimeout(() => setDone(false), 1600)
+    return () => window.clearTimeout(timer)
+  }, [done])
+  const label = done ? t('Skopiowano') : t('Kopiuj odpowiedź')
+  return (
+    <button type="button" className="icon-btn" title={label} aria-label={label} onClick={() => copyText(text).then(() => setDone(true))}>
+      {done ? <Check size={15} /> : <Copy size={15} />}
+    </button>
+  )
+}
 
 function Proposals({ message, thread, onOpenInbox }: { message: AssistantMessage; thread: AssistantThread; onOpenInbox: (pool: string) => void }) {
   const ids = message.itemIds ?? []
@@ -133,29 +160,31 @@ function Tasks({ message, thread, onOpenInbox, onError }: {
   )
 }
 
+function UserMessage({ text, files = [] }: { text: string; files?: string[] }) {
+  return (
+    <div className="as-msg is-user">
+      {files.length > 0 && (
+        <div className="as-files">{files.map((f, i) => <span key={i} className="as-file"><Paperclip size={13} /><span>{f}</span></span>)}</div>
+      )}
+      {text && <p className="as-bubble">{text}</p>}
+    </div>
+  )
+}
+
+const Thinking = () => (
+  <p className="as-thinking"><span className="as-dots" aria-hidden="true"><i /><i /><i /></span>{t('Asystent czyta dane i pisze odpowiedź…')}</p>
+)
+
 function Message({ message, thread, travels, onOpenInbox, onError }: {
   message: AssistantMessage; thread: AssistantThread; travels: TravelSummary[]
   onOpenInbox: (pool: string) => void; onError: (e: unknown) => void
 }) {
-  if (message.role === 'user') {
-    return (
-      <div className="as-msg is-user">
-        <div className="as-bubble">
-          {message.text && <p>{message.text}</p>}
-          {!!message.files?.length && (
-            <div className="as-files">{message.files.map((f, i) => <span key={i} className="as-file"><Paperclip size={12} />{f}</span>)}</div>
-          )}
-        </div>
-      </div>
-    )
-  }
+  if (message.role === 'user') return <UserMessage text={message.text} files={message.files} />
   const travel = travels.find(x => x.id === message.travelId)
   return (
     <div className="as-msg is-assistant">
-      <span className="as-avatar" aria-hidden="true"><Sparkles size={20} /></span>
-      <div className="as-answer">
         {message.status === 'thinking' ? (
-          <p className="as-thinking"><Loader2 size={15} className="spin-icon" />{t('Asystent czyta dane i pisze odpowiedź…')}</p>
+          <Thinking />
         ) : message.status === 'error' ? (
           <p className="as-error">{message.error || t('Nie udało się odpowiedzieć.')}</p>
         ) : (
@@ -166,20 +195,23 @@ function Message({ message, thread, travels, onOpenInbox, onError }: {
             <Proposals message={message} thread={thread} onOpenInbox={onOpenInbox} />
             <AppChanges message={message} thread={thread} onError={onError} />
             <Tasks message={message} thread={thread} onOpenInbox={onOpenInbox} onError={onError} />
+            {message.text && <div className="as-msg-tools"><CopyButton text={message.text} /></div>}
           </>
         )}
-      </div>
     </div>
   )
 }
 
-export default function Chat({ thread, travels, travelId, onTravel, onSend, sending, error, onError, onOpenInbox, initialText }: {
+export default function Chat({ thread, loading, travels, travelId, onTravel, onSend, outgoing, error, onError, onOpenInbox, initialText }: {
   thread?: AssistantThread
+  /** An existing conversation is still being fetched. */
+  loading: boolean
   travels: TravelSummary[]
   travelId: string
   onTravel: (id: string) => void
-  onSend: (text: string, files: File[]) => void
-  sending: boolean
+  onSend: (text: string, files: File[]) => Promise<unknown>
+  /** The message on its way to the server, shown at once. */
+  outgoing?: { text: string; files: File[] }
   error: string | null
   onError: (e: unknown) => void
   onOpenInbox: (pool: string) => void
@@ -187,19 +219,35 @@ export default function Chat({ thread, travels, travelId, onTravel, onSend, send
 }) {
   const [text, setText] = useState(initialText ?? '')
   const [files, setFiles] = useState<File[]>([])
+  const [dragging, setDragging] = useState(false)
+  const [away, setAway] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
-  const endRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
   const count = thread?.messages.length ?? 0
   const thinking = thread?.messages.some(m => m.status === 'thinking') ?? false
+  const sending = !!outgoing
+  const empty = !count && !sending && !loading
+  const ready = !sending && !thinking && (!!text.trim() || files.length > 0)
 
-  useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }) }, [count, thinking, thread?.id])
+  const toEnd = (behavior: ScrollBehavior = 'auto') => listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior })
+  useEffect(() => { toEnd() }, [count, thinking, sending, thread?.id])
   useEffect(() => { if (initialText) setText(initialText) }, [initialText])
+  // the field grows with the text, up to the limit in the stylesheet
+  useLayoutEffect(() => {
+    const el = inputRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight}px`
+  }, [text, empty])
 
   const send = () => {
-    if (sending || thinking || (!text.trim() && !files.length)) return
-    onSend(text.trim(), files)
+    if (!ready) return
+    const draft = { text, files }
     setText('')
     setFiles([])
+    // a failed message comes back to the field
+    onSend(text.trim(), files).catch(() => { setText(draft.text); setFiles(draft.files) })
   }
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -207,63 +255,81 @@ export default function Chat({ thread, travels, travelId, onTravel, onSend, send
       send()
     }
   }
+  const add = (list?: FileList | null) => { if (list?.length) setFiles(fs => [...fs, ...Array.from(list)]) }
+  const hasFiles = (e: DragEvent) => e.dataTransfer.types.includes('Files')
 
   return (
-    <section className="as-chat" aria-label={t('Rozmowa z Asystentem')}>
-      <div className="as-messages">
-        {!count && (
-          <div className="as-welcome">
-            <Sparkles size={44} />
-            <h2>{t('W czym pomóc?')}</h2>
-            <p>{t('Wklej rezerwację, wrzuć bilet albo zdjęcie paragonu, poproś o zmianę albo zapytaj o swoje podróże. Każda zmiana czeka w skrzynce, aż ją zatwierdzisz.')}</p>
-            <div className="as-suggest">
-              {SUGGESTIONS.map(s => <button key={s} type="button" className="as-chip" onClick={() => setText(s)}>{s}</button>)}
-            </div>
-          </div>
-        )}
-        {thread?.messages.map(m => (
-          <Message key={m.id} message={m} thread={thread} travels={travels} onOpenInbox={onOpenInbox} onError={onError} />
-        ))}
-        <div ref={endRef} />
-      </div>
+    <section className={`as-chat${empty ? ' is-empty' : ''}`} aria-label={t('Rozmowa z Asystentem')}
+      onDragOver={e => { if (hasFiles(e)) { e.preventDefault(); setDragging(true) } }}
+      onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false) }}
+      onDrop={e => { if (hasFiles(e)) { e.preventDefault(); setDragging(false); add(e.dataTransfer.files) } }}>
+      {empty ? (
+        <h2 className="as-hello">{t('W czym pomóc?')}</h2>
+      ) : (
+        <div className="as-messages" ref={listRef} onScroll={e => {
+          const el = e.currentTarget
+          setAway(el.scrollHeight - el.scrollTop - el.clientHeight > 160)
+        }}>
+          {thread?.messages.map(m => (
+            <Message key={m.id} message={m} thread={thread} travels={travels} onOpenInbox={onOpenInbox} onError={onError} />
+          ))}
+          {outgoing && (
+            <>
+              <UserMessage text={outgoing.text} files={outgoing.files.map(f => f.name)} />
+              <div className="as-msg is-assistant"><Thinking /></div>
+            </>
+          )}
+        </div>
+      )}
 
-      <form className="as-composer" onSubmit={e => { e.preventDefault(); send() }}>
+      <div className="as-dock">
+        {!empty && away && (
+          <button type="button" className="as-to-end" onClick={() => toEnd('smooth')} title={t('Na koniec rozmowy')} aria-label={t('Na koniec rozmowy')}><ArrowDown size={16} /></button>
+        )}
         {error && <p className="as-error">{error}</p>}
-        {files.length > 0 && (
-          <div className="as-files">
-            {files.map((f, i) => (
-              <span key={i} className="as-file">
-                <Paperclip size={12} />{f.name}
-                <button type="button" aria-label={t('Usuń plik {name}', { name: f.name })} onClick={() => setFiles(fs => fs.filter((_, j) => j !== i))}><X size={12} /></button>
-              </span>
+        <form className="as-composer" onSubmit={e => { e.preventDefault(); send() }}>
+          {files.length > 0 && (
+            <div className="as-files">
+              {files.map((f, i) => (
+                <span key={i} className="as-file">
+                  <Paperclip size={13} /><span>{f.name}</span>
+                  <button type="button" aria-label={t('Usuń plik {name}', { name: f.name })} onClick={() => setFiles(fs => fs.filter((_, j) => j !== i))}><X size={11} /></button>
+                </span>
+              ))}
+            </div>
+          )}
+          <textarea
+            ref={inputRef}
+            value={text}
+            onChange={e => setText(e.target.value)}
+            onKeyDown={onKey}
+            onPaste={e => { if (e.clipboardData.files.length) { e.preventDefault(); add(e.clipboardData.files) } }}
+            placeholder={t('Zapytaj o podróże albo wklej rezerwację')}
+            rows={1}
+            aria-label={t('Wiadomość')}
+          />
+          <div className="as-composer-bar">
+            <input ref={fileRef} type="file" multiple hidden onChange={e => { add(e.target.files); e.target.value = '' }} />
+            <button type="button" className="as-round" onClick={() => fileRef.current?.click()} title={t('Dołącz pliki')} aria-label={t('Dołącz pliki')}><Plus size={17} /></button>
+            <FilterPill label={t('Podróż')} icon="trips" value={travelId || undefined} allLabel={t('dowolna')} neutral className="as-travel-pick"
+              options={travels.map(x => ({ value: x.id, label: x.name }))} onChange={onTravel} />
+            <button type="submit" className="as-round as-send" disabled={!ready} title={t('Wyślij')} aria-label={t('Wyślij')}>
+              {sending || thinking ? <Loader2 size={17} className="spin-icon" /> : <ArrowUp size={17} />}
+            </button>
+          </div>
+        </form>
+        {empty ? (
+          <div className="as-suggest">
+            {SUGGESTIONS.map(({ icon: Icon, title, text: prompt }) => (
+              <button key={title} type="button" onClick={() => { setText(prompt); inputRef.current?.focus() }}>
+                <Icon size={18} /><span><strong>{title}</strong><small>{prompt}</small></span>
+              </button>
             ))}
           </div>
-        )}
-        <textarea
-          value={text}
-          onChange={e => setText(e.target.value)}
-          onKeyDown={onKey}
-          onPaste={e => {
-            const pasted = Array.from(e.clipboardData.files)
-            if (pasted.length) { e.preventDefault(); setFiles(fs => [...fs, ...pasted]) }
-          }}
-          placeholder={t('Napisz do Asystenta… (Enter wysyła, Shift+Enter nowa linia)')}
-          rows={3}
-          aria-label={t('Wiadomość')}
-        />
-        <div className="as-composer-bar">
-          <input ref={fileRef} type="file" multiple hidden onChange={e => { setFiles(fs => [...fs, ...Array.from(e.target.files ?? [])]); e.target.value = '' }} />
-          <button type="button" className="icon-btn" onClick={() => fileRef.current?.click()} title={t('Dołącz pliki')} aria-label={t('Dołącz pliki')}><Paperclip size={18} /></button>
-          <select className="field-select as-travel-pick" value={travelId} onChange={e => onTravel(e.target.value)} aria-label={t('Podróż')}>
-            <option value="">{t('Podróż: Asystent wybierze sam')}</option>
-            {travels.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
-          </select>
-          <button type="submit" className="btn-primary as-send" disabled={sending || thinking || (!text.trim() && !files.length)}>
-            {sending ? <Loader2 size={16} className="spin-icon" /> : <Send size={16} />}{t('Wyślij')}
-          </button>
-        </div>
-      </form>
+        ) : null}
+        <p className="as-note">{t('Każda zmiana czeka w skrzynce, aż ją zatwierdzisz.')}</p>
+      </div>
+      {dragging && <div className="as-drop"><Paperclip size={26} />{t('Upuść pliki, aby je dołączyć')}</div>}
     </section>
   )
 }
-
