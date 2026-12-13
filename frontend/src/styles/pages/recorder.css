@@ -33,8 +33,6 @@
   @keyframes rec-pulse { 50% { opacity: 0.25; } }
 
   /* ── detail head ─────────────────────────────────────────────── */
-  .rec-back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: var(--s-3); font-size: var(--fs-sm); color: var(--ink-3); text-decoration: none; }
-  .rec-back:hover { color: var(--ink); }
   .rec-head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s-6); flex-wrap: wrap; margin-bottom: var(--s-4); }
   .rec-head-main { display: grid; gap: 6px; min-width: 0; flex: 1 1 340px; }
   .rec-head-main .rec-status { justify-self: start; }
@@ -44,7 +42,7 @@
   .rec-figs { display: grid; grid-template-columns: repeat(4, auto); gap: var(--s-5); margin: 0; }
   .rec-figs dd { font-size: var(--fs-xl); font-stretch: var(--stretch-narrow); }
 
-  .rec-toolbar { display: flex; align-items: flex-end; gap: var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-4); padding: var(--s-3) var(--s-4); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--e-0); }
+  .rec-toolbar { display: flex; align-items: flex-end; gap: var(--s-3); flex-wrap: wrap; }
   .rec-toolbar .field { margin: 0; min-width: 220px; }
   .rec-travel-field { flex: 0 1 320px; }
   .rec-toolbar-actions { display: flex; gap: 8px; margin-left: auto; flex-wrap: wrap; }

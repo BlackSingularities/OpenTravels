@@ -357,6 +357,10 @@
 
   .top-bar-title-stack { display: grid; min-width: 0; line-height: 1.15; }
   .top-bar-crumb { font-size: var(--fs-xs); color: var(--ink-3); font-weight: 500; white-space: nowrap; }
+  /* a crumb that leads back: the parent page of a detail view */
+  .top-bar-crumb.is-back { display: inline-flex; align-items: center; gap: 2px; justify-self: start; margin-left: -2px; text-decoration: none; border-radius: var(--r-xs); }
+  .top-bar-crumb.is-back:hover { color: var(--copper-ink); }
+  .top-bar-crumb.is-back:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   .top-bar-title {
     display: flex; align-items: center; gap: 10px;
     min-width: 0;
@@ -384,7 +388,7 @@
   @media (max-width: 640px) {
     .top-bar { gap: var(--s-2); }
     .top-bar-title { font-size: var(--fs-lg); }
-    .top-bar-crumb, .top-bar-title-flags, .top-bar-pager-pos { display: none; }
+    .top-bar-crumb:not(.is-back), .top-bar-title-flags, .top-bar-pager-pos { display: none; }
     .segmented-label { display: none; }
   }
 }

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo, type ReactNode } from 'react'
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from '../../lib/leaflet-react'
 import L from 'leaflet'
-import 'leaflet-rotate'
+import '../../lib/leafletRotate'
 import { useUIStore } from '../../stores/uiStore'
 import { getMapProvider, MAP_PROVIDERS, type MapProviderKey } from '../../config/mapProviders'
 import { imgUrl } from '../../utils/imageUrl'

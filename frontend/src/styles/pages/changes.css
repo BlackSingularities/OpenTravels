@@ -6,6 +6,8 @@
   .changes-history .device-list { margin: 0; }
   .changes-pool-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-4); }
   .changes-pool-head h2 { margin: 0; font-size: 1.15rem; }
+  .changes-pool-head h2 a { color: inherit; text-decoration: none; }
+  .changes-pool-head h2 a:hover { color: var(--copper-ink); }
   .changes-pool-head h2 small { display: block; margin-top: 2px; color: var(--ink-3); font-family: var(--font-body, inherit); font-size: var(--fs-xs); font-weight: 400; }
   .changes-pool-head select { max-width: 260px; }
   .changes-source-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-4); border-block: 1px solid var(--rule-soft); background: var(--surface-2); color: var(--ink-2); font-size: var(--fs-sm); }

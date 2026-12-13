@@ -11,7 +11,8 @@ import AppIcon, { type AppIconName } from '../icons/AppIcon'
 import type { TravelSummary } from '../../types'
 import { locale, t } from '../../i18n'
 
-const PAGE_TITLES: Array<[string, string, string?]> = [
+/** [path prefix, title, crumb, where the crumb leads back to] */
+const PAGE_TITLES: Array<[string, string, string?, string?]> = [
   ['/statistics/transport', t('Statystyki transportu'), t('Analiza')],
   ['/statistics/airports', t('Statystyki transportu'), t('Analiza')],
   ['/statistics', t('Statystyki ogólne'), t('Analiza')],
@@ -33,7 +34,7 @@ const PAGE_TITLES: Array<[string, string, string?]> = [
   ['/planner', t('Generator planów'), t('Plany')],
   ['/reminders', t('Przypomnienia'), t('Plany')],
   ['/documents', t('Dokumenty'), t('Plany')],
-  ['/assistant/recordings', t('Nagranie'), t('Asystent')],
+  ['/assistant/recordings', t('Nagranie'), t('Skrzynka'), '/assistant?panel=inbox'],
   ['/assistant', t('Asystent')],
 ]
 
@@ -130,6 +131,8 @@ export default function TopBar() {
     ? (activeTab === 'edit' ? t('Edycja podróży') : t('Podróże'))
     : page?.[2]
 
+  const crumbHref = travelIdForTitle && travelIdForTitle !== 'new' ? undefined : page?.[3]
+
   const currentIndex = allTravels.findIndex(trip => trip.id === travelId)
   const newer = currentIndex > 0 ? allTravels[currentIndex - 1] : null
   const older = currentIndex >= 0 && currentIndex < allTravels.length - 1 ? allTravels[currentIndex + 1] : null
@@ -161,7 +164,9 @@ export default function TopBar() {
             <AppIcon name="menu" size={18} />
           </button>
           <div className="top-bar-title-stack">
-            {crumb && <span className="top-bar-crumb">{crumb}</span>}
+            {crumb && (crumbHref
+              ? <Link to={crumbHref} className="top-bar-crumb is-back"><AppIcon name="chevron-left" size={12} />{crumb}</Link>
+              : <span className="top-bar-crumb">{crumb}</span>)}
             <h1 className="top-bar-title">
               {title}
               {isTravelDetail && travelDetail?.countries?.length > 0 && (

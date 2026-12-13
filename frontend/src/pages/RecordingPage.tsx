@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { createPortal } from 'react-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  ArrowLeft, BedDouble, Camera, Check, ChevronDown, FileUp, Link2, Loader2,
+  BedDouble, Camera, Check, ChevronDown, FileUp, Link2, Loader2,
   MapPin, Mic, Route, Sparkles, Trash2, Wand2,
 } from '../components/icons/symbols'
 import { Car, Footprints, Plane } from '../components/icons/vehicleIcons'
@@ -14,6 +15,8 @@ import { TRANSPORT_TYPE_LABELS } from '../config/constants'
 import { mediaUrl } from '../config/env'
 import EntityFieldsForm from '../components/forms/EntityFieldsForm'
 import OperationAlert from '../components/ui/OperationAlert'
+import PageBar from '../components/ui/PageBar'
+import { useTopBarSlot } from '../hooks/useTopBarSlot'
 import { confirm } from '../components/ui/confirm'
 import RecordingMap from './recorder/RecordingMap'
 import TrackAnalysis, { AiRemarks, SpeedSpark, segColor } from './recorder/TrackAnalysis'
@@ -67,6 +70,7 @@ export default function RecordingPage() {
   const { recordingId = '' } = useParams()
   const navigate = useNavigate()
   const qc = useQueryClient()
+  const inBar = !!useTopBarSlot(641)
   const fileRef = useRef<HTMLInputElement>(null)
   const aiAllowed = useModule('ai')
 
@@ -208,11 +212,35 @@ export default function RecordingPage() {
     setEdits(e => ({ ...e, [key]: { ...(e[key] ?? { accepted: false }), ...next } }))
 
   const busy = analyze.isPending || apply.isPending || importTrack.isPending
+  const actions = (
+    <>
+      <button type="button" className={inBar ? 'icon-btn' : 'btn-secondary'} title={t('Zastąp odcinek śladem z pliku')} aria-pressed={showImport} onClick={() => setShowImport(v => !v)} disabled={busy}>
+        <FileUp size={15} />{!inBar && ` ${t('Zastąp odcinek plikiem')}`}
+      </button>
+      <button type="button" className={inBar ? 'icon-btn' : 'btn-secondary'} title={t('Analizuj ślad bez AI')} onClick={() => analyze.mutate(false)} disabled={busy || rec.stats.pointCount < 2}>
+        {analyze.isPending && !analyze.variables ? <Loader2 size={15} className="spin-icon" /> : <Wand2 size={15} />}{!inBar && ` ${t('Analizuj')}`}
+      </button>
+      <button type="button" className="btn-primary" onClick={() => analyze.mutate(true)}
+        disabled={busy || rec.stats.pointCount < 2 || !aiAllowed}
+        title={aiAllowed ? t('Poprawia rodzaje transportu, nazwy i zamienia notatki głosowe na wpisy') : t('Podaj dostawcę i model w zakładce „Integracje”.')}>
+        {analyze.isPending && analyze.variables ? <Loader2 size={15} className="spin-icon" /> : <Sparkles size={15} />} {t('Analizuj z AI')}
+      </button>
+      <button type="button" className="icon-btn" aria-label={t('Usuń nagranie')} title={t('Usuń nagranie (wpisy w podróży zostają)')}
+        onClick={async () => { if (await confirm(t('Usunąć nagranie i jego ślad? Wpisy już zapisane w podróży zostaną.'), { danger: true, confirmLabel: t('Usuń') })) remove.mutate() }}>
+        <Trash2 size={16} />
+      </button>
+    </>
+  )
 
   return (
     <div className="page-container recording-page">
-      <Link to="/assistant?panel=inbox" className="rec-back"><ArrowLeft size={15} /> {t('Skrzynka')}</Link>
 
+      <PageBar keepTitle label={t('Nagranie w liczbach')} stats={[
+        { icon: 'locate', label: t('Punkty GPS'), value: rec.stats.pointCount.toLocaleString(locale) },
+        { icon: 'distance', label: t('Dystans'), value: draft ? `${draft.summary.distanceKm.toLocaleString(locale)} km` : '—' },
+        { icon: 'mic', label: t('Notatki'), value: rec.notes?.length ?? 0 },
+        { icon: 'camera', label: t('Zdjęcia'), value: rec.photoIds?.length ?? 0 },
+      ]} />
       <header className="rec-head">
         <div className="rec-head-main">
           <span className={`rec-status rec-status--${rec.status}`}>
@@ -222,13 +250,6 @@ export default function RecordingPage() {
             onBlur={e => { if ((e.target.value || null) !== rec.name) patch.mutate({ name: e.target.value }) }} />
           <p className="rec-span">{recordingSpan(rec)}</p>
         </div>
-        <dl className="rec-figs">
-          <div><dt>{t('Punkty GPS')}</dt><dd>{rec.stats.pointCount.toLocaleString(locale)}</dd></div>
-          <div><dt>{t('Dystans')}</dt><dd>{draft ? `${draft.summary.distanceKm.toLocaleString(locale)} km` : '—'}</dd></div>
-          <div><dt>{t('Notatki')}</dt><dd>{rec.notes?.length ?? 0}</dd></div>
-          <div><dt>{t('Zdjęcia')}</dt><dd>{rec.photoIds?.length ?? 0}</dd></div>
-        </dl>
-      </header>
 
       <div className="rec-toolbar">
         <label className="field rec-travel-field">
@@ -248,24 +269,9 @@ export default function RecordingPage() {
             <input value={newTravelName} onChange={e => setNewTravelName(e.target.value)} placeholder={rec.name || t('np. Lizbona, styczeń')} />
           </label>
         )}
-        <div className="rec-toolbar-actions">
-          <button type="button" className="btn-secondary" onClick={() => setShowImport(v => !v)} disabled={busy}>
-            <FileUp size={15} /> {t('Zastąp odcinek plikiem')}
-          </button>
-          <button type="button" className="btn-secondary" onClick={() => analyze.mutate(false)} disabled={busy || rec.stats.pointCount < 2}>
-            {analyze.isPending && !analyze.variables ? <Loader2 size={15} className="spin-icon" /> : <Wand2 size={15} />} {t('Analizuj')}
-          </button>
-          <button type="button" className="btn-primary" onClick={() => analyze.mutate(true)}
-            disabled={busy || rec.stats.pointCount < 2 || !aiAllowed}
-            title={aiAllowed ? t('Poprawia rodzaje transportu, nazwy i zamienia notatki głosowe na wpisy') : t('Podaj dostawcę i model w zakładce „Integracje”.')}>
-            {analyze.isPending && analyze.variables ? <Loader2 size={15} className="spin-icon" /> : <Sparkles size={15} />} {t('Analizuj z AI')}
-          </button>
-          <button type="button" className="icon-btn" aria-label={t('Usuń nagranie')} title={t('Usuń nagranie (wpisy w podróży zostają)')}
-            onClick={async () => { if (await confirm(t('Usunąć nagranie i jego ślad? Wpisy już zapisane w podróży zostaną.'), { danger: true, confirmLabel: t('Usuń') })) remove.mutate() }}>
-            <Trash2 size={16} />
-          </button>
-        </div>
+        {inBar ? createPortal(actions, document.getElementById('topbar-actions')!) : <div className="rec-toolbar-actions">{actions}</div>}
       </div>
+      </header>
 
       {showImport && (
         <section className="info-section rec-import">
