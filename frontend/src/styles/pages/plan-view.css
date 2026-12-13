@@ -111,7 +111,7 @@
   .tpv-jitem.status-skipped .tpv-icard { background: var(--surface-2); }
 
   /* the route strip */
-  .tpv-strip { list-style: none; margin: var(--s-4) 0 0; padding: 16px 4px 10px; display: flex; flex-wrap: nowrap; align-items: flex-start; overflow-x: auto; scrollbar-width: thin; overscroll-behavior-x: contain; }
+  .tpv-strip { list-style: none; margin: var(--s-4) 0 0; padding: 16px 4px 4px; display: flex; flex-wrap: nowrap; align-items: flex-start; overflow-x: auto; scrollbar-width: thin; overscroll-behavior-x: contain; }
   .tpv-strip-stop { display: flex; align-items: flex-start; flex: none; }
   .tpv-strip-hop { position: relative; width: clamp(48px, 7vw, 96px); height: 14px; margin-top: 0; flex: none; }
   .tpv-strip-hop::before { content: ''; position: absolute; left: -4px; right: -4px; top: 6px; border-top: 4px solid var(--ink-4); }
