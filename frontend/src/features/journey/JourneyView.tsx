@@ -31,6 +31,8 @@ import { MAIN } from '../../config/currency'
 
 /** Recorded GPS tracks keyed like journey item ids: flight-<id>, ride-<id>, car-<id>. */
 type GpsIndex = Map<string, LatLng[]>
+/** Leg ends the map service resolved (from the GPX, its stats or a geocoded address) for records that lack them. */
+type EndsIndex = Map<string, [LatLng, LatLng]>
 
 const plnShort = (v: number) => formatCurrency(Math.round(v))
 
@@ -727,13 +729,13 @@ const PIN = { stay: '#2c64a8', activity: '#b7791f', food: '#3e8a46', shopping: '
 
 /** Everything that happened on a day on one map: every leg (GPS track or
  *  line), each activity / purchase with coordinates and the place you slept. */
-function dayMapData(day: JourneyDay, gps: GpsIndex, onOpenPhoto?: (id: string, ids: string[]) => void) {
+function dayMapData(day: JourneyDay, gps: GpsIndex, ends: EndsIndex, onOpenPhoto?: (id: string, ids: string[]) => void) {
   const layers: MapLayer[] = []
   const pins: MapPin[] = []
   for (const it of day.items) {
     if (it.kind === 'flight') {
-      const a = toLatLng(it.flight.from?.coordinates)
-      const b = toLatLng(it.flight.to?.coordinates)
+      const a = toLatLng(it.flight.from?.coordinates) ?? ends.get(it.id)?.[0]
+      const b = toLatLng(it.flight.to?.coordinates) ?? ends.get(it.id)?.[1]
       const track = gps.get(it.id)
       if (track && track.length > 1) layers.push({ id: it.id, points: track, color: TRANSPORT_CONFIG.flight.color })
       else if (a && b) layers.push({ id: it.id, points: greatCircle(a, b), color: TRANSPORT_CONFIG.flight.color })
@@ -741,8 +743,8 @@ function dayMapData(day: JourneyDay, gps: GpsIndex, onOpenPhoto?: (id: string, i
       const rec = it.kind === 'car' ? it.car : it.ride
       const color = (TRANSPORT_CONFIG[it.kind === 'car' ? 'car' : it.mode] ?? TRANSPORT_CONFIG.other).color
       const track = gps.get(it.id)
-      const a = toLatLng(rec.fromCoordinates)
-      const b = toLatLng(rec.toCoordinates)
+      const a = toLatLng(rec.fromCoordinates) ?? ends.get(it.id)?.[0]
+      const b = toLatLng(rec.toCoordinates) ?? ends.get(it.id)?.[1]
       if (track && track.length > 1) layers.push({ id: it.id, points: track, color })
       else if (a && b) layers.push({ id: it.id, points: [a, b], color, dashed: true })
     } else if (it.kind === 'activity' || it.kind === 'purchase') {
@@ -765,7 +767,7 @@ function dayMapData(day: JourneyDay, gps: GpsIndex, onOpenPhoto?: (id: string, i
   return { layers, pins, any: layers.length + pins.length > 0, ids: new Set([...layers.map(l => l.id), ...pins.map(p => p.id)]) }
 }
 
-const Day = memo(function Day({ day, until, merged, photosById, gps, onOpen, onOpenPhoto, onOpenImage, noMap = false }: {
+const Day = memo(function Day({ day, until, merged, photosById, gps, ends, onOpen, onOpenPhoto, onOpenImage, noMap = false }: {
   day: JourneyDay
   /** the travel tab shows one pinned map beside the feed instead of a map per day */
   noMap?: boolean
@@ -774,12 +776,13 @@ const Day = memo(function Day({ day, until, merged, photosById, gps, onOpen, onO
   merged?: string[]
   photosById: Map<string, Photo>
   gps: GpsIndex
+  ends: EndsIndex
   onOpen: (entity: OpenEntity) => void
   onOpenPhoto: (id: string, ids: string[]) => void
   onOpenImage: (src: string) => void
 }) {
   const empty = day.items.length === 0 && day.photos.length === 0
-  const map = useMemo(() => dayMapData(day, gps, onOpenPhoto), [day, gps, onOpenPhoto])
+  const map = useMemo(() => dayMapData(day, gps, ends, onOpenPhoto), [day, gps, ends, onOpenPhoto])
   // hovering / focusing an item highlights it on the day map
   const [hoverId, setHoverId] = useState<string | null>(null)
   // with the pinned side column both the map and the photos live there
@@ -848,11 +851,11 @@ const Day = memo(function Day({ day, until, merged, photosById, gps, onOpen, onO
 
 // ── one pinned map beside the feed (travel tab) ─────────────────────────────
 
-function SideMap({ journey, active, gps, open, onToggle, onOpenPhoto }: {
-  journey: Journey; active: string | null; gps: GpsIndex; open: boolean; onToggle: () => void; onOpenPhoto: (id: string, ids: string[]) => void
+function SideMap({ journey, active, gps, ends, open, onToggle, onOpenPhoto }: {
+  journey: Journey; active: string | null; gps: GpsIndex; ends: EndsIndex; open: boolean; onToggle: () => void; onOpenPhoto: (id: string, ids: string[]) => void
 }) {
   const day = journey.days.find(d => d.date === active) ?? journey.days.find(d => d.items.length > 0) ?? journey.days[0]
-  const map = useMemo(() => (day ? dayMapData(day, gps, onOpenPhoto) : null), [day, gps, onOpenPhoto])
+  const map = useMemo(() => (day ? dayMapData(day, gps, ends, onOpenPhoto) : null), [day, gps, ends, onOpenPhoto])
   return (
     <aside className="jr-side" aria-label={t('Mapa dnia')}>
       <div className="jr-side-sticky">
@@ -997,12 +1000,12 @@ export default function JourneyView({ travelId, variant = 'full', hero = true, d
   const openEntity = useEntityModal(st => st.openEntity)
   const [active, setActive] = useState<string | null>(null)
   const feedRef = useRef<HTMLDivElement>(null)
-  // the pinned side column starts under the pinned day strip, whose height depends on the trip
+  // the pinned day header and side column start under the pinned day strip, whose height depends on the trip
   const rootRef = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const root = rootRef.current
     const nav = root?.querySelector<HTMLElement>(':scope > .jr-daynav')
-    if (!root || !nav || !sideMap) return
+    if (!root || !nav) return
     const set = () => root.style.setProperty('--dn-h', `${nav.offsetHeight}px`)
     set()
     const ro = new ResizeObserver(set)
@@ -1015,7 +1018,7 @@ export default function JourneyView({ travelId, variant = 'full', hero = true, d
   const travelName = travelQ.data?.name
   const openItem = useCallback((entity: OpenEntity) => openEntity({ ...entity, travelId, travelName }), [openEntity, travelId, travelName])
 
-  type MapRow = { id: string; hasGPS?: boolean; gpsCoordinates?: LatLng[] }
+  type MapRow = { id: string; hasGPS?: boolean; gpsCoordinates?: LatLng[]; fromCoordinates?: unknown; toCoordinates?: unknown; from?: unknown; to?: unknown }
   const mapQ = useQuery<{ flights?: MapRow[]; carTrips?: MapRow[]; otherTransports?: MapRow[] }>({
     queryKey: queryKeys.map.travel(travelId), queryFn: () => mapApi.travel(travelId), staleTime: 10 * 60 * 1000,
   })
@@ -1029,6 +1032,21 @@ export default function JourneyView({ travelId, variant = 'full', hero = true, d
     add('flight', mapQ.data?.flights)
     add('car', mapQ.data?.carTrips)
     add('ride', mapQ.data?.otherTransports)
+    return index
+  }, [mapQ.data])
+  const ends = useMemo<EndsIndex>(() => {
+    const index: EndsIndex = new Map()
+    const add = (prefix: string, rows: MapRow[] | undefined, pick: (r: MapRow) => [unknown, unknown]) => {
+      for (const r of rows ?? []) {
+        const [from, to] = pick(r)
+        const a = toLatLng(from), b = toLatLng(to)
+        if (a && b) index.set(`${prefix}-${r.id}`, [a, b])
+      }
+    }
+    const place = (v: unknown) => (v && typeof v === 'object' && 'coordinates' in v ? (v as { coordinates?: unknown }).coordinates : null)
+    add('flight', mapQ.data?.flights, r => [place(r.from), place(r.to)])
+    add('car', mapQ.data?.carTrips, r => [r.fromCoordinates, r.toCoordinates])
+    add('ride', mapQ.data?.otherTransports, r => [r.fromCoordinates, r.toCoordinates])
     return index
   }, [mapQ.data])
 
@@ -1136,6 +1154,7 @@ export default function JourneyView({ travelId, variant = 'full', hero = true, d
               merged={merged}
               photosById={photosById}
               gps={gps}
+              ends={ends}
               onOpen={openItem}
               onOpenPhoto={openLightbox}
               onOpenImage={setImage}
@@ -1143,7 +1162,7 @@ export default function JourneyView({ travelId, variant = 'full', hero = true, d
             />
           ))}
         </div>
-        {sideMap && <SideMap journey={journey} active={active} gps={gps} open={mapOpen} onToggle={toggleMap} onOpenPhoto={openLightbox} />}
+        {sideMap && <SideMap journey={journey} active={active} gps={gps} ends={ends} open={mapOpen} onToggle={toggleMap} onOpenPhoto={openLightbox} />}
         </div>
       )}
 
