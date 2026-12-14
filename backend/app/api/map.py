@@ -205,6 +205,7 @@ def _build_acc_pins(accs):
         if not coords:
             continue
         result.append({
+            "id": acc.get("id"),
             "name": acc.get("name"), "city": acc.get("city"), "coordinates": coords,
             "travelId": acc.get("travelId"), "travelName": acc.get("travelName"),
             "checkIn": effective_checkin(acc) or None, "checkOut": effective_checkout(acc) or None,
@@ -224,6 +225,7 @@ def _build_activities(expense_items, travel_names):
         if not coords:
             continue
         item = {
+            "id": entry.get("id"),
             "name": entry.get("name") or entry.get("description"), "coordinates": coords,
             "date": entry.get("date"), "category": entry.get("category"),
             "subcategory": entry.get("subcategory"),

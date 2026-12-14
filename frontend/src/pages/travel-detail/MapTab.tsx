@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react'
 import { mapApi } from '../../api/index'
+import type { MapFocus } from '../../components/map/WorldMap2D'
 import { queryKeys } from '../../config/queryKeys'
 
 const WorldMap2D = lazy(() => import('../../components/map/WorldMap2D'))
 
-interface Props { travelId: string }
+interface Props { travelId: string; focus?: MapFocus | null }
 
 /**
  * The map fills the rest of the view: from where the tab content starts down
@@ -39,7 +40,7 @@ function useBleed() {
   return { ref, box }
 }
 
-export default function MapTab({ travelId }: Props) {
+export default function MapTab({ travelId, focus }: Props) {
   const { data, isLoading } = useQuery({
     queryKey: queryKeys.map.travel(travelId),
     queryFn: () => mapApi.travel(travelId),
@@ -57,7 +58,7 @@ export default function MapTab({ travelId }: Props) {
         ? <div className="skeleton" style={{ height: '100%' }} />
         : (
           <Suspense fallback={<div className="skeleton" style={{ height: '100%' }} />}>
-            <WorldMap2D data={data} height="100%" />
+            <WorldMap2D data={data} height="100%" focus={focus} />
           </Suspense>
         )}
     </div>

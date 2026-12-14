@@ -38,7 +38,7 @@ interface CarTrip {
   hasGPS?: boolean; gpsCoordinates?: [number, number][]
 }
 interface AccPin {
-  name: string; city: string; coordinates: [number, number] | string
+  id?: string; name: string; city: string; coordinates: [number, number] | string
   travelName?: string; checkIn?: string; checkOut?: string
   price?: number; currency?: string; beds?: number; wifi?: boolean
   airConditioning?: boolean; photos?: string[]; provider?: string; usługodawca?: string
@@ -48,7 +48,7 @@ interface PhotoPin {
   thumbnailPath?: string; location?: string; title?: string; date?: string
 }
 interface PlacePin {
-  name?: string; coordinates: [number, number] | string; date?: string
+  id?: string; name?: string; coordinates: [number, number] | string; date?: string
   location?: string; price?: number; currency?: string
 }
 interface SouvenirPin {
@@ -206,6 +206,38 @@ function computeBounds(data: MapData): L.LatLngBounds | null {
   data.activities?.forEach(a => add(a.coordinates))
   data.attractions?.forEach(a => add(a.coordinates))
   return pts.length ? L.latLngBounds(pts) : null
+}
+
+/** A day of the trip, or one entry of it, to zoom to (`n` changes on every pick). */
+export interface MapFocus { date: string; id?: string; n: number }
+
+const day = (v?: string | null) => (v ? String(v).slice(0, 10) : '')
+
+/** Everything on the map that belongs to the focused entry, or happens on the focused day. */
+function focusPoints(data: MapData, focus: MapFocus): [number, number][] {
+  const pts: [number, number][] = []
+  const add = (c: any) => { const p = pc(c); if (p) pts.push(p) }
+  const line = (gps?: [number, number][]) => gps?.forEach(add)
+  const hit = (id: string | undefined, ...dates: (string | null | undefined)[]) =>
+    focus.id ? id === focus.id : dates.some(d => day(d) === focus.date)
+  for (const f of data.flights ?? data.flightArcs ?? []) {
+    if (hit(f.id, f.departureTime, f.arrivalTime)) { add(f.from.coordinates); add(f.to.coordinates); line(f.gpsCoordinates) }
+  }
+  for (const c of data.carTrips ?? []) if (hit(c.id, c.date)) { add(c.fromCoordinates); add(c.toCoordinates); line(c.gpsCoordinates) }
+  for (const r of data.otherTransports ?? []) if (hit(r.id, r.departureTime)) { add(r.fromCoordinates); add(r.toCoordinates); line(r.gpsCoordinates) }
+  for (const p of [...(data.activities ?? []), ...(data.restaurants ?? []), ...(data.attractions ?? [])]) if (hit(p.id, p.date)) add(p.coordinates)
+  for (const s of data.souvenirs ?? []) if (hit(s.id, s.date)) add(s.coordinates)
+  if (!focus.id) {
+    for (const p of data.photoPins ?? []) if (day(p.date) === focus.date) add(p.coordinates)
+    // the stay of that night, and the one left that morning
+    for (const a of data.accommodationPins ?? []) {
+      const ci = day(a.checkIn), co = day(a.checkOut)
+      if (ci && co && ci <= focus.date && focus.date <= co) add(a.coordinates)
+    }
+  } else {
+    for (const a of data.accommodationPins ?? []) if (a.id === focus.id) add(a.coordinates)
+  }
+  return pts
 }
 
 function MapBridge({ data, focusBounds, onMap }: { data: MapData; focusBounds?: [[number, number], [number, number]]; onMap: (m: L.Map) => void }) {
@@ -408,6 +440,8 @@ interface Props {
   data?: MapData
   height?: string
   focusBounds?: [[number, number], [number, number]]
+  /** zoom to a day or one entry (null: back to everything) */
+  focus?: MapFocus | null
   availableYears?: number[]
   availableTravels?: { id: string; name: string; startDate?: string }[]
   yearFilter?: number
@@ -466,6 +500,7 @@ export default function WorldMap2D({
   data = {},
   height,
   focusBounds,
+  focus,
   availableYears = [],
   availableTravels = [],
   yearFilter,
@@ -499,6 +534,25 @@ export default function WorldMap2D({
     const b = focusBounds ? L.latLngBounds(focusBounds) : computeBounds(data)
     if (b && mapRef.current) { try { mapRef.current.fitBounds(b, { padding: [60, 60], maxZoom: 15 }) } catch {} }
   }
+
+  // a day or entry picked outside the map: fly there; cleared: show everything again
+  const focusKey = focus ? `${focus.n}` : ''
+  useEffect(() => {
+    if (!map) return
+    if (!focus) { if (wasFocused.current) recenterRef.current?.(); wasFocused.current = false; return }
+    wasFocused.current = true
+    const pts = focusPoints(data, focus)
+    if (!pts.length) return
+    const b = L.latLngBounds(pts)
+    try {
+      if (pts.length === 1 || b.getNorthEast().distanceTo(b.getSouthWest()) < 200) map.flyTo(b.getCenter(), 14, { duration: 0.8 })
+      else map.flyToBounds(b, { padding: [70, 70], maxZoom: 14, duration: 0.8 })
+    } catch { /* map not sized yet */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, focusKey])
+  const recenterRef = useRef<(() => void) | null>(null)
+  const wasFocused = useRef(false)
+  recenterRef.current = recenter
 
   const toggle = (k: string) => setVisible(v => ({ ...v, [k]: !v[k as LayerKey] }))
   const setGroup = (keys: string[], on: boolean) =>

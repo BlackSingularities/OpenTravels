@@ -20,6 +20,7 @@ import PhotosTab from './travel-detail/PhotosTab'
 import TransportTab from './travel-detail/TransportTab'
 import ExpensesTab from './travel-detail/ExpensesTab'
 import MapTab from './travel-detail/MapTab'
+import type { MapFocus } from '../components/map/WorldMap2D'
 import SummaryTab from './travel-detail/SummaryTab'
 import type { Travel } from '../types'
 
@@ -157,7 +158,11 @@ export default function TravelDetailPage() {
   // tabs that list records: a day window filters them to that day, an entry in it scrolls to the record
   const filters = FILTER_TABS.has(activeTab)
   const [dayFilter, setDayFilter] = useState<string | null>(null)
-  useEffect(() => { setDayFilter(null) }, [activeTab, travelId])
+  // the map tab: a day or an entry of the calendar zooms the map to it
+  const [mapFocus, setMapFocus] = useState<MapFocus | null>(null)
+  useEffect(() => { setDayFilter(null); setMapFocus(null) }, [activeTab, travelId])
+  const focusMap = (date: string, id?: string) => setMapFocus(f =>
+    f && f.date === date && f.id === id ? null : { date, id, n: (f?.n ?? 0) + 1 })
   const focusRecord = (id: string, date: string) => {
     setDayFilter(date)
     let tries = 0
@@ -252,9 +257,9 @@ export default function TravelDetailPage() {
             travel={travel}
             travelId={travelId!}
             mode={DAY_WINDOWS[activeTab]}
-            onPick={activeTab === 'map' ? undefined : pickDay}
-            selected={filters ? dayFilter : undefined}
-            onItem={filters ? focusRecord : undefined}
+            onPick={activeTab === 'map' ? (d => focusMap(d)) : pickDay}
+            selected={filters ? dayFilter : activeTab === 'map' ? (mapFocus?.date ?? null) : undefined}
+            onItem={filters ? focusRecord : activeTab === 'map' ? ((id, d) => focusMap(d, id)) : undefined}
           />
         )}
         {filters && dayFilter && (
@@ -274,7 +279,7 @@ export default function TravelDetailPage() {
         {activeTab === 'photos' && <PhotosTab travelId={travelId!} day={dayFilter} />}
         {activeTab === 'transport' && <TransportTab travelId={travelId!} day={dayFilter} />}
         {activeTab === 'expenses' && <ExpensesTab travelId={travelId!} day={dayFilter} />}
-        {activeTab === 'map' && <MapTab travelId={travelId!} />}
+        {activeTab === 'map' && <MapTab travelId={travelId!} focus={mapFocus} />}
       </div>
     </div>
   )

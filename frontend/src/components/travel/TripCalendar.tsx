@@ -304,6 +304,7 @@ export default function TripCalendar({ travel, travelId, photos: photosProp, mod
       const actPhotos = isActivity && item.photos?.length ? photos.filter(p => item.photos!.includes(p.id)) : []
       actPhotos.forEach(p => assignedPhotoIds.add(p.id))
       push(itemsByDate, dateKey, {
+        id: item.id,
         type: isActivity ? 'activity' : 'purchase',
         icon: '',
         name: isActivity ? (item.name ?? item.description ?? item.location ?? '') : (item.name ?? ''),
@@ -612,7 +613,8 @@ export default function TripCalendar({ travel, travelId, photos: photosProp, mod
                         const ActivityIcon = getActivityIcon(item.category)
                         return (
                           <div key={i} className="activity-item-container">
-                            <div className="activity-item" title={item.name}>
+                            <div className={`activity-item${onItem && item.id ? ' is-link' : ''}`} title={item.name}
+                              {...(onItem && item.id ? { onClick: (ev: React.MouseEvent) => { ev.stopPropagation(); onItem(item.id!, dateKey) } } : {})}>
                               {timeStr && <span className="timeline-time">{timeStr}</span>}
                               <span className="activity-icon-emoji"><ActivityIcon size={14} /></span>
                               <span>{item.name}</span>
