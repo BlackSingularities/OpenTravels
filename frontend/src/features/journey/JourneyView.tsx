@@ -670,6 +670,49 @@ function dayMapData(day: JourneyDay, gps: GpsIndex, ends: EndsIndex, onOpenPhoto
   return { layers, pins, any: layers.length + pins.length > 0, ids: new Set([...layers.map(l => l.id), ...pins.map(p => p.id)]) }
 }
 
+/** The night closing a day: where it is spent, which night of the stay it is
+ *  (a pip per night), when the stay ends and its price per night. Opens the stay. */
+function NightBand({ night, onOpen }: { night: NonNullable<JourneyDay['night']>; onOpen: () => void }) {
+  const { stay, nightNo } = night
+  const acc = stay.acc
+  const last = nightNo === stay.nights
+  const outTime = stay.checkOut.includes('T') ? stay.checkOut.split('T')[1].slice(0, 5) : ''
+  const label = stay.nights === 1 ? t('Jedna noc')
+    : last ? t('Ostatnia noc') : nightNo === 1 ? t('Pierwsza noc') : t('Noc {n} z {all}', { n: nightNo, all: stay.nights })
+  const note = last
+    ? t('wymeldowanie {when}', { when: `${formatDate(stay.checkOutDate, 'd MMM')}${outTime ? `, ${outTime}` : ''}` })
+    : t('do {date}', { date: formatDate(stay.checkOutDate, 'd MMM') })
+  return (
+    <button type="button" className={`jr-night${last ? ' is-last' : ''}`} onClick={onOpen}
+      aria-label={t('Szczegóły noclegu {name}', { name: acc.name })}>
+      <span className="jr-night-icon" aria-hidden="true"><AppIcon name="moon-stars" size={20} /></span>
+      <span className="jr-night-main">
+        <span className="jr-night-kicker">
+          <b>{label}</b>
+          {stay.nights > 1 && stay.nights <= 14 && (
+            <span className="jr-night-pips" aria-hidden="true">
+              {Array.from({ length: stay.nights }, (_, i) => <i key={i} className={i < nightNo ? 'is-on' : ''} />)}
+            </span>
+          )}
+        </span>
+        <strong className="jr-night-name">{acc.name}</strong>
+        <span className="jr-night-where">
+          {acc.country && <CountryFlag country={acc.country} />}
+          {acc.city && <span>{acc.city}</span>}
+          <em>{note}</em>
+        </span>
+      </span>
+      {stay.perNightPln != null && stay.perNightPln > 0 && (
+        <span className="jr-night-cost">
+          <b className="num">{plnShort(stay.perNightPln)}</b>
+          <small>{t('za noc')}</small>
+        </span>
+      )}
+      <AppIcon name="chevron-right" size={16} className="jr-night-go" />
+    </button>
+  )
+}
+
 const Day = memo(function Day({ day, until, merged, photosById, gps, ends, onOpen, onOpenPhoto, onOpenImage, noMap = false }: {
   day: JourneyDay
   /** the travel tab shows one pinned map beside the feed instead of a map per day */
@@ -717,19 +760,7 @@ const Day = memo(function Day({ day, until, merged, photosById, gps, ends, onOpe
             </li>
           ))}
         </ol>
-        {day.night && (
-          <div className="jr-night">
-            <AppIcon name="moon-stars" size={18} />
-            <div>
-              <span>{t('Noc')} {day.night.nightNo} z {day.night.stay.nights}</span>
-              <strong>{day.night.stay.acc.name}</strong>
-              {day.night.stay.acc.city && <em>{day.night.stay.acc.city}</em>}
-            </div>
-            {day.night.stay.perNightPln != null && day.night.stay.perNightPln > 0 && (
-              <span className="jr-night-cost num">{plnShort(day.night.stay.perNightPln)}</span>
-            )}
-          </div>
-        )}
+        {day.night && <NightBand night={day.night} onOpen={() => onOpen({ kind: 'accommodation', record: day.night!.stay.acc })} />}
       </div>
       {hasAside && (
         <aside className="jr-day-aside" aria-label={t('Mapa i zdjęcia dnia')}>

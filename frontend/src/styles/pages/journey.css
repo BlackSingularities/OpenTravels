@@ -430,25 +430,59 @@
 
   /* ── night band ──────────────────────────────────────────────── */
   .jr-night {
+    position: relative;
     display: flex; align-items: center; gap: 14px;
+    width: calc(100% - 64px);
     margin-left: 64px;
-    padding: 12px 18px;
-    border-radius: var(--r-lg);
+    padding: 12px 16px 12px 12px;
+    border: 0; border-radius: var(--r-lg);
+    font: inherit; text-align: left; cursor: pointer;
     color: var(--rail-ink);
     background:
       radial-gradient(1px 1px at 18% 30%, rgba(255, 255, 255, 0.7), transparent),
       radial-gradient(1px 1px at 42% 70%, rgba(255, 255, 255, 0.5), transparent),
       radial-gradient(1.5px 1.5px at 63% 25%, rgba(255, 255, 255, 0.6), transparent),
       radial-gradient(1px 1px at 81% 62%, rgba(255, 255, 255, 0.45), transparent),
+      radial-gradient(1px 1px at 92% 18%, rgba(255, 255, 255, 0.5), transparent),
       linear-gradient(100deg, var(--navy) 0%, var(--navy-3) 100%);
+    box-shadow: var(--e-1);
+    transition: box-shadow var(--t-fast), transform var(--t-fast) var(--ease-out);
   }
+  .jr-night:hover { box-shadow: 0 0 0 1px rgba(243, 195, 143, 0.45), var(--e-2); }
+  .jr-night:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
   .dark .jr-night { box-shadow: 0 0 0 1px var(--rule); }
-  .jr-night > svg { color: #f3c38f; }
-  .jr-night > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; flex: 1; min-width: 0; }
-  .jr-night span { font-size: var(--fs-xs); color: var(--rail-ink-3); }
-  .jr-night strong { font-weight: 650; color: #fff; }
-  .jr-night em { font-style: normal; font-size: var(--fs-sm); color: var(--rail-ink-2); }
-  .jr-night-cost { font-size: var(--fs-md); font-weight: 650; color: #fff !important; font-stretch: var(--stretch-narrow); }
+  .jr-night-icon {
+    flex: none; display: grid; place-items: center;
+    width: 42px; height: 42px; border-radius: var(--r-md);
+    background: rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  }
+  .jr-night-main { display: grid; gap: 2px; flex: 1; min-width: 0; }
+  .jr-night-kicker { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; font-size: var(--fs-2xs); color: var(--rail-ink-3); }
+  .jr-night-kicker b { font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #f3c38f; }
+  .jr-night-pips { display: inline-flex; gap: 3px; }
+  .jr-night-pips i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); }
+  .jr-night-pips i.is-on { background: #f3c38f; }
+  .jr-night-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-md); font-weight: 700; font-stretch: var(--stretch-narrow); color: #fff; }
+  .jr-night-where { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); color: var(--rail-ink-2); }
+  .jr-night-where .st-flag, .jr-night-where img { flex: none; }
+  .jr-night-where em { font-style: normal; color: var(--rail-ink-3); overflow: hidden; text-overflow: ellipsis; }
+  .jr-night-where span + em::before { content: '·'; margin-right: 6px; }
+  .jr-night-cost {
+    flex: none; display: grid; justify-items: end; gap: 0;
+    padding: 5px 10px;
+    border-radius: var(--r-md);
+    background: rgba(255, 255, 255, 0.07);
+  }
+  .jr-night-cost b { font-size: var(--fs-lg); font-weight: 750; font-stretch: var(--stretch-narrow); color: #fff; line-height: 1.1; }
+  .jr-night-cost small { font-size: var(--fs-2xs); color: var(--rail-ink-3); }
+  .jr-night-go { flex: none; opacity: 0.5; transition: opacity var(--t-fast), transform var(--t-fast) var(--ease-out); }
+  .jr-night:hover .jr-night-go { opacity: 1; transform: translateX(2px); }
+  @media (max-width: 640px) {
+    .jr-night { gap: 10px; }
+    .jr-night-icon { width: 34px; height: 34px; }
+    .jr-night-go { display: none; }
+  }
 
   /* ── closing receipt ─────────────────────────────────────────── */
   .jr-receipt-final { display: grid; place-items: center; padding: var(--s-8) 0 var(--s-4); }
@@ -542,6 +576,7 @@
     .jr-item-time { padding-top: 0; text-align: left; }
     .jr-item-time:empty { display: none; }
     .jr-photos, .jr-night { margin-left: 0; }
+    .jr-night { width: 100%; }
     .jr-photos { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
   @media (max-width: 560px) {
