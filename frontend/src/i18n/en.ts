@@ -470,6 +470,8 @@ const en: Record<string, string> = {
   'Zdjęcia': 'Photos',
   'Zdjęcia z pobytu': 'Photos from the stay',
   'Zdjęcia z przejazdu': 'Photos from the ride',
+  'Parametry zdjęcia': 'Photo parameters',
+  'z oryginału na NAS': 'from the original on the NAS',
   'Nie znaleziono tego wpisu.': 'This record was not found.',
   'Jedna noc': 'One night',
   'Ostatnia noc': 'Last night',

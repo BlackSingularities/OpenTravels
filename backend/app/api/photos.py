@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Body, Depends, Query, HTTPException
 from starlette.concurrency import run_in_threadpool
 from pathlib import Path
+import re
 from typing import List, Optional
 
 from .. import modules
@@ -248,7 +249,18 @@ async def get_photo_exif(photo_id: str, current_user: User = Depends(get_current
     if not photo:
         raise HTTPException(404, "Photo not found")
     path = exif_service.upload_file_path(photo.get("imagePath") or photo.get("url"))
-    return await run_in_threadpool(exif_service.photo_exif, {**photo, "source": SOURCE_UPLOAD}, path)
+    meta = await run_in_threadpool(exif_service.photo_exif, {**photo, "source": SOURCE_UPLOAD}, path)
+    # an older upload lost its EXIF when it was shrunk: read it from the NAS original
+    if meta.get("mediaType") == "photo" and exif_service.lacks_exif(meta) and modules.is_active("library"):
+        name = re.sub(r"^[0-9a-f]{12}_", "", (path.name if path else "") or str(photo.get("filename") or ""))
+        twin = await run_in_threadpool(lib.twin_path, get_effective_user_id(current_user.id), name, photo.get("date"))
+        if twin:
+            try:
+                theirs = await lib.run_on_nas(lambda: exif_service.read_file_meta(Path(twin)), interactive=True)
+                meta = exif_service.borrow(meta, theirs, Path(twin).name)
+            except lib.NasUnavailable:
+                pass
+    return meta
 
 
 @router.get("/{photo_id}")

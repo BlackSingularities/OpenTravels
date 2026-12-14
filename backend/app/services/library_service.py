@@ -1343,6 +1343,25 @@ def get_item(user_id: int, item_id: str) -> Optional[Dict[str, Any]]:
     return item
 
 
+def twin_path(user_id: int, filename: str, day: Optional[str] = None) -> Optional[str]:
+    """The NAS original of an uploaded copy: same file name (any extension,
+    the upload may have been converted to JPEG), the same day when known."""
+    stem = Path(filename).stem
+    if not stem:
+        return None
+    with db() as conn:
+        rows = conn.execute(
+            "SELECT path, taken_at FROM library_items WHERE user_id=? AND media_type='photo' "
+            "AND (filename=? OR filename LIKE ?) AND path NOT LIKE 'immich:%' LIMIT 20",
+            (user_id, filename, stem + ".%"),
+        ).fetchall()
+    rows = [r for r in rows if Path(r["path"]).stem == stem]
+    if day:
+        same_day = [r for r in rows if (r["taken_at"] or "")[:10] == day[:10]]
+        rows = same_day or ([] if len(rows) > 1 else rows)
+    return rows[0]["path"] if rows else None
+
+
 def query_items(
     user_id: int,
     *,

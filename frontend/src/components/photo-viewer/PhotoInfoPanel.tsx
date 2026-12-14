@@ -23,6 +23,8 @@ export interface PhotoExif {
   available: boolean
   source?: 'upload' | 'library'
   mediaType?: 'photo' | 'video'
+  /** an upload whose file lost its EXIF: the parameters come from this NAS original */
+  borrowedFrom?: string
   file?: {
     name?: string; sizeBytes?: number; extension?: string; format?: string; formatDescription?: string
     width?: number; height?: number; megapixels?: number; aspect?: string; colorMode?: string
@@ -380,6 +382,7 @@ export default function PhotoInfoPanel({
       <Section title={t('Plik')} aside={exifLoading ? <span className="pv-loading-dot" aria-label={t('Wczytywanie')} /> : undefined}>
         <div className="expense-modal-grid pv-grid">
           <Field icon="file" label={t('Nazwa')} value={photo.filename || file.name} wide mono hint={isLibrary ? photo.relPath : undefined} />
+          {exif?.borrowedFrom && <Field icon="info" label={t('Parametry zdjęcia')} value={t('z oryginału na NAS')} wide hint={exif.borrowedFrom} />}
           <Field icon="maximize" label={t('Wymiary')} value={width && height ? `${width} × ${height} px` : undefined}
             hint={[file.megapixels ? `${nf(file.megapixels)} MP` : null, file.aspect].filter(Boolean).join(' · ') || undefined} />
           <Field icon="file" label={t('Rozmiar')} value={formatBytes(file.sizeBytes ?? photo.fileSize)} />

@@ -429,6 +429,33 @@ def _clean(d: Dict[str, Any]) -> Dict[str, Any]:
     return {k: v for k, v in d.items() if v not in (None, "", {}, [])}
 
 
+_BORROWED = ("camera", "exposure", "time", "image", "gps")
+
+
+def lacks_exif(meta: Dict[str, Any]) -> bool:
+    """An upload recompressed before EXIF was kept (or stripped by the sender)."""
+    return not meta.get("exposure") and not (meta.get("time") or {}).get("original")
+
+
+def borrow(meta: Dict[str, Any], twin: Dict[str, Any], twin_name: str) -> Dict[str, Any]:
+    """Fill what an upload's file no longer says from its original on the NAS;
+    the file block (size, pixels, JPEG quality) stays the upload's own."""
+    out = dict(meta)
+    took = False
+    for key in _BORROWED:
+        theirs = twin.get(key)
+        if not isinstance(theirs, dict) or not theirs:
+            continue
+        mine = out.get(key) if isinstance(out.get(key), dict) else {}
+        merged = {**theirs, **mine}
+        if merged != mine:
+            out[key] = merged
+            took = True
+    if took:
+        out["borrowedFrom"] = twin_name
+    return out
+
+
 # ── public entry point ───────────────────────────────────────────────────────
 
 def photo_exif(photo: Dict[str, Any], file_path: Optional[Path]) -> Dict[str, Any]:
