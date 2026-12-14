@@ -22,7 +22,9 @@ export const isNasMedia = (src?: string | null): src is string =>
 
 function pump() {
   while (active < MAX_ACTIVE && waiting.length) {
-    const next = waiting.shift()!
+    // newest first: what was just opened (a record's photos in a modal over a
+    // page full of tiles) is what the person is looking at now
+    const next = waiting.pop()!
     if (next.cancelled) continue
     active++
     next.start()

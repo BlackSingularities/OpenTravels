@@ -94,3 +94,16 @@ def test_photo_attachments_receive_fresh_access_signature():
     })
 
     _assert_fresh_signed_url(rewritten["attachments"][0], attachment)
+
+
+def test_signed_url_is_stable_within_its_window(monkeypatch):
+    # the browser caches by the full URL: two reads a moment apart must agree,
+    # and the signature must still be valid for at least the TTL
+    from app.services import media_security
+    monkeypatch.setattr(media_security.time, "time", lambda: 1_000_000.0)
+    first = sign_media_url(PATH)
+    monkeypatch.setattr(media_security.time, "time", lambda: 1_000_030.0)
+    assert sign_media_url(PATH) == first
+    expires = int(parse_qs(urlsplit(first).query)["expires"][0])
+    assert expires - 1_000_030 >= media_security.DEFAULT_TTL_SECONDS
+    assert expires - 1_000_000 <= 2 * media_security.DEFAULT_TTL_SECONDS

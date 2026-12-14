@@ -25,7 +25,11 @@ def sign_media_url(raw_url: str | None, ttl_seconds: int = DEFAULT_TTL_SECONDS) 
     parts = urlsplit(str(raw_url))
     if not is_media_path(parts.path):
         return raw_url
-    expires = int(time.time()) + ttl_seconds
+    # Rounded up to a whole window, so every read within it mints the same
+    # URL and the browser's cache (keyed by the full URL) actually hits; a URL
+    # stays valid for at least `ttl_seconds` and at most twice that.
+    window = max(60, ttl_seconds)
+    expires = ((int(time.time()) + ttl_seconds) // window + 1) * window
     query = parse_qs(parts.query, keep_blank_values=True)
     query["expires"] = [str(expires)]
     query["sig"] = [_signature(parts.path, expires)]
