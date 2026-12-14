@@ -9,7 +9,7 @@ from ..services.user_service import User, get_effective_user_id
 from ..services.data_service import get_data_service
 from ..services import library_service as lib
 from ..services import photo_exif_service as exif_service
-from ..services.photo_location_hints import location_hints
+from ..services.photo_location_hints import location_hints, nearby_gps_photos
 from ..services import photo_links
 from ..services.photo_time import chronological
 
@@ -138,6 +138,31 @@ async def photo_location_hints(
             elif pid in uploads:
                 photos.append({**uploads[pid], "source": SOURCE_UPLOAD})
         return location_hints(uid, ds, photos)
+    return await run_in_threadpool(build)
+
+
+@router.get("/{photo_id}/nearby-gps")
+async def get_nearby_gps_photos(
+    photo_id: str,
+    minutes: int = Query(30, ge=5, le=180),
+    current_user: User = Depends(get_current_user),
+):
+    """Photos with a place taken up to `minutes` before/after this one, by the
+    moment the server computed for each (NAS camera time = Polish time)."""
+    uid = get_effective_user_id(current_user.id)
+    ds = get_data_service(current_user.id)
+
+    def build():
+        if photo_id.startswith("lib:"):
+            photo = lib.get_item(uid, photo_id)
+            if photo:
+                photo.pop("path", None)
+                photo.pop("mtime", None)
+        else:
+            photo = next(({**p, "source": SOURCE_UPLOAD} for p in ds.photos if p.get("id") == photo_id), None)
+        if not photo:
+            raise HTTPException(404, "Photo not found")
+        return nearby_gps_photos(uid, ds, photo, minutes)
     return await run_in_threadpool(build)
 
 

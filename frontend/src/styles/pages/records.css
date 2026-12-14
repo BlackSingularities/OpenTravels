@@ -143,6 +143,23 @@
   .photo-stay-hint b { display: block; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .photo-stay-hint small { display: block; font-size: var(--fs-xs); color: var(--ink-3); }
   .photo-stay-hint em { margin-left: auto; font-style: normal; font-size: var(--fs-2xs); color: var(--ink-3); white-space: nowrap; }
+  .pm-nearby { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+  .pm-nearby-tile {
+    display: grid; gap: 2px; min-width: 0; padding: 4px 4px 6px; border-radius: var(--r-md);
+    border: 1px solid var(--rule); background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+    transition: border-color var(--t-fast), background var(--t-fast);
+  }
+  .pm-nearby-tile:hover { border-color: var(--rule-strong); background: var(--surface-2); }
+  .pm-nearby-tile.is-on { border-color: var(--teal); background: color-mix(in srgb, var(--teal) 10%, var(--surface)); }
+  .pm-nearby-tile:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .pm-nearby-img { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; border-radius: calc(var(--r-md) - 3px); overflow: hidden; background: var(--fill); color: var(--ink-3); margin-bottom: 4px; }
+  .pm-nearby-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pm-nearby-img em {
+    position: absolute; left: 4px; bottom: 4px; padding: 1px 6px; border-radius: 999px;
+    background: rgba(9, 22, 35, 0.72); color: #fff; font-style: normal; font-size: var(--fs-2xs); font-weight: 600; white-space: nowrap;
+  }
+  .pm-nearby-tile b { padding: 0 4px; font-size: var(--fs-xs); font-weight: 650; }
+  .pm-nearby-tile small { padding: 0 4px; font-size: var(--fs-2xs); color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .photo-masonry-shade { position: absolute; inset: auto 0 0; height: 50%; background: linear-gradient(to top, rgba(9, 22, 35, 0.72), transparent); opacity: 0; transition: opacity var(--t-base); pointer-events: none; }
   .photo-masonry-caption {
     position: absolute; left: 10px; right: 10px; bottom: 9px;

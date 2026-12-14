@@ -86,3 +86,33 @@ def test_endpoint_requires_ids(client: TestClient, admin_token: str):
 
 def test_to_utc_defaults_to_polish_time():
     assert to_utc(datetime(2025, 1, 10, 12, 0), None) == datetime(2025, 1, 10, 11, 0, tzinfo=timezone.utc)
+
+
+def test_nearby_gps_photos_use_the_computed_moment(client: TestClient):
+    from app.services.photo_location_hints import nearby_gps_photos
+
+    # target: camera frame 15:00 Polish time (13:00Z)
+    camera = {"id": "u1", "date": "2025-07-24", "time": "15:20", "camera": "SONY ILCE-7M3",
+              "coordinates": [25.2, 55.3], "filename": "a.jpg"}            # camera clock = Polish → +20 min
+    phone = {"id": "u2", "date": "2025-07-24", "time": "17:10", "camera": "Apple iPhone 15",
+             "timezone": "Asia/Dubai", "coordinates": [25.1, 55.2], "filename": "b.jpg"}  # 13:10Z → +10 min
+    late = {"id": "u3", "date": "2025-07-24", "time": "15:45", "camera": "SONY ILCE-7M3",
+            "coordinates": [25.0, 55.0], "filename": "c.jpg"}             # +45 min → outside
+    no_gps = {"id": "u4", "date": "2025-07-24", "time": "15:05", "camera": "SONY ILCE-7M3"}
+    out = nearby_gps_photos(999999, FakeDS(photos=[camera, phone, late, no_gps]), nas("2025-07-24T15:00:00"))
+    assert [p["id"] for p in out["photos"]] == ["u2", "u1"]
+    assert [p["deltaMinutes"] for p in out["photos"]] == [10, 20]
+    assert out["photos"][0]["at"] == "2025-07-24T17:10"  # local time at the place
+    assert out["moment"] == "2025-07-24T13:00:00Z"
+
+
+def test_nearby_gps_photos_need_a_time():
+    from app.services.photo_location_hints import nearby_gps_photos
+
+    out = nearby_gps_photos(999999, FakeDS(), nas("2025-07-24T12:00:00", source="folder"))
+    assert out["photos"] == [] and out["dayOnly"]
+
+
+def test_nearby_gps_endpoint(client: TestClient, admin_token: str):
+    r = client.get("/api/photos/lib:nope/nearby-gps", headers={"Authorization": f"Bearer {admin_token}"})
+    assert r.status_code == 404

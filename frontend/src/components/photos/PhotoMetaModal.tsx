@@ -5,6 +5,7 @@ import AppIcon, { type AppIconName } from '../icons/AppIcon'
 import { travelsApi } from '../../api/travels'
 import { photosApi } from '../../api'
 import type { PhotoExif } from '../photo-viewer/PhotoInfoPanel'
+import type { NearbyGpsPhoto, NearbyGpsResponse } from '../../types/nearbyGps'
 import type { PhotoLinkCandidate, PhotoLinkKind, PhotoLinks } from '../../types/photoLinks'
 import { queryKeys } from '../../config/queryKeys'
 import { effectiveCheckIn, effectiveCheckOut } from '../../utils/accommodation'
@@ -17,6 +18,7 @@ import { coordsToString } from '../../utils/photoCoords'
 import LocationPicker from '../ui/LocationPicker'
 import EditorModal from '../ui/EditorModal'
 import MediaImage from '../ui/MediaImage'
+import QueuedImage from '../ui/QueuedImage'
 import type { Accommodation, Photo, Travel } from '../../types'
 import { locale, t } from '../../i18n'
 
@@ -121,6 +123,62 @@ function StayHints({ travelId, date, coordinates, onPick }: {
           </button>
         )
       })}
+    </div>
+  )
+}
+
+/** Photos that already have a place, taken up to half an hour before or after
+ *  this one. Every time and difference comes from the server (`photo_moment`:
+ *  NAS camera time is Polish time, uploads carry their clock zone) — nothing is
+ *  recomputed here, so a frame shot abroad lines up with the right neighbours. */
+const NEARBY_MINUTES = 30
+
+function deltaLabel(m: number): string {
+  if (m === 0) return t('ta sama minuta')
+  const a = Math.abs(m)
+  const txt = a < 60 ? `${a} min` : `${Math.floor(a / 60)} h${a % 60 ? ` ${a % 60} min` : ''}`
+  return m > 0 ? t('{txt} po', { txt }) : t('{txt} przed', { txt })
+}
+
+function NearbyGpsPhotos({ photoId, coordinates, onPick }: {
+  photoId: string; coordinates: string
+  onPick: (coords: string, label: string) => void
+}) {
+  const q = useQuery<NearbyGpsResponse>({
+    queryKey: ['photos', photoId, 'nearby-gps', NEARBY_MINUTES],
+    queryFn: () => photosApi.nearbyGps(photoId, NEARBY_MINUTES),
+    staleTime: 60 * 1000,
+    retry: false,
+  })
+  if (q.isLoading || q.isError || !q.data || q.data.dayOnly || !q.data.moment) return null
+  const list: NearbyGpsPhoto[] = [...q.data.photos].sort((a, b) => a.deltaMinutes - b.deltaMinutes)
+  const current = coordinates.replace(/\s/g, '')
+  return (
+    <div className="photo-stay-hints">
+      <span>{t('Niedawne zdjęcia z GPS')} <small className="pm-muted">· ±{NEARBY_MINUTES} min</small></span>
+      {list.length ? (
+        <div className="pm-nearby">
+          {list.map(p => {
+            const coords = coordsToString(p.coordinates)
+            const on = coords.replace(/\s/g, '') === current
+            const label = p.location || ''
+            return (
+              <button key={p.id} type="button" className={`pm-nearby-tile${on ? ' is-on' : ''}`}
+                onClick={() => onPick(coords, label)}
+                title={[p.location, p.filename, p.gpsSource === 'manual' ? t('lokalizacja ustawiona ręcznie') : t('GPS z pliku')].filter(Boolean).join(' · ')}>
+                <span className="pm-nearby-img">
+                  {p.thumbnailPath ? <QueuedImage src={imgUrl(p.thumbnailPath)} alt="" decoding="async" /> : <AppIcon name="photo" size={20} />}
+                  <em>{deltaLabel(p.deltaMinutes)}</em>
+                </span>
+                <b>{p.at.slice(11, 16)}{p.source === 'library' ? ' · NAS' : ''}</b>
+                <small>{p.location || p.filename || coords}</small>
+              </button>
+            )
+          })}
+        </div>
+      ) : (
+        <p className="pm-note">{t('Pół godziny przed i po tym zdjęciu nie ma zdjęć z położeniem.')}</p>
+      )}
     </div>
   )
 }
@@ -380,6 +438,8 @@ export default function PhotoMetaModal({
           />
           <StayHints travelId={photo.travelId} date={isLibrary ? photo.date : form.date} coordinates={form.coordinates}
             onPick={(coords, label) => { if (coords) set('coordinates', coords); set('location', label) }} />
+          <NearbyGpsPhotos photoId={photo.id} coordinates={form.coordinates}
+            onPick={(coords, label) => { set('coordinates', coords); if (label) set('location', label) }} />
           {isLibrary && (
             <p className="pm-note">
               {photo.gpsSource === 'exif'

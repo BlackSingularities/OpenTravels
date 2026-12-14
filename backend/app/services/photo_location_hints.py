@@ -355,8 +355,14 @@ def _event_hints(ds, moment: datetime) -> List[Dict[str, Any]]:
     return out
 
 
-def _photo_hints(user_id: int, ds, moment: datetime, exclude: set) -> List[Dict[str, Any]]:
-    """Geotagged photos (uploads and NAS) close in time — the strongest hint after the recorder."""
+def _geotagged_near(user_id: int, ds, moment: datetime, window: timedelta, exclude: set) -> List[Tuple[datetime, dict, str]]:
+    """Geotagged photos (uploads and NAS) within `window` of `moment`, closest first.
+
+    Each frame's moment comes from ``photo_moment`` — the time the server already
+    worked out (NAS ``taken_at``/``datePl`` is Polish time, uploads carry their
+    clock zone) — never from the raw EXIF string, so a frame shot abroad is
+    compared by the same UTC instant as everywhere else.
+    """
     from . import library_service as lib
 
     cands: List[Tuple[datetime, dict, str]] = []
@@ -364,27 +370,32 @@ def _photo_hints(user_id: int, ds, moment: datetime, exclude: set) -> List[Dict[
         if p.get("id") in exclude or not p.get("coordinates"):
             continue
         at, day_only, tz = photo_moment(p)
-        if at and not day_only and abs(at - moment) <= WINDOW:
+        if at and not day_only and abs(at - moment) <= window:
             cands.append((at, p, tz))
-    lo = (moment - WINDOW).astimezone(ZoneInfo(home_timezone())).strftime("%Y-%m-%dT%H:%M:%S")
-    hi = (moment + WINDOW).astimezone(ZoneInfo(home_timezone())).strftime("%Y-%m-%dT%H:%M:%S")
-    if not modules.is_active("library"):
-        lo = hi = ""  # matches nothing: these frames belong to a switched-off module
-    with db() as c:
-        rows = c.execute(
-            "SELECT * FROM library_items WHERE user_id=? AND hidden=0 AND lat IS NOT NULL AND taken_at BETWEEN ? AND ?",
-            (user_id, lo, hi),
-        ).fetchall()
-    for r in rows:
-        item = lib._row_to_item(r, user_id)
-        if item["id"] in exclude:
-            continue
-        at, day_only, tz = photo_moment(item)
-        if at and not day_only:
-            cands.append((at, item, tz))
+    if modules.is_active("library"):  # frames of a switched-off module stay out
+        # `taken_at` is Polish wall time for every NAS frame (library_service.local_to_polish)
+        lo = (moment - window).astimezone(ZoneInfo(home_timezone())).strftime("%Y-%m-%dT%H:%M:%S")
+        hi = (moment + window).astimezone(ZoneInfo(home_timezone())).strftime("%Y-%m-%dT%H:%M:%S")
+        with db() as c:
+            rows = c.execute(
+                "SELECT * FROM library_items WHERE user_id=? AND hidden=0 AND lat IS NOT NULL AND taken_at BETWEEN ? AND ?",
+                (user_id, lo, hi),
+            ).fetchall()
+        for r in rows:
+            item = lib._row_to_item(r, user_id)
+            if item["id"] in exclude:
+                continue
+            at, day_only, tz = photo_moment(item)
+            if at and not day_only and abs(at - moment) <= window:
+                cands.append((at, item, tz))
     cands.sort(key=lambda x: abs(x[0] - moment))
+    return cands
+
+
+def _photo_hints(user_id: int, ds, moment: datetime, exclude: set) -> List[Dict[str, Any]]:
+    """Geotagged photos (uploads and NAS) close in time — the strongest hint after the recorder."""
     out: List[Dict[str, Any]] = []
-    for at, p, tz in cands[:40]:
+    for at, p, tz in _geotagged_near(user_id, ds, moment, WINDOW, exclude)[:40]:
         c = _as_coord(p.get("coordinates"))
         place_tz = _tz_for(c) or tz
         d = (at - moment).total_seconds() / 60
@@ -474,3 +485,35 @@ def location_hints(user_id: int, ds, photos: List[Dict[str, Any]]) -> Dict[str, 
         "photos": per_photo,
         "hints": hints[:30],
     }
+
+
+def nearby_gps_photos(user_id: int, ds, photo: Dict[str, Any], minutes: int = 30, limit: int = 24) -> Dict[str, Any]:
+    """Photos that already have a place, taken up to `minutes` before or after
+    this one — every frame on its own (no grouping by spot), closest first.
+
+    Both sides use the moment the server computed (``photo_moment``), so the
+    deltas are real elapsed minutes even when the camera kept Polish time abroad.
+    """
+    moment, day_only, _ = photo_moment(photo)
+    if not moment or day_only:
+        return {"moment": None, "minutes": minutes, "photos": [], "dayOnly": day_only}
+    out = []
+    for at, p, tz in _geotagged_near(user_id, ds, moment, timedelta(minutes=minutes), {photo.get("id")})[:limit]:
+        c = _as_coord(p.get("coordinates"))
+        if not c:
+            continue
+        place_tz = _tz_for(c) or tz
+        out.append({
+            "id": p.get("id"),
+            "source": p.get("source") or "upload",
+            "filename": p.get("filename"),
+            "location": p.get("location"),
+            "coordinates": [round(c[0], 6), round(c[1], 6)],
+            "gpsSource": p.get("gpsSource") or ("exif" if p.get("source") == "library" else None),
+            "at": _local_label(at, place_tz),
+            "timezone": place_tz,
+            "deltaMinutes": round((at - moment).total_seconds() / 60),
+            "thumbnailPath": p.get("thumbnailPath"),
+            "travelId": p.get("travelId"),
+        })
+    return {"moment": moment.strftime("%Y-%m-%dT%H:%M:%SZ"), "minutes": minutes, "photos": out, "dayOnly": False}
