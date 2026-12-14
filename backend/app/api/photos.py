@@ -177,7 +177,9 @@ async def get_photo_links(
         photo = photo_links.load_photo(uid, ds, photo_id)
         if not photo:
             raise HTTPException(404, "Photo not found")
-        return {"linked": photo_links.linked(uid, photo_id), "candidates": photo_links.candidates(ds, photo, everything=all)}
+        refs = photo_links.linked(uid, photo_id)
+        return {"linked": refs, "records": photo_links.describe(ds, refs),
+                "candidates": photo_links.candidates(ds, photo, everything=all)}
     return await run_in_threadpool(build)
 
 

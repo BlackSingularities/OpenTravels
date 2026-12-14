@@ -20,7 +20,11 @@ export interface RegistrySelect<T> { key: string; /** Short name shown on the pi
 export interface RegistrySort<T> { value: string; label: string; compare: (a: T, b: T) => number; /** groups by month while active */ byDate?: boolean }
 export interface RegistryRange<T> { key: string; label: string; kind: 'date' | 'number'; value: (item: T) => string | number | null | undefined }
 /** The measure of the split bar: kilometres, nights, money… */
-export interface RegistrySplit<T> { label: string; value: (item: T) => number; format: (n: number) => string }
+export interface RegistrySplit<T> {
+  label: string; value: (item: T) => number; format: (n: number) => string
+  /** Keep the bar in a trip's tab too (`inline`), where it is otherwise left out. */
+  inline?: boolean
+}
 export interface RegistryColumn<T> { label: string; cell: (item: T) => ReactNode; num?: boolean }
 
 export interface RegistryListProps<T> {
@@ -214,7 +218,7 @@ export default function RegistryList<T>(p: RegistryListProps<T>) {
         )}
       </div>
 
-      {split && !p.inline && !p.isLoading && (
+      {split && (!p.inline || p.split?.inline) && !p.isLoading && (
         <section className="reg-split" aria-label={t('Podział: {x}', { x: split.measure.label })}>
           <div className="reg-split-track">
             {split.parts.map(x => (

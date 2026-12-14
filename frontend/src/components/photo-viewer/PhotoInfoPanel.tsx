@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { MapContainer, TileLayer, CircleMarker } from '../../lib/leaflet-react'
 import {
@@ -10,6 +11,11 @@ import { useMapTiles } from '../../hooks/useMapTiles'
 import { parseCoordinates } from '../../utils/photoCoords'
 import { useUIStore } from '../../stores/uiStore'
 import Histogram from './Histogram'
+import AppIcon, { type AppIconName } from '../icons/AppIcon'
+import { photosApi } from '../../api'
+import type { PhotoLinkKind, PhotoLinkedRecord, PhotoLinks } from '../../types/photoLinks'
+import { useEntityModal, type EntityKind } from '../../stores/entityModalStore'
+import { formatDate } from '../../utils/formatters'
 import { locale, t } from '../../i18n'
 
 /** Shape returned by GET /api/photos/{id}/exif — every key optional. */
@@ -91,14 +97,51 @@ const DATE_SOURCE: Record<string, string> = {
 
 // ── small pieces ──────────────────────────────────────────────────────────────
 
-function Field({ label, value, hint, wide, mono }: { label: string; value?: React.ReactNode; hint?: React.ReactNode; wide?: boolean; mono?: boolean }) {
+/** One fact, drawn like the fields of the record modals (transport, stay,
+ *  activity): an icon and a small label over the value. */
+function Field({ label, value, hint, wide, mono, icon = 'info' }: {
+  label: string; value?: React.ReactNode; hint?: React.ReactNode; wide?: boolean; mono?: boolean; icon?: AppIconName
+}) {
   if (value == null || value === '' || value === false) return null
   return (
-    <div className={`pv-field${wide ? ' pv-field-wide' : ''}`}>
-      <div className="pv-field-label">{label}</div>
-      <div className={`pv-field-value${mono ? ' pv-mono' : ''}`}>{value}</div>
+    <div className={`expense-modal-field pv-field${wide ? ' pv-field-wide' : ''}`}>
+      <div className="expense-modal-field-label"><AppIcon name={icon} size={12} />{label}</div>
+      <div className={`expense-modal-field-value${mono ? ' pv-mono' : ''}`}>{value}</div>
       {hint && <div className="pv-field-hint">{hint}</div>}
     </div>
+  )
+}
+
+// ── the record the photo is pinned to ─────────────────────────────────────────
+const LINK_ICON: Record<PhotoLinkKind, AppIconName> = { flight: 'plane', transport: 'train', carTrip: 'car', activity: 'attraction', purchase: 'store' }
+const LINK_LABEL: Record<PhotoLinkKind, string> = {
+  flight: t('Lot'), transport: t('Przejazd'), carTrip: t('Samochód'), activity: t('Aktywność'), purchase: t('Zakup'),
+}
+const ENTITY_KIND: Record<PhotoLinkKind, EntityKind> = {
+  flight: 'transport', transport: 'transport', carTrip: 'transport', activity: 'activity', purchase: 'purchase',
+}
+
+function LinkedRecord({ rec }: { rec: PhotoLinkedRecord }) {
+  const day = rec.at ? formatDate(rec.at.slice(0, 10), 'd MMM') : ''
+  const time = rec.at.length > 10 ? `${rec.at.slice(11, 16)}${rec.until ? `–${rec.until}` : ''}` : ''
+  const open = () => {
+    // the record modals sit under the viewer: close it first, like the trip link
+    useUIStore.getState().closeLightbox()
+    useEntityModal.getState().openEntity({
+      kind: ENTITY_KIND[rec.kind], record: rec.record,
+      travelId: rec.travelId ?? undefined, travelName: rec.travelName ?? undefined,
+    })
+  }
+  return (
+    <button type="button" className="pv-trip pv-linked" onClick={open} title={t('Otwórz szczegóły wpisu')}>
+      <span className="pv-trip-icon"><AppIcon name={LINK_ICON[rec.kind]} size={20} /></span>
+      <span className="pv-trip-text">
+        <small>{t('Przypięte do: {kind}', { kind: LINK_LABEL[rec.kind].toLocaleLowerCase(locale) })}</small>
+        <strong>{rec.title || LINK_LABEL[rec.kind]}</strong>
+        {(rec.detail || day || time) && <em>{[rec.detail, [day, time].filter(Boolean).join(' · ')].filter(Boolean).join(' · ')}</em>}
+      </span>
+      <ExternalLink size={14} className="pv-trip-go" />
+    </button>
   )
 }
 
@@ -201,6 +244,15 @@ export default function PhotoInfoPanel({
     focal && { k: t('Ogniskowa'), v: focal },
   ].filter(Boolean) as Array<{ k: string; v: string }>
 
+  // the same query (and key) as the metadata editor, so a new link shows at once
+  const linksQ = useQuery<PhotoLinks>({
+    queryKey: ['photos', photo.id, 'links'],
+    queryFn: () => photosApi.links(photo.id),
+    staleTime: 60 * 1000,
+    retry: false,
+  })
+  const linkedRecords = linksQ.data?.records ?? []
+
   const people = Array.isArray(photo.people) ? photo.people : []
   const tags = Array.isArray(photo.tags) ? photo.tags : []
   const title = photo.description || photo.location || photo.filename
@@ -239,6 +291,8 @@ export default function PhotoInfoPanel({
         </Link>
       )}
 
+      {linkedRecords.map(rec => <LinkedRecord key={`${rec.kind}:${rec.id}`} rec={rec} />)}
+
       {!isVideo && triangle.length > 0 && (
         <div className="pv-exposure" role="group" aria-label={t('Parametry ekspozycji')}>
           {triangle.map(item => (
@@ -259,26 +313,26 @@ export default function PhotoInfoPanel({
 
       {!isVideo && (camera || lens || Object.keys(ex).length > 0) && (
         <Section icon={<Camera size={14} />} title={t('Aparat i ekspozycja')}>
-          <div className="pv-grid">
-            <Field label={t('Aparat')} value={camera} wide hint={cam.make && cam.model && !camera?.includes(cam.make) ? cam.make : undefined} />
-            <Field label={t('Obiektyw')} value={lens} wide hint={[cam.lensMake, cam.lensRange].filter(Boolean).join(' · ') || undefined} />
-            <Field label={t('Ekw. ogniskowej 35 mm')} value={ex.focalLength35 ? `${ex.focalLength35} mm` : undefined} hint={ex.cropFactor && ex.cropFactor !== 1 ? `crop ×${nf(ex.cropFactor, 2)}` : undefined} />
-            <Field label={t('Korekta ekspozycji')} value={ex.exposureBias != null ? `${ex.exposureBias > 0 ? '+' : ex.exposureBias < 0 ? '−' : '±'}${nf(Math.abs(ex.exposureBias), 2)} EV` : undefined} />
-            <Field label={t('Wartość ekspozycji')} value={ex.ev100 != null ? `EV ${nf(ex.ev100)}` : undefined} hint={t('przeliczona na ISO 100')} />
-            <Field label={t('Program')} value={ex.program} />
-            <Field label={t('Tryb ekspozycji')} value={ex.exposureMode} />
-            <Field label={t('Pomiar światła')} value={ex.metering} />
-            <Field label={t('Lampa')} value={ex.flash?.label} />
-            <Field label={t('Balans bieli')} value={ex.whiteBalance} hint={ex.lightSource} />
-            <Field label={t('Scena')} value={ex.scene && ex.scene !== 'Standardowa' ? ex.scene : undefined} />
-            <Field label={t('Odległość ostrzenia')} value={ex.subjectDistance ? `${nf(ex.subjectDistance, 2)} m` : undefined} />
-            <Field label={t('Zoom cyfrowy')} value={ex.digitalZoom ? `×${nf(ex.digitalZoom, 2)}` : undefined} />
-            <Field label={t('Kontrast')} value={ex.contrast && ex.contrast !== 'Normalny' ? ex.contrast : undefined} />
-            <Field label={t('Nasycenie')} value={ex.saturation && ex.saturation !== 'Normalny' ? ex.saturation : undefined} />
-            <Field label={t('Wyostrzenie')} value={ex.sharpness && ex.sharpness !== 'Normalna' ? ex.sharpness : undefined} />
-            <Field label={t('Oprogramowanie')} value={cam.software} wide />
-            <Field label={t('Nr seryjny korpusu')} value={cam.bodySerial} mono />
-            <Field label={t('Nr seryjny obiektywu')} value={cam.lensSerial} mono />
+          <div className="expense-modal-grid pv-grid">
+            <Field icon="camera" label={t('Aparat')} value={camera} wide hint={cam.make && cam.model && !camera?.includes(cam.make) ? cam.make : undefined} />
+            <Field icon="camera" label={t('Obiektyw')} value={lens} wide hint={[cam.lensMake, cam.lensRange].filter(Boolean).join(' · ') || undefined} />
+            <Field icon="camera" label={t('Ekw. ogniskowej 35 mm')} value={ex.focalLength35 ? `${ex.focalLength35} mm` : undefined} hint={ex.cropFactor && ex.cropFactor !== 1 ? `crop ×${nf(ex.cropFactor, 2)}` : undefined} />
+            <Field icon="sun" label={t('Korekta ekspozycji')} value={ex.exposureBias != null ? `${ex.exposureBias > 0 ? '+' : ex.exposureBias < 0 ? '−' : '±'}${nf(Math.abs(ex.exposureBias), 2)} EV` : undefined} />
+            <Field icon="sun" label={t('Wartość ekspozycji')} value={ex.ev100 != null ? `EV ${nf(ex.ev100)}` : undefined} hint={t('przeliczona na ISO 100')} />
+            <Field icon="settings" label={t('Program')} value={ex.program} />
+            <Field icon="settings" label={t('Tryb ekspozycji')} value={ex.exposureMode} />
+            <Field icon="eye" label={t('Pomiar światła')} value={ex.metering} />
+            <Field icon="wand" label={t('Lampa')} value={ex.flash?.label} />
+            <Field icon="thermometer" label={t('Balans bieli')} value={ex.whiteBalance} hint={ex.lightSource} />
+            <Field icon="photo" label={t('Scena')} value={ex.scene && ex.scene !== 'Standardowa' ? ex.scene : undefined} />
+            <Field icon="distance" label={t('Odległość ostrzenia')} value={ex.subjectDistance ? `${nf(ex.subjectDistance, 2)} m` : undefined} />
+            <Field icon="search" label={t('Zoom cyfrowy')} value={ex.digitalZoom ? `×${nf(ex.digitalZoom, 2)}` : undefined} />
+            <Field icon="sun" label={t('Kontrast')} value={ex.contrast && ex.contrast !== 'Normalny' ? ex.contrast : undefined} />
+            <Field icon="sun" label={t('Nasycenie')} value={ex.saturation && ex.saturation !== 'Normalny' ? ex.saturation : undefined} />
+            <Field icon="eye" label={t('Wyostrzenie')} value={ex.sharpness && ex.sharpness !== 'Normalna' ? ex.sharpness : undefined} />
+            <Field icon="settings" label={t('Oprogramowanie')} value={cam.software} wide />
+            <Field icon="key" label={t('Nr seryjny korpusu')} value={cam.bodySerial} mono />
+            <Field icon="key" label={t('Nr seryjny obiektywu')} value={cam.lensSerial} mono />
           </div>
         </Section>
       )}
@@ -297,13 +351,13 @@ export default function PhotoInfoPanel({
         {coords ? (
           <>
             <div className="pv-map"><MiniMap coordinates={coords} /></div>
-            <div className="pv-grid">
-              <Field label={t('Współrzędne')} value={coordText} wide mono
+            <div className="expense-modal-grid pv-grid">
+              <Field icon="pin" label={t('Współrzędne')} value={coordText} wide mono
                 hint={isLibrary ? (photo.gpsSource === 'manual' ? t('wskazane ręcznie') : t('z GPS w pliku')) : recordCoords ? undefined : t('z GPS w pliku')} />
-              <Field label={t('Wysokość')} value={gps.altitude != null ? `${nf(gps.altitude, 0)} m n.p.m.` : undefined} />
-              <Field label={t('Kierunek zdjęcia')} value={gps.direction != null ? <><Compass size={12} className="pv-inline-icon" style={{ transform: `rotate(${gps.direction - 45}deg)` }} />{nf(gps.direction, 0)}° {compassPoint(gps.direction)}</> : undefined} hint={gps.directionRef} />
-              <Field label={t('Prędkość')} value={gps.speedKmh ? `${nf(gps.speedKmh)} km/h` : undefined} />
-              <Field label={t('Dokładność GPS')} value={gps.accuracy ? `± ${nf(gps.accuracy)} m` : undefined} />
+              <Field icon="move-vertical" label={t('Wysokość')} value={gps.altitude != null ? `${nf(gps.altitude, 0)} m n.p.m.` : undefined} />
+              <Field icon="compass" label={t('Kierunek zdjęcia')} value={gps.direction != null ? <><Compass size={12} className="pv-inline-icon" style={{ transform: `rotate(${gps.direction - 45}deg)` }} />{nf(gps.direction, 0)}° {compassPoint(gps.direction)}</> : undefined} hint={gps.directionRef} />
+              <Field icon="navigation" label={t('Prędkość')} value={gps.speedKmh ? `${nf(gps.speedKmh)} km/h` : undefined} />
+              <Field icon="locate" label={t('Dokładność GPS')} value={gps.accuracy ? `± ${nf(gps.accuracy)} m` : undefined} />
             </div>
             <div className="pv-links">
               <a href={`https://www.openstreetmap.org/?mlat=${coords[0]}&mlon=${coords[1]}#map=17/${coords[0]}/${coords[1]}`} target="_blank" rel="noreferrer">{t('OpenStreetMap')}<ExternalLink size={11} /></a>
@@ -316,32 +370,32 @@ export default function PhotoInfoPanel({
       </Section>
 
       <Section icon={<Calendar size={14} />} title={t('Czas')}>
-        <div className="pv-grid">
-          <Field label={t('Wykonano')} value={taken ? `${taken.day}${taken.time && !dateFromFolderOnly ? `, ${taken.time}` : ''}` : undefined} wide
+        <div className="expense-modal-grid pv-grid">
+          <Field icon="calendar" label={t('Wykonano')} value={taken ? `${taken.day}${taken.time && !dateFromFolderOnly ? `, ${taken.time}` : ''}` : undefined} wide
             hint={isLibrary && photo.dateSource ? DATE_SOURCE[photo.dateSource] : !placeStamp && entry.original ? t('z EXIF') : undefined} />
-          <Field label={t('Strefa czasowa')} value={photo.timezone ? `${photo.timezone}${offset ? ` (UTC${offset})` : ''}` : offset ? `UTC${offset}` : undefined} />
-          <Field label={t('Zegar aparatu')} value={cameraClock} hint={cameraClock ? t('przeliczono na czas miejscowy') : undefined} />
-          <Field label={t('Zdigitalizowano')} value={entry.digitized && entry.digitized !== entry.original ? entry.digitized.replace('T', ' ') : undefined} />
-          <Field label={t('Zmodyfikowano')} value={entry.modified && entry.modified !== entry.original ? entry.modified.replace('T', ' ') : undefined} />
-          <Field label={t('Czas GPS (UTC)')} value={gps.timestamp ? gps.timestamp.replace('T', ' ').replace('Z', '') : undefined} />
+          <Field icon="clock" label={t('Strefa czasowa')} value={photo.timezone ? `${photo.timezone}${offset ? ` (UTC${offset})` : ''}` : offset ? `UTC${offset}` : undefined} />
+          <Field icon="clock" label={t('Zegar aparatu')} value={cameraClock} hint={cameraClock ? t('przeliczono na czas miejscowy') : undefined} />
+          <Field icon="clock" label={t('Zdigitalizowano')} value={entry.digitized && entry.digitized !== entry.original ? entry.digitized.replace('T', ' ') : undefined} />
+          <Field icon="edit" label={t('Zmodyfikowano')} value={entry.modified && entry.modified !== entry.original ? entry.modified.replace('T', ' ') : undefined} />
+          <Field icon="clock" label={t('Czas GPS (UTC)')} value={gps.timestamp ? gps.timestamp.replace('T', ' ').replace('Z', '') : undefined} />
         </div>
       </Section>
 
       <Section icon={<HardDrive size={14} />} title={t('Plik')} aside={exifLoading ? <span className="pv-loading-dot" aria-label={t('Wczytywanie')} /> : undefined}>
-        <div className="pv-grid">
-          <Field label={t('Nazwa')} value={photo.filename || file.name} wide mono hint={isLibrary ? photo.relPath : undefined} />
-          <Field label={t('Wymiary')} value={width && height ? `${width} × ${height} px` : undefined}
+        <div className="expense-modal-grid pv-grid">
+          <Field icon="file" label={t('Nazwa')} value={photo.filename || file.name} wide mono hint={isLibrary ? photo.relPath : undefined} />
+          <Field icon="maximize" label={t('Wymiary')} value={width && height ? `${width} × ${height} px` : undefined}
             hint={[file.megapixels ? `${nf(file.megapixels)} MP` : null, file.aspect].filter(Boolean).join(' · ') || undefined} />
-          <Field label={t('Rozmiar')} value={formatBytes(file.sizeBytes ?? photo.fileSize)} />
-          <Field label={t('Format')} value={file.format || file.extension} hint={file.formatDescription && file.formatDescription !== file.format ? file.formatDescription : undefined} />
-          <Field label={t('Kolor')} value={[file.colorMode, file.bitDepth ? t('{bitDepth} bit/kanał', { bitDepth: file.bitDepth }) : null].filter(Boolean).join(' · ') || undefined} />
-          <Field label={t('Przestrzeń barw')} value={img.colorSpace} />
-          <Field label={t('Profil ICC')} value={file.iccProfile} wide />
-          <Field label={t('Jakość JPEG')} value={file.jpegQuality ? `~${file.jpegQuality}` : undefined} hint={file.progressive ? 'progresywny' : undefined} />
-          <Field label={t('Rozdzielczość')} value={file.dpi ? `${file.dpi} DPI` : undefined} />
-          <Field label={t('Orientacja w pliku')} value={img.orientation} />
-          <Field label={t('Klatki')} value={file.frames} />
-          <Field label={t('Wyświetlany podgląd')} value={displayed ? `${displayed.w} × ${displayed.h} px` : undefined} hint={t('oryginał nie jest obsługiwany przez przeglądarkę')} wide />
+          <Field icon="file" label={t('Rozmiar')} value={formatBytes(file.sizeBytes ?? photo.fileSize)} />
+          <Field icon="file" label={t('Format')} value={file.format || file.extension} hint={file.formatDescription && file.formatDescription !== file.format ? file.formatDescription : undefined} />
+          <Field icon="layers" label={t('Kolor')} value={[file.colorMode, file.bitDepth ? t('{bitDepth} bit/kanał', { bitDepth: file.bitDepth }) : null].filter(Boolean).join(' · ') || undefined} />
+          <Field icon="layers" label={t('Przestrzeń barw')} value={img.colorSpace} />
+          <Field icon="layers" label={t('Profil ICC')} value={file.iccProfile} wide />
+          <Field icon="photo" label={t('Jakość JPEG')} value={file.jpegQuality ? `~${file.jpegQuality}` : undefined} hint={file.progressive ? 'progresywny' : undefined} />
+          <Field icon="grid" label={t('Rozdzielczość')} value={file.dpi ? `${file.dpi} DPI` : undefined} />
+          <Field icon="refresh" label={t('Orientacja w pliku')} value={img.orientation} />
+          <Field icon="video" label={t('Klatki')} value={file.frames} />
+          <Field icon="eye" label={t('Wyświetlany podgląd')} value={displayed ? `${displayed.w} × ${displayed.h} px` : undefined} hint={t('oryginał nie jest obsługiwany przez przeglądarkę')} wide />
         </div>
         {exif && !exif.available && !exifLoading && (
           <p className="pv-empty">{t('Plik jest teraz niedostępny')}{isLibrary ? ` ${t('— sprawdź, czy udział NAS jest podmontowany')}` : ''}. {t('Pokazuję dane zapisane w aplikacji.')}</p>
@@ -350,11 +404,11 @@ export default function PhotoInfoPanel({
 
       {(img.artist || img.copyright || img.description || img.userComment || cam.owner) && (
         <Section icon={<Info size={14} />} title={t('Autor i opis w pliku')}>
-          <div className="pv-grid">
-            <Field label={t('Autor')} value={img.artist || cam.owner} />
-            <Field label={t('Prawa autorskie')} value={img.copyright} />
-            <Field label={t('Opis w pliku')} value={img.description} wide />
-            <Field label={t('Komentarz')} value={img.userComment} wide />
+          <div className="expense-modal-grid pv-grid">
+            <Field icon="user-plus" label={t('Autor')} value={img.artist || cam.owner} />
+            <Field icon="shield" label={t('Prawa autorskie')} value={img.copyright} />
+            <Field icon="list" label={t('Opis w pliku')} value={img.description} wide />
+            <Field icon="list" label={t('Komentarz')} value={img.userComment} wide />
           </div>
         </Section>
       )}

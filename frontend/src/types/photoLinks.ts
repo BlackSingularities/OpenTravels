@@ -19,4 +19,16 @@ export interface PhotoLinkCandidate extends PhotoLinkRef {
   stretch?: { time?: string; endTime?: string } | null
 }
 
-export interface PhotoLinks { linked: PhotoLinkRef[]; candidates: PhotoLinkCandidate[] }
+/** A record the photo is tied to, as the viewer shows it (its own local times). */
+export interface PhotoLinkedRecord extends PhotoLinkRef {
+  title: string
+  detail: string
+  at: string
+  until: string | null
+  travelId: string | null
+  travelName: string | null
+  /** the record itself, for its detail modal */
+  record: Record<string, unknown>
+}
+
+export interface PhotoLinks { linked: PhotoLinkRef[]; records?: PhotoLinkedRecord[]; candidates: PhotoLinkCandidate[] }

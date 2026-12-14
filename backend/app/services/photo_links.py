@@ -194,6 +194,53 @@ def candidates(ds, photo: Dict[str, Any], everything: bool = False) -> List[Dict
     return out
 
 
+def _hm(raw: Any) -> str:
+    raw = str(raw or "")
+    return raw[11:16] if len(raw) >= 16 else ""
+
+
+def describe(ds, refs: List[Dict[str, str]]) -> List[Dict[str, Any]]:
+    """The records a photo is tied to, read from the data service (signed media,
+    ``travelName``), with a title and their own local times — what the photo
+    viewer shows and what the record's detail modal opens."""
+    pools = {
+        "flight": ds.flights, "transport": ds.other_transports, "carTrip": ds.car_trips,
+        "activity": ds.expense_items, "purchase": ds.expense_items,
+    }
+    names = {t.get("id"): t.get("name") for t in ds.travels}
+    out: List[Dict[str, Any]] = []
+    for ref in refs:
+        rec = next((r for r in pools.get(ref["kind"], []) if r.get("id") == ref["id"]), None)
+        if not rec:
+            continue
+        kind = ref["kind"]
+        if kind == "flight":
+            fr, to = rec.get("from") or {}, rec.get("to") or {}
+            title = f"{fr.get('airport') or fr.get('city') or '?'} → {to.get('airport') or to.get('city') or '?'}"
+            detail = " · ".join(x for x in (rec.get("flightNumber"), rec.get("airline")) if x)
+            at, until = rec.get("departureTime") or "", _hm(rec.get("arrivalTime"))
+            record = {**rec, "type": "flight"}
+        elif kind in ("transport", "carTrip"):
+            title = f"{rec.get('from') or '?'} → {rec.get('to') or '?'}"
+            detail = rec.get("operator") or ""
+            at, until = rec.get("departureTime") or "", _hm(rec.get("arrivalTime"))
+            record = {**rec, "type": "car"} if kind == "carTrip" else rec
+        else:
+            title = rec.get("name") or rec.get("description") or ""
+            detail = rec.get("location") or rec.get("shop") or rec.get("address") or ""
+            date, time = (rec.get("date") or "")[:10], rec.get("time") or ""
+            at = f"{date}T{time[:5]}" if time and date else date
+            until = (rec.get("endTime") or "")[:5] if time else ""
+            record = {**rec, "kind": kind}
+        out.append({
+            "kind": kind, "id": ref["id"], "title": title, "detail": detail,
+            "at": str(at)[:16].replace(" ", "T"), "until": until or None,
+            "travelId": rec.get("travelId"), "travelName": names.get(rec.get("travelId")),
+            "record": record,
+        })
+    return out
+
+
 def load_photo(user_id: int, ds, photo_id: str) -> Optional[Dict[str, Any]]:
     """An upload (from the data service) or a NAS item, as the hints read it."""
     if photo_id.startswith("lib:"):

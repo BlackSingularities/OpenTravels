@@ -486,19 +486,7 @@
   /* ── transport tab ───────────────────────────────────────────── */
 
   /* ── expenses tab ────────────────────────────────────────────── */
-  .expenses-chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-4); margin-bottom: var(--s-5); }
-  .category-list { display: grid; gap: var(--s-3); }
-  .category-item { display: grid; gap: 6px; }
-  .category-header { display: flex; align-items: center; gap: 10px; }
-  .category-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; }
-  .category-icon:has(> span:empty) { display: none; }
-  .category-info { flex: 1; min-width: 0; }
-  .category-name { font-size: var(--fs-sm); font-weight: 650; }
-  .category-stats { font-size: var(--fs-xs); color: var(--ink-3); }
-  .category-amount { font-size: var(--fs-md); font-weight: 700; font-variant-numeric: tabular-nums; }
-  .category-bar { height: 6px; border-radius: var(--r-pill); background: var(--fill); overflow: hidden; }
-  .category-bar-fill { height: 100%; border-radius: inherit; transition: width 700ms var(--ease-out); }
-  @media (max-width: 767px) { .expenses-chart-grid { grid-template-columns: 1fr; } }
+  /* the Wydatki tab reuses the registry view (features/expenses/ExpensesView) */
 }
 
 @layer pages {
