@@ -715,7 +715,8 @@ async def link_photo(
 ):
     """Tie a photo (upload or NAS item) to one activity, purchase, flight, ride,
     car trip or stay — ``{"kind": null}`` unties it. The id goes into the record's ``photos``.
-    An activity whose hours miss the photo's moment is widened to it (``stretch``
+    ``{"place": true}`` also gives a photo without coordinates the record's place
+    (``place`` in the answer). An activity whose hours miss the photo's moment is widened to it (``stretch``
     in the answer; ``{"stretch": false}`` keeps the hours)."""
     from ..services import photo_links
     from ..services.data_service import get_data_service
@@ -726,13 +727,18 @@ async def link_photo(
     ok = photo_links.link(uid, photo_id, kind or None, record_id)
     if not ok:
         raise HTTPException(404, "Record not found")
-    grown = None
-    if kind == "activity" and body.get("stretch", True) is not False:
+    grown = placed = None
+    if kind and (kind == "activity" or body.get("place")):
         ds = get_data_service(current_user.id)
         photo = photo_links.load_photo(uid, ds, photo_id)
-        if photo:
+        if photo and kind == "activity" and body.get("stretch", True) is not False:
             grown = photo_links.stretch_to_photo(uid, ds, photo, record_id)
-    return {"ok": True, "linked": photo_links.linked(uid, photo_id), "stretch": grown}
+        # {"place": true}: a photo without coordinates takes the record's place
+        if photo and body.get("place"):
+            spot = photo_links.place_for(ds, photo, kind, record_id)
+            if spot and photo_links.apply_place(uid, photo, spot):
+                placed = spot
+    return {"ok": True, "linked": photo_links.linked(uid, photo_id), "stretch": grown, "place": placed}
 
 
 @router.delete("/photos/{photo_id}")

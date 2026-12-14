@@ -212,6 +212,10 @@
   .pm-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px; }
   .pm-links > .pm-note { grid-column: 1 / -1; }
   .pm-link-text .pm-link-grow, .pm-note.pm-link-grow { color: var(--copper-ink); }
+  .pm-link-text .pm-link-place { display: inline-flex; align-items: center; gap: 6px; color: var(--teal-ink); }
+  .pm-place-from { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--teal-ink); }
+  .pm-place-offer { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: 8px 10px; border-radius: var(--r-md); background: var(--teal-soft); font-size: var(--fs-xs); color: var(--teal-ink); }
+  .pm-place-offer > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
   .pm-place-name { margin-top: 8px; }
   .pm-place-row { display: flex; gap: 8px; }
   .pm-place-row > input { flex: 1; min-width: 0; }

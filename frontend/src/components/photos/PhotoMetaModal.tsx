@@ -6,7 +6,7 @@ import { travelsApi } from '../../api/travels'
 import { photosApi } from '../../api'
 import type { PhotoExif } from '../photo-viewer/PhotoInfoPanel'
 import type { NearbyGpsPhoto, NearbyGpsResponse } from '../../types/nearbyGps'
-import type { PhotoLinkCandidate, PhotoLinkKind, PhotoLinks } from '../../types/photoLinks'
+import type { PhotoLinkCandidate, PhotoLinkKind, PhotoLinkPlace, PhotoLinks } from '../../types/photoLinks'
 import { queryKeys } from '../../config/queryKeys'
 import { effectiveCheckIn, effectiveCheckOut } from '../../utils/accommodation'
 import { formatDate } from '../../utils/formatters'
@@ -256,6 +256,7 @@ function LinkOption({ c, on, onPick }: { c: PhotoLinkCandidate; on: boolean; onP
         <b>{c.title || LINK_LABEL[c.kind]}</b>
         <small>{[LINK_LABEL[c.kind], c.detail, day, time].filter(Boolean).join(' · ')}</small>
         {grow && <small className="pm-link-grow">{grow}</small>}
+        {c.place && <small className="pm-link-place"><AppIcon name="pin" size={10} />{c.place.location || t('miejsce wpisu')}</small>}
       </span>
       <em className="pm-link-when">{when(c)}</em>
     </button>
@@ -264,8 +265,9 @@ function LinkOption({ c, on, onPick }: { c: PhotoLinkCandidate; on: boolean; onP
 
 const norm = (s: string) => s.toLocaleLowerCase(locale).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
-function LinkPicker({ photoId, data, loading, value, onChange }: {
-  photoId: string; data?: PhotoLinks; loading: boolean; value: string | null; onChange: (key: string | null) => void
+function LinkPicker({ photoId, data, loading, value, onChange: change }: {
+  photoId: string; data?: PhotoLinks; loading: boolean; value: string | null
+  onChange: (key: string | null, candidate?: PhotoLinkCandidate) => void
 }) {
   const [query, setQuery] = useState('')
   const [searching, setSearching] = useState(false)
@@ -286,6 +288,11 @@ function LinkPicker({ photoId, data, loading, value, onChange }: {
   const known = new Set([...nearKeys, ...(picked ? [value as string] : [])])
   const stray = (data?.linked ?? []).filter(l => !known.has(`${l.kind}:${l.id}`))
   const q = norm(query.trim())
+  // hands the chosen record along, so the form can take its place
+  const onChange = (key: string | null) => {
+    const all = [...list, ...others]
+    change(key, key ? all.find(c => `${c.kind}:${c.id}` === key) : undefined)
+  }
   const found = q ? others.filter(c => `${c.kind}:${c.id}` !== value && norm(`${c.title} ${c.detail} ${LINK_LABEL[c.kind]}`).includes(q)).slice(0, 12) : []
   if (loading) return <p className="pm-note">{t('Szukam, co działo się w tym czasie…')}</p>
   const pickedNote = (() => {
@@ -404,6 +411,31 @@ export default function PhotoMetaModal({
   const linkedKey = linksQ.data?.linked[0] ? `${linksQ.data.linked[0].kind}:${linksQ.data.linked[0].id}` : null
   const [link, setLink] = useState<string | null | undefined>(undefined)
   const chosenLink = link === undefined ? linkedKey : link
+
+  // the record's place: filled in when the photo has none (or only the one a
+  // record gave it a moment ago), otherwise offered; the fields stay editable
+  const [picked, setPicked] = useState<PhotoLinkCandidate | undefined>(undefined)
+  const chosen = picked ?? (chosenLink ? linksQ.data?.candidates.find(c => `${c.kind}:${c.id}` === chosenLink) : undefined)
+  const recordPlace = chosenLink ? chosen?.place ?? null : null
+  const autoPlaced = useRef<string | null>(null)
+  const original = useRef({ coordinates: coordsToString(photo.coordinates), location: photo.location ?? '' })
+  const usePlace = (p: PhotoLinkPlace, key: string) => {
+    set('coordinates', coordsToString(p.coordinates))
+    if (p.location && !nameTouched.current) set('location', p.location)
+    autoPlaced.current = key
+  }
+  const chooseLink = (key: string | null, c?: PhotoLinkCandidate) => {
+    setLink(key)
+    setPicked(c)
+    const auto = autoPlaced.current !== null
+    if (key && c?.place && (!parseCoordInput(form.coordinates) || auto)) usePlace(c.place, key)
+    else if (auto) {
+      // the place came from the previous choice: back to what the photo had
+      set('coordinates', original.current.coordinates)
+      if (!nameTouched.current) set('location', original.current.location)
+      autoPlaced.current = null
+    }
+  }
   const facts = fileFacts(photo, exifQ.data)
 
   const saveLink = async () => {
@@ -495,7 +527,7 @@ export default function PhotoMetaModal({
         <section className="pm-section">
           <div className="editor-modal-section-label">{t('Powiązanie')}</div>
           <p className="pm-note">{t('Zdjęcie przypięte do aktywności, zakupu albo przejazdu pokazuje się też przy tym wpisie.')}</p>
-          <LinkPicker photoId={photo.id} data={linksQ.data} loading={linksQ.isLoading} value={chosenLink} onChange={setLink} />
+          <LinkPicker photoId={photo.id} data={linksQ.data} loading={linksQ.isLoading} value={chosenLink} onChange={chooseLink} />
         </section>
 
         <section className="pm-section">
@@ -505,11 +537,22 @@ export default function PhotoMetaModal({
             coordinates={form.coordinates}
             placeholder={t('Nazwa miejsca, adres albo współrzędne (np. 52.2297,21.0122)')}
             onChange={(coords, addr) => {
+              autoPlaced.current = null  // set by hand now: a later link choice leaves it alone
               set('coordinates', coords)
               if (addr) set('location', addr)
               else if (coords) fillName(coords)
             }}
           />
+          {recordPlace && chosenLink && (autoPlaced.current === chosenLink ? (
+            <p className="pm-note pm-place-from"><AppIcon name="pin" size={12} />
+              {t('Miejsce wzięte z wpisu „{title}”. Możesz je zmienić.', { title: chosen?.title || LINK_LABEL[chosen?.kind ?? 'activity'] })}
+              {recordPlace.detail && <small> · {recordPlace.detail}</small>}</p>
+          ) : coordsToString(recordPlace.coordinates) !== form.coordinates && (
+            <div className="pm-place-offer">
+              <span><AppIcon name="pin" size={12} />{t('Miejsce z wpisu „{title}”: {place}', { title: chosen?.title || LINK_LABEL[chosen?.kind ?? 'activity'], place: recordPlace.location || coordsToString(recordPlace.coordinates) })}</span>
+              <button type="button" className="btn-secondary" onClick={() => usePlace(recordPlace, chosenLink)}>{t('Użyj')}</button>
+            </div>
+          ))}
           <div className="field pm-place-name">
             <label>{t('Nazwa miejsca')}</label>
             <div className="pm-place-row">
@@ -522,9 +565,9 @@ export default function PhotoMetaModal({
             </div>
           </div>
           <StayHints travelId={photo.travelId} date={isLibrary ? photo.date : form.date} coordinates={form.coordinates}
-            onPick={(coords, label) => { if (coords) set('coordinates', coords); set('location', label) }} />
+            onPick={(coords, label) => { autoPlaced.current = null; if (coords) set('coordinates', coords); set('location', label) }} />
           <NearbyGpsPhotos photoId={photo.id} coordinates={form.coordinates}
-            onPick={(coords, label) => { set('coordinates', coords); if (label) set('location', label); else fillName(coords) }} />
+            onPick={(coords, label) => { autoPlaced.current = null; set('coordinates', coords); if (label) set('location', label); else fillName(coords) }} />
           {isLibrary && (
             <p className="pm-note">
               {photo.gpsSource === 'exif'

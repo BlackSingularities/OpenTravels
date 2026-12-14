@@ -159,3 +159,53 @@ def test_photo_can_be_pinned_to_a_stay_and_moved_away(client: TestClient, admin_
 
     got = client.post("/api/photos/by-ids", json={"ids": ["ph-night", "nope", "lib:missing"]}, headers=headers).json()
     assert [p["id"] for p in got] == ["ph-night"]
+
+
+def _photo(uid, travel, pid, date, time, **extra):
+    from app.database import db
+    import json as _json
+    data = {"id": pid, "travelId": travel, "date": date, "time": time, "camera": "samsung SM-G998B",
+            "timezone": "Europe/Rome", **extra}
+    with db() as c:
+        c.execute("INSERT INTO photos (id, user_id, travel_id, data) VALUES (?, ?, ?, ?)",
+                  (pid, uid, travel, _json.dumps(data)))
+
+
+def test_place_comes_from_the_activity_and_the_flight_in_progress(client: TestClient, admin_token: str):
+    h = {"Authorization": f"Bearer {admin_token}"}
+    uid = client.get("/api/auth/me", headers=h).json()["id"]
+    travel = svc.create_travel(uid, {"name": "Miejsca", "startDate": "2039-03-01", "endDate": "2039-03-03"})
+    act = svc.create_expense_item(uid, travel, {"kind": "activity", "name": "Museo Egizio", "location": "Museo Egizio",
+                                                "city": "Turyn", "date": "2039-03-01", "time": "10:00", "endTime": "12:00",
+                                                "timezone": "Europe/Rome", "coordinates": [45.0684, 7.6844]})
+    flight = svc.create_flight(uid, travel, {
+        "from": {"airport": "TRN", "city": "Turyn", "coordinates": [45.2008, 7.6496], "timezone": "Europe/Rome"},
+        "to": {"airport": "FCO", "city": "Rzym", "coordinates": [41.8003, 12.2389], "timezone": "Europe/Rome"},
+        "departureTime": "2039-03-02T10:00", "arrivalTime": "2039-03-02T11:00"})
+    _photo(uid, travel, "pl-museum", "2039-03-01", "10:40:00")
+    _photo(uid, travel, "pl-plane", "2039-03-02", "10:30:00")
+    _photo(uid, travel, "pl-gps", "2039-03-01", "11:10:00", coordinates=[45.07, 7.69], location="Plac")
+
+    museum = next(c for c in client.get("/api/photos/pl-museum/links", headers=h).json()["candidates"] if c["id"] == act)
+    assert museum["place"]["coordinates"] == [45.0684, 7.6844]
+    assert "Museo Egizio" in museum["place"]["location"]
+    air = next(c for c in client.get("/api/photos/pl-plane/links", headers=h).json()["candidates"] if c["id"] == flight)
+    lat, lon = air["place"]["coordinates"]
+    assert 41.8 < lat < 45.2 and 7.6 < lon < 12.3  # half way along the route
+    assert air["place"]["location"].startswith("W drodze")
+
+    # suggestions: every unlinked photo of the trip with its best record
+    sug = client.get(f"/api/photos/link-suggestions?travel_id={travel}", headers=h).json()["items"]
+    best = {r["photo"]["id"]: r["options"][0] for r in sug}
+    assert best["pl-museum"]["id"] == act and best["pl-plane"]["id"] == flight
+
+    # linking with place: the photo without GPS takes it, the one with GPS keeps its own
+    r = client.put("/api/editor/photos/pl-museum/link", json={"kind": "activity", "id": act, "place": True}, headers=h).json()
+    assert r["place"]["coordinates"] == [45.0684, 7.6844]
+    r = client.put("/api/editor/photos/pl-gps/link", json={"kind": "activity", "id": act, "place": True}, headers=h).json()
+    assert r["place"] is None
+    photos = {p["id"]: p for p in client.get(f"/api/travels/{travel}/photos", headers=h).json()}
+    assert photos["pl-museum"]["coordinates"] == [45.0684, 7.6844]
+    assert photos["pl-gps"]["coordinates"] == [45.07, 7.69]
+    left = client.get(f"/api/photos/link-suggestions?travel_id={travel}", headers=h).json()["items"]
+    assert {r["photo"]["id"] for r in left} == {"pl-plane"}

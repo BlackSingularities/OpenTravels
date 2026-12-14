@@ -461,6 +461,7 @@ EN: dict[str, str] = {
     'Podróż nie ma żadnych miast. Uzupełnij odwiedzone miasta, noclegi lub aktywności, a potem wygeneruj podsumowanie.': 'The trip has no cities. Add visited cities, stays or activities, then generate the summary.',
     'w samolocie': 'on the plane',
     'w drodze': 'on the way',
+    'W drodze: {route}': 'On the way: {route}',
     '{what}, {pct}% trasy (wg śladu GPX)': '{what}, {pct}% of the route (from the GPX track)',
     '{what}, {pct}% trasy (szacunek po linii)': '{what}, {pct}% of the route (straight-line estimate)',
     'Intensywne tempo, średnio {n} zaplanowanych punktów dziennie.': 'Busy pace, on average {n} planned stops a day.',

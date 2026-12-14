@@ -68,8 +68,9 @@ export const editorApi = {
     return client.post('/editor/photos/upload', form).then(r => r.data)
   },
   /** Ties a photo (upload or NAS) to one activity, purchase or leg; kind null unties it. */
-  linkPhoto: (id: string, kind: string | null, recordId?: string) =>
-    client.put(`/editor/photos/${encodeURIComponent(id)}/link`, { kind, id: recordId }).then(r => r.data),
+  /** `place`: a photo without coordinates takes the record's place (answer's `place`) */
+  linkPhoto: (id: string, kind: string | null, recordId?: string, opts?: { place?: boolean }) =>
+    client.put(`/editor/photos/${encodeURIComponent(id)}/link`, { kind, id: recordId, ...opts }).then(r => r.data),
   updatePhoto: (id: string, data: Record<string, unknown>) =>
     client.put(`/editor/photos/${id}`, data).then(r => r.data),
   deletePhoto: (id: string) =>

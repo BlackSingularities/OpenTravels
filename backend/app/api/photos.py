@@ -141,6 +141,18 @@ async def photo_location_hints(
     return await run_in_threadpool(build)
 
 
+@router.get("/link-suggestions")
+async def link_suggestions(travel_id: str, current_user: User = Depends(get_current_user)):
+    """Photos of one trip tied to no record yet, each with the records it was most
+    likely taken at (the best first) and the place each record gives it."""
+    from ..services import photo_links
+    uid = get_effective_user_id(current_user.id)
+    ds = get_data_service(current_user.id)
+    if not any(t.get("id") == travel_id for t in ds.travels):
+        raise HTTPException(404, "Travel not found")
+    return await run_in_threadpool(photo_links.suggestions, uid, ds, travel_id)
+
+
 @router.post("/by-ids")
 async def photos_by_ids(
     ids: List[str] = Body(..., embed=True),

@@ -23,6 +23,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from ..database import db
 from .derived_fields import _as_coord, _tz_for
 from .photo_location_hints import _local_label, _minutes, _parse_naive, photo_moment, to_utc
+from ..i18n import t
 from . import editor_service
 
 # record kind (as the frontend names it) → flat table
@@ -237,7 +238,156 @@ def candidates(ds, photo: Dict[str, Any], everything: bool = False) -> List[Dict
     # a stay covers whole days: a leg or an activity at that moment says more
     out.sort(key=lambda c: (not c["near"], not c["inProgress"], c["kind"] == STAY,
                             abs(c["deltaMinutes"]) if c["deltaMinutes"] is not None else 10 ** 6, c["at"]))
+    places = _Places(ds, moment)
+    for c in out:
+        c["place"] = places.of(c["kind"], c["id"])
     return out
+
+
+class _Places:
+    """Where a record puts the photo: an activity's or a stay's own place, or the
+    point of a flight / ride at the photo's moment (along its GPX track, else the
+    great circle or straight line; before departure the origin, after arrival
+    the destination). Records without coordinates give None. The transport
+    positions are worked out once per photo."""
+
+    def __init__(self, ds, moment: Optional[datetime]):
+        self.ds, self.moment = ds, moment
+        self._legs: Optional[List[Dict[str, Any]]] = None
+
+    def _transport(self) -> List[Dict[str, Any]]:
+        if self._legs is None:
+            from .photo_location_hints import _transport_hints
+            self._legs = _transport_hints(self.ds, self.moment) if self.moment is not None else []
+        return self._legs
+
+    def of(self, kind: str, record_id: Optional[str]) -> Optional[Dict[str, Any]]:
+        if not record_id:
+            return None
+        ds = self.ds
+        if kind in ("activity", "purchase"):
+            rec = next((i for i in ds.expense_items if i.get("id") == record_id), None)
+            c = _as_coord((rec or {}).get("coordinates"))
+            if not c:
+                return None
+            name = rec.get("location") or rec.get("name") or rec.get("shop") or ""
+            city = rec.get("city") or ""
+            label = ", ".join([x for x in (name,) if x] + ([city] if city and city not in name else []))
+            return {"coordinates": [round(c[0], 6), round(c[1], 6)], "location": label,
+                    "source": kind, "detail": rec.get("address") or ""}
+        if kind == STAY:
+            for travel in ds.travels:
+                for acc in travel.get("accommodation") or []:
+                    if acc.get("id") == record_id:
+                        c = _as_coord(acc.get("coordinates"))
+                        if not c:
+                            return None
+                        label = ", ".join(x for x in (acc.get("name"), acc.get("city")) if x)
+                        return {"coordinates": [round(c[0], 6), round(c[1], 6)], "location": label,
+                                "source": STAY, "detail": acc.get("address") or ""}
+            return None
+        hint_kind = {"flight": "flight", "transport": "transport", "carTrip": "car"}.get(kind)
+        if not hint_kind:
+            return None
+        hits = [h for h in self._transport() if h.get("ref") == record_id and h.get("kind") == hint_kind]
+        if not hits:
+            return None
+        # a position on the way beats the end points; else the end closer in time
+        moving = [h for h in hits if not h["title"].startswith(("Odjazd: ", "Przyjazd: "))]
+        h = moving[0] if moving else min(hits, key=lambda x: abs(x.get("deltaMinutes") or 0))
+        if moving:
+            label = t("W drodze: {route}", route=h["title"])
+        else:
+            label = _end_name(ds, kind, record_id, h["title"].startswith("Odjazd: "))
+        return {"coordinates": h["coordinates"], "location": label, "source": kind, "detail": h.get("detail") or ""}
+
+
+def _end_name(ds, kind: str, record_id: str, origin: bool) -> str:
+    """The station or airport a leg starts or ends at, as a place name."""
+    if kind == "flight":
+        f = next((x for x in ds.flights if x.get("id") == record_id), {}) or {}
+        end = (f.get("from") if origin else f.get("to")) or {}
+        return ", ".join(x for x in (end.get("name") or end.get("airport"), end.get("city")) if x)
+    pool = ds.other_transports if kind == "transport" else ds.car_trips
+    r = next((x for x in pool if x.get("id") == record_id), {}) or {}
+    return str(r.get("from") if origin else r.get("to") or "")
+
+
+def place_for(ds, photo: Dict[str, Any], kind: str, record_id: str) -> Optional[Dict[str, Any]]:
+    moment, _, _ = photo_moment(photo)
+    return _Places(ds, moment).of(kind, record_id)
+
+
+def apply_place(user_id: int, photo: Dict[str, Any], place: Dict[str, Any]) -> bool:
+    """Give a photo without coordinates the record's place (a NAS frame keeps it as
+    set by hand, the file is never touched). A photo that has a place keeps it."""
+    if photo.get("coordinates") or not place or not place.get("coordinates"):
+        return False
+    patch = {"coordinates": place["coordinates"], "location": place.get("location") or None}
+    if str(photo.get("id", "")).startswith("lib:"):
+        from . import library_service as lib
+        return lib.update_item(user_id, photo["id"], patch) is not None
+    return editor_service.update_photo(user_id, photo["id"], patch)
+
+
+def _linked_ids(ds, travel_id: Optional[str]) -> set:
+    out: set = set()
+    for pool in (ds.flights, ds.car_trips, ds.other_transports, ds.expense_items):
+        for rec in pool:
+            if not travel_id or rec.get("travelId") == travel_id:
+                out.update(_photo_ids(rec))
+    for travel in ds.travels:
+        if travel_id and travel.get("id") != travel_id:
+            continue
+        for acc in travel.get("accommodation") or []:
+            out.update(p for p in acc.get(STAY_KEY) or [] if isinstance(p, str))
+    return out
+
+
+# a photo is proposed for a record only this close to it (or during it)
+SUGGEST_MINUTES = 60
+
+
+def suggestions(user_id: int, ds, travel_id: str, limit: int = 600) -> Dict[str, Any]:
+    """Photos of one trip that are tied to nothing, each with the record it was
+    most likely taken at (a leg in progress, an activity or purchase within an
+    hour, else an activity of that day without hours) and that record's place.
+    Stays are left out: a stay covers whole days and would claim every photo."""
+    from .. import modules
+    photos: List[Dict[str, Any]] = [{**p, "source": "upload"} for p in ds.photos if p.get("travelId") == travel_id]
+    if modules.is_active("library"):
+        from . import library_service as lib
+        items, _ = lib.query_items(user_id, travel_id=travel_id, order="date_asc", limit=limit)
+        photos += items
+    taken = _linked_ids(ds, travel_id)
+    rows: List[Dict[str, Any]] = []
+    for photo in photos:
+        if photo.get("id") in taken:
+            continue
+        moment, day_only, tz = photo_moment(photo)
+        if moment is None:
+            continue
+        cands = [c for c in candidates(ds, photo) if c["near"] and c["kind"] != STAY]
+        timed = [c for c in cands if c["inProgress"] or (c["deltaMinutes"] is not None and abs(c["deltaMinutes"]) <= SUGGEST_MINUTES)]
+        if day_only:
+            timed = []
+        options = timed or [c for c in cands if c["deltaMinutes"] is None and c["kind"] == "activity"]
+        if not options:
+            continue
+        rows.append({
+            "photo": {
+                "id": photo.get("id"), "source": photo.get("source"), "filename": photo.get("filename"),
+                "thumbnailPath": photo.get("thumbnailPath") or photo.get("imagePath"),
+                "mediaType": photo.get("mediaType"), "duration": photo.get("duration"),
+                "at": _local_label(moment, tz) if not day_only else (photo.get("date") or "")[:10],
+                "coordinates": photo.get("coordinates"), "location": photo.get("location"),
+            },
+            "options": options[:5],
+        })
+        if len(rows) >= limit:
+            break
+    rows.sort(key=lambda r: r["photo"]["at"] or "")
+    return {"items": rows, "travelId": travel_id}
 
 
 def _hm(raw: Any) -> str:

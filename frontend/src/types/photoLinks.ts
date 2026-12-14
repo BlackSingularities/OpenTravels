@@ -17,6 +17,24 @@ export interface PhotoLinkCandidate extends PhotoLinkRef {
   near?: boolean
   /** activity hours after linking, when they miss the photo's moment */
   stretch?: { time?: string; endTime?: string } | null
+  /** where the record puts the photo: its own place, or the leg's point at the photo's moment */
+  place?: PhotoLinkPlace | null
+}
+
+export interface PhotoLinkPlace {
+  coordinates: [number, number]
+  location: string
+  source: PhotoLinkKind
+  detail: string
+}
+
+/** GET /api/photos/link-suggestions — unlinked photos of a trip with their likely records. */
+export interface PhotoLinkSuggestion {
+  photo: {
+    id: string; source?: string; filename?: string; thumbnailPath?: string; mediaType?: string; duration?: number
+    at: string; coordinates?: [number, number] | null; location?: string | null
+  }
+  options: PhotoLinkCandidate[]
 }
 
 /** A record the photo is tied to, as the viewer shows it (its own local times). */

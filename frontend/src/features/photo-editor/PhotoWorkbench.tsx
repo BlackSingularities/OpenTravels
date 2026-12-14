@@ -24,6 +24,8 @@ import { isImageFile } from '../../utils/fileType'
 import QueuedImage from '../../components/ui/QueuedImage'
 import PhotoMetaModal from '../../components/photos/PhotoMetaModal'
 import LocationHints from '../../components/photos/LocationHints'
+import LinkSuggestions from './LinkSuggestions'
+import AppIcon from '../../components/icons/AppIcon'
 import { confirm } from '../../components/ui/confirm'
 import { EdChips, EdEmpty, EdStep, dayLabel, useEdToast } from '../editor-kit/EditorKit'
 import { FilterPill, FilterSearch, FilterToggle } from '../../components/ui/FilterBar'
@@ -78,6 +80,8 @@ export default function PhotoWorkbench({ travelId }: { travelId?: string }) {
   const [search, setSearch] = useState('')
   const [q, setQ] = useState('')
   const [missingFirst, setMissingFirst] = useState(true)
+  // the grid, or the list of proposed links to the trip's records
+  const [mode, setMode] = useState<'grid' | 'links'>('grid')
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const lastClicked = useRef<number | null>(null)
   const [busy, setBusy] = useState(false)
@@ -264,6 +268,7 @@ export default function PhotoWorkbench({ travelId }: { travelId?: string }) {
     return out
   }, [photos])
   const located = counts ? counts.all - counts.noGps : undefined
+  const linkTrip = travelId ?? (travelFilter !== 'all' && travelFilter !== 'none' ? travelFilter : undefined)
   const pct = (n?: number) => (counts && counts.all && n != null ? Math.round((n / counts.all) * 100) : null)
   const filtered = source !== 'all' || gps !== 'all' || !!search || !!year || travelFilter !== 'all'
   const fmtN = (n?: number) => (n == null ? '…' : n.toLocaleString(locale))
@@ -301,6 +306,7 @@ export default function PhotoWorkbench({ travelId }: { travelId?: string }) {
       {!scoped && years.length > 0 && <FilterPill label={t('Rok')} icon="calendar" value={year || undefined} allLabel={t('Wszystkie lata')}
         options={years.map(y => ({ value: y, label: y }))} onChange={v => setYear(v)} />}
       <FilterToggle label={t('Najpierw bez lokalizacji')} icon="pin" active={missingFirst} onToggle={() => setMissingFirst(v => !v)} />
+      <FilterToggle label={t('Propozycje przypięcia')} icon="link" active={mode === 'links'} onToggle={() => setMode(m => m === 'links' ? 'grid' : 'links')} />
       {hasNas && <FilterToggle label={t('Ukryte')} icon="eye" active={view === 'hidden'} onToggle={() => setView(v => v === 'hidden' ? 'visible' : 'hidden')} />}
     </>}>
 
@@ -317,7 +323,13 @@ export default function PhotoWorkbench({ travelId }: { travelId?: string }) {
     </div>}
 
     <div className="pw-body">
-      <div className="pw-gridwrap">
+      {mode === 'links' ? <div className="pw-gridwrap">
+        {linkTrip
+          ? <LinkSuggestions travelId={linkTrip} tripStart={travels.find(trip => trip.id === linkTrip)?.startDate} onChanged={refresh}
+              onDetails={id => { void photosApi.get(id).then(p => setDetails(p as Photo)) }} />
+          : <EdEmpty icon={<AppIcon name="trips" size={22} />} title={t('Wybierz podróż')}
+              text={t('Propozycje przypięcia liczą się dla jednej podróży: wybierz ją w filtrze „Podróż”.')} />}
+      </div> : <div className="pw-gridwrap">
         <div className="pw-gridhead">
           <span>{view === 'hidden' ? t('Ukryte kadry z NAS') : filtered ? t('Pasuje do filtrów') : t('Wszystkie')}: <b>{total.toLocaleString(locale)}</b></span>
           {photos.length > 0 && <button type="button" className="pw-link" onClick={() => setSelected(selected.size === photos.length ? new Set() : new Set(photos.map(p => p.id)))}>
@@ -346,7 +358,7 @@ export default function PhotoWorkbench({ travelId }: { travelId?: string }) {
             })}
           </div>}
         <div ref={sentinel} className="pw-sentinel">{isFetchingNextPage && <Loader2 className="app-spin" />}</div>
-      </div>
+      </div>}
 
       <aside className="pw-side" aria-label={t('Lokalizacja')}>
         <div className={`pw-maphint${selected.size ? ' is-armed' : ''}`}>
