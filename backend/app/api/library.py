@@ -175,7 +175,7 @@ async def library_meta(current_user: User = Depends(get_current_user)):
 
 
 @router.patch("/items/{item_id}")
-async def patch_item(item_id: str, patch: Dict[str, Any] = Body(...), current_user: User = Depends(get_current_user)):
+def patch_item(item_id: str, patch: Dict[str, Any] = Body(...), current_user: User = Depends(get_current_user)):
     try:
         item = lib.update_item(_uid(current_user), item_id, patch)
     except ValueError as exc:
@@ -202,7 +202,7 @@ def patch_items(
 
 
 @router.put("/coordinates")
-async def set_coordinates(
+def set_coordinates(
     ids: List[str] = Body(...),
     coordinates: Optional[List[float]] = Body(None),
     current_user: User = Depends(get_current_user),

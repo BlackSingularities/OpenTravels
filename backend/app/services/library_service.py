@@ -968,8 +968,8 @@ def _local(moment: datetime, tz: str) -> str:
     return moment.astimezone(z).strftime("%Y-%m-%dT%H:%M:%S") if z else moment.strftime("%Y-%m-%dT%H:%M:%S")
 
 
-def match_travels(user_id: int) -> int:
-    """Attach every item to the travel whose dates contain it — by the day at
+def match_travels(user_id: int, item_ids: Optional[List[str]] = None) -> int:
+    """Attach every item (or only ``item_ids``, after a change to those frames) to the travel whose dates contain it — by the day at
     the place, not the camera's Polish day — and store that local wall time.
 
     A frame shot at 00:07 on the 23rd Polish time in Toronto belongs to the
@@ -1010,10 +1010,16 @@ def match_travels(user_id: int) -> int:
         else:
             conn.execute("UPDATE library_items SET travel_locked=0 WHERE user_id=?", (user_id,))
 
-        items = conn.execute(
-            "SELECT id, taken_at, date_source, lat, lon, travel_id, travel_locked, local_at, local_tz "
-            "FROM library_items WHERE user_id=?", (user_id,)
-        ).fetchall()
+        cols = "SELECT id, taken_at, date_source, lat, lon, travel_id, travel_locked, local_at, local_tz FROM library_items"
+        if item_ids is None:
+            items = conn.execute(f"{cols} WHERE user_id=?", (user_id,)).fetchall()
+        else:
+            raw = [i[4:] if i.startswith("lib:") else i for i in item_ids]
+            items = []
+            for chunk in (raw[i:i + 400] for i in range(0, len(raw), 400)):
+                items += conn.execute(
+                    f"{cols} WHERE user_id=? AND id IN ({','.join('?' * len(chunk))})", [user_id, *chunk]
+                ).fetchall()
 
         gps_zone_cache: Dict[Tuple[float, float], Optional[str]] = {}
         changed = 0
@@ -1068,11 +1074,11 @@ def match_travels(user_id: int) -> int:
     return changed
 
 
-def rematch_quietly(user_id: int) -> None:
-    """Re-attach frames after a travel's dates changed. Never fails the save
-    that triggered it."""
+def rematch_quietly(user_id: int, item_ids: Optional[List[str]] = None) -> None:
+    """Re-attach frames after a travel's dates changed (or only ``item_ids``
+    after a change to those frames). Never fails the save that triggered it."""
     try:
-        match_travels(user_id)
+        match_travels(user_id, item_ids)
     except Exception:  # pragma: no cover - defensive
         logger.warning("Library re-match failed", exc_info=True)
 
@@ -1458,12 +1464,14 @@ def update_items_bulk(user_id: int, ids: List[str], patch: Dict[str, Any]) -> in
         if not owned:
             raise ValueError("Nie ma takiej podróży")
     count = 0
+    done: List[str] = []
     for item_id in ids[:5000]:
         if update_item(user_id, str(item_id), patch, rematch=False):
             count += 1
-    if "travelId" in patch or "coordinates" in patch:
+            done.append(str(item_id))
+    if done and ("travelId" in patch or "coordinates" in patch):
         # Unlocked again (date rule decides) or a new place/trip → new local day.
-        match_travels(user_id)
+        match_travels(user_id, done)
     return count
 
 
@@ -1503,7 +1511,7 @@ def update_item(user_id: int, item_id: str, patch: Dict[str, Any], rematch: bool
         if cur.rowcount == 0:
             return None
     if rematch and ("coordinates" in patch or "travelId" in patch):
-        rematch_quietly(user_id)  # the place's zone (and so the local day) may have changed
+        rematch_quietly(user_id, [raw_id])  # the place's zone (and so the local day) may have changed
     return get_item(user_id, raw_id)
 
 
@@ -1527,7 +1535,7 @@ def set_coordinates_bulk(user_id: int, item_ids: List[str], coordinates: Optiona
                 )
             count += cur.rowcount
     if count:
-        rematch_quietly(user_id)  # the place's zone (and so the local day) may have changed
+        rematch_quietly(user_id, raw)  # the place's zone (and so the local day) may have changed
     return count
 
 

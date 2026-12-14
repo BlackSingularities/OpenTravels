@@ -708,7 +708,7 @@ async def update_photo(
 
 
 @router.put("/photos/{photo_id}/link")
-async def link_photo(
+def link_photo(
     photo_id: str,
     body: Dict[str, Any] = Body(default={}),
     current_user: User = Depends(get_current_user),

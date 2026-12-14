@@ -475,14 +475,16 @@ export default function PhotoMetaModal({
       people: form.people.length ? form.people : undefined,
     }
     try {
-      await saveLink()
       if (isLibrary) {
+        // the link (a record's photo list) and the place (the NAS row) are
+        // separate writes: send them together
         const libPatch = { coordinates: patch.coordinates ?? null, location: form.location || null }
-        await libraryApi.patchItem(photo.id, libPatch)
+        await Promise.all([saveLink(), libraryApi.patchItem(photo.id, libPatch)])
         onSaved({ ...photo, coordinates: libPatch.coordinates ?? undefined, location: libPatch.location ?? undefined } as Photo)
         onClose()
         return
       }
+      await saveLink()
       await editorApi.updatePhoto(photo.id, patch as Record<string, unknown>)
       onSaved({ ...photo, ...patch } as Photo)
       onClose()
