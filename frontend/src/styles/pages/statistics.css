@@ -37,8 +37,6 @@
   .st-flag { width: 18px; height: 13px; flex: none; border-radius: 2px; object-fit: cover; box-shadow: 0 0 0 1px var(--rule-soft); }
   .st-records { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--s-4); }
   .st-record { position: relative; display: grid; gap: 2px; padding: 14px 16px 14px 42px; border-radius: var(--r-md); background: var(--surface-2); min-width: 0; }
-  .st-record-icon { position: absolute; left: 14px; top: 14px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--copper-soft); color: var(--copper-ink); }
-  .st-record-label { font-size: var(--fs-2xs); font-weight: 650; color: var(--ink-3); }
   .st-record strong { font-size: var(--fs-xl); font-weight: 750; font-stretch: var(--stretch-narrow); line-height: 1.15; }
   .st-record-sub { font-size: var(--fs-xs); color: var(--ink-2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .st-record-sub a { color: inherit; }
@@ -131,4 +129,51 @@
     .sx-months-row { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   }
   @media (prefers-reduced-motion: reduce) { .sx-skeleton { animation: none; } }
+}
+
+/* ── chapters as record-modal cards: icon tile, title over the finding, fields
+      with an icon and a label above the value, lists on quiet panels ───────── */
+@layer pages {
+  .sx-body { gap: var(--s-5); padding-block: var(--s-5); }
+  .sx-ch, .sx-ch + .sx-ch, .sx-ch:first-child {
+    gap: 0; padding: 0; border: 0;
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--rule-soft), var(--e-1);
+    overflow: hidden;
+  }
+  .sx-ch-head {
+    display: flex; align-items: center; gap: var(--s-4);
+    padding: var(--s-5) var(--s-6);
+    border-bottom: 1px solid var(--rule-soft);
+  }
+  .sx-ch-icon {
+    flex: none; display: grid; place-items: center;
+    width: 48px; height: 48px; border-radius: var(--r-md);
+    background: var(--copper-soft); color: var(--copper-ink);
+  }
+  .sx-ch-title { display: grid; gap: 3px; min-width: 0; }
+  .sx-ch-head h2 { font-size: var(--fs-2xl); letter-spacing: -0.02em; line-height: 1.12; }
+  .sx-ch-body { display: grid; gap: var(--s-5); padding: var(--s-5) var(--s-6) var(--s-6); min-width: 0; }
+
+  /* figures: modal fields, a little larger value */
+  .st-figs.expense-modal-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px 20px; }
+  .st-fig.expense-modal-field > strong { font-size: var(--fs-xl); font-weight: 750; font-stretch: var(--stretch-narrow); line-height: 1.15; color: var(--ink); }
+  .st-share { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+  .st-share-track { flex: 1; height: 6px; border-radius: var(--r-pill); background: var(--fill); overflow: hidden; }
+  .st-share-track i { display: block; height: 100%; border-radius: inherit; background: var(--copper); }
+  .st-share-pct { flex: none; font-size: var(--fs-xs); font-weight: 700; color: var(--copper-ink); }
+  .sx-shares .sx-ch-icon { background: var(--teal-soft); color: var(--teal-ink); }
+  .sx-shares .st-share-track i { background: var(--teal); }
+  .sx-shares .st-share-pct { color: var(--teal-ink); }
+  .sx-share-grid.expense-modal-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 18px 22px; }
+
+  /* ranked lists and the month/season blocks sit on quiet panels inside the card */
+  .sx-cols { gap: var(--s-4); }
+  .sx-cols > .st-ranked, .sx-cols > .sx-months { padding: var(--s-4); border-radius: var(--r-md); background: var(--surface-2); }
+  .st-ranked h3, .sx-months h3 { font-size: var(--fs-2xs); font-weight: 600; font-stretch: var(--stretch-narrow); color: var(--ink-3); }
+
+  /* records: modal fields on a quiet tile */
+  .st-record { padding: 12px 14px; gap: 3px; background: var(--surface-2); }
+  .st-record > strong { font-size: var(--fs-lg); }
 }

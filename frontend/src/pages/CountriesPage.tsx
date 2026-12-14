@@ -63,7 +63,7 @@ function CountryTile({ c, onOpen }: { c: CountryData; onOpen: () => void }) {
 export default function CountriesPage() {
   const openEntity = useEntityModal(s => s.openEntity)
   const { data: travels = [], isLoading } = useQuery({ queryKey: queryKeys.travels.all(), queryFn: () => travelsApi.list() })
-  const { data: stats } = useQuery({ queryKey: queryKeys.statistics.general(), queryFn: statisticsApi.general })
+  const { data: stats } = useQuery({ queryKey: queryKeys.statistics.general(), queryFn: () => statisticsApi.general() })
 
   const countries = useMemo(() => {
     const map: Record<string, CountryData> = {}

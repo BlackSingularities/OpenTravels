@@ -49,8 +49,8 @@ export const queryKeys = {
     all: (filters?: object) => ['accommodations', filters] as const,
   },
   statistics: {
-    general: () => ['statistics'] as const,
-    transport: () => ['statistics', 'transport'] as const,
+    general: (scope?: object) => ['statistics', 'general', scope ?? null] as const,
+    transport: (scope?: object) => ['statistics', 'transport', scope ?? null] as const,
   },
   map: {
     world: (filters?: object) => ['map', 'world', filters] as const,

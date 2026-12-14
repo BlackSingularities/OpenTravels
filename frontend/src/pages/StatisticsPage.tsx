@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { statisticsApi } from '../api/index'
+import { statisticsApi, type StatsScope } from '../api/index'
+import { travelsApi } from '../api/travels'
+import AppIcon, { type AppIconName } from '../components/icons/AppIcon'
 import { queryKeys } from '../config/queryKeys'
 import { useChartPalette } from '../config/chartTheme'
 import { TRANSPORT_CONFIG, transportTypeLabel, normalizeTransportType } from '../config/constants'
 import { formatCurrency, pluralize } from '../utils/formatters'
-import { Fig, Figs, Ranked, Flag, Record } from '../components/statistics/ReportParts'
+import { Fig, Figs, Ranked, Flag, Record, Share } from '../components/statistics/ReportParts'
 import PageBar from '../components/ui/PageBar'
 import FilterBar, { FilterPill } from '../components/ui/FilterBar'
 import RouteMap, { greatCircle, toLatLng, type MapLayer, type MapPin } from '../features/journey/RouteMap'
@@ -17,6 +19,8 @@ import { locale, t } from '../i18n'
  * It reads like a travel log: chapters on the right (Świat, Czas, Droga, Pieniądze, Noclegi,
  * Na miejscu, Rekordy), an index on the left that carries each chapter's headline number and
  * follows the scroll. The flight network is the page's one large picture.
+ * A year or a trip can be picked: everything is then counted for that part
+ * alone, and the main figures say what share of all the trips it is.
  */
 
 const EARTH_KM = 40075
@@ -52,15 +56,19 @@ const sentence = (parts: string[]) => {
 
 interface Chapter { id: string; title: string; figure: string; show: boolean }
 
-/** One chapter: a wide title, one sentence that says what it found, then its figures. */
-function Chapter({ id, title, lead, children }: { id: string; title: string; lead?: ReactNode; children: ReactNode }) {
+/** One chapter, laid out like a record modal: icon tile, title, the sentence
+ *  that says what it found, then its fields and lists. */
+function Chapter({ id, icon, title, lead, children }: { id: string; icon: AppIconName; title: string; lead?: ReactNode; children: ReactNode }) {
   return (
     <section id={`sx-${id}`} className="sx-ch" aria-labelledby={`sx-${id}-h`}>
       <header className="sx-ch-head">
-        <h2 id={`sx-${id}-h`}>{title}</h2>
-        {lead && <p>{lead}</p>}
+        <span className="sx-ch-icon"><AppIcon name={icon} size={22} /></span>
+        <div className="sx-ch-title">
+          <h2 id={`sx-${id}-h`}>{title}</h2>
+          {lead && <p>{lead}</p>}
+        </div>
       </header>
-      {children}
+      <div className="sx-ch-body">{children}</div>
     </section>
   )
 }
@@ -86,8 +94,25 @@ function useChapterInView(ids: string[]) {
 
 export default function StatisticsPage() {
   const palette = useChartPalette()
-  const { data: stats, isLoading } = useQuery({ queryKey: queryKeys.statistics.general(), queryFn: statisticsApi.general })
-  const { data: tx } = useQuery({ queryKey: queryKeys.statistics.transport(), queryFn: statisticsApi.transport })
+  const [year, setYear] = useState('')
+  const [travelId, setTravelId] = useState('')
+  const scope: StatsScope | undefined = travelId ? { travel: travelId } : year ? { year: Number(year) } : undefined
+  const { data: travels = [] } = useQuery<Array<{ id: string; name: string; startDate?: string }>>({
+    queryKey: queryKeys.travels.all(), queryFn: () => travelsApi.list(),
+  })
+  const { data: wholeStats, isLoading } = useQuery({ queryKey: queryKeys.statistics.general(), queryFn: () => statisticsApi.general() })
+  const { data: wholeTx } = useQuery({ queryKey: queryKeys.statistics.transport(), queryFn: () => statisticsApi.transport() })
+  const partQ = useQuery({ queryKey: queryKeys.statistics.general(scope), queryFn: () => statisticsApi.general(scope), enabled: !!scope, placeholderData: prev => prev })
+  const partTx = useQuery({ queryKey: queryKeys.statistics.transport(scope), queryFn: () => statisticsApi.transport(scope), enabled: !!scope, placeholderData: prev => prev })
+  const stats = scope ? partQ.data : wholeStats
+  const tx = scope ? partTx.data : wholeTx
+  // share of the whole: only while a part is shown
+  const share = (part?: number, whole?: number) => (scope && whole ? (part ?? 0) / whole : null)
+  const years = useMemo(() => [...new Set(travels.map(tr => String(tr.startDate ?? '').slice(0, 4)).filter(y => /^\d{4}$/.test(y)))].sort().reverse(), [travels])
+  const tripOptions = useMemo(() => travels
+    .filter(tr => !year || String(tr.startDate ?? '').startsWith(year))
+    .sort((a, b) => String(b.startDate ?? '').localeCompare(String(a.startDate ?? '')))
+    .map(tr => ({ value: tr.id, label: tr.name, hint: String(tr.startDate ?? '').slice(0, 4) })), [travels, year])
 
   const airports: any[] = tx?.airports ?? []
   const byCode = useMemo(() => new Map(airports.map(a => [a.code, a])), [airports])
@@ -121,6 +146,7 @@ export default function StatisticsPage() {
   const ch = stats?.charts ?? {}
   const loc = stats?.locations ?? {}
   const x = tx ?? {}
+  const W = { g: wholeStats?.general ?? {}, fin: wholeStats?.financial ?? {}, acc: wholeStats?.accommodation ?? {}, act: wholeStats?.activities ?? {}, pho: wholeStats?.photos ?? {}, sov: wholeStats?.souvenirStats ?? {}, x: wholeTx ?? {} }
 
   const km = g.totalDistanceKm ?? 0
   const flights = x.totalFlights ?? tr.totalFlights ?? 0
@@ -145,7 +171,7 @@ export default function StatisticsPage() {
     if (el) requestAnimationFrame(() => el.scrollIntoView({ block: 'start' }))
   }, [ready])
 
-  if (isLoading) {
+  if (isLoading || (scope && !stats)) {
     return (
       <div className="page-container sx-page">
         <div className="sx-body"><div className="sx-skeleton" /><div className="sx-skeleton" /></div>
@@ -187,20 +213,27 @@ export default function StatisticsPage() {
 
   return (
     <div className="page-container sx-page">
-      <PageBar label={t('Podsumowanie wszystkich podróży')} stats={[
+      <PageBar label={scope ? t('Statystyki wybranej części podróży') : t('Podsumowanie wszystkich podróży')} stats={[
         { icon: 'trips', label: t('Podróży'), value: g.totalTravels ?? 0 },
         { icon: 'countries', label: t('Krajów'), value: g.totalCountries ?? 0 },
         { icon: 'city', label: t('Miast'), value: g.totalCities ?? 0 },
         { icon: 'calendar', label: t('Dni w drodze'), value: nf.format(g.totalDays ?? 0) },
         { icon: 'distance', label: t('Kilometrów'), value: nf.format(km) },
         { icon: 'wallet', label: t('Wydano'), value: money(fin.totalPln) },
-      ]} tools={chapters.length > 1 ? (
+      ]} tools={(
         <FilterBar>
-          <FilterPill icon="layers" neutral label={t('Rozdział')} value={active} allLabel={t('Rozdział')}
-            options={chapters.map(c => ({ value: c.id, label: c.title }))}
-            onChange={id => go(id || chapters[0].id)} />
+          <FilterPill icon="calendar" label={t('Rok')} value={year} allLabel={t('Wszystkie lata')}
+            options={years.map(y => ({ value: y, label: y }))}
+            onChange={v => { setYear(v); setTravelId('') }} />
+          <FilterPill icon="trips" label={t('Podróż')} value={travelId} allLabel={t('Wszystkie podróże')}
+            options={tripOptions} onChange={setTravelId} />
+          {chapters.length > 1 && (
+            <FilterPill icon="layers" neutral label={t('Rozdział')} value={active} allLabel={t('Rozdział')}
+              options={chapters.map(c => ({ value: c.id, label: c.title }))}
+              onChange={id => go(id || chapters[0].id)} />
+          )}
         </FilterBar>
-      ) : undefined} />
+      )} />
 
       {/* the flight network opens the page, edge to edge, fading into the paper */}
       <div className={`sx-atlas${network.layers.length ? '' : ' is-plain'}`}>
@@ -226,8 +259,48 @@ export default function StatisticsPage() {
       </div>
 
       <div className="sx-body">
+        {/* ── the picked part against all the trips ───────────────── */}
+        {scope && (
+          <section className="sx-ch sx-shares" aria-labelledby="sx-share-h">
+            <header className="sx-ch-head">
+              <span className="sx-ch-icon"><AppIcon name="statistics" size={22} /></span>
+              <div className="sx-ch-title">
+                <h2 id="sx-share-h">{travelId ? travels.find(tr => tr.id === travelId)?.name : year}</h2>
+                <p>{t('Udział w całości: ile z wszystkich podróży przypada na tę część.')}</p>
+              </div>
+            </header>
+            <div className="sx-ch-body">
+              <div className="expense-modal-grid sx-share-grid">
+                {([
+                  ['trips', t('Podróże'), g.totalTravels, W.g.totalTravels, nf.format],
+                  ['calendar', t('Dni w drodze'), g.totalDays, W.g.totalDays, nf.format],
+                  ['countries', t('Kraje'), g.totalCountries, W.g.totalCountries, nf.format],
+                  ['city', t('Miasta'), g.totalCities, W.g.totalCities, nf.format],
+                  ['distance', t('Kilometry'), km, W.g.totalDistanceKm, (v: number) => `${nf.format(v)} km`],
+                  ['plane', t('Loty'), flights, W.x.totalFlights, nf.format],
+                  ['plane', t('Kilometry w powietrzu'), x.totalFlightKm, W.x.totalFlightKm, (v: number) => `${nf.format(v)} km`],
+                  ['car', t('Kilometry autem'), x.totalCarKm, W.x.totalCarKm, (v: number) => `${nf.format(v)} km`],
+                  ['wallet', t('Wydatki'), fin.totalPln, W.fin.totalPln, money],
+                  ['bed', t('Noce'), acc.totalNights, W.acc.totalNights, nf.format],
+                  ['attraction', t('Aktywności'), act.total, W.act.total, nf.format],
+                  ['camera', t('Zdjęcia'), pho.total, W.pho.total, nf.format],
+                ] as Array<[AppIconName, string, number | undefined, number | undefined, (v: number) => string]>)
+                  .filter(([, , , whole]) => (whole ?? 0) > 0)
+                  .map(([icon, label, part, whole, fmt]) => (
+                    <div key={label} className="expense-modal-field st-fig">
+                      <span className="expense-modal-field-label"><AppIcon name={icon} size={12} />{label}</span>
+                      <strong className="num">{fmt(part ?? 0)}</strong>
+                      <span className="st-fig-sub">{t('z {whole}', { whole: fmt(whole ?? 0) })}</span>
+                      <Share value={(part ?? 0) / (whole ?? 1)} />
+                    </div>
+                  ))}
+              </div>
+            </div>
+          </section>
+        )}
+
         {/* ── Świat: the network map is the page's picture ─────────── */}
-        <Chapter id="swiat" title={t('Świat')}
+        <Chapter id="swiat" icon="countries" title={t('Świat')}
           lead={sentence([
             `${pluralize(g.totalCountries ?? 0, 'kraj', 'kraje', 'krajów')} ${t('na')} ${pluralize(continents.length, 'kontynencie', 'kontynentach', 'kontynentach')}`,
             g.totalCities ? pluralize(g.totalCities, 'miasto', 'miasta', 'miast') : '',
@@ -271,7 +344,7 @@ export default function StatisticsPage() {
         </Chapter>
 
         {/* ── Czas ─────────────────────────────────────────────────── */}
-        <Chapter id="czas" title={t('Czas')}
+        <Chapter id="czas" icon="calendar" title={t('Czas')}
           lead={<>{pluralize(g.totalDays ?? 0, 'dzień', 'dni', 'dni')} {t('w drodze, średnio')} {n1.format(g.avgTripDays ?? 0)} {t('na podróż')}{pat.mostActiveMonth ? t(', najczęściej w: {mostActiveMonth}', { mostActiveMonth: pat.mostActiveMonth }) : ''}.</>}>
           {yearly.length > 0 && (
             <div className="sx-years" role="img" aria-label={t('Dni w podróży i loty w kolejnych latach')}>
@@ -316,19 +389,19 @@ export default function StatisticsPage() {
 
         {/* ── Droga: flights and the ground in one place ──────────── */}
         {chapters.some(c => c.id === 'droga') && (
-          <Chapter id="droga" title={t('Droga')}
+          <Chapter id="droga" icon="route" title={t('Droga')}
             lead={sentence([
               flights ? `${pluralize(flights, 'lot', 'loty', 'lotów')}${x.totalFlightMinutes ? ` (${dur(x.totalFlightMinutes)} ${t('w powietrzu')})` : ''}` : '',
               x.totalCarRentals ? pluralize(x.totalCarRentals, 'przejazd autem', 'przejazdy autem', 'przejazdów autem') : '',
               x.totalOther ? pluralize(x.totalOther, 'inny przejazd', 'inne przejazdy', 'innych przejazdów') : '',
             ])}>
             <Figs>
-              <Fig label={t('W powietrzu')} value={x.totalFlightKm ? `${nf.format(x.totalFlightKm)} km` : '—'} sub={x.avgFlightKm ? t('średni lot {km} km', { km: nf.format(x.avgFlightKm) }) : undefined} />
-              <Fig label={t('Autem')} value={x.totalCarKm ? `${nf.format(x.totalCarKm)} km` : '—'} sub={x.avgCarKm ? t('średnio {avgCarKm} km', { avgCarKm: nf.format(x.avgCarKm) }) : undefined} />
-              <Fig label={t('Inne środki')} value={x.totalOtherKm ? `${nf.format(x.totalOtherKm)} km` : '—'} />
-              <Fig label={t('Średnio za lot')} value={money(x.avgFlightCost ?? tr.avgFlightCost)} sub={x.totalFlightCost ? t('{x} za wszystkie', { x: money(x.totalFlightCost) }) : undefined} />
-              <Fig label={t('Koszt aut')} value={money(x.totalCarCost)} />
-              <Fig label={t('Koszt innych')} value={money(x.totalOtherCost)} />
+              <Fig icon="plane" share={share(x.totalFlightKm, W.x.totalFlightKm)} label={t('W powietrzu')} value={x.totalFlightKm ? `${nf.format(x.totalFlightKm)} km` : '—'} sub={x.avgFlightKm ? t('średni lot {km} km', { km: nf.format(x.avgFlightKm) }) : undefined} />
+              <Fig icon="car" share={share(x.totalCarKm, W.x.totalCarKm)} label={t('Autem')} value={x.totalCarKm ? `${nf.format(x.totalCarKm)} km` : '—'} sub={x.avgCarKm ? t('średnio {avgCarKm} km', { avgCarKm: nf.format(x.avgCarKm) }) : undefined} />
+              <Fig icon="train" share={share(x.totalOtherKm, W.x.totalOtherKm)} label={t('Inne środki')} value={x.totalOtherKm ? `${nf.format(x.totalOtherKm)} km` : '—'} />
+              <Fig icon="ticket" label={t('Średnio za lot')} value={money(x.avgFlightCost ?? tr.avgFlightCost)} sub={x.totalFlightCost ? t('{x} za wszystkie', { x: money(x.totalFlightCost) }) : undefined} />
+              <Fig icon="wallet" share={share(x.totalCarCost, W.x.totalCarCost)} label={t('Koszt aut')} value={money(x.totalCarCost)} />
+              <Fig icon="wallet" share={share(x.totalOtherCost, W.x.totalOtherCost)} label={t('Koszt innych')} value={money(x.totalOtherCost)} />
             </Figs>
             <div className="sx-cols">
               <Ranked title={t('Dystans według środka')} unit=" km" rows={(ch.transportDistance ?? []).map((d: any) => ({ name: d.name, value: d.km }))} />
@@ -350,7 +423,7 @@ export default function StatisticsPage() {
 
         {/* ── Pieniądze ────────────────────────────────────────────── */}
         {chapters.some(c => c.id === 'pieniadze') && (
-          <Chapter id="pieniadze" title={t('Pieniądze')}
+          <Chapter id="pieniadze" icon="wallet" title={t('Pieniądze')}
             lead={<>{money(fin.totalPln)} {t('łącznie')}, {money(fin.avgPerDay)} {t('na dzień w drodze')}, {money(fin.avgPerCountry)} {t('na kraj')}.</>}>
             {splitTotal > 0 && (
               <div className="reg-split sx-split">
@@ -377,12 +450,12 @@ export default function StatisticsPage() {
 
         {/* ── Noclegi ──────────────────────────────────────────────── */}
         {chapters.some(c => c.id === 'noclegi') && (
-          <Chapter id="noclegi" title={t('Noclegi')}
+          <Chapter id="noclegi" icon="bed" title={t('Noclegi')}
             lead={<>{pluralize(acc.totalStays ?? 0, 'nocleg', 'noclegi', 'noclegów')}, {pluralize(acc.totalNights ?? 0, 'noc', 'noce', 'nocy')}{acc.avgCostPerNight ? <>, {money(acc.avgCostPerNight)} {t('średnio za noc')}</> : null}.</>}>
             <Figs>
-              <Fig label={t('Nocy na pobyt')} value={n1.format(acc.avgNightsPerStay ?? 0)} />
-              <Fig label={t('Najdłuższy pobyt')} value={acc.longestStay?.nights ? pluralize(acc.longestStay.nights, 'noc', 'noce', 'nocy') : '—'} sub={acc.longestStay?.city} />
-              <Fig label={t('Koszt noclegów')} value={money(acc.totalCost)} />
+              <Fig icon="moon" label={t('Nocy na pobyt')} value={n1.format(acc.avgNightsPerStay ?? 0)} />
+              <Fig icon="bed" label={t('Najdłuższy pobyt')} value={acc.longestStay?.nights ? pluralize(acc.longestStay.nights, 'noc', 'noce', 'nocy') : '—'} sub={acc.longestStay?.city} />
+              <Fig icon="wallet" share={share(acc.totalCost, W.acc.totalCost)} label={t('Koszt noclegów')} value={money(acc.totalCost)} />
             </Figs>
             <div className="sx-cols">
               <Ranked title={t('Usługodawcy')} unit="×" rows={(ch.accommodationProviders ?? []).map((p: any) => ({ name: p.name, value: p.count }))} />
@@ -393,17 +466,17 @@ export default function StatisticsPage() {
 
         {/* ── Na miejscu ───────────────────────────────────────────── */}
         {chapters.some(c => c.id === 'na-miejscu') && (
-          <Chapter id="na-miejscu" title={t('Na miejscu')}
+          <Chapter id="na-miejscu" icon="attraction" title={t('Na miejscu')}
             lead={sentence([
               act.total ? pluralize(act.total, 'aktywność', 'aktywności', 'aktywności') : '',
               g.totalSouvenirs ? pluralize(g.totalSouvenirs, 'zakup', 'zakupy', 'zakupów') : '',
               pho.total ? pluralize(pho.total, 'zdjęcie', 'zdjęcia', 'zdjęć') : '',
             ])}>
             <Figs>
-              <Fig label={t('Bezpłatne aktywności')} value={act.total ? `${Math.round((free / Math.max(1, free + paid)) * 100)}%` : '—'} sub={t('{free} z {all}', { free, all: free + paid })} />
-              <Fig label={t('Średnio za aktywność')} value={money(act.avgCost)} />
-              <Fig label={t('Na zakupy')} value={money(sov.totalCost)} sub={sov.avgCost ? t('{avgCost} średnio', { avgCost: money(sov.avgCost) }) : undefined} />
-              <Fig label={t('Zdjęć na podróż')} value={g.totalTravels && pho.total ? nf.format(pho.total / g.totalTravels) : '—'} />
+              <Fig icon="attraction" label={t('Bezpłatne aktywności')} value={act.total ? `${Math.round((free / Math.max(1, free + paid)) * 100)}%` : '—'} sub={t('{free} z {all}', { free, all: free + paid })} />
+              <Fig icon="ticket" label={t('Średnio za aktywność')} value={money(act.avgCost)} />
+              <Fig icon="store" share={share(sov.totalCost, W.sov.totalCost)} label={t('Na zakupy')} value={money(sov.totalCost)} sub={sov.avgCost ? t('{avgCost} średnio', { avgCost: money(sov.avgCost) }) : undefined} />
+              <Fig icon="camera" label={t('Zdjęć na podróż')} value={g.totalTravels && pho.total ? nf.format(pho.total / g.totalTravels) : '—'} />
             </Figs>
             <div className="sx-cols">
               <Ranked title={t('Rodzaje aktywności')} unit="×" rows={(ch.activitySubcategories ?? []).map((a: any) => ({ name: a.name, value: a.count }))} />
@@ -414,7 +487,7 @@ export default function StatisticsPage() {
         )}
 
         {/* ── Rekordy ──────────────────────────────────────────────── */}
-        <Chapter id="rekordy" title={t('Rekordy')}>
+        <Chapter id="rekordy" icon="crown" title={t('Rekordy')}>
           <div className="sx-records">
             {rec.longestTravel && <Record icon="calendar" label={t('Najdłuższa podróż')} value={pluralize(rec.longestTravel.days, 'dzień', 'dni', 'dni')} sub={<Link to={`/travel/${rec.longestTravel.id}`}>{rec.longestTravel.name}</Link>} />}
             {expensiveTravel && <Record icon="wallet" label={t('Najdroższa podróż')} value={money(expensiveTravel.amount)} sub={<Link to={`/travel/${expensiveTravel.id}`}>{expensiveTravel.name}</Link>} />}

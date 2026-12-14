@@ -44,7 +44,7 @@ export default function DashboardPage() {
 
   const { data: stats } = useQuery({
     queryKey: queryKeys.statistics.general(),
-    queryFn: statisticsApi.general,
+    queryFn: () => statisticsApi.general(),
   })
 
   const filtered = useMemo(() => {

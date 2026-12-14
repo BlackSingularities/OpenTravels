@@ -48,10 +48,13 @@ export const accommodationsApi = {
   meta: () => client.get('/accommodations/meta').then(r => r.data),
 }
 
+export interface StatsScope { year?: number; travel?: string }
+
 export const statisticsApi = {
-  general: () => client.get('/statistics').then(r => r.data),
+  /** `scope`: one year or one trip; nothing counts everything */
+  general: (scope?: StatsScope) => client.get('/statistics', { params: scope }).then(r => r.data),
   airports: () => client.get('/statistics/airports').then(r => r.data),
-  transport: () => client.get('/statistics/transport').then(r => r.data),
+  transport: (scope?: StatsScope) => client.get('/statistics/transport', { params: scope }).then(r => r.data),
 }
 
 export const mapApi = {
