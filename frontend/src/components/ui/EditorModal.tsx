@@ -15,6 +15,8 @@ interface EditorModalProps {
   children: ReactNode
   maxWidth?: number | string
   closeOnEscape?: boolean
+  /** More buttons between Anuluj and the main save (e.g. save and go on). */
+  extraActions?: ReactNode
 }
 
 /**
@@ -40,6 +42,7 @@ export default function EditorModal({
   children,
   maxWidth = 640,
   closeOnEscape = false,
+  extraActions,
 }: EditorModalProps) {
   useEffect(() => {
     const previousOverflow = document.body.style.overflow
@@ -92,6 +95,7 @@ export default function EditorModal({
           {error && <div className="editor-modal-error">{error}</div>}
           <div className="editor-modal-footer-actions">
             <button type="button" className="btn-secondary" onClick={onClose}>{t('Anuluj')}</button>
+            {extraActions}
             <button type="submit" className="btn-primary" disabled={saving}>
               {saving ? t('Zapisywanie...') : saveLabel}
             </button>

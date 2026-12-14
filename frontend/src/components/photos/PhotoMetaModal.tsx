@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { BedDouble, X } from '../icons/symbols'
+import { BedDouble, ChevronLeft, ChevronRight, X } from '../icons/symbols'
 import AppIcon, { type AppIconName } from '../icons/AppIcon'
 import { travelsApi } from '../../api/travels'
 import { photosApi } from '../../api'
@@ -345,6 +345,8 @@ export default function PhotoMetaModal({
   travelName,
   onSaved,
   onClose,
+  onStep,
+  canStep,
 }: {
   photo: Photo
   /** Shown as a read-only line when set — the Photo Editor mixes photos from
@@ -352,6 +354,10 @@ export default function PhotoMetaModal({
   travelName?: string
   onSaved: (updated: Photo) => void
   onClose: () => void
+  /** Save and move to the previous (-1) or next (1) photo instead of closing;
+   *  the caller swaps `photo` (and remounts the modal with `key`). */
+  onStep?: (dir: -1 | 1) => void
+  canStep?: { prev: boolean; next: boolean }
 }) {
   const qc = useQueryClient()
   const [form, setForm] = useState<PhotoMetaForm>({
@@ -453,8 +459,9 @@ export default function PhotoMetaModal({
     qc.invalidateQueries({ queryKey: ['transport'] })
   }
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const handleSave = async (e: React.FormEvent | null, step?: -1 | 1) => {
+    e?.preventDefault()
+    const leave = () => (step && onStep ? onStep(step) : onClose())
     setSaving(true)
     setError(null)
     // Only the edited metadata — spreading the whole GET-returned photo would
@@ -481,13 +488,13 @@ export default function PhotoMetaModal({
         const libPatch = { coordinates: patch.coordinates ?? null, location: form.location || null }
         await Promise.all([saveLink(), libraryApi.patchItem(photo.id, libPatch)])
         onSaved({ ...photo, coordinates: libPatch.coordinates ?? undefined, location: libPatch.location ?? undefined } as Photo)
-        onClose()
+        leave()
         return
       }
       await saveLink()
       await editorApi.updatePhoto(photo.id, patch as Record<string, unknown>)
       onSaved({ ...photo, ...patch } as Photo)
-      onClose()
+      leave()
     } catch {
       setError(t('Błąd zapisu.'))
     } finally {
@@ -502,7 +509,19 @@ export default function PhotoMetaModal({
       icon={<AppIcon name={isVideo ? 'video' : 'camera'} size={22} />}
       maxWidth={820}
       onClose={onClose}
-      onSubmit={handleSave}
+      onSubmit={e => void handleSave(e)}
+      extraActions={onStep && (
+        <>
+          <button type="button" className="btn-secondary" disabled={saving || !canStep?.prev}
+            onClick={() => void handleSave(null, -1)} title={t('Zapisz i przejdź do poprzedniego zdjęcia')}>
+            <ChevronLeft size={14} /> {t('Zapisz i poprzednie')}
+          </button>
+          <button type="button" className="btn-secondary" disabled={saving || !canStep?.next}
+            onClick={() => void handleSave(null, 1)} title={t('Zapisz i przejdź do następnego zdjęcia')}>
+            {t('Zapisz i następne')} <ChevronRight size={14} />
+          </button>
+        </>
+      )}
       saving={saving}
       saveLabel={t('Zapisz')}
       error={error}

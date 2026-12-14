@@ -472,7 +472,7 @@
     background: var(--surface-2);
     border-radius: 0 0 var(--r-xl) var(--r-xl);
   }
-  .editor-modal-footer-actions { display: flex; gap: var(--s-2); margin-left: auto; }
+  .editor-modal-footer-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-2); margin-left: auto; }
   .editor-modal-error { color: var(--bad); font-size: var(--fs-sm); }
 
   @media (max-width: 640px) {

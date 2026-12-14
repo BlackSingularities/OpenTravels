@@ -403,7 +403,17 @@ export default function PhotoWorkbench({ travelId }: { travelId?: string }) {
 
     {toast.node}
     {dragging && <div className="pw-drop" aria-hidden><Upload size={30} /><b>{t('Upuść, aby wgrać')}</b><span>{scoped ? t('Zdjęcia trafią do tej podróży.') : t('Podróż zostanie dobrana po dacie zdjęcia.')}</span></div>}
-    {details && <PhotoMetaModal photo={details} travelName={travelName.get(details.travelId)} onSaved={() => refresh()} onClose={() => setDetails(null)} />}
+    {details && (() => {
+      // step through the photos in the order listed here
+      const at = photos.findIndex(p => p.id === details.id)
+      const step = (dir: -1 | 1) => setDetails(photos[at + dir] ?? null)
+      return (
+        <PhotoMetaModal key={details.id} photo={details} travelName={travelName.get(details.travelId)}
+          onSaved={() => refresh()} onClose={() => setDetails(null)}
+          onStep={at >= 0 ? step : undefined}
+          canStep={{ prev: at > 0, next: at >= 0 && at < photos.length - 1 }} />
+      )
+    })()}
   </EdStep>
 }
 

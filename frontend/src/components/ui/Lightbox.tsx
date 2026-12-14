@@ -381,9 +381,13 @@ function PhotoViewer({ photoId }: { photoId: string }) {
       {editing && photo && (
         <div className="pv-editor-layer" onClick={e => e.stopPropagation()}>
           <PhotoMetaModal
+            key={photo.id}
             photo={photo}
             travelName={travel?.name || travel?.title}
             onClose={() => setEditing(false)}
+            // the photo behind follows: the modal reopens for the neighbour
+            onStep={hasNavigation ? dir => (dir > 0 ? showNextPhoto() : showPreviousPhoto()) : undefined}
+            canStep={{ prev: hasNavigation, next: hasNavigation }}
             onSaved={() => {
               queryClient.invalidateQueries({ queryKey: ['photos'] })
               if (photo.travelId) queryClient.invalidateQueries({ queryKey: queryKeys.travels.photos(photo.travelId) })
