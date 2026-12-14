@@ -45,7 +45,8 @@ function PhotoViewer({ photoId }: { photoId: string }) {
   const isLibrary = photo?.source === 'library'
 
   const [panelOpen, setPanelOpen] = useState(readPanel)
-  const [editing, setEditing] = useState(false)
+  const editing = useUIStore(s => s.lightboxEditing)
+  const setEditing = useUIStore(s => s.setLightboxEditing)
   const [fullscreen, setFullscreen] = useState(() => !!document.fullscreenElement)
 
   // ── which bitmap is on screen ──

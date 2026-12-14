@@ -13,6 +13,11 @@ interface UIStore {
   mapProvider: MapProviderKey
   lightboxPhotoId: string | null
   lightboxPhotoIds: string[]
+  /** The metadata form is open over the viewer. Kept here, not in the viewer:
+   *  the viewer remounts for every photo (its error boundary is keyed by id),
+   *  and "save and next" must carry the open form over to the next photo. */
+  lightboxEditing: boolean
+  setLightboxEditing: (on: boolean) => void
   galleryLayout: 'thumbnails' | 'list'
   transportLayout: 'grid' | 'table'
   expensesLayout: 'grid' | 'table'
@@ -64,6 +69,7 @@ export const useUIStore = create<UIStore>((set) => ({
   mapProvider: savedMapProvider,
   lightboxPhotoId: null,
   lightboxPhotoIds: [],
+  lightboxEditing: false,
   galleryLayout: savedGalleryLayout,
   transportLayout: savedTransportLayout,
   expensesLayout: savedExpensesLayout,
@@ -121,7 +127,8 @@ export const useUIStore = create<UIStore>((set) => ({
       localStorage.setItem('dashboard-stats-collapsed', String(next))
       return { dashboardStatsCollapsed: next }
     }),
-  openLightbox: (id, ids) => set({ lightboxPhotoId: id, lightboxPhotoIds: ids ?? [] }),
+  openLightbox: (id, ids) => set({ lightboxPhotoId: id, lightboxPhotoIds: ids ?? [], lightboxEditing: false }),
+  setLightboxEditing: on => set({ lightboxEditing: on }),
   showNextPhoto: () => set((s) => {
     if (!s.lightboxPhotoId || s.lightboxPhotoIds.length < 2) return s
     const index = s.lightboxPhotoIds.indexOf(s.lightboxPhotoId)
@@ -134,5 +141,5 @@ export const useUIStore = create<UIStore>((set) => ({
     const previous = s.lightboxPhotoIds[(index - 1 + s.lightboxPhotoIds.length) % s.lightboxPhotoIds.length]
     return { lightboxPhotoId: previous }
   }),
-  closeLightbox: () => set({ lightboxPhotoId: null, lightboxPhotoIds: [] }),
+  closeLightbox: () => set({ lightboxPhotoId: null, lightboxPhotoIds: [], lightboxEditing: false }),
 }))
