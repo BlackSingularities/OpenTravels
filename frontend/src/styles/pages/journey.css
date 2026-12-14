@@ -103,70 +103,10 @@
   .jr-costbar-legend strong { font-weight: 650; }
   .jr-costbar-pct { color: var(--ink-3); font-size: var(--fs-xs); }
 
-  /* ── day navigator ───────────────────────────────────────────── */
-  .jr-daynav {
-    position: sticky; top: 0; z-index: 30;
-    margin: 0 calc(var(--gutter) * -1);
-    padding: 8px var(--gutter);
-    background: color-mix(in srgb, var(--paper) 96%, transparent);
-    backdrop-filter: saturate(1.3) blur(12px);
-    -webkit-backdrop-filter: saturate(1.3) blur(12px);
-    border-bottom: 1px solid var(--rule);
-  }
-  /* day strip: city bands on top, one column per day, a shared cost baseline */
-  .jr-dn {
-    display: grid;
-    grid-template-columns: repeat(var(--n), var(--cell));
-    grid-template-rows: auto auto;
-    justify-content: safe center;
-    column-gap: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-    scroll-padding-inline: 40px;
-    padding-bottom: 2px;
-  }
-  .jr-dn::-webkit-scrollbar { display: none; }
-  .jr-dn-city {
-    grid-row: 1;
-    min-width: 0;
-    padding-top: 4px;
-    font-size: var(--fs-xs); font-weight: 700; font-stretch: var(--stretch-narrow);
-    color: var(--copper-ink);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .jr-dn-city.is-blank { border-top-color: transparent; }
-  .jr-dn-day {
-    grid-row: 2;
-    position: relative;
-    display: grid; justify-items: center; align-content: start;
-    gap: 1px;
-    border-radius: var(--r-sm);
-    color: var(--ink-2);
-    transition: background var(--t-fast), color var(--t-fast);
-  }
-  .jr-dn-day:hover { background: var(--fill); color: var(--ink); }
-  .jr-dn-wd { font-size: 10px; font-weight: 600; color: var(--ink-3); text-transform: lowercase; line-height: 1.2; }
-  .jr-dn-n { font-size: var(--fs-xl); font-weight: 750; font-stretch: var(--stretch-narrow); line-height: 1; }
-  .jr-dn-mark { place-items: center; height: 12px; color: var(--copper); }
-  .jr-dn-mark i { background: var(--ink-4); }
-  /* cost: bars grow up from one baseline running under the whole strip */
-  .jr-dn-cost {
-    position: absolute; left: 50%; bottom: 0;
-    border-radius: 2px 2px 0 0;
-    background: color-mix(in srgb, var(--copper) 30%, transparent);
-    transition: background var(--t-fast), height var(--t-base) var(--ease-out);
-  }
-  .jr-dn-day::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--rule); }
-  .jr-dn-day[aria-current='true'] { background: var(--ink); color: var(--ink-inverse); }
-  .jr-dn-day[aria-current='true'] .jr-dn-wd { color: var(--ink-4); }
-  .jr-dn-day[aria-current='true'] .jr-dn-cost { background: var(--copper); }
-  .jr-dn-day[aria-current='true']::after { background: transparent; }
-  .jr-dn-day.is-empty:not([aria-current='true']) .jr-dn-n { color: var(--ink-4); }
-  .jr-dn-day.is-outside .jr-dn-n { font-size: var(--fs-md); color: var(--ink-3); }
-  .dark .jr-dn-day[aria-current='true'] { background: var(--copper); color: #1a0c03; }
-  .dark .jr-dn-day[aria-current='true'] .jr-dn-wd,
-  .dark .jr-dn-day[aria-current='true'] .jr-dn-mark { color: rgba(26, 12, 3, 0.7); }
-  .dark .jr-dn-day[aria-current='true'] .jr-dn-cost { background: rgba(26, 12, 3, 0.35); }
+  /* the day windows above the feed are the shared TripCalendar; its compact bar sits in
+     the app's top bar on wide screens (no room taken here) and pins over the page below */
+  .jr { --dn-h: 0px; }
+  @media (max-width: 999px) { .jr { --dn-h: 60px; } }
 
   /* ── feed + spine ────────────────────────────────────────────── */
   .jr-feed {
@@ -619,7 +559,7 @@
 
   /* ── print: a clean itinerary document ───────────────────────── */
   @media print {
-    .sidebar, .top-bar, .jr-daynav, .jr-spine, .jr-node, .jr-ticket-hit, .map-menu-btn { display: none !important; }
+    .sidebar, .top-bar, .tdw-mini-wrap, .trip-calendar-outer, .jr-spine, .jr-node, .jr-ticket-hit, .map-menu-btn { display: none !important; }
     .app-layout, .main-area, .main-content { display: block !important; height: auto !important; overflow: visible !important; margin: 0 !important; }
     body { background: #fff; }
     .jr-page { padding: 0; max-width: none; }
@@ -658,7 +598,6 @@
 
   /* one travel inside the stream: smaller hero, stacks under the travel bar */
   .jr--stream .jr-route { margin: var(--s-5) 0 var(--s-4); }
-  .jr--stream .jr-daynav { top: var(--bar-h); z-index: 30; margin-inline: 0; padding-inline: 0; }
   .jr--stream .jr-rail { top: calc(var(--dn-h, 76px) + 8px + var(--bar-h)); }
   .jr--stream .jr-day { scroll-margin-top: calc(var(--dn-h, 68px) + 8px + var(--bar-h)); }
   @media (max-width: 860px) { .jr--stream .jr-rail { top: auto; } }
@@ -1440,41 +1379,6 @@
 }
 
 @layer pages {
-  /* day navigator v2: flag + city + length, weather, event marks, stacked cost */
-  .jr-dn { --cell: 58px; }
-  /* flag and name centred over the band's days, the length pinned to its right edge */
-  .jr-dn-city {
-    position: relative;
-    display: flex; align-items: center; justify-content: center; gap: 5px;
-    margin: 0 2px 4px; padding: 4px 6px 3px;
-    border-top: 0; border-radius: var(--r-sm);
-    background: var(--copper-soft);
-  }
-  .jr-dn-city.is-alt { background: var(--teal-soft); color: var(--teal-ink); }
-  .jr-dn-city.is-blank { background: none; }
-  .jr-dn-city-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .jr-dn-city:has(.jr-dn-city-len) { padding-inline: 40px; }
-  .jr-dn-city-len { position: absolute; right: 6px; top: 50%; translate: 0 -45%; font-size: 10px; font-weight: 600; opacity: 0.75; }
-  .jr-dn-day { height: 112px; padding-top: 4px; }
-  .jr-dn-day.is-weekend:not([aria-current='true']) { background: color-mix(in srgb, var(--fill) 60%, transparent); }
-  .jr-dn-day.is-weekend .jr-dn-wd { color: var(--copper-ink); }
-  .jr-dn-day.is-month .jr-dn-wd { font-weight: 750; color: var(--ink); }
-  .jr-dn-day.is-past:not([aria-current='true']) .jr-dn-n { opacity: 0.55; }
-  .jr-dn-wx { display: inline-flex; align-items: center; gap: 4px; height: 15px; font-size: 10px; font-weight: 600; color: var(--ink-3); }
-  .jr-dn-mark { display: inline-flex; gap: 3px; align-items: center; }
-  .jr-dn-mark i { width: 5px; height: 5px; border-radius: 50%; }
-  .jr-dn-mark i.is-act { background: var(--teal); }
-  .jr-dn-mark i.is-photo { background: var(--ink-4); }
-  .jr-dn-amt { position: absolute; left: 0; right: 0; bottom: calc(var(--h) * 26px + 5px); font-size: 9px; font-weight: 650; color: var(--ink-3); line-height: 1; }
-  .jr-dn-cost {
-    display: flex; flex-direction: column-reverse; overflow: hidden;
-    width: 22px; margin-left: -11px;
-    height: calc(var(--h) * 26px + 2px);
-  }
-  .jr-dn-cost > span { min-height: 1px; }
-  .jr-dn-day[aria-current='true'] .jr-dn-wx,
-  .jr-dn-day[aria-current='true'] .jr-dn-amt { color: var(--ink-4); }
-
   /* gap between trips: plain text, no pill */
   .jrs-gap-label { border: 0; background: none; box-shadow: none; }
 }

@@ -1,4 +1,5 @@
 import VideoMark from '../../components/ui/VideoMark'
+import DayWindows from '../../components/travel/TripCalendar'
 import { useStoredToggle } from '../../hooks/useStoredToggle'
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -445,105 +446,6 @@ const Hero = memo(function Hero({ travel, journey }: { travel: Travel; journey: 
     </header>
   )
 })
-
-// ── day navigator ───────────────────────────────────────────────────────────
-
-/** Where the day is spent: the night's stay, else the last city it touches. */
-const dayCity = (d: JourneyDay): string => d.night?.stay.acc.city || d.cities[d.cities.length - 1]?.city || ''
-
-/** Consecutive days in the same city → one band over the day strip. */
-function cityBands(days: JourneyDay[]): Array<{ city: string; country?: string; from: number; span: number }> {
-  const bands: Array<{ city: string; country?: string; from: number; span: number }> = []
-  days.forEach((d, i) => {
-    const city = d.inRange ? dayCity(d) : ''
-    const last = bands[bands.length - 1]
-    if (last && last.city === city) last.span++
-    else bands.push({ city, country: d.cities.find(c => c.city === city)?.country ?? d.cities[0]?.country, from: i + 1, span: 1 })
-  })
-  return bands
-}
-
-const MOVE_KINDS = new Set(['flight', 'transport', 'car'])
-const kShort = (v: number) => (v >= 10000 ? `${Math.round(v / 1000)}k` : v >= 1000 ? `${(v / 1000).toFixed(1).replace('.', ',')}k` : String(Math.round(v)))
-
-function DayNav({ days, active, max, onJump }: { days: JourneyDay[]; active: string | null; max: number; onJump: (date: string) => void }) {
-  const listRef = useRef<HTMLDivElement>(null)
-  const bands = useMemo(() => cityBands(days), [days])
-  const activeIdx = days.findIndex(d => d.date === active)
-
-  // keep the active day in view without yanking the page
-  useEffect(() => {
-    const list = listRef.current
-    const chip = list?.querySelector<HTMLElement>('[aria-current="true"]')
-    if (!list || !chip) return
-    const left = chip.offsetLeft - list.clientWidth / 2 + chip.clientWidth / 2
-    list.scrollTo({ left, behavior: 'smooth' })
-  }, [active])
-
-  return (
-    <nav className="jr-daynav" aria-label={t('Dni podróży')}>
-      <div ref={listRef} className="jr-dn" style={{ '--n': days.length } as React.CSSProperties}>
-        {bands.map((b, bi) => (
-          <span key={b.from} className={`jr-dn-city${b.city ? '' : ' is-blank'}${bi % 2 ? ' is-alt' : ''}`} style={{ gridColumn: `${b.from} / span ${b.span}` }}>
-            {b.city && (
-              <>
-                {b.country && <CountryFlag country={b.country} />}
-                <span className="jr-dn-city-name">{b.city}</span>
-                {b.span > 1 && <span className="jr-dn-city-len num">{b.span} {t('dni')}</span>}
-              </>
-            )}
-          </span>
-        ))}
-        {days.map((d, i) => {
-          const moves = d.items.filter(it => MOVE_KINDS.has(it.kind))
-          const flies = moves.some(it => it.kind === 'flight')
-          const stays = d.items.some(it => it.kind === 'checkin')
-          const acts = d.items.filter(it => it.kind === 'activity' || it.kind === 'purchase').length
-          const first = i === 0 || d.date.slice(5, 7) !== days[i - 1].date.slice(5, 7)
-          const wd = new Date(`${d.date}T12:00:00`).getDay()
-          const w = d.weather
-          const parts = COST_CATEGORIES.map(c => ({ id: c.id, color: c.color, value: d.cost.byCategory[c.id] ?? 0 })).filter(p => p.value > 0)
-          return (
-            <button
-              key={d.date}
-              type="button"
-              aria-current={active === d.date}
-              className={`jr-dn-day${d.inRange ? '' : ' is-outside'}${d.items.length + d.photos.length === 0 ? ' is-empty' : ''}${wd === 0 || wd === 6 ? ' is-weekend' : ''}${first && i > 0 ? ' is-month' : ''}${activeIdx >= 0 && i < activeIdx ? ' is-past' : ''}`}
-              style={{ gridColumn: i + 1, '--h': max > 0 ? d.cost.total / max : 0 } as React.CSSProperties}
-              onClick={() => onJump(d.date)}
-              title={[
-                `${d.inRange ? `${t('Dzień {index} ·', { index: d.index })} ` : ''}${formatDate(d.date, 'EEEE, d MMMM')}`,
-                d.cost.total ? t('Koszt: {total}', { total: plnShort(d.cost.total) }) : null,
-                moves.length ? t('Przejazdy: {moves}', { moves: moves.length }) : null,
-                acts ? t('Aktywności i zakupy: {acts}', { acts }) : null,
-                d.photos.length ? t('Zdjęcia: {photos}', { photos: d.photos.length }) : null,
-                w?.tempMax != null ? t('Pogoda: {tempMax}°{x}', { tempMax: Math.round(w.tempMax), x: w.description ? `, ${w.description}` : '' }) : null,
-              ].filter(Boolean).join('\n')}
-            >
-              <span className="jr-dn-wd">{first ? formatDate(d.date, 'LLL') : formatDate(d.date, 'EEEEEE')}</span>
-              <span className="jr-dn-n num">{Number(d.date.slice(8, 10))}</span>
-              <span className="jr-dn-wx">
-                {w && <WeatherIcon code={w.icon} size={16} />}
-                {w?.tempMax != null && <span className="num">{Math.round(w.tempMax)}°</span>}
-              </span>
-              <span className="jr-dn-mark" aria-hidden="true">
-                {flies && <AppIcon name="plane" size={11} />}
-                {!flies && moves.length > 0 && <AppIcon name="route" size={11} />}
-                {stays && <AppIcon name="key" size={11} />}
-                {acts > 0 && <i className="is-act" />}
-                {d.photos.length > 0 && <i className="is-photo" />}
-              </span>
-              <span className="jr-dn-amt num" aria-hidden="true">{d.cost.total > 0 ? kShort(d.cost.total) : ''}</span>
-              <span className="jr-dn-cost" aria-hidden="true">
-                {parts.map(p => <span key={p.id} style={{ flexGrow: p.value, background: p.color }} />)}
-              </span>
-            </button>
-          )
-        })}
-      </div>
-    </nav>
-  )
-}
 
 // ── one day ─────────────────────────────────────────────────────────────────
 
@@ -1001,18 +903,9 @@ export default function JourneyView({ travelId, variant = 'full', hero = true, d
   const openEntity = useEntityModal(st => st.openEntity)
   const [active, setActive] = useState<string | null>(null)
   const feedRef = useRef<HTMLDivElement>(null)
-  // the pinned day header and side column start under the pinned day strip, whose height depends on the trip
+  // the day windows (shared with every travel tab) fold into the app's top bar on
+  // wide screens; on phones the compact bar pins over the page (see --dn-h in journey.css)
   const rootRef = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    const root = rootRef.current
-    const nav = root?.querySelector<HTMLElement>(':scope > .jr-daynav')
-    if (!root || !nav) return
-    const set = () => root.style.setProperty('--dn-h', `${nav.offsetHeight}px`)
-    set()
-    const ro = new ResizeObserver(set)
-    ro.observe(nav)
-    return () => ro.disconnect()
-  })
   const fillRef = useRef<HTMLSpanElement>(null)
 
   const { travelQ, photosQ, loading, journey } = useJourney(travelId)
@@ -1135,7 +1028,7 @@ export default function JourneyView({ travelId, variant = 'full', hero = true, d
     <div ref={rootRef} className={variant === 'stream' ? 'jr jr--stream' : 'jr'}>
       {hero && <Hero travel={travel} journey={journey} />}
 
-      {dayNav && journey.days.length > 0 && <DayNav days={journey.days} active={active} max={journey.totals.maxDayCost} onJump={jump} />}
+      {dayNav && journey.days.length > 0 && <DayWindows travel={travel} travelId={travelId} mode="all" onPick={jump} scope={rootRef} />}
 
       {!hasContent ? (
         <EmptyState

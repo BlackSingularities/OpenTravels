@@ -25,9 +25,11 @@ import { t } from '../../i18n'
 import { MAIN } from '../../config/currency'
 
 /**
- * The strip of day windows shown at the top of every travel tab. The window is
- * always the same (weekday, date, weather, flags, city); what it holds depends
- * on the tab:
+ * The strip of day windows shown at the top of every travel tab and of /journey.
+ * The window is always the same (fixed width, weekday, date, weather, flags,
+ * city); what it holds depends on the tab, and so does the mark under each day
+ * of the compact bar it folds into once scrolled away (weather, the day's cost,
+ * its first ride, its photo count):
  *   all       — transports, activities, purchases, photos (Przegląd, Oś czasu, Podsumowanie)
  *   plan      — only the items of the generated plan, plus the weather when it is known
  *   transport — only transports
@@ -119,6 +121,8 @@ interface Props {
   onItem?: (id: string, date: string) => void
   /** pin a compact day bar at the top once the windows scroll away (default on) */
   pinned?: boolean
+  /** the bar shows only while this element (the trip's part of a longer page) is on screen */
+  scope?: React.RefObject<HTMLElement | null>
 }
 
 const byTime = (a: DayItem, b: DayItem) => {
@@ -163,6 +167,8 @@ function useTripDays(start?: string, end?: string): string[] {
   }, [start, end])
 }
 
+const kShort = (v: number) => (v >= 10000 ? `${Math.round(v / 1000)}k` : v >= 1000 ? `${(v / 1000).toFixed(1).replace('.', ',')}k` : String(Math.round(v)))
+
 const WD_SHORT = [t('nd'), t('pn'), t('wt'), t('śr'), t('cz'), t('pt'), t('sb')]
 
 const dayEl = (date: string) => document.getElementById(`day-${date}`) ?? document.getElementById(`tpv-day-${date}`)
@@ -178,6 +184,19 @@ function useScrolledPast(ref: React.RefObject<HTMLElement | null>) {
     return () => io.disconnect()
   }, [ref])
   return past
+}
+
+/** False once the element has scrolled out of view (no element: always true). */
+function useOnScreen(ref?: React.RefObject<HTMLElement | null>) {
+  const [on, setOn] = useState(true)
+  useEffect(() => {
+    const el = ref?.current
+    if (!el) return
+    const io = new IntersectionObserver(([e]) => setOn(e.isIntersecting), { rootMargin: '-64px 0px 0px 0px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [ref])
+  return on
 }
 
 /** The day whose section is under the top of the page (tabs laid out day by day). */
@@ -206,10 +225,11 @@ function useDayInView(dates: string[], enabled: boolean) {
   return active
 }
 
-export default function TripCalendar({ travel, travelId, photos: photosProp, mode = 'all', onPick, selected, onItem, pinned = true }: Props) {
+export default function TripCalendar({ travel, travelId, photos: photosProp, mode = 'all', onPick, selected, onItem, pinned = true, scope }: Props) {
   const openLightbox = useUIStore(s => s.openLightbox)
   const outerRef = useRef<HTMLDivElement>(null)
-  const scrolledPast = useScrolledPast(outerRef)
+  const inScope = useOnScreen(scope)
+  const scrolledPast = useScrolledPast(outerRef) && inScope
   const topSlot = useTopBarSlot()
   const palette = useChartPalette()
   const wants = {
@@ -425,6 +445,22 @@ export default function TripCalendar({ travel, travelId, photos: photosProp, mod
   }
   const cityColor = new Map<string, string>()
   for (const r of runs) if (r.city && !cityColor.has(r.city)) cityColor.set(r.city, palette.seriesAt(cityColor.size))
+  // what the compact bar says under each day, by tab
+  const miniMark = (d: string): React.ReactNode => {
+    if (mode === 'expenses') return costByDate[d] ? <span className="num">{kShort(costByDate[d])}</span> : null
+    if (mode === 'photos') {
+      const n = photos.filter(p => datePart(p.date) === d).length
+      return n ? <><Camera size={10} /><span className="num">{n}</span></> : null
+    }
+    if (mode === 'transport') {
+      const ride = (itemsByDate[d] ?? []).filter(i => i.type === 'transport').sort(byTime)[0]
+      if (!ride) return null
+      const Icon = getTransportIcon(ride.icon)
+      return <Icon size={12} />
+    }
+    const w = weatherByDate[d]
+    return w ? <><WeatherIcon code={w.icon} size={13} />{w.tempMax != null && <span className="num">{Math.round(w.tempMax)}°</span>}</> : null
+  }
   const miniNav = (
     <nav className={`tdw-mini${scrolledPast ? ' is-shown' : ''}${topSlot ? ' is-in-bar' : ''}`} aria-label={t('Dni podróży')} aria-hidden={!scrolledPast}>
       {runs.map((r, ri) => (
@@ -435,11 +471,13 @@ export default function TripCalendar({ travel, travelId, photos: photosProp, mod
             {r.days.map(d => {
               const busy = (itemsByDate[d]?.length ?? 0) + (photosByDate[d]?.length ?? 0) > 0
               const [y, m, dd] = d.split('-').map(Number)
+              const mark = miniMark(d)
               return (
                 <button key={d} type="button" tabIndex={scrolledPast ? 0 : -1}
                   className={`tdw-mini-day${d === activeDay ? ' is-active' : ''}${busy ? ' is-busy' : ''}${selected === d ? ' is-selected' : ''}`}
                   onClick={() => onPick?.(d)} title={`${dayNames[new Date(y, m - 1, dd).getDay()]}, ${dd} ${monthNames[m - 1]}${r.city ? ` · ${r.city}` : ''}`}>
-                  <span>{WD_SHORT[new Date(y, m - 1, dd).getDay()]}</span><b className="num">{dd}</b><i aria-hidden="true" />
+                  <span>{WD_SHORT[new Date(y, m - 1, dd).getDay()]}</span><b className="num">{dd}</b>
+                  <em className="tdw-mini-mark" aria-hidden="true">{mark}</em><i aria-hidden="true" />
                 </button>
               )
             })}

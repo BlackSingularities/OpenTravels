@@ -357,8 +357,8 @@
   .calendar-photo-more { width: calc(25% - 3px); }
   /* the same windows head every tab; there they are a compact strip that scrolls sideways */
   .trip-calendar-outer:not(.is-all) .trip-calendar-grid-enhanced { max-height: none; overflow-y: visible; align-items: stretch; }
-  .trip-calendar-outer:not(.is-all) .trip-calendar-day-enhanced { flex-basis: 204px; min-height: 0; }
-  .trip-calendar-outer.is-photos .trip-calendar-day-enhanced { flex-basis: 236px; }
+  /* one width everywhere (Przegląd, Oś czasu, /journey, every tab): the windows look the same */
+  .trip-calendar-day-enhanced { width: 222px; min-width: 222px; max-width: 222px; }
   .trip-calendar-day-enhanced.is-pickable {
     font: inherit; color: inherit; text-align: left; cursor: pointer;
     border: 0;
@@ -378,7 +378,6 @@
   .trip-calendar-outer.is-photos .trip-calendar-day-photos { flex-wrap: wrap; }
   @media (max-width: 767px) {
     .trip-calendar-outer:not(.is-all) .trip-calendar-grid-enhanced { flex-direction: row; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: var(--s-2); }
-    .trip-calendar-outer:not(.is-all) .trip-calendar-day-enhanced { flex: 0 0 76%; width: auto; }
   }
   /* ── compact windows: tight rows, thin scrollbars (header keeps its original layout) ── */
   .trip-calendar-grid-enhanced { gap: 8px; scrollbar-width: thin; }
@@ -442,6 +441,10 @@
   }
   .tdw-mini-day span { font-size: 10px; color: var(--ink-3); line-height: 1.2; }
   .tdw-mini-day b { font-size: var(--fs-md); font-weight: 750; font-stretch: var(--stretch-narrow); line-height: 1.05; }
+  /* the tab's word on the day: weather, cost, first ride or photo count */
+  .tdw-mini-mark { display: inline-flex; align-items: center; justify-content: center; gap: 2px; height: 13px; font-style: normal; font-size: 9px; font-weight: 650; color: var(--ink-3); line-height: 1; white-space: nowrap; }
+  .tdw-mini-mark:empty { display: none; }
+  .tdw-mini-day.is-active .tdw-mini-mark { color: var(--ink-4); }
   .tdw-mini-day i { width: 4px; height: 4px; margin-top: 2px; border-radius: 50%; background: transparent; }
   .tdw-mini-day.is-busy i { background: var(--copper); }
   .tdw-mini-day:hover { background: var(--surface-2); }
