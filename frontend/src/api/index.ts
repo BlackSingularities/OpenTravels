@@ -9,8 +9,8 @@ export const photosApi = {
   /** Everything the file knows about itself (EXIF, format, GPS) — uploads and NAS alike. */
   exif: (id: string) => client.get(`/photos/${encodeURIComponent(id)}/exif`).then(r => r.data),
   /** The record the photo is tied to and the trip's records close to its moment. */
-  links: (id: string) =>
-    client.get<import('../types/photoLinks').PhotoLinks>(`/photos/${encodeURIComponent(id)}/links`).then(r => r.data),
+  links: (id: string, all = false) =>
+    client.get<import('../types/photoLinks').PhotoLinks>(`/photos/${encodeURIComponent(id)}/links`, { params: all ? { all: 1 } : undefined }).then(r => r.data),
   /** Photos with a place taken up to `minutes` before/after this one (times computed by the server). */
   nearbyGps: (id: string, minutes = 30) =>
     client.get<import('../types/nearbyGps').NearbyGpsResponse>(`/photos/${encodeURIComponent(id)}/nearby-gps`, { params: { minutes } }).then(r => r.data),

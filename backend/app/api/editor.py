@@ -714,15 +714,25 @@ async def link_photo(
     current_user: User = Depends(get_current_user),
 ):
     """Tie a photo (upload or NAS item) to one activity, purchase, flight, ride or
-    car trip — ``{"kind": null}`` unties it. The id goes into the record's ``photos``."""
+    car trip — ``{"kind": null}`` unties it. The id goes into the record's ``photos``.
+    An activity whose hours miss the photo's moment is widened to it (``stretch``
+    in the answer; ``{"stretch": false}`` keeps the hours)."""
     from ..services import photo_links
+    from ..services.data_service import get_data_service
     kind, record_id = body.get("kind"), body.get("id")
     if kind and (kind not in photo_links.TABLES or not record_id):
         raise HTTPException(400, "Nieznany rodzaj wpisu")
-    ok = photo_links.link(get_effective_user_id(current_user.id), photo_id, kind or None, record_id)
+    uid = get_effective_user_id(current_user.id)
+    ok = photo_links.link(uid, photo_id, kind or None, record_id)
     if not ok:
         raise HTTPException(404, "Record not found")
-    return {"ok": True, "linked": photo_links.linked(get_effective_user_id(current_user.id), photo_id)}
+    grown = None
+    if kind == "activity" and body.get("stretch", True) is not False:
+        ds = get_data_service(current_user.id)
+        photo = photo_links.load_photo(uid, ds, photo_id)
+        if photo:
+            grown = photo_links.stretch_to_photo(uid, ds, photo, record_id)
+    return {"ok": True, "linked": photo_links.linked(uid, photo_id), "stretch": grown}
 
 
 @router.delete("/photos/{photo_id}")

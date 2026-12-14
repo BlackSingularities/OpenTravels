@@ -34,6 +34,7 @@ interface ExpenseForm {
   kind: Kind
   date: string
   time: string
+  endTime: string
   name: string
   category: string
   subcategory: string
@@ -61,6 +62,7 @@ const emptyForm = (kind: Kind): ExpenseForm => ({
   kind,
   date: '',
   time: '',
+  endTime: '',
   name: '',
   category: kind === 'activity' ? 'Atrakcja' : 'Inne',
   subcategory: '',
@@ -199,6 +201,7 @@ export default function StepExpenses({ travelId, tripStart }: StepExpensesProps)
       kind: item.kind,
       date: item.date ?? '',
       time: item.time ?? '',
+      endTime: item.endTime ?? '',
       name: item.name ?? '',
       category: item.kind === 'purchase'
         ? purchaseCategoryLabel(item.category) || 'Inne'
@@ -324,6 +327,7 @@ export default function StepExpenses({ travelId, tripStart }: StepExpensesProps)
       kind: form.kind,
       date: form.date,
       time: form.time || undefined,
+      endTime: form.kind === 'activity' && form.time && form.endTime ? form.endTime : null,
       name: form.name.trim(),
       category: form.category,
       location: form.location || undefined,
@@ -438,7 +442,7 @@ export default function StepExpenses({ travelId, tripStart }: StepExpensesProps)
           return <EdRow key={item.id} tone={item.kind}
             media={item.thumbnailPath || item.imagePath ? <MediaImage sources={[item.thumbnailPath, item.imagePath]} alt="" loading="lazy" /> : undefined}
             icon={item.kind === 'activity' ? <Ticket size={20} /> : <ShoppingBag size={20} />}
-            time={item.time ?? ''}
+            time={item.time ? `${item.time.slice(0, 5)}${item.endTime ? `–${item.endTime.slice(0, 5)}` : ''}` : ''}
             title={item.name || t('Bez nazwy')}
             meta={[
               t(item.kind === 'purchase' ? purchaseCategoryLabel(item.category) : item.category ?? ''),
@@ -499,6 +503,13 @@ export default function StepExpenses({ travelId, tripStart }: StepExpensesProps)
               <label>{t('Godzina')}</label>
               <input type="time" value={form.time} onChange={e => setF('time', e.target.value)} />
             </div>
+            {form.kind === 'activity' && (
+              <div className="field">
+                <label>{t('Do')}</label>
+                <input type="time" value={form.endTime} onChange={e => setF('endTime', e.target.value)} disabled={!form.time}
+                  title={form.time ? undefined : t('Najpierw podaj godzinę rozpoczęcia')} />
+              </div>
+            )}
           </div>
 
           <div className="field">

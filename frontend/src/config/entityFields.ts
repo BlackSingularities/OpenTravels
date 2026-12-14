@@ -317,6 +317,7 @@ const timelineFields: FieldDef[] = [
     group: t('Podstawowe'),
     when: isActivity,
   },
+  { key: 'endTime', label: t('Do'), kind: 'time', group: t('Podstawowe'), when: isActivity },
   { key: 'address', label: t('Adres'), kind: 'text', group: t('Lokalizacja'), when: isActivity },
   { key: 'paymentMethod', label: t('Metoda płatności'), kind: 'select', options: PAYMENT_METHODS, group: t('Koszt'), when: isActivity },
   { key: 'sharedCost', label: t('Koszt wspólny z transportem'), kind: 'checkbox', group: t('Koszt'), when: isActivity },

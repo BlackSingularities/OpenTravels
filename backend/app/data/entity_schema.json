@@ -1,6 +1,6 @@
 {
  "generatedFrom": "frontend/src/config/entityFields.ts + constants.ts",
- "sourceHash": "3f7b7008a61c2cd528d81245fe117de752cab76c22bffc65ef65598531a5e9c4",
+ "sourceHash": "04b7298828d7811ed1eb1f6817127523220d644a83568ad7cfb2343d3a6689af",
  "sections": {
   "travel": {
    "label": "Podróż",
@@ -1098,6 +1098,13 @@
       "Fast Food",
       "Bar"
      ],
+     "onlyWhen": "kind != \"purchase\""
+    },
+    {
+     "key": "endTime",
+     "label": "Do",
+     "kind": "time",
+     "group": "Podstawowe",
      "onlyWhen": "kind != \"purchase\""
     },
     {

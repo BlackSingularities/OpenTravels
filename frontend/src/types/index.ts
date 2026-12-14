@@ -428,6 +428,8 @@ export interface ExpenseItem {
   coordinates?: Coordinates
   date: string
   time?: string
+  /** Activities: end hour "HH:MM" on `date` (earlier than `time` = past midnight). */
+  endTime?: string
   price?: number
   currency?: string
   pricePln?: number

@@ -211,6 +211,17 @@
   .pm-note { margin: 0; font-size: var(--fs-xs); color: var(--ink-3); line-height: 1.45; }
   .pm-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px; }
   .pm-links > .pm-note { grid-column: 1 / -1; }
+  .pm-link-text .pm-link-grow, .pm-note.pm-link-grow { color: var(--copper-ink); }
+  .pm-place-name { margin-top: 8px; }
+  .pm-place-row { display: flex; gap: 8px; }
+  .pm-place-row > input { flex: 1; min-width: 0; }
+  .pm-place-row > .btn-secondary { flex: none; white-space: nowrap; }
+  .pm-link-search { display: grid; gap: 6px; margin-top: 8px; }
+  .pm-link-search > input {
+    width: 100%; padding: 7px 10px; border-radius: var(--r-md); border: 1px solid var(--rule);
+    background: var(--surface); color: var(--ink); font: inherit; font-size: var(--fs-sm);
+  }
+  .pm-link-search > input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
   .pm-link {
     display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px;
     padding: 8px 10px; border-radius: var(--r-md); border: 1px solid var(--rule);

@@ -62,3 +62,60 @@ def test_link_moves_the_photo_between_records(client: TestClient, admin_token: s
 
     assert client.put("/api/editor/photos/lib:abc/link", json={"kind": "stay", "id": "x"}, headers=headers).status_code == 400
     assert client.put("/api/editor/photos/lib:abc/link", json={"kind": "activity", "id": "nope"}, headers=headers).status_code == 404
+
+
+def _bkk(**kw) -> dict:
+    base = {"id": "m1", "kind": "activity", "travelId": "t1", "name": "Muzeum", "date": "2025-07-30",
+            "timezone": "Asia/Bangkok", "coordinates": [13.75, 100.5]}
+    return {**base, **kw}
+
+
+def test_stretch_moves_the_end_to_the_photo_in_the_place_zone():
+    from app.services.photo_location_hints import photo_moment
+    # 07:30 Polish (CEST) = 05:30Z = 12:30 in Bangkok, the visit is 10:00–11:00 there
+    moment, _, _ = photo_moment(nas("2025-07-30T07:30:00"))
+    assert photo_links.stretch(_bkk(time="10:00", endTime="11:00"), moment) == {"endTime": "12:30"}
+    # 03:00 Polish = 08:00 in Bangkok → the start moves back, the old start becomes the end
+    early, _, _ = photo_moment(nas("2025-07-30T03:00:00"))
+    assert photo_links.stretch(_bkk(time="10:00"), early) == {"time": "08:00", "endTime": "10:00"}
+    assert photo_links.stretch(_bkk(time="10:00", endTime="11:00"), early) == {"time": "08:00"}
+    # inside, another day, a purchase or no hour → nothing changes
+    inside, _, _ = photo_moment(nas("2025-07-30T05:30:00"))
+    assert photo_links.stretch(_bkk(time="10:00", endTime="11:00"), inside) is None
+    other_day, _, _ = photo_moment(nas("2025-07-31T07:30:00"))
+    assert photo_links.stretch(_bkk(time="10:00"), other_day) is None
+    assert photo_links.stretch(_bkk(time="10:00", kind="purchase"), moment) is None
+    assert photo_links.stretch(_bkk(), moment) is None
+
+
+def test_candidates_carry_the_stretch_and_the_whole_trip_on_request(client: TestClient):
+    near = _bkk(time="10:00", endTime="11:00")
+    far = _bkk(id="m2", name="Świątynia", date="2025-08-03", time="09:00")
+    out = photo_links.candidates(FakeDS(expense_items=[near, far]), nas("2025-07-30T07:30:00"))
+    assert [c["id"] for c in out] == ["m1"]
+    assert out[0]["stretch"] == {"endTime": "12:30"} and out[0]["near"]
+    everything = photo_links.candidates(FakeDS(expense_items=[near, far]), nas("2025-07-30T07:30:00"), everything=True)
+    assert [c["id"] for c in everything] == ["m1", "m2"]
+    assert everything[1]["near"] is False and "stretch" not in everything[1]
+
+
+def test_link_widens_the_activity_hours(client: TestClient, admin_token: str):
+    headers = {"Authorization": f"Bearer {admin_token}"}
+    uid = client.get("/api/auth/me", headers=headers).json()["id"]
+    travel = svc.create_travel(uid, {"name": "Turyn", "startDate": "2023-08-18", "endDate": "2023-08-19"})
+    act = svc.create_expense_item(uid, travel, {"kind": "activity", "name": "Museo Egizio", "date": "2023-08-18",
+                                                "time": "11:00", "endTime": "13:00", "timezone": "Europe/Rome"})
+    from app.database import db
+    import json as _json
+    with db() as c:
+        c.execute("INSERT INTO photos (id, user_id, travel_id, data) VALUES (?, ?, ?, ?)",
+                  ("ph-turyn", uid, travel, _json.dumps({"id": "ph-turyn", "travelId": travel, "date": "2023-08-18",
+                                                          "time": "14:33:24", "camera": "samsung SM-G998B",
+                                                          "timezone": "Europe/Rome"})))
+    links = client.get("/api/photos/ph-turyn/links?all=1", headers=headers).json()
+    museum = next(c for c in links["candidates"] if c["id"] == act)
+    assert museum["stretch"] == {"endTime": "14:34"}
+    r = client.put("/api/editor/photos/ph-turyn/link", json={"kind": "activity", "id": act}, headers=headers)
+    assert r.json()["stretch"] == {"endTime": "14:34"}
+    items = {i["id"]: i for i in client.get(f"/api/travels/{travel}/expense-items", headers=headers).json()}
+    assert items[act]["time"] == "11:00" and items[act]["endTime"] == "14:34"

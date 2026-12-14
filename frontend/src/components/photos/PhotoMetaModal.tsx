@@ -15,6 +15,7 @@ import { libraryApi } from '../../api/library'
 import { parseCoordInput } from '../../config/constants'
 import { imgUrl } from '../../utils/imageUrl'
 import { coordsToString } from '../../utils/photoCoords'
+import { reverseGeocode } from '../../utils/geocode'
 import LocationPicker from '../ui/LocationPicker'
 import EditorModal from '../ui/EditorModal'
 import MediaImage from '../ui/MediaImage'
@@ -227,50 +228,107 @@ const LINK_LABEL: Record<PhotoLinkKind, string> = {
 
 function when(c: PhotoLinkCandidate): string {
   if (c.inProgress) return t('w trakcie')
-  if (c.deltaMinutes == null) return t('tego dnia')
+  if (c.deltaMinutes == null) return c.near === false ? '' : t('tego dnia')
   const a = Math.abs(c.deltaMinutes)
+  if (a >= 24 * 60) return c.deltaMinutes > 0 ? t('{n} dni po zdjęciu', { n: Math.round(a / 1440) }) : t('{n} dni przed zdjęciem', { n: Math.round(a / 1440) })
   const txt = a < 60 ? `${a} min` : `${Math.floor(a / 60)} h${a % 60 ? ` ${a % 60} min` : ''}`
   return c.deltaMinutes > 0 ? t('{txt} po zdjęciu', { txt }) : t('{txt} przed zdjęciem', { txt })
 }
 
-function LinkPicker({ data, loading, value, onChange }: {
-  data?: PhotoLinks; loading: boolean; value: string | null; onChange: (key: string | null) => void
-}) {
-  const list = data?.candidates ?? []
-  // a link to a record that is no longer close in time still shows as chosen
-  const known = new Set(list.map(c => `${c.kind}:${c.id}`))
-  const stray = (data?.linked ?? []).filter(l => !known.has(`${l.kind}:${l.id}`))
-  if (loading) return <p className="pm-note">{t('Szukam, co działo się w tym czasie…')}</p>
+function stretchLabel(c: PhotoLinkCandidate): string | null {
+  const st = c.stretch
+  if (!st) return null
+  if (st.time) return t('początek przesunie się na {time}', { time: st.time })
+  if (st.endTime) return t('koniec przesunie się na {time}', { time: st.endTime })
+  return null
+}
+
+function LinkOption({ c, on, onPick }: { c: PhotoLinkCandidate; on: boolean; onPick: () => void }) {
+  const time = c.at.length > 10 ? `${c.at.slice(11, 16)}${c.until ? `–${c.until}` : ''}` : ''
+  const day = !c.near ? formatDate(c.at.slice(0, 10), 'd MMM') : ''
+  const grow = stretchLabel(c)
   return (
-    <div className="pm-links" role="radiogroup" aria-label={t('Powiązanie zdjęcia')}>
-      <button type="button" role="radio" aria-checked={value === null} className={`pm-link${value === null ? ' is-on' : ''}`} onClick={() => onChange(null)}>
-        <span className="pm-link-icon"><AppIcon name="minus" size={15} /></span>
-        <span className="pm-link-text"><b>{t('Bez powiązania')}</b><small>{t('Zdjęcie zostaje tylko w dniu podróży')}</small></span>
-      </button>
-      {stray.map(l => (
-        <button key={`${l.kind}:${l.id}`} type="button" role="radio" aria-checked={value === `${l.kind}:${l.id}`}
-          className={`pm-link${value === `${l.kind}:${l.id}` ? ' is-on' : ''}`} onClick={() => onChange(`${l.kind}:${l.id}`)}>
-          <span className="pm-link-icon"><AppIcon name={LINK_ICON[l.kind]} size={15} /></span>
-          <span className="pm-link-text"><b>{LINK_LABEL[l.kind]}</b><small>{t('obecne powiązanie')}</small></span>
+    <button type="button" role="radio" aria-checked={on}
+      className={`pm-link${on ? ' is-on' : ''}${c.inProgress ? ' is-now' : ''}`} onClick={onPick}
+      title={grow ?? undefined}>
+      <span className="pm-link-icon"><AppIcon name={LINK_ICON[c.kind]} size={15} /></span>
+      <span className="pm-link-text">
+        <b>{c.title || LINK_LABEL[c.kind]}</b>
+        <small>{[LINK_LABEL[c.kind], c.detail, day, time].filter(Boolean).join(' · ')}</small>
+        {grow && <small className="pm-link-grow">{grow}</small>}
+      </span>
+      <em className="pm-link-when">{when(c)}</em>
+    </button>
+  )
+}
+
+const norm = (s: string) => s.toLocaleLowerCase(locale).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+
+function LinkPicker({ photoId, data, loading, value, onChange }: {
+  photoId: string; data?: PhotoLinks; loading: boolean; value: string | null; onChange: (key: string | null) => void
+}) {
+  const [query, setQuery] = useState('')
+  const [searching, setSearching] = useState(false)
+  // the whole trip, asked for only once someone starts looking
+  const allQ = useQuery<PhotoLinks>({
+    queryKey: ['photos', photoId, 'links', 'all'],
+    queryFn: () => photosApi.links(photoId, true),
+    enabled: searching,
+    staleTime: 60 * 1000,
+    retry: false,
+  })
+  const list = data?.candidates ?? []
+  const nearKeys = new Set(list.map(c => `${c.kind}:${c.id}`))
+  const others = (allQ.data?.candidates ?? []).filter(c => !nearKeys.has(`${c.kind}:${c.id}`))
+  const byKey = new Map(others.map(c => [`${c.kind}:${c.id}`, c]))
+  // the chosen record from the search stays visible above the list
+  const picked = value && !nearKeys.has(value) ? byKey.get(value) : undefined
+  const known = new Set([...nearKeys, ...(picked ? [value as string] : [])])
+  const stray = (data?.linked ?? []).filter(l => !known.has(`${l.kind}:${l.id}`))
+  const q = norm(query.trim())
+  const found = q ? others.filter(c => `${c.kind}:${c.id}` !== value && norm(`${c.title} ${c.detail} ${LINK_LABEL[c.kind]}`).includes(q)).slice(0, 12) : []
+  if (loading) return <p className="pm-note">{t('Szukam, co działo się w tym czasie…')}</p>
+  const pickedNote = (() => {
+    const c = picked ?? list.find(x => `${x.kind}:${x.id}` === value)
+    return c ? stretchLabel(c) : null
+  })()
+  return (
+    <>
+      <div className="pm-links" role="radiogroup" aria-label={t('Powiązanie zdjęcia')}>
+        <button type="button" role="radio" aria-checked={value === null} className={`pm-link${value === null ? ' is-on' : ''}`} onClick={() => onChange(null)}>
+          <span className="pm-link-icon"><AppIcon name="minus" size={15} /></span>
+          <span className="pm-link-text"><b>{t('Bez powiązania')}</b><small>{t('Zdjęcie zostaje tylko w dniu podróży')}</small></span>
         </button>
-      ))}
-      {list.map(c => {
-        const key = `${c.kind}:${c.id}`
-        const time = c.at.length > 10 ? `${c.at.slice(11, 16)}${c.until ? `–${c.until}` : ''}` : ''
-        return (
-          <button key={key} type="button" role="radio" aria-checked={value === key}
-            className={`pm-link${value === key ? ' is-on' : ''}${c.inProgress ? ' is-now' : ''}`} onClick={() => onChange(key)}>
-            <span className="pm-link-icon"><AppIcon name={LINK_ICON[c.kind]} size={15} /></span>
-            <span className="pm-link-text">
-              <b>{c.title || LINK_LABEL[c.kind]}</b>
-              <small>{[LINK_LABEL[c.kind], c.detail, time].filter(Boolean).join(' · ')}</small>
-            </span>
-            <em className="pm-link-when">{when(c)}</em>
+        {stray.map(l => (
+          <button key={`${l.kind}:${l.id}`} type="button" role="radio" aria-checked={value === `${l.kind}:${l.id}`}
+            className={`pm-link${value === `${l.kind}:${l.id}` ? ' is-on' : ''}`} onClick={() => onChange(`${l.kind}:${l.id}`)}>
+            <span className="pm-link-icon"><AppIcon name={LINK_ICON[l.kind]} size={15} /></span>
+            <span className="pm-link-text"><b>{LINK_LABEL[l.kind]}</b><small>{t('obecne powiązanie')}</small></span>
           </button>
-        )
-      })}
-      {!list.length && !stray.length && <p className="pm-note">{t('W pobliżu tego momentu podróż nie ma aktywności, zakupów ani przejazdów.')}</p>}
-    </div>
+        ))}
+        {picked && <LinkOption c={picked} on onPick={() => onChange(value)} />}
+        {list.map(c => {
+          const key = `${c.kind}:${c.id}`
+          return <LinkOption key={key} c={c} on={value === key} onPick={() => onChange(key)} />
+        })}
+        {!list.length && !stray.length && !picked && <p className="pm-note">{t('W pobliżu tego momentu podróż nie ma aktywności, zakupów ani przejazdów.')}</p>}
+      </div>
+      {pickedNote && <p className="pm-note pm-link-grow">{t('Zdjęcie jest spoza godzin tej aktywności: po zapisaniu {what}.', { what: pickedNote })}</p>}
+      <div className="pm-link-search">
+        <input type="search" value={query} placeholder={t('Szukaj innej aktywności, zakupu albo przejazdu w tej podróży…')}
+          onFocus={() => setSearching(true)} onChange={e => { setSearching(true); setQuery(e.target.value) }} />
+        {q && (
+          <div className="pm-links" role="radiogroup" aria-label={t('Wyniki wyszukiwania')}>
+            {allQ.isLoading && <p className="pm-note">{t('Wczytywanie…')}</p>}
+            {found.map(c => {
+              const key = `${c.kind}:${c.id}`
+              return <LinkOption key={key} c={c} on={value === key} onPick={() => { onChange(key); setQuery('') }} />
+            })}
+            {!allQ.isLoading && !found.length && <p className="pm-note">{t('Nic takiego w tej podróży.')}</p>}
+          </div>
+        )}
+      </div>
+    </>
   )
 }
 
@@ -312,6 +370,20 @@ export default function PhotoMetaModal({
   const set = <K extends keyof PhotoMetaForm>(k: K, v: PhotoMetaForm[K]) =>
     setForm(p => ({ ...p, [k]: v }))
 
+  // A place set by coordinates alone gets its name from reverse geocoding —
+  // unless the person typed a name themselves (then only on request).
+  const nameTouched = useRef(false)
+  const [naming, setNaming] = useState(false)
+  const fillName = async (coords: string, force = false) => {
+    if (!force && nameTouched.current) return
+    const c = parseCoordInput(coords)
+    if (!c) return
+    setNaming(true)
+    const name = await reverseGeocode(c[0], c[1])
+    setNaming(false)
+    if (name) { set('location', name); if (force) nameTouched.current = false }
+  }
+
   const isVideo = photo.mediaType === 'video'
   // A frame linked from the NAS: the file itself is read-only, so only the
   // place it was taken (and its name) can be set — everything else comes from
@@ -339,6 +411,7 @@ export default function PhotoMetaModal({
     const [kind, id] = link ? link.split(':') as [PhotoLinkKind, string] : [null, undefined]
     await editorApi.linkPhoto(photo.id, kind, id)
     qc.invalidateQueries({ queryKey: ['photos', photo.id, 'links'] })
+    qc.invalidateQueries({ queryKey: ['photos', photo.id, 'links', 'all'] })
     if (photo.travelId) {
       qc.invalidateQueries({ queryKey: queryKeys.travels.expenseItems(photo.travelId) })
       qc.invalidateQueries({ queryKey: queryKeys.travels.transport(photo.travelId) })
@@ -422,7 +495,7 @@ export default function PhotoMetaModal({
         <section className="pm-section">
           <div className="editor-modal-section-label">{t('Powiązanie')}</div>
           <p className="pm-note">{t('Zdjęcie przypięte do aktywności, zakupu albo przejazdu pokazuje się też przy tym wpisie.')}</p>
-          <LinkPicker data={linksQ.data} loading={linksQ.isLoading} value={chosenLink} onChange={setLink} />
+          <LinkPicker photoId={photo.id} data={linksQ.data} loading={linksQ.isLoading} value={chosenLink} onChange={setLink} />
         </section>
 
         <section className="pm-section">
@@ -430,16 +503,28 @@ export default function PhotoMetaModal({
           <LocationPicker
             label={isVideo ? t('Miejsce nagrania') : t('Miejsce zdjęcia')}
             coordinates={form.coordinates}
-            address={form.location}
+            placeholder={t('Nazwa miejsca, adres albo współrzędne (np. 52.2297,21.0122)')}
             onChange={(coords, addr) => {
               set('coordinates', coords)
               if (addr) set('location', addr)
+              else if (coords) fillName(coords)
             }}
           />
+          <div className="field pm-place-name">
+            <label>{t('Nazwa miejsca')}</label>
+            <div className="pm-place-row">
+              <input type="text" value={form.location} onChange={e => { nameTouched.current = true; set('location', e.target.value) }}
+                placeholder={t('np. Museo Egizio, Turyn')} />
+              <button type="button" className="btn-secondary" disabled={!parseCoordInput(form.coordinates) || naming}
+                onClick={() => fillName(form.coordinates, true)} title={t('Odczytaj nazwę miejsca ze współrzędnych')}>
+                {naming ? t('Szukam…') : t('Nazwa z mapy')}
+              </button>
+            </div>
+          </div>
           <StayHints travelId={photo.travelId} date={isLibrary ? photo.date : form.date} coordinates={form.coordinates}
             onPick={(coords, label) => { if (coords) set('coordinates', coords); set('location', label) }} />
           <NearbyGpsPhotos photoId={photo.id} coordinates={form.coordinates}
-            onPick={(coords, label) => { set('coordinates', coords); if (label) set('location', label) }} />
+            onPick={(coords, label) => { set('coordinates', coords); if (label) set('location', label); else fillName(coords) }} />
           {isLibrary && (
             <p className="pm-note">
               {photo.gpsSource === 'exif'

@@ -6,6 +6,7 @@ import { MAP_PROVIDERS, DEFAULT_MAP_PROVIDER } from '../../config/mapProviders'
 import client from '../../api/client'
 import { Map } from '../icons/symbols'
 import { t } from '../../i18n'
+import { reverseGeocode } from '../../utils/geocode'
 
 const locationPin = pinIcon('pin', 'var(--copper)')
 
@@ -47,16 +48,7 @@ function extractCoords(raw: string): [number, number] | null {
   return null
 }
 
-// Geocoding goes through the backend proxy (/api/geocode/*): one server-side
-// User-Agent, shared rate limit and on-disk cache — never call Nominatim directly.
-async function reverseGeocode(lat: number, lon: number): Promise<string | undefined> {
-  try {
-    const { data } = await client.get('/geocode/reverse', { params: { lat, lon } })
-    return (data?.display_name as string) || undefined
-  } catch {
-    return undefined
-  }
-}
+// Geocoding goes through the backend proxy (/api/geocode/*) — see utils/geocode.ts.
 
 async function forwardGeocode(query: string): Promise<GeoResult[]> {
   try {

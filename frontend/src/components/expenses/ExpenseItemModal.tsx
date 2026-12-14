@@ -157,7 +157,7 @@ export function ExpenseItemModal({ item, onClose, onDelete }: { item: any; onClo
               {item.date && (
                 <div className="expense-modal-field">
                   <div className="expense-modal-field-label"><Calendar size={12} />{t('Data')}</div>
-                  <div className="expense-modal-field-value">{formatDate(item.date)}</div>
+                  <div className="expense-modal-field-value">{formatDate(item.date)}{item.time ? ` · ${item.time.slice(0, 5)}${item.endTime ? `–${item.endTime.slice(0, 5)}` : ''}` : ''}</div>
                 </div>
               )}
               {item.location && (

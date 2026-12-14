@@ -153,13 +153,7 @@ async def get_nearby_gps_photos(
     ds = get_data_service(current_user.id)
 
     def build():
-        if photo_id.startswith("lib:"):
-            photo = lib.get_item(uid, photo_id)
-            if photo:
-                photo.pop("path", None)
-                photo.pop("mtime", None)
-        else:
-            photo = next(({**p, "source": SOURCE_UPLOAD} for p in ds.photos if p.get("id") == photo_id), None)
+        photo = photo_links.load_photo(uid, ds, photo_id)
         if not photo:
             raise HTTPException(404, "Photo not found")
         return nearby_gps_photos(uid, ds, photo, minutes)
@@ -167,23 +161,23 @@ async def get_nearby_gps_photos(
 
 
 @router.get("/{photo_id}/links")
-async def get_photo_links(photo_id: str, current_user: User = Depends(get_current_user)):
+async def get_photo_links(
+    photo_id: str,
+    all: bool = Query(False, description="also the trip's other records, for a search by name"),
+    current_user: User = Depends(get_current_user),
+):
     """The record the photo is tied to (if any) and the trip's records close to
-    its moment — a leg in progress first — to tie it to one of them."""
+    its moment — a leg in progress first. With ``all`` the rest of the trip
+    follows (``near: false``); an activity whose hours miss the photo carries
+    ``stretch``, the hours it gets when linked."""
     uid = get_effective_user_id(current_user.id)
     ds = get_data_service(current_user.id)
 
     def build():
-        if photo_id.startswith("lib:"):
-            photo = lib.get_item(uid, photo_id)
-            if photo:
-                photo.pop("path", None)
-                photo.pop("mtime", None)
-        else:
-            photo = next(({**p, "source": SOURCE_UPLOAD} for p in ds.photos if p.get("id") == photo_id), None)
+        photo = photo_links.load_photo(uid, ds, photo_id)
         if not photo:
             raise HTTPException(404, "Photo not found")
-        return {"linked": photo_links.linked(uid, photo_id), "candidates": photo_links.candidates(ds, photo)}
+        return {"linked": photo_links.linked(uid, photo_id), "candidates": photo_links.candidates(ds, photo, everything=all)}
     return await run_in_threadpool(build)
 
 

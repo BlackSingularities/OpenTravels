@@ -13,8 +13,8 @@ local time in its own zone.
 from __future__ import annotations
 
 import json
-from datetime import timedelta
-from typing import Any, Dict, List, Optional
+from datetime import datetime, timedelta
+from typing import Any, Dict, List, Optional, Tuple
 
 from ..database import db
 from .derived_fields import _as_coord, _tz_for
@@ -60,11 +60,57 @@ def _kind(table: str, rec: dict) -> str:
     return {"flights": "flight", "car_trips": "carTrip", "other_transports": "transport"}[table]
 
 
-def candidates(ds, photo: Dict[str, Any]) -> List[Dict[str, Any]]:
+def _activity_span(item: dict) -> Tuple[Optional[datetime], Optional[datetime], Optional[str]]:
+    """(start, end) in UTC and the zone of an activity or purchase. ``endTime``
+    earlier than ``time`` means past midnight; ``duration`` (minutes) is the old way."""
+    date, time = (item.get("date") or "")[:10], item.get("time") or ""
+    tz = item.get("timezone") or _tz_for(_as_coord(item.get("coordinates")))
+    if not date:
+        return None, None, tz
+    start = to_utc(_parse_naive(f"{date}T{time}" if time else f"{date}T12:00"), tz)
+    end = None
+    if start and time and item.get("endTime"):
+        end = to_utc(_parse_naive(f"{date}T{item['endTime']}"), tz)
+        if end and end < start:
+            end += timedelta(days=1)
+    if start and not end and _minutes(item.get("duration")):
+        end = start + timedelta(minutes=_minutes(item.get("duration")))
+    return start, end, tz
+
+
+def stretch(item: dict, moment: datetime) -> Optional[Dict[str, str]]:
+    """How an activity's hours change so that they cover the photo's moment:
+    ``{"time": "HH:MM"}`` (earlier start) or ``{"endTime": "HH:MM"}`` (later
+    end); None when it already covers it, is a purchase, has no hour, or the
+    photo is from another day at that place. The moment is the one the server
+    computed for the photo (``photo_moment``), read in the activity's zone."""
+    if item.get("kind") != "activity" or not item.get("time") or not item.get("date"):
+        return None
+    start, end, tz = _activity_span(item)
+    if not start:
+        return None
+    end = end or start
+    if start <= moment <= end:
+        return None
+    local = _local_label(moment, tz)
+    if local[:10] != (item.get("date") or "")[:10]:
+        return None
+    if moment < start:
+        out = {"time": local[11:16]}
+        if not item.get("endTime"):
+            out["endTime"] = _local_label(end, tz)[11:16]
+        return out
+    # round the end up to the next minute so the photo's seconds are inside
+    up = moment + timedelta(seconds=59)
+    return {"endTime": _local_label(up, tz)[11:16]}
+
+
+def candidates(ds, photo: Dict[str, Any], everything: bool = False) -> List[Dict[str, Any]]:
     """Records of the photo's trip close to its moment, the best first: a leg
-    in progress, then everything else by distance in time."""
+    in progress, then everything else by distance in time. ``everything`` also
+    returns the trip's other records (``near: False``) for a search by name."""
     moment, day_only, _ = photo_moment(photo)
-    if moment is None:
+    if moment is None and not everything:
         return []
     travel_id = photo.get("travelId")
     out: List[Dict[str, Any]] = []
@@ -72,13 +118,17 @@ def candidates(ds, photo: Dict[str, Any]) -> List[Dict[str, Any]]:
     def same_trip(rec: dict) -> bool:
         return not travel_id or rec.get("travelId") == travel_id
 
-    def add(kind: str, rec: dict, title: str, detail: str, start, end, tz):
+    def add(kind: str, rec: dict, title: str, detail: str, start, end, tz, extra: Optional[dict] = None):
         if start is None:
             return
-        in_progress = bool(end and start <= moment <= end)
-        ref = start if not end or moment < start else (end if moment > end else moment)
-        delta = round((ref - moment).total_seconds() / 60)
-        if not in_progress and abs(ref - moment) > WINDOW:
+        if moment is None:
+            near, in_progress, delta = False, False, None
+        else:
+            in_progress = bool(end and start <= moment <= end)
+            ref = start if not end or moment < start else (end if moment > end else moment)
+            delta = 0 if in_progress else round((ref - moment).total_seconds() / 60)
+            near = in_progress or abs(ref - moment) <= WINDOW
+        if not near and not everything:
             return
         out.append({
             "kind": kind,
@@ -88,7 +138,9 @@ def candidates(ds, photo: Dict[str, Any]) -> List[Dict[str, Any]]:
             "at": _local_label(start, tz),
             "until": _local_label(end, tz)[11:] if end else None,
             "inProgress": in_progress,
-            "deltaMinutes": 0 if in_progress else delta,
+            "deltaMinutes": delta,
+            "near": near,
+            **(extra or {}),
         })
 
     for f in ds.flights:
@@ -124,22 +176,49 @@ def candidates(ds, photo: Dict[str, Any]) -> List[Dict[str, Any]]:
         date, time = (item.get("date") or "")[:10], item.get("time") or ""
         if not date:
             continue
-        tz = item.get("timezone") or _tz_for(_as_coord(item.get("coordinates")))
-        local = _parse_naive(f"{date}T{time}" if time else f"{date}T12:00")
-        start = to_utc(local, tz)
-        mins = _minutes(item.get("duration"))
-        end = start + timedelta(minutes=mins) if start and mins else None
+        start, end, tz = _activity_span(item)
+        title = item.get("name") or item.get("description") or ""
         detail = " · ".join(x for x in (item.get("location") or item.get("shop") or item.get("address"),) if x)
         if not time:
             # only the day is known: offer it for any photo of that day
-            if start and (_local_label(moment, tz)[:10] == date):
-                out.append({"kind": kind, "id": item.get("id"), "title": item.get("name") or item.get("description") or "",
-                            "detail": detail, "at": date, "until": None, "inProgress": False, "deltaMinutes": None})
+            near = bool(start and moment is not None and _local_label(moment, tz)[:10] == date)
+            if near or everything:
+                out.append({"kind": kind, "id": item.get("id"), "title": title, "detail": detail, "at": date,
+                            "until": None, "inProgress": False, "deltaMinutes": None, "near": near})
             continue
-        add(kind, item, item.get("name") or item.get("description") or "", detail, start, end, tz)
+        grow = stretch(item, moment) if moment is not None else None
+        add(kind, item, title, detail, start, end, tz, {"stretch": grow} if grow else None)
 
-    out.sort(key=lambda c: (not c["inProgress"], abs(c["deltaMinutes"]) if c["deltaMinutes"] is not None else 10 ** 6))
+    out.sort(key=lambda c: (not c["near"], not c["inProgress"],
+                            abs(c["deltaMinutes"]) if c["deltaMinutes"] is not None else 10 ** 6, c["at"]))
     return out
+
+
+def load_photo(user_id: int, ds, photo_id: str) -> Optional[Dict[str, Any]]:
+    """An upload (from the data service) or a NAS item, as the hints read it."""
+    if photo_id.startswith("lib:"):
+        from . import library_service as lib
+        photo = lib.get_item(user_id, photo_id)
+        if photo:
+            photo.pop("path", None)
+            photo.pop("mtime", None)
+        return photo
+    return next(({**p, "source": "upload"} for p in ds.photos if p.get("id") == photo_id), None)
+
+
+def stretch_to_photo(user_id: int, ds, photo: Dict[str, Any], record_id: str) -> Optional[Dict[str, str]]:
+    """After linking: widen the activity's hours to the photo's moment. Returns
+    what changed (or None)."""
+    moment, day_only, _ = photo_moment(photo)
+    if moment is None or day_only:
+        return None
+    item = next((i for i in ds.expense_items if i.get("id") == record_id), None)
+    if not item:
+        return None
+    grow = stretch(item, moment)
+    if grow:
+        editor_service._update_flat_record("expenses", user_id, record_id, grow)
+    return grow
 
 
 def link(user_id: int, photo_id: str, kind: Optional[str], record_id: Optional[str]) -> bool:

@@ -13,6 +13,10 @@ export interface PhotoLinkCandidate extends PhotoLinkRef {
   inProgress: boolean
   /** start/end minus the photo's moment; null when only the day is known */
   deltaMinutes: number | null
+  /** close to the photo's moment (the default suggestions); false = found in the trip by name */
+  near?: boolean
+  /** activity hours after linking, when they miss the photo's moment */
+  stretch?: { time?: string; endTime?: string } | null
 }
 
 export interface PhotoLinks { linked: PhotoLinkRef[]; candidates: PhotoLinkCandidate[] }
