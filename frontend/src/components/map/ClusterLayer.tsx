@@ -6,6 +6,8 @@ import { clusterPoints, clusterIcon, type ClusterInput } from './mapVisuals'
 export interface PointMarker extends ClusterInput {
   icon: L.DivIcon
   popup: ReactNode
+  /** When set, a click calls it instead of opening the popup. */
+  onClick?: () => void
   /** Sort key — higher values draw on top of lower ones. */
   priority?: number
 }
@@ -80,9 +82,11 @@ export default function ClusterLayer({ points, cell = CELL_PX }: { points: Point
   )
 
   const single = (p: PointMarker, at: [number, number] = p.pos, lift = 0) => (
-    <Marker key={p.id} position={at} icon={p.icon} zIndexOffset={(p.priority ?? 0) + lift}>
-      <Popup>{p.popup}</Popup>
-    </Marker>
+    p.onClick
+      ? <Marker key={p.id} position={at} icon={p.icon} zIndexOffset={(p.priority ?? 0) + lift} eventHandlers={{ click: () => p.onClick!() }} />
+      : <Marker key={p.id} position={at} icon={p.icon} zIndexOffset={(p.priority ?? 0) + lift}>
+          <Popup>{p.popup}</Popup>
+        </Marker>
   )
 
   return (

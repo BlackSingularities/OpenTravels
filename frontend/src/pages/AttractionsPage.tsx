@@ -37,7 +37,7 @@ const catName = (i: any): string => {
 }
 const subLabel = (i: any) => (i.subcategory ? t(ATTRACTION_SUBCATEGORY_LABELS[i.subcategory] ?? i.subcategory) : '')
 
-function ItemTile({ item, onOpen }: { item: any; onOpen: () => void }) {
+export function ItemTile({ item, onOpen }: { item: any; onOpen: () => void }) {
   const img = thumb(item)
   const linked = item.kind === 'activity' ? getLinkedTransports(item) : []
   const place = item.kind === 'purchase' ? item.shop || item.location : item.location || item.address

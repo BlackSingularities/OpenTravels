@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef, useMemo, type ReactNode } from 'react'
-import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from '../../lib/leaflet-react'
+import { createContext, useContext, useState, useEffect, useRef, useMemo, type ReactNode } from 'react'
+import { MapContainer, TileLayer, Polyline, useMap } from '../../lib/leaflet-react'
 import L from 'leaflet'
 import '../../lib/leafletRotate'
 import { useUIStore } from '../../stores/uiStore'
@@ -10,7 +10,8 @@ import AppIcon, { type AppIconName } from '../icons/AppIcon'
 import MarkerSpiderfy from './MarkerSpiderfy'
 import ClusterLayer, { type PointMarker } from './ClusterLayer'
 import MapDock, { type DockGroup } from './MapDock'
-import { parseCoords as pc, greatCircle, pinIcon, chipIcon, photoIcon, endpointIcon } from './mapVisuals'
+import MapRecordCard, { type MapPick } from './MapRecordCard'
+import { parseCoords as pc, greatCircle, pinIcon, chipIcon, photoIcon } from './mapVisuals'
 import { locale, t } from '../../i18n'
 import { MAIN } from '../../config/currency'
 
@@ -77,17 +78,6 @@ export interface MapData {
 const TC: Record<string, string> = Object.fromEntries(
   Object.entries(TRANSPORT_CONFIG).map(([type, cfg]) => [type, cfg.color])
 )
-// Product-owned SVG glyphs shared with the rest of the application.
-const TFA: Record<string, AppIconName> = {
-  flight: 'plane', car: 'car', train: 'train', bus: 'bus', ferry: 'ferry',
-  taxi: 'taxi', metro: 'metro', tram: 'tram', walk: 'walk', bicycle: 'bicycle',
-  scooter: 'scooter', cable_car: 'cable-car', 'tuk-tuk': 'tuk-tuk', mixed: 'mixed',
-  motorcycle: 'motorcycle', helicopter: 'helicopter', other: 'compass',
-}
-const TYPE_LABEL: Record<string, string> = {
-  flight: t('Lot'), car: t('Auto'), train: t('Pociąg'), bus: t('Autobus'), ferry: t('Prom'),
-  taxi: t('Taxi'), metro: t('Metro'), tram: t('Tramwaj'), walk: t('Spacer'), other: t('Inne'),
-}
 
 const PLACE_TONES = {
   hotel: '#ff6b3d',
@@ -99,28 +89,18 @@ const PLACE_TONES = {
 }
 
 const IC = {
-  flightDep: pinIcon('plane', TC.flight, 34),
-  flightArr: pinIcon('plane', '#20b8b1', 34),
   hotel: pinIcon('hotel', PLACE_TONES.hotel, 34),
   activity: pinIcon('attraction', PLACE_TONES.activity, 32),
   restaurant: chipIcon('food', PLACE_TONES.restaurant, 28),
   attraction: pinIcon('ticket', PLACE_TONES.attraction, 32),
   souvenir: chipIcon('gift', PLACE_TONES.souvenir, 28),
 }
-const ENDPOINT_ICONS: Record<string, L.DivIcon> = Object.fromEntries(
-  Object.entries(TC).map(([k, c]) => [k, endpointIcon(c)])
-)
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function fd(d?: string) {
   if (!d) return ''
   return d.slice(0, 10).split('-').reverse().join('-')
-}
-function fmin(m?: number) {
-  if (!m) return ''
-  const h = Math.floor(m / 60); const mn = m % 60
-  return h > 0 ? `${h}h ${mn}m` : `${mn}m`
 }
 function fkm(km: number) {
   if (km >= 1000) return `${new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(km)} km`
@@ -260,7 +240,7 @@ interface RouteLineProps {
   color: string
   /** No recorded track — drawn as an approximation. */
   approx: boolean
-  children: ReactNode
+  onPick?: () => void
 }
 
 /**
@@ -270,13 +250,14 @@ interface RouteLineProps {
  * routes are a lighter animated dash, so "this is where I actually went" and
  * "this is roughly the connection" never read the same.
  */
-function RouteLine({ positions, color, approx, children }: RouteLineProps) {
+function RouteLine({ positions, color, approx, onPick }: RouteLineProps) {
   const [hover, setHover] = useState(false)
   const base = approx ? 2.2 : 3.4
   const weight = hover ? base + 1.6 : base
   const on = {
     mouseover: () => setHover(true),
     mouseout: () => setHover(false),
+    click: (e: L.LeafletMouseEvent) => { L.DomEvent.stopPropagation(e); onPick?.() },
   }
   return (
     <>
@@ -297,14 +278,14 @@ function RouteLine({ positions, color, approx, children }: RouteLineProps) {
         lineJoin="round"
         className={approx ? 'route-line route-line--approx' : 'route-line route-line--track'}
         eventHandlers={on}
-      >
-        <Popup>{children}</Popup>
-      </Polyline>
+      />
     </>
   )
 }
 
-function FlightRoute({ f, showMarkers, gpsOnly }: { f: Flight; showMarkers: boolean; gpsOnly: boolean }) {
+/** A route is only its line: no pins at its ends. A click shows its tile. */
+function FlightRoute({ f, gpsOnly }: { f: Flight; gpsOnly: boolean }) {
+  const pick = useContext(PickCtx)
   const from = pc(f.from.coordinates); const to = pc(f.to.coordinates)
   if (!from || !to) return null
   const track = hasTrack(f.hasGPS, f.gpsCoordinates)
@@ -312,127 +293,43 @@ function FlightRoute({ f, showMarkers, gpsOnly }: { f: Flight; showMarkers: bool
   // Without a recorded track a flight is drawn on its great circle — the path
   // the aircraft actually follows — not as a straight line across Mercator.
   const pts: [number, number][] = track ? f.gpsCoordinates : greatCircle(from, to)
-  return (
-    <>
-      <RouteLine positions={pts} color={TC.flight} approx={!track}>
-        <div className="map-pop">
-          <p className="map-pop__title">
-            <AppIcon name="plane" /> {f.airline} {f.flightNumber}
-            <span className="map-pop__tag" style={{ background: TC.flight }}>{t('Lot')}</span>
-          </p>
-          <p className="map-pop__route">{f.from.city} <AppIcon name="arrow-right" size={14} className="arr" /> {f.to.city}</p>
-          {f.departureTime && <p className="map-pop__sub"><AppIcon name="calendar" /> {fd(f.departureTime)}</p>}
-          <div className="map-pop__meta">
-            {f.distance ? <span><AppIcon name="distance" /> {f.distance} km</span> : null}
-            {f.duration ? <span><AppIcon name="clock" /> {fmin(f.duration)}</span> : null}
-            {f.aircraft ? <span><AppIcon name="plane" /> {f.aircraft}</span> : null}
-          </div>
-          {!track && <p className="map-pop__note">{t('* trasa przybliżona (ortodroma, brak śladu GPS)')}</p>}
-        </div>
-      </RouteLine>
-      {showMarkers && (
-        <>
-          <Marker position={from} icon={IC.flightDep}>
-            <Popup><div className="map-pop"><p className="map-pop__title"><AppIcon name="plane" /> {f.from.city}</p><p className="map-pop__sub">{f.from.airport}{f.departureTime ? ` · ${fd(f.departureTime)}` : ''}</p></div></Popup>
-          </Marker>
-          <Marker position={to} icon={IC.flightArr}>
-            <Popup><div className="map-pop"><p className="map-pop__title"><AppIcon name="plane" /> {f.to.city}</p><p className="map-pop__sub">{f.to.airport}</p></div></Popup>
-          </Marker>
-        </>
-      )}
-    </>
-  )
+  return <RouteLine positions={pts} color={TC.flight} approx={!track} onPick={() => pick({ kind: 'transport', id: String(f.id) })} />
 }
 
-function CarRoute({ c, showMarkers, gpsOnly }: { c: CarTrip; showMarkers: boolean; gpsOnly: boolean }) {
+function CarRoute({ c, gpsOnly }: { c: CarTrip; gpsOnly: boolean }) {
+  const pick = useContext(PickCtx)
   const from = pc(c.fromCoordinates); const to = pc(c.toCoordinates)
   if (!from || !to) return null
   const track = hasTrack(c.hasGPS, c.gpsCoordinates)
   if (gpsOnly && !track) return null
   const pts: [number, number][] = track ? c.gpsCoordinates! : [from, to]
-  return (
-    <>
-      <RouteLine positions={pts} color={TC.car} approx={!track}>
-        <div className="map-pop">
-          <p className="map-pop__title">
-            <AppIcon name="car" /> {t('Przejazd')}
-            <span className="map-pop__tag" style={{ background: TC.car }}>{t('Auto')}</span>
-          </p>
-          <p className="map-pop__route">{c.from} <AppIcon name="arrow-right" size={14} className="arr" /> {c.to}</p>
-          {c.vehicle && <p className="map-pop__sub"><AppIcon name="car" /> {c.vehicle}</p>}
-          <div className="map-pop__meta">
-            {c.date ? <span><AppIcon name="calendar" /> {fd(c.date)}</span> : null}
-            {c.distance ? <span><AppIcon name="distance" /> {c.distance} km</span> : null}
-            {c.duration ? <span><AppIcon name="clock" /> {fmin(c.duration)}</span> : null}
-          </div>
-          {!track && <p className="map-pop__note">{t('* trasa przybliżona (brak GPS)')}</p>}
-        </div>
-      </RouteLine>
-      {showMarkers && (
-        <>
-          <Marker position={from} icon={ENDPOINT_ICONS.car}><Popup><div className="map-pop"><p className="map-pop__title"><AppIcon name="pin" /> {c.from}</p></div></Popup></Marker>
-          <Marker position={to} icon={ENDPOINT_ICONS.car}><Popup><div className="map-pop"><p className="map-pop__title"><AppIcon name="pin" /> {c.to}</p></div></Popup></Marker>
-        </>
-      )}
-    </>
-  )
+  return <RouteLine positions={pts} color={TC.car} approx={!track} onPick={() => pick({ kind: 'transport', id: String(c.id) })} />
 }
 
-function TransportRoute({ t: transport, showMarkers, gpsOnly }: { t: Transport; showMarkers: boolean; gpsOnly: boolean }) {
+function TransportRoute({ t: transport, gpsOnly }: { t: Transport; gpsOnly: boolean }) {
+  const pick = useContext(PickCtx)
   const from = pc(transport.fromCoordinates); const to = pc(transport.toCoordinates)
   if (!from || !to) return null
   const track = hasTrack(transport.hasGPS, transport.gpsCoordinates)
   if (gpsOnly && !track) return null
   const pts: [number, number][] = track ? transport.gpsCoordinates : [from, to]
-  const color = TC[transport.type] ?? '#64748b'
-  const iconName = TFA[transport.type] ?? 'compass'
-  const endpoint = ENDPOINT_ICONS[transport.type] ?? ENDPOINT_ICONS.other
-  return (
-    <>
-      <RouteLine positions={pts} color={color} approx={!track}>
-        <div className="map-pop">
-          <p className="map-pop__title">
-            <AppIcon name={iconName} /> {TYPE_LABEL[transport.type] ?? t('Transport')}
-            <span className="map-pop__tag" style={{ background: color }}>{TYPE_LABEL[transport.type] ?? transport.type}</span>
-          </p>
-          <p className="map-pop__route">{transport.from} <AppIcon name="arrow-right" size={14} className="arr" /> {transport.to}</p>
-          <div className="map-pop__meta">
-            {transport.departureTime ? <span><AppIcon name="calendar" /> {fd(transport.departureTime)}</span> : null}
-            {transport.distance ? <span><AppIcon name="distance" /> {transport.distance} km</span> : null}
-            {transport.price ? <span className="map-pop__price"><AppIcon name="wallet" /> {transport.price} {transport.currency ?? MAIN}</span> : null}
-          </div>
-          {transport.notes && <p className="map-pop__note">{transport.notes.length > 90 ? transport.notes.slice(0, 90) + '…' : transport.notes}</p>}
-          {!track && <p className="map-pop__note">{t('* trasa przybliżona (brak GPS)')}</p>}
-        </div>
-      </RouteLine>
-      {showMarkers && (
-        <>
-          <Marker position={from} icon={endpoint}><Popup><div className="map-pop"><p className="map-pop__title"><AppIcon name="pin" /> {transport.from}</p></div></Popup></Marker>
-          <Marker position={to} icon={endpoint}><Popup><div className="map-pop"><p className="map-pop__title"><AppIcon name="pin" /> {transport.to}</p></div></Popup></Marker>
-        </>
-      )}
-    </>
-  )
+  return <RouteLine positions={pts} color={TC[transport.type] ?? '#64748b'} approx={!track}
+    onPick={() => pick({ kind: 'transport', id: String(transport.id) })} />
 }
 
+/** Fallback bubble for a stay pin without an id (old data). */
 function AccPopup({ a }: { a: AccPin }) {
   return (
     <div className="map-pop">
-      {a.photos?.[0] && <img className="map-pop__img" src={imgUrl(a.photos[0])} alt={a.name} />}
       <p className="map-pop__title"><AppIcon name="hotel" /> {a.name}</p>
-      {a.travelName && <p className="map-pop__sub">{a.travelName}</p>}
       <p className="map-pop__sub">{a.city}</p>
-      {(a.provider ?? a.usługodawca) && <p className="map-pop__sub"><AppIcon name="city" /> {a.provider ?? a.usługodawca}</p>}
       {a.checkIn && <p className="map-pop__sub"><AppIcon name="calendar" /> {fd(a.checkIn)} – {fd(a.checkOut)}</p>}
-      <div className="map-pop__meta">
-        {a.beds ? <span><AppIcon name="bed" /> {a.beds}</span> : null}
-        {a.wifi ? <span><AppIcon name="wifi" /> {t('Wi-Fi')}</span> : null}
-        {a.airConditioning ? <span><AppIcon name="settings" /> {t('Klima')}</span> : null}
-        {a.price ? <span className="map-pop__price"><AppIcon name="wallet" /> {a.price} {a.currency ?? MAIN}</span> : null}
-      </div>
     </div>
   )
 }
+
+/** Routes and pins report a click here; the map shows the record's tile. */
+const PickCtx = createContext<(p: MapPick) => void>(() => {})
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -442,6 +339,8 @@ interface Props {
   focusBounds?: [[number, number], [number, number]]
   /** zoom to a day or one entry (null: back to everything) */
   focus?: MapFocus | null
+  /** the map of one trip: tiles read that trip's lists */
+  travelId?: string
   availableYears?: number[]
   availableTravels?: { id: string; name: string; startDate?: string }[]
   yearFilter?: number
@@ -501,6 +400,7 @@ export default function WorldMap2D({
   height,
   focusBounds,
   focus,
+  travelId,
   availableYears = [],
   availableTravels = [],
   yearFilter,
@@ -550,6 +450,13 @@ export default function WorldMap2D({
     } catch { /* map not sized yet */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, focusKey])
+  // a click on the bare map puts the tile away
+  useEffect(() => {
+    if (!map) return
+    const off = () => setPick(null)
+    map.on('click', off)
+    return () => { map.off('click', off) }
+  }, [map])
   const recenterRef = useRef<(() => void) | null>(null)
   const wasFocused = useRef(false)
   recenterRef.current = recenter
@@ -573,6 +480,9 @@ export default function WorldMap2D({
   const allPhotos = data.photoPins ?? []
   const step = allPhotos.length > 2000 ? Math.ceil(allPhotos.length / 2000) : 1
   const photos = useMemo(() => allPhotos.filter((_, i) => i % step === 0), [allPhotos, step])
+  const photoIds = useMemo(() => photos.map(p => p.id).filter((id): id is string => !!id), [photos])
+  // the record whose tile floats over the map
+  const [pick, setPick] = useState<MapPick | null>(null)
 
   // Every pin on the map, as one clustered layer — so a dense city collapses
   // into a single badge instead of a pile of overlapping markers.
@@ -592,7 +502,14 @@ export default function WorldMap2D({
       list.forEach((raw, i) => {
         const pos = toPos(raw)
         if (!pos) return
-        out.push({ id: `${key}:${(raw as any)?.id ?? i}`, pos, tone, icon: icon(raw), popup: popup(raw), priority })
+        const rid = (raw as any)?.id as string | undefined
+        const named = (raw as any)?.name as string | undefined
+        const p: MapPick | null = key === 'photos'
+          ? (rid ? { kind: 'photo', id: rid, thumb: (raw as PhotoPin).thumbnailPath, title: (raw as PhotoPin).title || (raw as PhotoPin).location, date: (raw as PhotoPin).date, ids: photoIds } : null)
+          : !rid && !named ? null
+          : key === 'accommodations' ? { kind: 'stay', id: rid ?? '', name: named, date: (raw as AccPin).checkIn }
+          : { kind: 'item', id: rid ?? '', name: named, date: (raw as PlacePin).date }
+        out.push({ id: `${key}:${rid ?? i}`, pos, tone, icon: icon(raw), popup: popup(raw), priority, onClick: p ? () => setPick(p) : undefined })
       })
     }
 
@@ -662,7 +579,7 @@ export default function WorldMap2D({
       ), 20)
 
     return out
-  }, [data, photos, visible, showMarkers])
+  }, [data, photos, photoIds, visible, showMarkers])
 
   // Live stats over visible layers (respects the GPS-only toggle, same as the routes actually drawn)
   const stats = useMemo(() => {
@@ -717,18 +634,21 @@ export default function WorldMap2D({
 
       {/* ── Map ───────────────────────────────────────────── */}
       <MapContainer center={[30, 15]} zoom={2} style={{ height: '100%', width: '100%' }} attributionControl={false} zoomControl={false} worldCopyJump rotate rotateControl={false} touchRotate shiftKeyRotate>
+        <PickCtx.Provider value={setPick}>
         <TileLayer key={provider} attribution={tileProvider.attribution} url={tileProvider.url} />
         <MapBridge data={data} focusBounds={focusBounds} onMap={m => { mapRef.current = m; setMap(m) }} />
 
-        {visible.flights && mapFlights.map(f => <FlightRoute key={f.id} f={f} showMarkers={showMarkers} gpsOnly={gpsOnly} />)}
-        {visible.carTrips && data.carTrips?.map(c => <CarRoute key={c.id} c={c} showMarkers={showMarkers} gpsOnly={gpsOnly} />)}
+        {visible.flights && mapFlights.map(f => <FlightRoute key={f.id} f={f} gpsOnly={gpsOnly} />)}
+        {visible.carTrips && data.carTrips?.map(c => <CarRoute key={c.id} c={c} gpsOnly={gpsOnly} />)}
         {TRANSPORT_LAYERS.map(([key, type]) =>
-          visible[key] && byType(type).map(transport => <TransportRoute key={transport.id} t={transport} showMarkers={showMarkers} gpsOnly={gpsOnly} />)
+          visible[key] && byType(type).map(transport => <TransportRoute key={transport.id} t={transport} gpsOnly={gpsOnly} />)
         )}
 
         <ClusterLayer points={points} />
         <MarkerSpiderfy />
+        </PickCtx.Provider>
       </MapContainer>
+      {pick && <MapRecordCard key={`${pick.kind}:${pick.id}`} pick={pick} travelId={travelId} onClose={() => setPick(null)} />}
 
       {/* ── Stats pill (top-center) ────────────────────────── */}
       {(stats.routes > 0 || stats.places > 0) && (

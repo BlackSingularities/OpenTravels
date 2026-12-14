@@ -29,7 +29,7 @@ const when = (l: TransportLeg) => `${l.date}${l.depTime ?? ''}`
 
 // ── tile ────────────────────────────────────────────────────────────────────
 
-function LegTile({ leg, travelName, onOpen }: { leg: TransportLeg; travelName?: string; onOpen: () => void }) {
+export function LegTile({ leg, travelName, onOpen }: { leg: TransportLeg; travelName?: string; onOpen: () => void }) {
   const Icon = getTransportIcon(leg.mode)
   const price = priceText(leg)
   const timed = !!(leg.depTime || leg.arrTime)

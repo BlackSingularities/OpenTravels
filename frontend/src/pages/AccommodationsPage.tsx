@@ -34,7 +34,7 @@ const AMENITIES: Array<[string, AppIconName, string]> = [
 const time = (v: string) => (v.includes('T') ? v.slice(11, 16) : null)
 const day = (v: string) => (v ? formatDate(v.slice(0, 10), 'd MMM') : '—')
 
-function toRow(acc: any, i: number): StayRow {
+export function toRow(acc: any, i: number): StayRow {
   const nights = accommodationNights(acc)
   const pln = Number(acc.pricePln ?? (String(acc.currency || MAIN).toUpperCase() === MAIN ? acc.price : NaN))
   return {
@@ -48,7 +48,7 @@ function toRow(acc: any, i: number): StayRow {
   }
 }
 
-function StayTile({ row, onOpen }: { row: StayRow; onOpen: () => void }) {
+export function StayTile({ row, onOpen }: { row: StayRow; onOpen: () => void }) {
   const { acc } = row
   const photo = acc.photos?.[0]
   const amenities = AMENITIES.filter(([k]) => acc[k])

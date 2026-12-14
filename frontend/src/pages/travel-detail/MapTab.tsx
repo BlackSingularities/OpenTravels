@@ -58,7 +58,7 @@ export default function MapTab({ travelId, focus }: Props) {
         ? <div className="skeleton" style={{ height: '100%' }} />
         : (
           <Suspense fallback={<div className="skeleton" style={{ height: '100%' }} />}>
-            <WorldMap2D data={data} height="100%" focus={focus} />
+            <WorldMap2D data={data} height="100%" focus={focus} travelId={travelId} />
           </Suspense>
         )}
     </div>
