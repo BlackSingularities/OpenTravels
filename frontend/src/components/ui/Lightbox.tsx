@@ -385,8 +385,8 @@ function PhotoViewer({ photoId }: { photoId: string }) {
             photo={photo}
             travelName={travel?.name || travel?.title}
             onClose={() => setEditing(false)}
-            // the photo behind follows: the modal reopens for the neighbour
-            onStep={hasNavigation ? dir => (dir > 0 ? showNextPhoto() : showPreviousPhoto()) : undefined}
+            // saved: close the form and show the neighbour behind it
+            onStep={hasNavigation ? dir => { setEditing(false); if (dir > 0) showNextPhoto(); else showPreviousPhoto() } : undefined}
             canStep={{ prev: hasNavigation, next: hasNavigation }}
             onSaved={() => {
               queryClient.invalidateQueries({ queryKey: ['photos'] })
