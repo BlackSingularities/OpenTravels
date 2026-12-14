@@ -1147,6 +1147,7 @@ def _drop_thumb(user_id: int, item_id: str) -> None:
             hit = cache.pop(f"{user_id}:{item_id}", None)
             if hit:
                 _cache_bytes[kind] -= len(hit[1])
+    _disk_drop(user_id, item_id)
 
 
 def _cache_get(kind: str, key: str, etag: str) -> Optional[bytes]:
@@ -1173,6 +1174,121 @@ def _cache_put(kind: str, key: str, etag: str, data: bytes) -> None:
 
 def preview_etag(item: Dict[str, Any], st: os.stat_result, kind: str) -> str:
     return f'"{item["libraryId"]}-{kind}-{int(st.st_mtime)}-{st.st_size}"'
+
+
+# ── thumbnails on disk ────────────────────────────────────────────────────────
+#
+# A tile seen once is kept as a small WebP under <data_path>/cache/nas-thumbs
+# (outside data/, so backups skip it), named after the file's time in the
+# index: serving it never wakes the NAS, a rescan that sees a new file time
+# gives a new name. The budget is settings.library_thumb_cache_mb; the least
+# recently served files go first. Only thumbnails: the viewer's larger
+# rendition stays in RAM. Deleting the folder costs nothing but re-reads.
+
+_DISK_TOUCH_AFTER = 24 * 3600  # refresh a file's time at most once a day
+_disk_lock = threading.Lock()
+_disk_bytes: Optional[int] = None
+
+
+def _disk_root() -> Path:
+    return settings.data_path / "cache" / "nas-thumbs"
+
+
+def _disk_enabled() -> bool:
+    return settings.library_thumb_cache_mb > 0
+
+
+def _disk_file(user_id: int, item_id: str, mtime: Any) -> Path:
+    safe = re.sub(r"[^A-Za-z0-9_-]", "_", item_id)
+    return _disk_root() / str(int(user_id)) / safe[:2] / f"{safe}-{int(float(mtime or 0))}.webp"
+
+
+def _disk_get(path: Path) -> Optional[bytes]:
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return None
+    try:
+        import time as _time
+        if _time.time() - path.stat().st_mtime > _DISK_TOUCH_AFTER:
+            os.utime(path)
+    except OSError:
+        pass
+    return data
+
+
+def _disk_total() -> int:
+    total = 0
+    root = _disk_root()
+    if root.exists():
+        for f in root.rglob("*.webp"):
+            try:
+                total += f.stat().st_size
+            except OSError:
+                pass
+    return total
+
+
+def _disk_prune(limit: int) -> None:
+    """Drop the least recently served thumbnails down to 90 % of the budget."""
+    global _disk_bytes
+    files = []
+    for f in _disk_root().rglob("*.webp"):
+        try:
+            st = f.stat()
+            files.append((st.st_mtime, st.st_size, f))
+        except OSError:
+            pass
+    files.sort()
+    total = sum(size for _, size, _ in files)
+    target = int(limit * 0.9)
+    for _, size, f in files:
+        if total <= target:
+            break
+        try:
+            f.unlink()
+            total -= size
+        except OSError:
+            pass
+    _disk_bytes = total
+
+
+def _disk_put(path: Path, data: bytes) -> None:
+    global _disk_bytes
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        # an older rendition of the same frame (the file changed on the NAS)
+        stem = path.name.rsplit("-", 1)[0]
+        for old in path.parent.glob(f"{stem}-*.webp"):
+            if old != path:
+                try:
+                    old.unlink()
+                except OSError:
+                    pass
+        tmp = path.with_suffix(".tmp")
+        tmp.write_bytes(data)
+        os.replace(tmp, path)
+    except OSError:
+        logger.debug("Thumbnail not kept on disk: %s", path, exc_info=True)
+        return
+    limit = settings.library_thumb_cache_mb * 1024 * 1024
+    with _disk_lock:
+        if _disk_bytes is None:
+            _disk_bytes = _disk_total()
+        else:
+            _disk_bytes += len(data)
+        if _disk_bytes > limit:
+            _disk_prune(limit)
+
+
+def _disk_drop(user_id: int, item_id: str) -> None:
+    folder = _disk_file(user_id, item_id, 0).parent
+    stem = _disk_file(user_id, item_id, 0).name.rsplit("-", 1)[0]
+    for f in folder.glob(f"{stem}-*.webp") if folder.exists() else []:
+        try:
+            f.unlink()
+        except OSError:
+            pass
 
 
 def _decode(source: Path, edge: int):
@@ -1213,6 +1329,28 @@ def _decode(source: Path, edge: int):
     return out
 
 
+def kept_thumb(user_id: int, item: Dict[str, Any],
+               if_none_match: Optional[str] = None) -> Tuple[str, Optional[bytes]]:
+    """(etag, bytes) of a thumbnail already kept in RAM or on disk — bytes is
+    None when there is none yet or when the browser's copy is current (then
+    etag == if_none_match). Never reads the NAS: named after the file time in
+    the index, so a sleeping NAS is not woken for a tile that was seen."""
+    etag = f'"{item["libraryId"]}-thumb-{int(float(item.get("mtime") or 0))}"'
+    if if_none_match == etag:
+        return etag, None
+    key = f"{user_id}:{item['libraryId']}"
+    cached = _cache_get("thumb", key, etag)
+    if cached is None and _disk_enabled():
+        cached = _disk_get(_disk_file(user_id, item["libraryId"], item.get("mtime")))
+        if cached is not None:
+            _cache_put("thumb", key, etag, cached)
+    return etag, cached
+
+
+def thumbs_on_disk() -> bool:
+    return _disk_enabled()
+
+
 def render_preview(user_id: int, item: Dict[str, Any], kind: str = "thumb",
                    if_none_match: Optional[str] = None) -> Tuple[str, Optional[bytes]]:
     """(etag, bytes) of a WebP preview rendered straight from the file on the
@@ -1233,14 +1371,21 @@ def render_preview(user_id: int, item: Dict[str, Any], kind: str = "thumb",
             _cache_put(kind, key, etag, data)
         return etag, data
     source = Path(item["path"])
-    st = source.stat()
-    etag = preview_etag(item, st, kind)
-    if if_none_match == etag:
-        return etag, None
     key = f"{user_id}:{item['libraryId']}"
-    cached = _cache_get(kind, key, etag)
-    if cached is not None:
-        return etag, cached
+    disk: Optional[Path] = None
+    if kind == "thumb" and _disk_enabled():
+        disk = _disk_file(user_id, item["libraryId"], item.get("mtime"))
+        etag, cached = kept_thumb(user_id, item, if_none_match)
+        if cached is not None or if_none_match == etag:
+            return etag, cached
+    else:
+        st = source.stat()
+        etag = preview_etag(item, st, kind)
+        if if_none_match == etag:
+            return etag, None
+        cached = _cache_get(kind, key, etag)
+        if cached is not None:
+            return etag, cached
 
     # two tiles asking for the same frame render it once
     flight_key = f"{kind}:{key}:{etag}"
@@ -1265,9 +1410,12 @@ def render_preview(user_id: int, item: Dict[str, Any], kind: str = "thumb",
         edge = _THUMB_SIZE if kind == "thumb" else _VIEW_SIZE
         img = _decode(source, edge) if item.get("mediaType") != "video" else _video_frame(source, edge)
         buf = io.BytesIO()
-        img.save(buf, "WEBP", quality=80 if kind == "thumb" else 86, method=4 if kind == "thumb" else 2)
+        # thumbnails are kept, so a slower, tighter encoding pays off (~20 kB)
+        img.save(buf, "WEBP", quality=74 if kind == "thumb" else 86, method=5 if kind == "thumb" else 2)
         data = buf.getvalue()
         _cache_put(kind, key, etag, data)
+        if disk is not None:
+            _disk_put(disk, data)
     except Exception:
         logger.debug("Preview failed for %s", source, exc_info=True)
         data = None
@@ -1567,10 +1715,20 @@ def map_pins(user_id: int, travel_ids: Optional[set] = None) -> List[Dict[str, A
 
 
 def storage_usage() -> Dict[str, Any]:
-    """Nothing from the NAS is stored on the server — previews sit in memory only."""
+    """Thumbnails kept on the server's disk (within the budget) and previews in
+    memory. Originals are never copied."""
+    global _disk_bytes
+    count = 0
+    root = _disk_root()
+    if root.exists():
+        count = sum(1 for _ in root.rglob("*.webp"))
+    with _disk_lock:
+        _disk_bytes = _disk_total()
+        on_disk = _disk_bytes
     with _cache_lock:
         return {
-            "thumbnails": 0, "bytes": 0,
+            "thumbnails": count, "bytes": on_disk,
+            "limitBytes": settings.library_thumb_cache_mb * 1024 * 1024,
             "cachedInMemory": len(_caches["thumb"]) + len(_caches["view"]),
             "cachedBytes": _cache_bytes["thumb"] + _cache_bytes["view"],
         }
@@ -1591,7 +1749,7 @@ def touch_missing(user_id: int) -> int:
 
 
 __all__ = [
-    "add_folder", "browse", "camera_for", "cancel_scan", "render_thumb", "get_item", "list_folders", "map_pins", "match_travels",
+    "add_folder", "browse", "kept_thumb", "thumbs_on_disk", "camera_for", "cancel_scan", "render_thumb", "get_item", "list_folders", "map_pins", "match_travels",
     "media_url", "meta", "purge_orphans", "query_items", "rematch_quietly", "remove_folder", "roots_status", "scan_state",
     "set_coordinates_bulk", "start_scan", "storage_usage", "touch_missing",
     "update_folder", "update_item",

@@ -14,7 +14,7 @@ import Histogram from './Histogram'
 import AppIcon, { type AppIconName } from '../icons/AppIcon'
 import { photosApi } from '../../api'
 import type { PhotoLinkKind, PhotoLinkedRecord, PhotoLinks } from '../../types/photoLinks'
-import { useEntityModal, type EntityKind } from '../../stores/entityModalStore'
+import { openEntityInNewTab, useEntityModal, type EntityKind } from '../../stores/entityModalStore'
 import { formatDate } from '../../utils/formatters'
 import { locale, t } from '../../i18n'
 
@@ -129,15 +129,18 @@ function LinkedRecord({ rec }: { rec: PhotoLinkedRecord }) {
     : rec.at ? formatDate(rec.at.slice(0, 10), 'd MMM') : ''
   const time = rec.kind !== 'stay' && rec.at.length > 10 ? `${rec.at.slice(11, 16)}${rec.until ? `–${rec.until}` : ''}` : ''
   const open = () => {
-    // the record modals sit under the viewer: close it first, like the trip link
-    useUIStore.getState().closeLightbox()
-    useEntityModal.getState().openEntity({
+    // in a new tab, on the trip's timeline, so the viewer stays where it is
+    const entity = {
       kind: ENTITY_KIND[rec.kind], record: rec.record,
       travelId: rec.travelId ?? undefined, travelName: rec.travelName ?? undefined,
-    })
+    }
+    if (openEntityInNewTab(entity, rec.travelId ? `/travel/${rec.travelId}/journey` : '/transport')) return
+    // no localStorage: the record modals sit under the viewer, close it first
+    useUIStore.getState().closeLightbox()
+    useEntityModal.getState().openEntity(entity)
   }
   return (
-    <button type="button" className="pv-trip pv-linked" onClick={open} title={t('Otwórz szczegóły wpisu')}>
+    <button type="button" className="pv-trip pv-linked" onClick={open} title={t('Otwórz szczegóły wpisu w nowej karcie')}>
       <span className="pv-trip-icon"><AppIcon name={LINK_ICON[rec.kind]} size={20} /></span>
       <span className="pv-trip-text">
         <small>{t('Przypięte do: {kind}', { kind: LINK_LABEL[rec.kind].toLocaleLowerCase(locale) })}</small>
@@ -284,7 +287,7 @@ export default function PhotoInfoPanel({
       )}
 
       {photo.travelId && (
-        <Link to={`/travel/${photo.travelId}/photos`} className="pv-trip" onClick={() => useUIStore.getState().closeLightbox()}>
+        <Link to={`/travel/${photo.travelId}/photos`} className="pv-trip" target="_blank" rel="noopener">
           <span className="pv-trip-icon"><Luggage size={18} /></span>
           <span className="pv-trip-text">
             <small>{t('Podróż')}</small>

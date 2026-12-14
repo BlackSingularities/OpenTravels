@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
-import { useLocation } from 'react-router-dom'
-import { useEntityModal } from '../../stores/entityModalStore'
+import { useLocation, useSearchParams } from 'react-router-dom'
+import { takeHandedOverEntity, useEntityModal } from '../../stores/entityModalStore'
 import { normalizeTransportType } from '../../config/constants'
 import { TransportModal } from '../transport/TransportModal'
 import { AccommodationModal } from '../accommodation/AccommodationModal'
@@ -12,6 +12,15 @@ export default function EntityModalHost() {
   const { entity, closeEntity } = useEntityModal()
   const { pathname } = useLocation()
   useEffect(() => { closeEntity() }, [pathname, closeEntity])
+  // a tab opened for one record (openEntityInNewTab): show it, then tidy the address
+  const [params, setParams] = useSearchParams()
+  const handoff = params.get('entity')
+  useEffect(() => {
+    if (!handoff) return
+    const handed = takeHandedOverEntity(handoff)
+    if (handed) useEntityModal.getState().openEntity(handed)
+    setParams(prev => { prev.delete('entity'); return prev }, { replace: true })
+  }, [handoff, setParams])
   if (!entity) return null
   const { kind, record, travelId, travelName, onDelete } = entity
   switch (kind) {

@@ -41,6 +41,10 @@ class Settings(BaseSettings):
     # read-only; every folder the user points at must resolve inside one of
     # these roots, so a stray path can never read the rest of the filesystem.
     library_roots: List[Path] = [Path("/library")]
+    # Disk budget (MB) for NAS thumbnails kept in <data_path>/cache/nas-thumbs,
+    # so a tile seen once never reads the original off the NAS again; the least
+    # recently used ones go first. 0 keeps them in RAM only.
+    library_thumb_cache_mb: int = 400
 
     # Route finder (car / train / metro). Defaults to the public BRouter instance
     # so it works out of the box; point BROUTER_URL at a self-hosted BRouter

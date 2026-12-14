@@ -1,11 +1,14 @@
 # Biblioteka zdjęć z NAS-a
 
-Travels pokazuje zdjęcia prosto z udziału na NAS-ie — **niczego nie kopiuje**,
-ani oryginałów, ani podglądów. Wiersz w `library_items` to wskaźnik na plik plus
-to, co odczytano raz przy skanowaniu (data, aparat, GPS, rozmiar). Podgląd WebP
-powstaje z pliku na udziale w chwili wyświetlenia, trzymany jest tylko w małej
-pamięci podręcznej w RAM i w przeglądarce (ETag, `max-age` 7 dni); oryginał jest
-strumieniowany z udziału.
+Travels pokazuje zdjęcia prosto z udziału na NAS-ie i **nie kopiuje oryginałów**.
+Wiersz w `library_items` to wskaźnik na plik plus to, co odczytano raz przy
+skanowaniu (data, aparat, GPS, rozmiar). Podgląd WebP powstaje z pliku na udziale
+przy pierwszym wyświetleniu. Miniatury (480 px, ok. 20 kB) serwer zachowuje w
+`<DATA_DIR>/cache/nas-thumbs`, w limicie `LIBRARY_THUMB_CACHE_MB` (domyślnie 400,
+`0` = tylko RAM; najdawniej oglądane znikają pierwsze), więc raz obejrzany kafelek
+nie budzi już NAS-a, także po restarcie. Większy podgląd do przeglądarki zdjęć
+zostaje w RAM. Przeglądarka trzyma oba (ETag, `max-age` 7 dni); oryginał jest
+strumieniowany z udziału. Folder `cache/` można w każdej chwili usunąć.
 
 ## Montowanie
 

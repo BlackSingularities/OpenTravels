@@ -2883,7 +2883,7 @@ const en: Record<string, string> = {
   'Zdjęcie jest spoza godzin tej aktywności: po zapisaniu {what}.': 'The photo is outside this activity\'s hours: after saving {what}.',
   'Szukaj innej aktywności, zakupu albo przejazdu w tej podróży…': 'Search for another activity, purchase or ride in this trip…',
   'Wyniki wyszukiwania': 'Search results',
-  'Otwórz szczegóły wpisu': 'Open the record details',
+  'Otwórz szczegóły wpisu w nowej karcie': 'Open the record details in a new tab',
   'Przypięte do: {kind}': 'Pinned to: {kind}',
   'Nazwa miejsca, adres albo współrzędne (np. 52.2297,21.0122)': 'Place name, address or coordinates (e.g. 52.2297,21.0122)',
   'np. Museo Egizio, Turyn': 'e.g. Museo Egizio, Turin',

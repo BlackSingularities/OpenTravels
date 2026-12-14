@@ -271,14 +271,53 @@ def test_travel_photos_include_library_frames_and_follow_date_changes(client: Te
     assert lib.query_items(uid, travel_id="none")[1] == 1
 
 
-def test_nothing_from_the_nas_is_written_to_the_server(client: TestClient, headers: dict, uid: int, library_root):
+def test_thumbnails_are_kept_on_disk_and_served_without_the_nas(
+    client: TestClient, headers: dict, uid: int, library_root, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(lib, "_disk_root", lambda: tmp_path / "cache" / "nas-thumbs")
     lib.add_folder(uid, str(library_root / "Fotografia" / "DJI Air 3"), "Dron")
     lib.start_scan(uid)
     _wait_for_scan(uid)
     item = client.get("/api/photos", params={"source": "library"}, headers=headers).json()["items"][0]
-    assert client.get(item["thumbnailPath"]).status_code == 200
-    assert lib.storage_usage()["bytes"] == 0
+    first = client.get(item["thumbnailPath"])
+    assert first.status_code == 200
+    kept = list((tmp_path / "cache" / "nas-thumbs").rglob("*.webp"))
+    assert len(kept) == 1 and lib.storage_usage()["thumbnails"] == 1
+    # originals are never copied
     assert not (settings.data_path / "assets" / "library_thumbs").exists()
+
+    # a server restart empties RAM, the NAS goes away: the tile still comes back
+    lib._caches["thumb"].clear(); lib._cache_bytes["thumb"] = 0
+    for f in library_root.rglob("*.JPG"):
+        f.rename(f.with_suffix(".gone"))
+    try:
+        again = client.get(item["thumbnailPath"])
+        assert again.status_code == 200 and again.content == first.content
+        assert client.get(item["thumbnailPath"], headers={"If-None-Match": first.headers["etag"]}).status_code == 304
+    finally:
+        for f in library_root.rglob("*.gone"):
+            f.rename(f.with_suffix(".JPG"))
+
+    # forgetting the folder removes its thumbnails too
+    for folder in lib.list_folders(uid):
+        lib.remove_folder(uid, folder["id"])
+    assert not list((tmp_path / "cache" / "nas-thumbs").rglob("*.webp"))
+
+
+def test_the_thumbnail_budget_drops_the_least_recently_served(tmp_path, monkeypatch):
+    import os
+    monkeypatch.setattr(lib, "_disk_root", lambda: tmp_path / "cache" / "nas-thumbs")
+    monkeypatch.setattr(settings, "library_thumb_cache_mb", 1)
+    monkeypatch.setattr(lib, "_disk_bytes", None)
+    blob = b"x" * 300_000
+    for n in range(3):
+        path = lib._disk_file(1, f"item{n}", 100)
+        lib._disk_put(path, blob)
+        os.utime(path, (1000 + n, 1000 + n))
+    lib._disk_put(lib._disk_file(1, "item3", 100), blob)  # 4 × 300 kB > 1 MB
+    left = sorted(p.name for p in (tmp_path / "cache" / "nas-thumbs").rglob("*.webp"))
+    assert "item0-100.webp" not in left and "item3-100.webp" in left
+    assert sum(p.stat().st_size for p in (tmp_path / "cache" / "nas-thumbs").rglob("*.webp")) <= 1024 * 1024
 
 
 def test_a_scan_can_be_cancelled_without_losing_the_index(uid: int, library_root, monkeypatch):

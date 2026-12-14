@@ -235,7 +235,19 @@ async def media(user_id: int, item_id: str, kind: str, request: Request):
 
     if kind in ("thumb", "view"):
         # Rendered from the file on the NAS on demand; the browser keeps it
-        # (ETag + long max-age), the server keeps it in RAM only.
+        # (ETag + long max-age), the server keeps thumbnails on disk (within a
+        # budget) and both in RAM.
+        cache_headers = {"Cache-Control": "private, max-age=604800"}
+        if kind == "thumb" and lib.thumbs_on_disk() and not immich_service.is_remote(item["path"]):
+            # one already kept answers at once, without queueing behind
+            # thumbnails that are still being rendered from the NAS
+            inm = request.headers.get("if-none-match")
+            etag, data = await run_in_threadpool(lib.kept_thumb, user_id, item, inm)
+            if data is not None or inm == etag:
+                headers = {**cache_headers, "ETag": etag}
+                if data is None:
+                    return Response(status_code=304, headers=headers)
+                return Response(content=data, media_type="image/webp", headers=headers)
         try:
             etag, data = await lib.run_on_nas(
                 lib.render_preview, user_id, item, kind, request.headers.get("if-none-match"),
