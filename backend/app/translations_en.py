@@ -463,6 +463,7 @@ EN: dict[str, str] = {
     'w drodze': 'on the way',
     'W drodze: {route}': 'On the way: {route}',
     '{what}, {pct}% trasy (wg śladu GPX)': '{what}, {pct}% of the route (from the GPX track)',
+    '{what}, {pct}% trasy (wg czasu w śladzie)': '{what}, {pct}% of the route (by the time in the track)',
     '{what}, {pct}% trasy (szacunek po linii)': '{what}, {pct}% of the route (straight-line estimate)',
     'Intensywne tempo, średnio {n} zaplanowanych punktów dziennie.': 'Busy pace, on average {n} planned stops a day.',
     'Spokojne tempo, średnio {n} punktu dziennie.': 'Relaxed pace, on average {n} stops a day.',

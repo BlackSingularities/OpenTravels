@@ -116,3 +116,44 @@ def test_nearby_gps_photos_need_a_time():
 def test_nearby_gps_endpoint(client: TestClient, admin_token: str):
     r = client.get("/api/photos/lib:nope/nearby-gps", headers={"Authorization": f"Bearer {admin_token}"})
     assert r.status_code == 404
+
+
+def test_an_fr24_track_beats_the_timetable(client: TestClient):
+    # LAX 21:02 PDT → EWR 04:46 EDT by the timetable (08:46Z); the FR24 track shows
+    # the flight landing at 05:50 EDT (09:50Z). A photo at 11:29 Polish (09:29Z)
+    # was taken in the air, near the end of the track, not at the gate.
+    from app.config import settings
+
+    rel = "data/loty_fr24/test/B6_late.csv"
+    path = settings.data_path / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    start = datetime(2026, 7, 31, 5, 2, tzinfo=timezone.utc).timestamp()
+    end = datetime(2026, 7, 31, 9, 50, tzinfo=timezone.utc).timestamp()
+    rows = ["Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction"]
+    for i in range(11):
+        ts = start + (end - start) * i / 10
+        lat, lon = 33.94 + (40.69 - 33.94) * i / 10, -118.41 + (-74.17 + 118.41) * i / 10
+        iso = datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        rows.append(f'{int(ts)},{iso},JBU1574,"{lat:.4f},{lon:.4f}",35000,450,80')
+    path.write_text("\n".join(rows), encoding="utf-8")
+
+    flight = {
+        "id": "f2", "travelId": "t1", "flightNumber": "B61574", "csvFile": f"./{rel}",
+        "from": {"airport": "LAX", "coordinates": [33.94, -118.41], "timezone": "America/Los_Angeles"},
+        "to": {"airport": "EWR", "coordinates": [40.69, -74.17], "timezone": "America/New_York"},
+        "departureTime": "2026-07-30T21:02:00", "arrivalTime": "2026-07-31T04:46:00",
+    }
+    out = location_hints(999999, FakeDS(flights=[flight]), [nas("2026-07-31T11:29:00")])
+    top = out["hints"][0]
+    assert top["kind"] == "flight"
+    assert "śladzie" in top["detail"] or "track" in top["detail"]
+    lat, lng = top["coordinates"]
+    assert (lat, lng) != (40.69, -74.17)  # not parked at the gate
+    assert -80 < lng < -74.17
+
+    # the link candidates agree: the flight is in progress at the photo's moment
+    from app.services import photo_links
+    moment, _, _ = photo_moment(nas("2026-07-31T11:29:00"))
+    assert moment is not None
+    dep, arr, track = photo_links.leg_window(flight, True, None, None)
+    assert track and dep <= moment <= arr

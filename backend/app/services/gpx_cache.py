@@ -72,3 +72,25 @@ def parse_fr24_csv_trackpoints(path: Path) -> List[List[float]]:
     except OSError:
         return []
     return [[lat, lon] for lat, lon in _parse_fr24_csv_cached(str(path), mtime_ns)]
+
+
+@lru_cache(maxsize=512)
+def _parse_timed_cached(path_str: str, mtime_ns: int) -> Tuple[Tuple[float, float, float], ...]:
+    from .recorder_service import parse_csv_points, parse_gpx_points
+    try:
+        data = Path(path_str).read_bytes()
+        pts = parse_csv_points(data) if path_str.lower().endswith(".csv") else parse_gpx_points(data)
+    except Exception:
+        return ()
+    timed = sorted((p["t"], p["lat"], p["lon"]) for p in pts if p.get("t") is not None)
+    return tuple(timed)
+
+
+def parse_timed_trackpoints(path: Path) -> List[Tuple[float, float, float]]:
+    """[(unix_utc, lat, lon), ...] sorted by time — only the points that carry a
+    time (FR24 CSV `Timestamp`/`UTC`, GPX `<time>`); cached by (path, mtime)."""
+    try:
+        mtime_ns = path.stat().st_mtime_ns
+    except OSError:
+        return []
+    return list(_parse_timed_cached(str(path), mtime_ns))

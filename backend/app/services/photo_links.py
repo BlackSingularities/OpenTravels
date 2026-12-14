@@ -22,7 +22,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from ..database import db
 from .derived_fields import _as_coord, _tz_for
-from .photo_location_hints import _local_label, _minutes, _parse_naive, photo_moment, to_utc
+from .photo_location_hints import _local_label, _minutes, _parse_naive, leg_window, photo_moment, to_utc
 from ..i18n import t
 from . import editor_service
 
@@ -172,6 +172,7 @@ def candidates(ds, photo: Dict[str, Any], everything: bool = False) -> List[Dict
         arr = to_utc(_parse_naive(f.get("arrivalTime")), ttz)
         if dep and not arr and _minutes(f.get("duration")):
             arr = dep + timedelta(minutes=_minutes(f.get("duration")))
+        dep, arr, _ = leg_window(f, True, dep, arr)  # an FR24 track's times beat the timetable
         title = f"{fr.get('airport') or fr.get('city') or '?'} → {to.get('airport') or to.get('city') or '?'}"
         add("flight", f, title, f.get("flightNumber") or f.get("airline") or "", dep, arr, ftz)
 
@@ -185,6 +186,7 @@ def candidates(ds, photo: Dict[str, Any], everything: bool = False) -> List[Dict
             arr = to_utc(_parse_naive(r.get("arrivalTime")), ttz)
             if dep and not arr and _minutes(r.get("duration")):
                 arr = dep + timedelta(minutes=_minutes(r.get("duration")))
+            dep, arr, _ = leg_window(r, False, dep, arr)
             title = f"{r.get('from') or '?'} → {r.get('to') or '?'}"
             add(kind, r, title, r.get("operator") or r.get("type") or "", dep, arr, ftz)
 

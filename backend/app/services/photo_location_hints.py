@@ -219,6 +219,56 @@ def _recorder_hints(user_id: int, moment: datetime) -> List[Dict[str, Any]]:
     return out
 
 
+# a track whose times sit this far from the record's own times is another day's
+TRACK_SLACK = timedelta(hours=12)
+
+
+def _timed_track(rec: Dict[str, Any], flight: bool) -> List[Tuple[float, float, float]]:
+    from ..api.map import track_file  # local: avoid an import cycle
+    from .gpx_cache import parse_timed_trackpoints
+    path = track_file(rec, flight)
+    return parse_timed_trackpoints(path) if path else []
+
+
+def leg_window(rec: Dict[str, Any], flight: bool, dep: Optional[datetime], arr: Optional[datetime]
+               ) -> Tuple[Optional[datetime], Optional[datetime], List[Tuple[float, float, float]]]:
+    """When the leg actually ran (UTC). A track with times (FR24 CSV, GPX with
+    `<time>`) wins over the times typed in, which are often the timetable's:
+    a delayed flight is still in the air after its scheduled arrival. The
+    track counts only when it overlaps the record's own window (give or take
+    TRACK_SLACK). Returns (departure, arrival, timed points or [])."""
+    track = _timed_track(rec, flight) if (rec.get("gpxUrl") or rec.get("csvFile") or rec.get("routerFile") or rec.get("routeFile")) else []
+    if len(track) < 2:
+        return dep, arr, []
+    t0 = datetime.fromtimestamp(track[0][0], timezone.utc)
+    t1 = datetime.fromtimestamp(track[-1][0], timezone.utc)
+    if t1 <= t0:
+        return dep, arr, []
+    ref0, ref1 = dep or arr, arr or dep
+    if ref0 and ref1 and (t1 < ref0 - TRACK_SLACK or t0 > ref1 + TRACK_SLACK):
+        return dep, arr, []
+    return t0, t1, track
+
+
+def _at_time(track: List[Tuple[float, float, float]], moment: datetime) -> List[float]:
+    """The point of a timed track at `moment` (linear between its two fixes)."""
+    ts = moment.timestamp()
+    lo, hi = 0, len(track) - 1
+    if ts <= track[0][0]:
+        return [round(track[0][1], 6), round(track[0][2], 6)]
+    if ts >= track[-1][0]:
+        return [round(track[-1][1], 6), round(track[-1][2], 6)]
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        if track[mid][0] <= ts:
+            lo = mid
+        else:
+            hi = mid
+    (ta, la, oa), (tb, lb, ob) = track[lo], track[hi]
+    f = (ts - ta) / max(1e-9, tb - ta)
+    return [round(la + (lb - la) * f, 6), round(oa + (ob - oa) * f, 6)]
+
+
 def _transport_hints(ds, moment: datetime) -> List[Dict[str, Any]]:
     from ..api.map import _load_flight_gps, _load_transport_gps  # local: avoid an import cycle
 
@@ -251,6 +301,7 @@ def _transport_hints(ds, moment: datetime) -> List[Dict[str, Any]]:
             mins = _minutes(rec.get("duration"))
             if mins:
                 arr = dep + timedelta(minutes=mins)
+        dep, arr, timed = leg_window(rec, kind == "flight", dep, arr)
         if not dep:
             continue
         travel_id = rec.get("travelId")
@@ -258,13 +309,19 @@ def _transport_hints(ds, moment: datetime) -> List[Dict[str, Any]]:
         span = f"{_local_label(dep, ftz)[11:]}–{_local_label(arr, ttz)[11:]}" if arr else None
         if arr and dep <= moment <= arr and fc and tc:
             frac = (moment - dep).total_seconds() / max(1.0, (arr - dep).total_seconds())
-            track = (_load_flight_gps(rec) if kind == "flight" else _load_transport_gps(rec)) or []
-            pos = _along(track, frac) if len(track) >= 2 else (_great_circle(fc, tc, frac) if kind == "flight" else _along([fc, tc], frac))
             what = t("w samolocie") if kind == "flight" else t("w drodze")
-            h = _hint(kind, title, pos, moment, moment, tz=ftz,
-                      detail=t("{what}, {pct}% trasy (wg śladu GPX)" if len(track) >= 2 else "{what}, {pct}% trasy (szacunek po linii)",
-                             what=what, pct=round(frac * 100)),
-                      travel_id=travel_id, ref=ref, score=0.9 if len(track) >= 2 else 0.75, span=span)
+            if timed:
+                pos = _at_time(timed, moment)
+                detail = t("{what}, {pct}% trasy (wg czasu w śladzie)", what=what, pct=round(frac * 100))
+                score = 0.95
+            else:
+                track = (_load_flight_gps(rec) if kind == "flight" else _load_transport_gps(rec)) or []
+                pos = _along(track, frac) if len(track) >= 2 else (_great_circle(fc, tc, frac) if kind == "flight" else _along([fc, tc], frac))
+                detail = t("{what}, {pct}% trasy (wg śladu GPX)" if len(track) >= 2 else "{what}, {pct}% trasy (szacunek po linii)",
+                           what=what, pct=round(frac * 100))
+                score = 0.9 if len(track) >= 2 else 0.75
+            h = _hint(kind, title, pos, moment, moment, tz=ftz, detail=detail,
+                      travel_id=travel_id, ref=ref, score=score, span=span)
             if h:
                 out.append(h)
             continue

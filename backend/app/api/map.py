@@ -42,6 +42,27 @@ def _sample(points: list, max_pts: int) -> list:
     return points[::math.ceil(len(points) / max_pts)]
 
 
+def track_file(rec: dict, flight: bool) -> "Path | None":
+    """The track file of a flight (GPX upload or FR24 CSV) or of another
+    transport / car trip (router file or GPX upload), when it exists."""
+    gpx_url = (rec.get("gpxUrl") or "").split("?", 1)[0]
+    path = None
+    if flight:
+        if gpx_url.startswith("/api/gpx/uploads/"):
+            path = settings.data_path / "assets" / "gpx" / "uploads" / gpx_url.removeprefix("/api/gpx/uploads/")
+        elif not gpx_url and rec.get("csvFile"):
+            path = settings.data_path / str(rec["csvFile"]).lstrip("./")
+    else:
+        router_file = rec.get("routerFile") or rec.get("routeFile")
+        if router_file:
+            path = settings.data_path / router_file.lstrip("./")
+        elif gpx_url.startswith("/api/brouter/"):
+            path = settings.data_path / "data" / "brouter" / gpx_url.removeprefix("/api/brouter/")
+        elif gpx_url.startswith("/api/gpx/uploads/"):
+            path = settings.data_path / "assets" / "gpx" / "uploads" / gpx_url.removeprefix("/api/gpx/uploads/")
+    return path if path is not None and path.exists() else None
+
+
 def _load_flight_gps(flight: dict) -> list:
     # Strip signed-media query (?expires=&sig=) before resolving to a file path.
     gpx_url = (flight.get("gpxUrl") or "").split("?", 1)[0]
