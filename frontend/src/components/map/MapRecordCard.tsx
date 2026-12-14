@@ -1,4 +1,5 @@
-import { useMemo } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type L from 'leaflet'
 import { useQuery } from '@tanstack/react-query'
 import { accommodationsApi, expenseItemsApi, transportApi, travelsApi } from '../../api/index'
 import { queryKeys } from '../../config/queryKeys'
@@ -27,7 +28,38 @@ export type MapPick =
  * (Transport, Noclegi, Aktywności i zakupy), floating over the map instead of
  * a Leaflet bubble. A click on the tile opens the record's own window.
  */
-export default function MapRecordCard({ pick, travelId, onClose }: { pick: MapPick; travelId?: string; onClose: () => void }) {
+/** Where the card sits: above the clicked point (below it when there is no
+ *  room), kept inside the map, following the map as it moves. */
+function useAnchor(map: L.Map | null, at: [number, number]) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [pos, setPos] = useState<{ left: number; top: number; below: boolean; maxH: number } | null>(null)
+  useLayoutEffect(() => {
+    if (!map) return
+    const place = () => {
+      const el = ref.current
+      if (!el) return
+      const p = map.latLngToContainerPoint(at)
+      const size = map.getSize()
+      const w = el.offsetWidth, h = el.scrollHeight, gap = 14, pad = 8
+      // the side with room for the whole tile, else the roomier one (the tile scrolls)
+      const above = p.y - gap - pad, under = size.y - p.y - gap - pad
+      const below = h > above && under > above
+      const maxH = Math.max(120, below ? under : above)
+      const left = Math.min(Math.max(p.x - w / 2, pad), Math.max(pad, size.x - w - pad))
+      const top = below ? p.y + gap : p.y - Math.min(h, maxH) - gap
+      setPos({ left, top, below, maxH })
+    }
+    place()
+    const obs = new ResizeObserver(place)
+    if (ref.current) obs.observe(ref.current)
+    map.on('move zoom viewreset resize', place)
+    return () => { obs.disconnect(); map.off('move zoom viewreset resize', place) }
+  }, [map, at])
+  return { ref, pos }
+}
+
+export default function MapRecordCard({ pick, at, map, travelId, onClose }: { pick: MapPick; at: [number, number]; map: L.Map | null; travelId?: string; onClose: () => void }) {
+  const { ref, pos } = useAnchor(map, at)
   const openEntity = useEntityModal(s => s.openEntity)
   const openLightbox = useUIStore(s => s.openLightbox)
   const { data: travels = [] } = useQuery({ queryKey: queryKeys.travels.all(), queryFn: () => travelsApi.list() })
@@ -94,7 +126,8 @@ export default function MapRecordCard({ pick, travelId, onClose }: { pick: MapPi
   }
 
   return (
-    <div className="map-card" onClick={e => e.stopPropagation()}>
+    <div ref={ref} className={`map-card${pos?.below ? ' is-below' : ''}`} onClick={e => e.stopPropagation()}
+      style={pos ? { left: pos.left, top: pos.top, maxHeight: pos.maxH } : { visibility: 'hidden' }}>
       <button type="button" className="map-card-close icon-btn" onClick={onClose} aria-label={t('Zamknij')} title={t('Zamknij')}>
         <AppIcon name="close" size={14} />
       </button>

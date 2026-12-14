@@ -240,7 +240,7 @@ interface RouteLineProps {
   color: string
   /** No recorded track — drawn as an approximation. */
   approx: boolean
-  onPick?: () => void
+  onPick?: (at: [number, number]) => void
 }
 
 /**
@@ -257,7 +257,7 @@ function RouteLine({ positions, color, approx, onPick }: RouteLineProps) {
   const on = {
     mouseover: () => setHover(true),
     mouseout: () => setHover(false),
-    click: (e: L.LeafletMouseEvent) => { L.DomEvent.stopPropagation(e); onPick?.() },
+    click: (e: L.LeafletMouseEvent) => { L.DomEvent.stopPropagation(e); onPick?.([e.latlng.lat, e.latlng.lng]) },
   }
   return (
     <>
@@ -293,7 +293,7 @@ function FlightRoute({ f, gpsOnly }: { f: Flight; gpsOnly: boolean }) {
   // Without a recorded track a flight is drawn on its great circle — the path
   // the aircraft actually follows — not as a straight line across Mercator.
   const pts: [number, number][] = track ? f.gpsCoordinates : greatCircle(from, to)
-  return <RouteLine positions={pts} color={TC.flight} approx={!track} onPick={() => pick({ kind: 'transport', id: String(f.id) })} />
+  return <RouteLine positions={pts} color={TC.flight} approx={!track} onPick={at => pick({ kind: 'transport', id: String(f.id) }, at)} />
 }
 
 function CarRoute({ c, gpsOnly }: { c: CarTrip; gpsOnly: boolean }) {
@@ -303,7 +303,7 @@ function CarRoute({ c, gpsOnly }: { c: CarTrip; gpsOnly: boolean }) {
   const track = hasTrack(c.hasGPS, c.gpsCoordinates)
   if (gpsOnly && !track) return null
   const pts: [number, number][] = track ? c.gpsCoordinates! : [from, to]
-  return <RouteLine positions={pts} color={TC.car} approx={!track} onPick={() => pick({ kind: 'transport', id: String(c.id) })} />
+  return <RouteLine positions={pts} color={TC.car} approx={!track} onPick={at => pick({ kind: 'transport', id: String(c.id) }, at)} />
 }
 
 function TransportRoute({ t: transport, gpsOnly }: { t: Transport; gpsOnly: boolean }) {
@@ -314,7 +314,7 @@ function TransportRoute({ t: transport, gpsOnly }: { t: Transport; gpsOnly: bool
   if (gpsOnly && !track) return null
   const pts: [number, number][] = track ? transport.gpsCoordinates : [from, to]
   return <RouteLine positions={pts} color={TC[transport.type] ?? '#64748b'} approx={!track}
-    onPick={() => pick({ kind: 'transport', id: String(transport.id) })} />
+    onPick={at => pick({ kind: 'transport', id: String(transport.id) }, at)} />
 }
 
 /** Fallback bubble for a stay pin without an id (old data). */
@@ -329,7 +329,7 @@ function AccPopup({ a }: { a: AccPin }) {
 }
 
 /** Routes and pins report a click here; the map shows the record's tile. */
-const PickCtx = createContext<(p: MapPick) => void>(() => {})
+const PickCtx = createContext<(p: MapPick, at: [number, number]) => void>(() => {})
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -482,7 +482,8 @@ export default function WorldMap2D({
   const photos = useMemo(() => allPhotos.filter((_, i) => i % step === 0), [allPhotos, step])
   const photoIds = useMemo(() => photos.map(p => p.id).filter((id): id is string => !!id), [photos])
   // the record whose tile floats over the map
-  const [pick, setPick] = useState<MapPick | null>(null)
+  const [picked, setPicked] = useState<{ pick: MapPick; at: [number, number] } | null>(null)
+  const setPick = useMemo(() => (p: MapPick | null, at?: [number, number]) => setPicked(p && at ? { pick: p, at } : null), [])
 
   // Every pin on the map, as one clustered layer — so a dense city collapses
   // into a single badge instead of a pile of overlapping markers.
@@ -509,7 +510,7 @@ export default function WorldMap2D({
           : !rid && !named ? null
           : key === 'accommodations' ? { kind: 'stay', id: rid ?? '', name: named, date: (raw as AccPin).checkIn }
           : { kind: 'item', id: rid ?? '', name: named, date: (raw as PlacePin).date }
-        out.push({ id: `${key}:${rid ?? i}`, pos, tone, icon: icon(raw), popup: popup(raw), priority, onClick: p ? () => setPick(p) : undefined })
+        out.push({ id: `${key}:${rid ?? i}`, pos, tone, icon: icon(raw), popup: popup(raw), priority, onClick: p ? (at: [number, number]) => setPick(p, at) : undefined })
       })
     }
 
@@ -648,7 +649,7 @@ export default function WorldMap2D({
         <MarkerSpiderfy />
         </PickCtx.Provider>
       </MapContainer>
-      {pick && <MapRecordCard key={`${pick.kind}:${pick.id}`} pick={pick} travelId={travelId} onClose={() => setPick(null)} />}
+      {picked && <MapRecordCard key={`${picked.pick.kind}:${picked.pick.id}:${picked.at.join(',')}`} pick={picked.pick} at={picked.at} map={map} travelId={travelId} onClose={() => setPick(null)} />}
 
       {/* ── Stats pill (top-center) ────────────────────────── */}
       {(stats.routes > 0 || stats.places > 0) && (

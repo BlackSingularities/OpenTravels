@@ -254,9 +254,9 @@
 /* ── record tile floating over the map (MapRecordCard) ── */
 @layer pages {
   .map-card {
-    position: absolute; z-index: 1000; top: 64px; left: 16px;
-    width: min(360px, calc(100% - 32px));
-    max-height: calc(100% - 180px); overflow: auto;
+    position: absolute; z-index: 1000;
+    width: min(340px, calc(100% - 16px));
+    max-height: min(460px, calc(100% - 16px)); overflow: auto;
     border-radius: var(--r-lg);
     box-shadow: var(--e-3, 0 12px 32px rgba(15, 23, 42, 0.22));
     animation: map-card-in 160ms var(--ease-out);
@@ -272,8 +272,7 @@
   .map-card-wait { display: grid; place-items: center; min-height: 90px; padding: 16px; border-radius: var(--r-lg); background: var(--surface); color: var(--ink-3); font-size: var(--fs-sm); }
   .map-card-photo { display: grid; gap: 6px; padding-top: 0; overflow: hidden; }
   .map-card-photo img { width: calc(100% + 36px); max-width: none; margin: 0 -18px; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
-  @keyframes map-card-in { from { opacity: 0; transform: translateY(-6px); } }
-  @media (max-width: 640px) {
-    .map-card { top: auto; bottom: 120px; left: 12px; width: calc(100% - 24px); }
-  }
+  .map-card.is-below { animation-name: map-card-in-below; }
+  @keyframes map-card-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
+  @keyframes map-card-in-below { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }
 }
