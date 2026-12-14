@@ -85,8 +85,8 @@
   }
   .adm-panel-head h2 {
     margin: 0;
-    font-size: var(--fs-md); font-weight: 700;
-    font-stretch: var(--stretch-wide);
+    font-size: var(--fs-md); font-weight: 600;
+    font-family: var(--font-display); font-stretch: normal;
     letter-spacing: -0.005em;
     color: var(--ink);
   }

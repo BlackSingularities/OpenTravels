@@ -6,7 +6,7 @@
 
   /* Header: title + one sentence on the left, action on the right, figures under a top rule. */
   .ed-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-3) var(--s-4); align-items: start; }
-  .ed-head-text h2 { margin: 0; font-size: var(--fs-xl); font-stretch: var(--stretch-wide); font-weight: 700; color: var(--ink); letter-spacing: -0.01em; }
+  .ed-head-text h2 { margin: 0; font-size: var(--fs-xl); font-family: var(--font-display); font-stretch: normal; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; }
   .ed-head-text p { margin: 4px 0 0; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.5; max-width: 68ch; }
   .ed-head-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
   /* actions of a step sit on the right of the app top bar, compact like other pages' controls */

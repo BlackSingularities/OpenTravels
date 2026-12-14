@@ -120,8 +120,8 @@
   .travel-card-v2 .travel-card-title {
     margin: 0 0 2px;
     font-size: clamp(1.02rem, 1.15vw, 1.22rem);
-    font-weight: 750;
-    font-stretch: var(--stretch-wide);
+    font-weight: 600;
+    font-family: var(--font-display); font-stretch: normal;
     letter-spacing: -0.015em;
     line-height: 1.2;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;

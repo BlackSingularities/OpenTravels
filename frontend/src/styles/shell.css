@@ -41,7 +41,7 @@
   }
   .brand-lockup__copy { display: grid; gap: 1px; min-width: 0; line-height: 1.1; }
   .brand-lockup__copy strong {
-    font-size: 1.05rem; font-weight: 750; font-stretch: var(--stretch-wide);
+    font-size: 1.05rem; font-weight: 600; font-family: var(--font-display); font-stretch: normal;
     letter-spacing: -0.02em; white-space: nowrap;
   }
   .brand-lockup__copy small { color: var(--ink-3); font-size: var(--fs-xs); font-weight: 500; white-space: nowrap; }
@@ -364,8 +364,8 @@
     display: flex; align-items: center; gap: 10px;
     min-width: 0;
     font-size: var(--fs-xl);
-    font-weight: 700;
-    font-stretch: var(--stretch-wide);
+    font-weight: 600;
+    font-family: var(--font-display); font-stretch: normal;
     letter-spacing: -0.02em;
     white-space: nowrap;
     overflow: hidden;

@@ -206,7 +206,7 @@ function JsonField({ label, value, onChange }: { label: string; value: unknown; 
       <textarea
         rows={8}
         spellCheck={false}
-        style={{ fontFamily: 'monospace', fontSize: '0.78rem' }}
+        style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem' }}
         value={draft}
         onChange={e => {
           setDraft(e.target.value)

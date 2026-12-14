@@ -83,8 +83,13 @@
     --gutter: clamp(14px, 2.2vw, 32px);
 
     /* ── type ── */
-    --font-sans: 'Archivo Variable', 'Archivo', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-    --font-wide: var(--font-sans);
+    /* text, labels and figures: a grotesque with a width axis (narrow figures) */
+    --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    /* titles: a text serif with optical sizes, the atlas voice */
+    --font-display: 'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
+    --font-wide: var(--font-display);
+    /* coordinates, file names, codes */
+    --font-mono: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Mono', Consolas, monospace;
     --stretch-wide: 118%;
     --stretch-normal: 100%;
     --stretch-narrow: 82%;

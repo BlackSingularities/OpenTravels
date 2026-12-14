@@ -78,7 +78,7 @@
   }
   .jr-route-city {
     grid-row: 2;
-    display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-stretch: var(--stretch-wide);
+    display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-family: var(--font-display); font-stretch: normal;
   }
   .jr-route-city .country-flag { width: 18px; height: 13px; }
   .jr-route-meta { grid-row: 3; font-size: var(--fs-xs); color: var(--ink-3); }
@@ -177,11 +177,11 @@
   .jr-day.is-passed .jr-rail-num { color: var(--ink); }
   .jr-day:not(.is-passed) .jr-rail-num { color: color-mix(in srgb, var(--ink) 30%, var(--paper)); }
   .jr-rail-head.is-outside { gap: 2px; }
-  .jr-rail-outside { font-size: var(--fs-xl); font-weight: 750; font-stretch: var(--stretch-wide); line-height: 1.1; color: var(--copper-ink); }
+  .jr-rail-outside { font-size: var(--fs-xl); font-weight: 600; font-family: var(--font-display); font-stretch: normal; line-height: 1.1; color: var(--copper-ink); }
   .jr-day.is-outside .jr-node { box-shadow: inset 0 0 0 2px var(--copper-line); }
   .jr-rail-date { display: grid; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); line-height: 1.35; }
   .jr-rail-date span { font-weight: 500; color: var(--ink-3); }
-  .jr-rail-place { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-md); font-weight: 700; font-stretch: var(--stretch-wide); }
+  .jr-rail-place { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-md); font-weight: 600; font-family: var(--font-display); font-stretch: normal; }
   .jr-rail-place .country-flag { width: 18px; height: 13px; }
   .jr-rail-weather { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--ink-2); flex-wrap: wrap; justify-content: flex-end; }
   .jr-rail-weather strong { font-size: var(--fs-lg); font-weight: 650; color: var(--ink); }
@@ -335,7 +335,7 @@
   .jr-stay-photo { position: relative; z-index: 4; overflow: hidden; border-radius: var(--r-lg) 0 0 var(--r-lg); cursor: zoom-in; }
   .jr-stay-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--t-slow) var(--ease-out); }
   .jr-stay-photo:hover img { transform: scale(1.06); }
-  .jr-stay-name { font-size: var(--fs-lg); font-weight: 750; font-stretch: var(--stretch-wide); letter-spacing: -0.01em; line-height: 1.2; }
+  .jr-stay-name { font-size: var(--fs-lg); font-weight: 600; font-family: var(--font-display); font-stretch: normal; letter-spacing: -0.01em; line-height: 1.2; }
   .jr-stay-where { display: flex; align-items: center; gap: 6px; margin-top: -6px; font-size: var(--fs-sm); color: var(--ink-3); }
   .jr-stay-amenities { display: flex; flex-wrap: wrap; gap: 5px; }
   .jr-stay-amenities li {
@@ -732,7 +732,7 @@
   .jrs-current-count { font-size: var(--fs-2xl); font-weight: 750; font-stretch: var(--stretch-tight); line-height: 1; color: var(--copper-ink); }
   .jrs-current-count i { font-style: normal; font-size: var(--fs-sm); color: var(--ink-4); }
   .jrs-current-text { display: grid; min-width: 0; animation: jrs-swap 360ms var(--ease-out); }
-  .jrs-current-text strong { display: flex; align-items: center; gap: 6px; font-size: var(--fs-lg); font-weight: 750; font-stretch: var(--stretch-wide); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .jrs-current-text strong { display: flex; align-items: center; gap: 6px; font-size: var(--fs-lg); font-weight: 600; font-family: var(--font-display); font-stretch: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .jrs-current-text strong .country-flag { width: 20px; height: 15px; }
   .jrs-current-text span { font-size: var(--fs-xs); color: var(--ink-3); }
   @keyframes jrs-swap { from { opacity: 0; transform: translateY(6px); } }
@@ -917,7 +917,7 @@
     margin-bottom: 8px;
     font-size: var(--fs-sm);
   }
-  .jr-cal-month figcaption strong { font-weight: 700; font-stretch: var(--stretch-wide); text-transform: capitalize; }
+  .jr-cal-month figcaption strong { font-weight: 600; font-family: var(--font-display); font-stretch: normal; text-transform: capitalize; }
   .jr-cal-month figcaption span { color: var(--ink-3); font-size: var(--fs-xs); font-weight: 600; }
   .jr-cal-grid {
     display: grid;
@@ -1503,7 +1503,7 @@
   .jr-span-city strong {
     display: flex; align-items: center; justify-content: center; gap: 7px; max-width: 100%; min-width: 0;
     font-size: clamp(var(--fs-md), 1.35vw, var(--fs-xl));
-    font-weight: 760; font-stretch: var(--stretch-wide); line-height: 1.05; color: var(--ink);
+    font-weight: 600; font-family: var(--font-display); font-stretch: normal; line-height: 1.05; color: var(--ink);
   }
   .jr-span-city strong span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .jr-span-city .country-flag { flex: none; width: 20px; height: 14px; border-radius: 2px; }

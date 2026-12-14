@@ -158,7 +158,7 @@
     padding: 40px 16px 14px;
     background: linear-gradient(to top, rgba(9, 22, 35, 0.82), transparent);
     color: #fff;
-    font-size: var(--fs-lg); font-weight: 700; font-stretch: var(--stretch-wide);
+    font-size: var(--fs-lg); font-weight: 600; font-family: var(--font-display); font-stretch: normal;
   }
   .accommodation-image-title span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .accommodation-gallery-nav { position: absolute; inset: 50% 10px auto; z-index: 5; display: flex; justify-content: space-between; transform: translateY(-50%); pointer-events: none; }

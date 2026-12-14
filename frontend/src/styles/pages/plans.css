@@ -133,7 +133,7 @@
   .plan-day[open] > summary { border-bottom: 1px solid var(--rule-soft); }
   .plan-day-number { flex-shrink: 0; min-width: 44px; font-size: 2.4rem; font-weight: 800; font-stretch: var(--stretch-tight); line-height: 0.9; color: var(--ink); text-align: center; }
   .plan-day-head { display: grid; gap: 3px; min-width: 0; }
-  .plan-day-head strong { font-size: var(--fs-lg); font-stretch: var(--stretch-wide); }
+  .plan-day-head strong { font-size: var(--fs-lg); font-family: var(--font-display); font-stretch: normal; }
   .plan-day-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: var(--fs-xs); color: var(--ink-3); }
   .plan-day-meta span { display: inline-flex; align-items: center; gap: 6px; }
   .plan-intensity { letter-spacing: 1px; color: var(--copper); }

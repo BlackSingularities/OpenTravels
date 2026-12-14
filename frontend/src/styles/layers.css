@@ -6,7 +6,10 @@
    ════════════════════════════════════════════════════════════════════════ */
 @layer vendor, reset, tokens, base, shell, components, pages, utilities;
 
-@import '@fontsource-variable/archivo/wdth.css';
-@import '@fontsource-variable/archivo/wdth-italic.css';
+@import '@fontsource-variable/instrument-sans/wdth.css';
+@import '@fontsource-variable/instrument-sans/wdth-italic.css';
+@import '@fontsource-variable/newsreader/opsz.css';
+@import '@fontsource-variable/newsreader/opsz-italic.css';
+@import '@fontsource-variable/jetbrains-mono/index.css';
 @import 'leaflet/dist/leaflet.css' layer(vendor);
 @import 'flag-icons/css/flag-icons.min.css' layer(vendor);

@@ -43,7 +43,7 @@
   .tpv-party-actions button { display: inline-flex; gap: 6px; align-items: center; }
 
   .tpv-empty { display: grid; justify-items: start; gap: var(--s-3); padding: var(--s-10) var(--s-8); background: var(--surface); border: 1px dashed var(--rule-strong); border-radius: var(--r-xl); max-width: 760px; }
-  .tpv-empty h2 { margin: 0; font-size: var(--fs-2xl); font-stretch: var(--stretch-wide); }
+  .tpv-empty h2 { margin: 0; font-size: var(--fs-2xl); font-family: var(--font-display); font-stretch: normal; }
   .tpv-empty p { margin: 0; color: var(--ink-2); max-width: 62ch; line-height: 1.55; }
   .tpv-empty svg { color: var(--copper); }
 
@@ -75,7 +75,7 @@
   .jr-day.tpv-jday:not(.is-passed) .jr-rail-num { color: var(--ink); }
   .tpv-jday .jr-rail-cost strong { font-size: var(--fs-xl); }
   .tpv-jday-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-3); }
-  .tpv-jday-head h2 { margin: 0; font-size: var(--fs-xl); font-weight: 700; font-stretch: var(--stretch-wide); line-height: 1.15; text-wrap: balance; }
+  .tpv-jday-head h2 { margin: 0; font-size: var(--fs-xl); font-weight: 600; font-family: var(--font-display); font-stretch: normal; line-height: 1.15; text-wrap: balance; }
   .tpv-day-regen { display: inline-flex; gap: 6px; align-items: center; font-size: var(--fs-xs); height: 30px; flex: none; }
   .tpv-day-summary { margin: 0; color: var(--ink-2); max-width: 74ch; line-height: 1.55; font-size: var(--fs-md); }
   .tpv-jday .tpv-strip { margin: 0; }

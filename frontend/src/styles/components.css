@@ -226,7 +226,7 @@
   .view-actions { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
   .section-title {
     display: flex; align-items: center; gap: var(--s-2);
-    font-size: var(--fs-xl); font-weight: 700; font-stretch: var(--stretch-wide);
+    font-size: var(--fs-xl); font-weight: 600; font-family: var(--font-display); font-stretch: normal;
     letter-spacing: -0.015em;
     color: var(--ink);
   }
@@ -249,7 +249,7 @@
   .info-section-title {
     display: flex; align-items: center; gap: 10px;
     margin-bottom: var(--s-4);
-    font-size: var(--fs-lg); font-weight: 700; font-stretch: var(--stretch-wide);
+    font-size: var(--fs-lg); font-weight: 600; font-family: var(--font-display); font-stretch: normal;
     letter-spacing: -0.01em;
     color: var(--ink);
   }
@@ -273,7 +273,7 @@
       repeating-radial-gradient(circle, transparent 0 7px, color-mix(in srgb, var(--copper) 14%, transparent) 7px 8px),
       var(--copper-soft);
   }
-  .empty-state-title { font-size: var(--fs-lg); font-weight: 700; font-stretch: var(--stretch-wide); color: var(--ink); }
+  .empty-state-title { font-size: var(--fs-lg); font-weight: 600; font-family: var(--font-display); font-stretch: normal; color: var(--ink); }
   .empty-state-desc { max-width: 38ch; font-size: var(--fs-sm); color: var(--ink-3); }
 
   /* ── pagination ──────────────────────────────────────────────── */
@@ -359,7 +359,7 @@
   .expense-modal-title-section { flex: 1; min-width: 0; }
   .expense-modal-title {
     margin: 0 0 4px;
-    font-size: var(--fs-2xl); font-weight: 750; font-stretch: var(--stretch-wide);
+    font-size: var(--fs-2xl); font-weight: 600; font-family: var(--font-display); font-stretch: normal;
     letter-spacing: -0.02em; line-height: 1.12;
     color: var(--ink);
   }
@@ -441,7 +441,7 @@
   .detail-modal-header { position: relative; display: flex; align-items: flex-start; gap: var(--s-4); padding: var(--s-5); color: #fff; flex-shrink: 0; }
   .detail-modal-header-info { flex: 1; min-width: 0; }
   .detail-modal-type { font-size: var(--fs-xs); font-weight: 600; opacity: 0.85; margin-bottom: 2px; }
-  .detail-modal-route { font-size: var(--fs-lg); font-weight: 700; font-stretch: var(--stretch-wide); line-height: 1.25; }
+  .detail-modal-route { font-size: var(--fs-lg); font-weight: 600; font-family: var(--font-display); font-stretch: normal; line-height: 1.25; }
   .detail-modal-body { flex: 1; overflow-y: auto; padding: var(--s-5); }
 
   /* editor modal (EditorModal.tsx): sticky head + foot, scrolling body */
@@ -602,7 +602,7 @@
   .markdown-text ol { list-style: decimal; padding-left: 1.3rem; }
   .markdown-text li + li { margin-top: 4px; }
   .markdown-text li::marker { color: var(--copper); }
-  .markdown-text :is(h1, h2, h3) { font-size: 1.05em; font-weight: 700; font-stretch: var(--stretch-wide); color: var(--ink); line-height: 1.3; }
+  .markdown-text :is(h1, h2, h3) { font-size: 1.05em; font-weight: 600; font-family: var(--font-display); font-stretch: normal; color: var(--ink); line-height: 1.3; }
   .markdown-text blockquote { padding-left: 12px; border-left: 3px solid var(--copper); color: var(--ink-2); font-style: italic; }
   .markdown-text code { padding: 1px 5px; border-radius: var(--r-xs); background: var(--fill); font-size: 0.9em; }
   .markdown-text a { color: var(--link); text-decoration: underline; text-underline-offset: 2px; }

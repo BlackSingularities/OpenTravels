@@ -36,13 +36,13 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
-    font-feature-settings: 'ss01' on;
+    font-optical-sizing: auto;
     overflow-x: hidden;
   }
 
   h1, h2, h3 {
-    font-stretch: var(--stretch-wide);
-    font-weight: 700;
+    font-family: var(--font-display); font-stretch: normal;
+    font-weight: 600;
     letter-spacing: -0.015em;
     line-height: 1.12;
     text-wrap: balance;

@@ -82,7 +82,7 @@
   .sx-ch + .sx-ch { border-top: 1px solid var(--rule); }
   .sx-ch:first-child { padding-top: var(--s-5); }
   .sx-ch-head { display: grid; gap: 4px; }
-  .sx-ch-head h2 { margin: 0; font-size: var(--fs-xl); font-weight: 750; font-stretch: var(--stretch-wide); line-height: 1.2; color: var(--ink); }
+  .sx-ch-head h2 { margin: 0; font-size: var(--fs-xl); font-weight: 600; font-family: var(--font-display); font-stretch: normal; line-height: 1.2; color: var(--ink); }
   .sx-ch-head p { margin: 0; max-width: 72ch; font-size: var(--fs-sm); line-height: 1.5; color: var(--ink-2); }
   .sx-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--s-6) var(--s-8, 40px); align-items: start; }
   .sx-skeleton { height: 360px; margin-bottom: var(--s-5); border-radius: var(--r-lg); background: var(--fill); animation: pulse 2s infinite; }

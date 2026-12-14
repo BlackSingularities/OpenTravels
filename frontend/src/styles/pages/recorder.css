@@ -8,7 +8,7 @@
 
   /* ── list ────────────────────────────────────────────────────── */
   .rec-intro { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s-6); margin-bottom: var(--s-5); flex-wrap: wrap; }
-  .rec-intro h1 { margin: 0 0 6px; font-size: clamp(1.5rem, 2.4vw, 2rem); font-stretch: var(--stretch-wide); }
+  .rec-intro h1 { margin: 0 0 6px; font-size: clamp(1.5rem, 2.4vw, 2rem); font-family: var(--font-display); font-stretch: normal; }
   .rec-intro p { max-width: 72ch; margin: 0; color: var(--ink-2); line-height: 1.55; font-size: var(--fs-md); }
   .rec-howto { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); margin-bottom: var(--s-6); }
   .rec-howto > div { display: flex; gap: 10px; padding: var(--s-3) var(--s-4); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--e-0); font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.45; }
@@ -36,7 +36,7 @@
   .rec-head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s-6); flex-wrap: wrap; margin-bottom: var(--s-4); }
   .rec-head-main { display: grid; gap: 6px; min-width: 0; flex: 1 1 340px; }
   .rec-head-main .rec-status { justify-self: start; }
-  .rec-name { width: 100%; padding: 2px 0; border: 0; background: transparent; font: inherit; font-size: clamp(1.4rem, 2.2vw, 1.9rem); font-weight: 700; font-stretch: var(--stretch-wide); color: var(--ink); border-radius: var(--r-sm); }
+  .rec-name { width: 100%; padding: 2px 0; border: 0; background: transparent; font: inherit; font-size: clamp(1.4rem, 2.2vw, 1.9rem); font-weight: 600; font-family: var(--font-display); font-stretch: normal; color: var(--ink); border-radius: var(--r-sm); }
   .rec-name:focus { outline: none; box-shadow: 0 0 0 2px var(--copper-line); padding-inline: 6px; }
   .rec-span { margin: 0; color: var(--ink-3); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
   .rec-figs { display: grid; grid-template-columns: repeat(4, auto); gap: var(--s-5); margin: 0; }
@@ -72,7 +72,7 @@
   .rec-review-head span { font-size: var(--fs-xs); color: var(--ink-3); }
 
   .rec-day { margin-bottom: var(--s-5); }
-  .rec-day-title { position: sticky; top: var(--topbar-height); z-index: 2; display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; margin: 0 0 10px; padding: 10px 0 7px; background: var(--paper); font-size: var(--fs-md); font-weight: 700; font-stretch: var(--stretch-wide); color: var(--ink); box-shadow: 0 1px 0 var(--rule); }
+  .rec-day-title { position: sticky; top: var(--topbar-height); z-index: 2; display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; margin: 0 0 10px; padding: 10px 0 7px; background: var(--paper); font-size: var(--fs-md); font-weight: 600; font-family: var(--font-display); font-stretch: normal; color: var(--ink); box-shadow: 0 1px 0 var(--rule); }
   .rec-day-title > span:first-letter { text-transform: uppercase; }
   .rec-day-title small { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); font-weight: 500; font-stretch: normal; color: var(--ink-3); font-variant-numeric: tabular-nums; }
   .rec-day-mode { width: 8px; height: 8px; border-radius: 50%; }

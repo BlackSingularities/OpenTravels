@@ -119,7 +119,7 @@
   .admin-linkbox-exp { color: var(--ink-3); font-variant-numeric: tabular-nums; }
   .admin-linkbox--expired .admin-linkbox-exp { color: var(--bad); font-weight: 600; }
   .admin-linkbox-row { display: flex; gap: 6px; min-width: 0; }
-  .admin-linkbox-url { flex: 1; min-width: 0; padding: 6px 8px; border-radius: var(--r-md); border: 1px solid var(--rule); background: var(--surface); color: var(--ink); font-family: ui-monospace, monospace; font-size: 0.72rem; }
+  .admin-linkbox-url { flex: 1; min-width: 0; padding: 6px 8px; border-radius: var(--r-md); border: 1px solid var(--rule); background: var(--surface); color: var(--ink); font-family: var(--font-mono); font-size: 0.72rem; }
   .admin-linkbox-copy { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; padding: 0 10px; border-radius: var(--r-md); border: 1px solid color-mix(in srgb, var(--info) 30%, transparent); background: var(--surface); color: var(--info); font-size: 0.75rem; font-weight: 600; cursor: pointer; }
   .admin-linkbox-copy:hover { background: color-mix(in srgb, var(--info) 12%, var(--surface)); }
   .admin-linkbox-mail { display: flex; align-items: center; gap: 5px; margin: 0; font-size: 0.72rem; }

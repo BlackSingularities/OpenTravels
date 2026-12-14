@@ -50,7 +50,7 @@
   /* end */
   .tour-end { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(8 18 28 / 0.55); pointer-events: auto; }
   .tour-end-card { width: min(520px, 90vw); padding: var(--s-6); border-radius: var(--r-xl); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-xl); }
-  .tour-end-card h2 { margin: 0 0 var(--s-2); font-size: var(--fs-xl); font-stretch: var(--stretch-wide); }
+  .tour-end-card h2 { margin: 0 0 var(--s-2); font-size: var(--fs-xl); font-family: var(--font-display); font-stretch: normal; }
   .tour-end-card p { margin: 0 0 var(--s-5); color: var(--ink-2); line-height: 1.5; }
   .tour-end-actions { display: flex; gap: var(--s-2); justify-content: flex-end; }
 
