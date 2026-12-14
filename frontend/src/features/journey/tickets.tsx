@@ -1,4 +1,5 @@
 import VideoMark from '../../components/ui/VideoMark'
+import { useRecordPhotos } from '../../components/photos/RecordPhotos'
 import { useId, useState } from 'react'
 import type { JourneyItem, Money, Stay } from './buildJourney'
 import { datePart } from './buildJourney'
@@ -192,17 +193,19 @@ type TicketProps<K extends JourneyItem['kind']> = {
 export function LinkedPhotos({ refs: ids, photosById, onOpenPhoto }: {
   refs?: string[]; photosById?: Map<string, Photo>; onOpenPhoto?: (photoId: string, ids: string[]) => void
 }) {
-  const refs = (ids ?? []).filter(r => typeof r === 'string').map(ref => ({ ref, photo: photosById?.get(ref) }))
-  if (!refs.length) return null
-  const all = refs.map(r => r.photo?.id).filter(Boolean) as string[]
+  // ids of any trip (NAS frames outside the trip's list too) are fetched by id;
+  // ids that no longer exist are dropped instead of drawn as empty frames
+  const { photos } = useRecordPhotos(ids, photosById)
+  if (!photos.length) return null
+  const all = photos.map(p => p.id)
   return (
     <div className="jr-card-photos">
-      {refs.slice(0, 6).map(({ ref, photo }, i) => (
-        <button key={ref} type="button" className="jr-card-photo" disabled={!photo || !onOpenPhoto}
-          onClick={() => photo && onOpenPhoto?.(photo.id, all)}>
-          <QueuedImage src={photo ? imgUrl(photo.thumbnailPath || photo.imagePath) : imgUrl(ref)} alt="" />
-          {photo && <VideoMark photo={photo} compact />}
-          {i === 5 && refs.length > 6 && <span>+{refs.length - 6}</span>}
+      {photos.slice(0, 6).map((photo, i) => (
+        <button key={photo.id} type="button" className="jr-card-photo" disabled={!onOpenPhoto}
+          onClick={() => onOpenPhoto?.(photo.id, all)}>
+          <QueuedImage src={imgUrl(photo.thumbnailPath || photo.imagePath)} alt="" />
+          <VideoMark photo={photo} compact />
+          {i === 5 && photos.length > 6 && <span>+{photos.length - 6}</span>}
         </button>
       ))}
     </div>
@@ -369,7 +372,10 @@ const AMENITIES: Array<[keyof Stay['acc'], string]> = [
   ['washingMachine', t('Pralka')], ['balcony', t('Balkon')], ['elevator', t('Winda')],
 ]
 
-export function StayCard({ item, onOpenPhoto, onOpen }: { item: Extract<JourneyItem, { kind: 'checkin' }>; onOpenPhoto?: (src: string) => void; onOpen?: () => void }) {
+export function StayCard({ item, onOpenPhoto, onOpen, photosById, onOpenTripPhoto }: {
+  item: Extract<JourneyItem, { kind: 'checkin' }>; onOpenPhoto?: (src: string) => void; onOpen?: () => void
+  photosById?: Map<string, Photo>; onOpenTripPhoto?: (photoId: string, ids: string[]) => void
+}) {
   const { stay } = item
   const acc = stay.acc
   const photo = acc.photos?.[0]
@@ -413,6 +419,7 @@ export function StayCard({ item, onOpenPhoto, onOpen }: { item: Extract<JourneyI
             )}
           </ul>
         )}
+        <LinkedPhotos refs={acc.linkedPhotos} photosById={photosById} onOpenPhoto={onOpenTripPhoto} />
       </div>
       {pin && <RouteMap layers={[]} pins={[{ at: pin, color: '#2c64a8' }]} className="jr-ticket-map" />}
       <CostStub cost={stay.cost} label={t('Pobyt')}>

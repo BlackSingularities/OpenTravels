@@ -141,6 +141,36 @@ async def photo_location_hints(
     return await run_in_threadpool(build)
 
 
+@router.post("/by-ids")
+async def photos_by_ids(
+    ids: List[str] = Body(..., embed=True),
+    current_user: User = Depends(get_current_user),
+):
+    """The photos a record points at (its ``photos`` / ``linkedPhotos`` ids), in
+    that order — uploads and NAS frames of any trip. Ids that no longer exist are
+    left out, so a view never draws an empty frame for them."""
+    uid = get_effective_user_id(current_user.id)
+    ds = get_data_service(current_user.id)
+
+    def build():
+        wanted = [i for i in dict.fromkeys(ids) if isinstance(i, str)][:300]
+        uploads = {p.get("id"): p for p in ds.photos}
+        out = []
+        for pid in wanted:
+            if pid.startswith("lib:"):
+                if not modules.is_active("library"):
+                    continue
+                item = lib.get_item(uid, pid)
+                if item and not item.get("hidden"):
+                    item.pop("path", None)
+                    item.pop("mtime", None)
+                    out.append(item)
+            elif pid in uploads:
+                out.append({**uploads[pid], "source": SOURCE_UPLOAD})
+        return out
+    return await run_in_threadpool(build)
+
+
 @router.get("/{photo_id}/nearby-gps")
 async def get_nearby_gps_photos(
     photo_id: str,

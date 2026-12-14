@@ -400,6 +400,12 @@
   .activity-modal-photo:first-child { grid-column: span 2; grid-row: span 2; }
   .activity-modal-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--t-slow) var(--ease-out); }
   .activity-modal-photo:hover img { transform: scale(1.04); }
+  /* a record's own trip photos (RecordPhotoGrid): buttons opening the viewer */
+  .record-photos-head { margin-bottom: 8px; font-size: var(--fs-2xs); font-weight: 600; font-stretch: var(--stretch-narrow); color: var(--ink-3); }
+  .record-photos-head .num { margin-left: 4px; color: var(--ink-2); }
+  .record-photos .activity-modal-photo { position: relative; padding: 0; border: 0; cursor: zoom-in; }
+  .record-photos-more { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(9, 22, 35, 0.55); color: #fff; font-weight: 700; }
+  .record-photos-loading { height: 72px; border-radius: var(--r-md); background: var(--fill); }
   .activity-modal-photo-pdf { grid-column: span 1 !important; grid-row: span 1 !important; position: relative; }
   .activity-modal-photo-pdf iframe { width: 100%; height: 100%; border: 0; pointer-events: none; }
   .activity-modal-photo-pdf-badge {

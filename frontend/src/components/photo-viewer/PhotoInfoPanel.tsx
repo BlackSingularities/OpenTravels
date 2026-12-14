@@ -3,8 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { MapContainer, TileLayer, CircleMarker } from '../../lib/leaflet-react'
 import {
-  Camera, Aperture, MapPin, Calendar, Tag, Users, Copy, Check, ExternalLink,
-  HardDrive, Luggage, Info, BarChart3, Compass,
+  Aperture, MapPin, Tag, Users, Copy, Check, ExternalLink,
+  Luggage, Compass,
 } from '../icons/symbols'
 import type { Photo } from '../../types'
 import { useMapTiles } from '../../hooks/useMapTiles'
@@ -113,17 +113,19 @@ function Field({ label, value, hint, wide, mono, icon = 'info' }: {
 }
 
 // ── the record the photo is pinned to ─────────────────────────────────────────
-const LINK_ICON: Record<PhotoLinkKind, AppIconName> = { flight: 'plane', transport: 'train', carTrip: 'car', activity: 'attraction', purchase: 'store' }
+const LINK_ICON: Record<PhotoLinkKind, AppIconName> = { flight: 'plane', transport: 'train', carTrip: 'car', activity: 'attraction', purchase: 'store', stay: 'bed' }
 const LINK_LABEL: Record<PhotoLinkKind, string> = {
-  flight: t('Lot'), transport: t('Przejazd'), carTrip: t('Samochód'), activity: t('Aktywność'), purchase: t('Zakup'),
+  flight: t('Lot'), transport: t('Przejazd'), carTrip: t('Samochód'), activity: t('Aktywność'), purchase: t('Zakup'), stay: t('Nocleg'),
 }
 const ENTITY_KIND: Record<PhotoLinkKind, EntityKind> = {
-  flight: 'transport', transport: 'transport', carTrip: 'transport', activity: 'activity', purchase: 'purchase',
+  flight: 'transport', transport: 'transport', carTrip: 'transport', activity: 'activity', purchase: 'purchase', stay: 'accommodation',
 }
 
 function LinkedRecord({ rec }: { rec: PhotoLinkedRecord }) {
-  const day = rec.at ? formatDate(rec.at.slice(0, 10), 'd MMM') : ''
-  const time = rec.at.length > 10 ? `${rec.at.slice(11, 16)}${rec.until ? `–${rec.until}` : ''}` : ''
+  const day = rec.kind === 'stay' && rec.at && rec.until
+    ? `${formatDate(rec.at.slice(0, 10), 'd MMM')} – ${formatDate(rec.until.slice(0, 10), 'd MMM')}`
+    : rec.at ? formatDate(rec.at.slice(0, 10), 'd MMM') : ''
+  const time = rec.kind !== 'stay' && rec.at.length > 10 ? `${rec.at.slice(11, 16)}${rec.until ? `–${rec.until}` : ''}` : ''
   const open = () => {
     // the record modals sit under the viewer: close it first, like the trip link
     useUIStore.getState().closeLightbox()
@@ -145,14 +147,13 @@ function LinkedRecord({ rec }: { rec: PhotoLinkedRecord }) {
   )
 }
 
-function Section({ icon, title, aside, children }: { icon: React.ReactNode; title: string; aside?: React.ReactNode; children: React.ReactNode }) {
+/** One block of the panel: no heading (the fields carry their own labels), a
+ *  thin rule above; `title` names it for screen readers, `aside` (copy, loading)
+ *  sits in its top-right corner. */
+function Section({ title, aside, children }: { title: string; aside?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="pv-section">
-      <header className="pv-section-head">
-        <span className="pv-section-icon">{icon}</span>
-        <h4>{title}</h4>
-        {aside && <span className="pv-section-aside">{aside}</span>}
-      </header>
+    <section className="pv-section" aria-label={title}>
+      {aside && <span className="pv-section-aside">{aside}</span>}
       {children}
     </section>
   )
@@ -312,7 +313,7 @@ export default function PhotoInfoPanel({
       )}
 
       {!isVideo && (camera || lens || Object.keys(ex).length > 0) && (
-        <Section icon={<Camera size={14} />} title={t('Aparat i ekspozycja')}>
+        <Section title={t('Aparat i ekspozycja')}>
           <div className="expense-modal-grid pv-grid">
             <Field icon="camera" label={t('Aparat')} value={camera} wide hint={cam.make && cam.model && !camera?.includes(cam.make) ? cam.make : undefined} />
             <Field icon="camera" label={t('Obiektyw')} value={lens} wide hint={[cam.lensMake, cam.lensRange].filter(Boolean).join(' · ') || undefined} />
@@ -338,13 +339,12 @@ export default function PhotoInfoPanel({
       )}
 
       {!isVideo && histogramSrc && (
-        <Section icon={<BarChart3 size={14} />} title={t('Histogram')}>
+        <Section title={t('Histogram')}>
           <Histogram src={histogramSrc} />
         </Section>
       )}
 
       <Section
-        icon={<MapPin size={14} />}
         title={t('Miejsce')}
         aside={coords ? <CopyButton text={coordText} label={t('Kopiuj współrzędne')} /> : undefined}
       >
@@ -359,17 +359,13 @@ export default function PhotoInfoPanel({
               <Field icon="navigation" label={t('Prędkość')} value={gps.speedKmh ? `${nf(gps.speedKmh)} km/h` : undefined} />
               <Field icon="locate" label={t('Dokładność GPS')} value={gps.accuracy ? `± ${nf(gps.accuracy)} m` : undefined} />
             </div>
-            <div className="pv-links">
-              <a href={`https://www.openstreetmap.org/?mlat=${coords[0]}&mlon=${coords[1]}#map=17/${coords[0]}/${coords[1]}`} target="_blank" rel="noreferrer">{t('OpenStreetMap')}<ExternalLink size={11} /></a>
-              <a href={`https://www.google.com/maps/search/?api=1&query=${coords[0]},${coords[1]}`} target="_blank" rel="noreferrer">{t('Google Maps')}<ExternalLink size={11} /></a>
-            </div>
           </>
         ) : (
           <p className="pv-empty">{photo.location ? t('{location} — brak współrzędnych.', { location: photo.location }) : t('Brak informacji o miejscu.')}</p>
         )}
       </Section>
 
-      <Section icon={<Calendar size={14} />} title={t('Czas')}>
+      <Section title={t('Czas')}>
         <div className="expense-modal-grid pv-grid">
           <Field icon="calendar" label={t('Wykonano')} value={taken ? `${taken.day}${taken.time && !dateFromFolderOnly ? `, ${taken.time}` : ''}` : undefined} wide
             hint={isLibrary && photo.dateSource ? DATE_SOURCE[photo.dateSource] : !placeStamp && entry.original ? t('z EXIF') : undefined} />
@@ -381,7 +377,7 @@ export default function PhotoInfoPanel({
         </div>
       </Section>
 
-      <Section icon={<HardDrive size={14} />} title={t('Plik')} aside={exifLoading ? <span className="pv-loading-dot" aria-label={t('Wczytywanie')} /> : undefined}>
+      <Section title={t('Plik')} aside={exifLoading ? <span className="pv-loading-dot" aria-label={t('Wczytywanie')} /> : undefined}>
         <div className="expense-modal-grid pv-grid">
           <Field icon="file" label={t('Nazwa')} value={photo.filename || file.name} wide mono hint={isLibrary ? photo.relPath : undefined} />
           <Field icon="maximize" label={t('Wymiary')} value={width && height ? `${width} × ${height} px` : undefined}
@@ -403,7 +399,7 @@ export default function PhotoInfoPanel({
       </Section>
 
       {(img.artist || img.copyright || img.description || img.userComment || cam.owner) && (
-        <Section icon={<Info size={14} />} title={t('Autor i opis w pliku')}>
+        <Section title={t('Autor i opis w pliku')}>
           <div className="expense-modal-grid pv-grid">
             <Field icon="user-plus" label={t('Autor')} value={img.artist || cam.owner} />
             <Field icon="shield" label={t('Prawa autorskie')} value={img.copyright} />

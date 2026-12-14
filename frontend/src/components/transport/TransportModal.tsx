@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { RecordPhotoGrid } from '../photos/RecordPhotos'
 import { MapContainer, TileLayer, Polyline, CircleMarker, Popup, useMap } from '../../lib/leaflet-react'
 import L from 'leaflet'
 import { X, Maximize2, Minimize2, FileText } from '../icons/symbols'
@@ -413,6 +414,8 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
               {bookingRows(item, item.currency ?? item.tripCurrency).map(([label, value]) => <ModalField key={label} label={label} value={value} />)}
             </div>
           </div>
+
+          <RecordPhotoGrid refs={item.photos as unknown[] | undefined} title={t('Zdjęcia z przejazdu')} />
 
           {/* Travel link */}
           {travelName && (

@@ -14,6 +14,9 @@ export const photosApi = {
   /** Photos with a place taken up to `minutes` before/after this one (times computed by the server). */
   nearbyGps: (id: string, minutes = 30) =>
     client.get<import('../types/nearbyGps').NearbyGpsResponse>(`/photos/${encodeURIComponent(id)}/nearby-gps`, { params: { minutes } }).then(r => r.data),
+  /** The photos a record points at (ids of any trip, uploads and NAS); missing ids are left out. */
+  byIds: (ids: string[]) =>
+    client.post<import('../types').Photo[]>('/photos/by-ids', { ids }).then(r => r.data),
   /** What happened around the moment the photos were taken (NAS camera time = Polish time). */
   locationHints: (ids: string[]) =>
     client.post<import('../types/locationHints').LocationHintsResponse>('/photos/location-hints', { ids }).then(r => r.data),

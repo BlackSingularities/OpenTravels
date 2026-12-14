@@ -1,6 +1,6 @@
 {
  "generatedFrom": "frontend/src/config/entityFields.ts + constants.ts",
- "sourceHash": "04b7298828d7811ed1eb1f6817127523220d644a83568ad7cfb2343d3a6689af",
+ "sourceHash": "52218ee9e592bc67ba4e0f87d2c1fd3017671d4425aa9ae3480f06ef66ea4701",
  "sections": {
   "travel": {
    "label": "Podróż",
@@ -270,6 +270,13 @@
      "label": "Zdjęcia",
      "kind": "photos",
      "group": "Media"
+    },
+    {
+     "key": "linkedPhotos",
+     "label": "Zdjęcia z pobytu",
+     "kind": "photos",
+     "group": "Media",
+     "derived": true
     },
     {
      "key": "notes",

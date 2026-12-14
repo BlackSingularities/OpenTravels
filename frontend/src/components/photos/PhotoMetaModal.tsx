@@ -221,9 +221,9 @@ function fileFacts(photo: Photo, exif?: PhotoExif): Array<[string, string, strin
 }
 
 // --- Which activity / purchase / leg the photo belongs to ---
-const LINK_ICON: Record<PhotoLinkKind, AppIconName> = { flight: 'plane', transport: 'train', carTrip: 'car', activity: 'attraction', purchase: 'store' }
+const LINK_ICON: Record<PhotoLinkKind, AppIconName> = { flight: 'plane', transport: 'train', carTrip: 'car', activity: 'attraction', purchase: 'store', stay: 'bed' }
 const LINK_LABEL: Record<PhotoLinkKind, string> = {
-  flight: t('Lot'), transport: t('Przejazd'), carTrip: t('Samochód'), activity: t('Aktywność'), purchase: t('Zakup'),
+  flight: t('Lot'), transport: t('Przejazd'), carTrip: t('Samochód'), activity: t('Aktywność'), purchase: t('Zakup'), stay: t('Nocleg'),
 }
 
 function when(c: PhotoLinkCandidate): string {

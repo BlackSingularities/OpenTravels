@@ -741,6 +741,7 @@ WRITE_ROUTES: Dict[str, str] = {
     "/api/transfer": "- export and import of whole travels",
     "/api/routing": "- route calculation and the GPX the route editor draws (GPX files go through attachments)",
     "/api/photos/location-hints": "- hints for placing a photo (reads only)",
+    "/api/photos/by-ids": "- photos a record points at (reads only)",
     "/api/transport/flights/{flight_id}/fr24": "- FlightRadar24 track file of a flight",
     "/api/admin/update": "- application updates",
 }

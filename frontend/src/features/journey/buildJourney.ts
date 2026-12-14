@@ -80,7 +80,10 @@ export interface JourneyDay {
   index: number
   inRange: boolean
   items: JourneyItem[]
+  /** every photo of the day (counts) */
   photos: Photo[]
+  /** the day's photos not already shown at a ticket or a stay (the photo strip) */
+  loose: Photo[]
   weather?: WeatherDay
   cities: Array<{ city: string; country?: string }>
   night?: { stay: Stay; nightNo: number }
@@ -217,6 +220,12 @@ export interface JourneyInput {
 
 export function buildJourney({ travel, flights, carTrips, other, expenseItems, photos, weather }: JourneyInput): Journey {
   const items: JourneyItem[] = []
+
+  // photos pinned to a record show at its ticket; the day strip leaves them out
+  const pinned = new Set<string>()
+  const pin = (refs?: unknown) => { if (Array.isArray(refs)) for (const r of refs) if (typeof r === 'string') pinned.add(r) }
+  for (const r of [...flights, ...carTrips, ...other, ...expenseItems] as Array<{ photos?: unknown }>) pin(r.photos)
+  for (const a of travel.accommodation ?? []) pin(a.linkedPhotos)
 
   // stays
   const stays: Stay[] = (travel.accommodation ?? [])
@@ -392,15 +401,15 @@ export function buildJourney({ travel, flights, carTrips, other, expenseItems, p
       }
     }
 
+    const dayPhotos = photos.filter(p => datePart(p.date) === date).sort(byTakenTime)
     return {
       transit,
       date,
       index: start ? daysBetween(start, date) + 1 : dates.indexOf(date) + 1,
       inRange: (!start || date >= start) && (!end || date <= end),
       items: dayItems,
-      photos: photos
-        .filter(p => datePart(p.date) === date)
-        .sort(byTakenTime),
+      photos: dayPhotos,
+      loose: dayPhotos.filter(p => !pinned.has(p.id)),
       weather: weatherByDate.get(date),
       cities,
       night: night ? { stay: night.stay, nightNo: night.n + 1 } : undefined,

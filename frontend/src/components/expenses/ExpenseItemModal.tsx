@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useMemo, useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Gift, MapPin, CreditCard, X, Calendar, Store, Users, Maximize2,
@@ -12,6 +12,7 @@ import { imgUrl, modelUrl } from '../../utils/imageUrl'
 import MarkdownText from '../ui/MarkdownText'
 import StructuredNote from '../ui/StructuredNote'
 import AppModal from '../ui/AppModal'
+import { RecordPhotoGrid } from '../photos/RecordPhotos'
 import { getLinkedTransports } from '../../utils/linkedTransports'
 import { getFlagEmoji } from '../../utils/countryFlags'
 import { t } from '../../i18n'
@@ -79,15 +80,16 @@ function ItemMedia({ item, fullscreen = false }: { item: any; fullscreen?: boole
 export function ExpenseItemModal({ item, onClose, onDelete }: { item: any; onClose: () => void; onDelete?: (item: any) => void }) {
   const [fullscreen, setFullscreen] = useState(false)
   const subcategoryLabel = item.subcategory ? t(ATTRACTION_SUBCATEGORY_LABELS[item.subcategory] ?? item.subcategory) : ''
-  const photoItems = Array.isArray(item.photoItems) ? item.photoItems : []
-  const photoUrls = Array.isArray(item.photoUrls) ? item.photoUrls : []
-  const modalPhotos = [
-    ...photoItems.map((photo: any) => {
-      const src = imgUrl(photo.thumbnailPath || photo.imagePath || photo.url)
-      return { src, alt: photo.description || photo.filename || item.name, isPdf: isPdfFile(photo.filename || photo.imagePath || photo.url || '') }
-    }),
-    ...photoUrls.map((url: string) => ({ src: imgUrl(url), alt: item.name, isPdf: isPdfFile(url) })),
-  ].filter(p => p.src)
+  // `photos` holds trip photo ids (shown by RecordPhotoGrid, opening the viewer)
+  // and, in older records, plain image/PDF paths (shown here as before)
+  const photoItems: any[] = Array.isArray(item.photoItems) ? item.photoItems : []
+  const known = useMemo(() => new Map(photoItems.filter(p => p?.id).map(p => [String(p.id), p])), [photoItems])
+  const refs: string[] = Array.isArray(item.photos) ? item.photos.filter((r: unknown) => typeof r === 'string') : []
+  const isPathRef = (r: string) => r.startsWith('/') || /^https?:/.test(r)
+  const pathRefs = [...refs.filter(isPathRef), ...(Array.isArray(item.photoUrls) ? item.photoUrls.filter((u: unknown) => typeof u === 'string' && isPathRef(u)) : [])]
+  const modalPhotos = [...new Set(pathRefs)]
+    .map((url: string) => ({ src: imgUrl(url), alt: item.name, isPdf: isPdfFile(url) }))
+    .filter(p => p.src)
   const hasMedia = item.kind === 'purchase' && !!(item.model3dPath || item.imagePath)
   const is3d = !!item.model3dPath
   const flagEmoji = item.country ? getFlagEmoji(item.country) : ''
@@ -198,6 +200,8 @@ export function ExpenseItemModal({ item, onClose, onDelete }: { item: any; onClo
               )}
             </div>
           </div>
+
+          <RecordPhotoGrid refs={refs} known={known} />
 
           {modalPhotos.length > 0 && (
             <div className="expense-modal-section">

@@ -10,6 +10,7 @@ import { getFlagEmoji } from '../../utils/countryFlags'
 import { imgUrl } from '../../utils/imageUrl'
 import { accommodationNights, effectiveCheckIn, effectiveCheckOut } from '../../utils/accommodation'
 import ImageWithFallback from '../ui/ImageWithFallback'
+import { RecordPhotoGrid } from '../photos/RecordPhotos'
 import StructuredNote from '../ui/StructuredNote'
 import { bookingRows } from '../forms/BookingFields'
 import { t, tn } from '../../i18n'
@@ -179,6 +180,8 @@ export function AccommodationModal({ acc, onClose }: { acc: any; onClose: () => 
                 {field(t('Cena za noc'), pricePerNight ? t('{pricePerNight}/noc', { pricePerNight: formatCurrency(pricePerNight, MAIN) }) : null, <Calculator size={12} />)}
               </div>
             </div>
+
+            <RecordPhotoGrid refs={acc.linkedPhotos} title={t('Zdjęcia z pobytu')} />
 
             {amenities.length > 0 && (
               <div className="expense-modal-section">

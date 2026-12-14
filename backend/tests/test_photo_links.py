@@ -10,6 +10,7 @@ class FakeDS:
         self.other_transports = kw.get("other_transports", [])
         self.car_trips = kw.get("car_trips", [])
         self.expense_items = kw.get("expense_items", [])
+        self.travels = kw.get("travels", [])
 
 
 def nas(date: str, travel_id: str = "t1") -> dict:
@@ -60,7 +61,8 @@ def test_link_moves_the_photo_between_records(client: TestClient, admin_token: s
     r = client.put("/api/editor/photos/lib:abc/link", json={"kind": None}, headers=headers)
     assert r.json()["linked"] == []
 
-    assert client.put("/api/editor/photos/lib:abc/link", json={"kind": "stay", "id": "x"}, headers=headers).status_code == 400
+    assert client.put("/api/editor/photos/lib:abc/link", json={"kind": "country", "id": "x"}, headers=headers).status_code == 400
+    assert client.put("/api/editor/photos/lib:abc/link", json={"kind": "stay", "id": "x"}, headers=headers).status_code == 404
     assert client.put("/api/editor/photos/lib:abc/link", json={"kind": "activity", "id": "nope"}, headers=headers).status_code == 404
 
 
@@ -119,3 +121,41 @@ def test_link_widens_the_activity_hours(client: TestClient, admin_token: str):
     assert r.json()["stretch"] == {"endTime": "14:34"}
     items = {i["id"]: i for i in client.get(f"/api/travels/{travel}/expense-items", headers=headers).json()}
     assert items[act]["time"] == "11:00" and items[act]["endTime"] == "14:34"
+
+
+def test_photo_can_be_pinned_to_a_stay_and_moved_away(client: TestClient, admin_token: str):
+    headers = {"Authorization": f"Bearer {admin_token}"}
+    uid = client.get("/api/auth/me", headers=headers).json()["id"]
+    travel = svc.create_travel(uid, {"name": "Noclegi", "startDate": "2023-08-16", "endDate": "2023-08-27"})
+    acc = svc.add_accommodation(uid, travel, {"name": "Santa Rita", "city": "Turyn", "timezone": "Europe/Rome",
+                                              "checkIn": "2023-08-16T15:00", "checkOut": "2023-08-27T10:00",
+                                              "photos": ["/api/images/hotel.jpg"]})
+    act = svc.create_expense_item(uid, travel, {"kind": "activity", "name": "Muzeum", "date": "2023-08-18"})
+    from app.database import db
+    import json as _json
+    with db() as c:
+        c.execute("INSERT INTO photos (id, user_id, travel_id, data) VALUES (?, ?, ?, ?)",
+                  ("ph-night", uid, travel, _json.dumps({"id": "ph-night", "travelId": travel, "date": "2023-08-18",
+                                                         "time": "23:48:13", "camera": "samsung SM-G998B",
+                                                         "timezone": "Europe/Rome"})))
+    links = client.get("/api/photos/ph-night/links", headers=headers).json()
+    stay = next(c for c in links["candidates"] if c["kind"] == "stay")
+    assert stay["id"] == acc and stay["inProgress"]
+
+    r = client.put("/api/editor/photos/ph-night/link", json={"kind": "stay", "id": acc}, headers=headers)
+    assert r.status_code == 200, r.text
+    assert r.json()["linked"][0]["kind"] == "stay"
+    t = client.get(f"/api/travels/{travel}", headers=headers).json()
+    stored = next(a for a in t["accommodation"] if a["id"] == acc)
+    assert stored["linkedPhotos"] == ["ph-night"]
+    assert len(stored["photos"]) == 1  # the pictures of the place stay as they were
+    rec = client.get("/api/photos/ph-night/links", headers=headers).json()["records"]
+    assert rec[0]["kind"] == "stay" and rec[0]["title"] == "Santa Rita"
+
+    # moving it to the activity takes it off the stay
+    client.put("/api/editor/photos/ph-night/link", json={"kind": "activity", "id": act}, headers=headers)
+    t = client.get(f"/api/travels/{travel}", headers=headers).json()
+    assert next(a for a in t["accommodation"] if a["id"] == acc)["linkedPhotos"] == []
+
+    got = client.post("/api/photos/by-ids", json={"ids": ["ph-night", "nope", "lib:missing"]}, headers=headers).json()
+    assert [p["id"] for p in got] == ["ph-night"]

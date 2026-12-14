@@ -180,6 +180,8 @@ const accommodationFields: FieldDef[] = [
   { key: 'elevator', label: t('Winda'), kind: 'checkbox', group: t('Udogodnienia') },
   { key: 'balcony', label: t('Balkon'), kind: 'checkbox', group: t('Udogodnienia') },
   { key: 'photos', label: t('Zdjęcia'), kind: 'photos', group: t('Media') },
+  // trip photos pinned to the stay (ids, set from the photo's metadata, never by this form)
+  { key: 'linkedPhotos', label: t('Zdjęcia z pobytu'), kind: 'photos', group: t('Media'), derived: true },
   { key: 'notes', label: t('Notatki'), kind: 'textarea', group: t('Media'), rows: 3 },
   { key: 'timezone', label: t('Strefa czasowa'), kind: 'text', derived: true },
   { key: 'pricePln', label: t('Cena w {currency}', { currency: MAIN_CURRENCY }), kind: 'number', derived: true },

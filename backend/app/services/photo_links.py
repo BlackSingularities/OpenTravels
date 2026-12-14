@@ -1,10 +1,14 @@
-"""A photo tied to the record it was taken at — an activity, a purchase, or a
-flight / ride / car trip in progress at that moment.
+"""A photo tied to the record it was taken at — an activity, a purchase, a
+flight / ride / car trip in progress at that moment, or the stay it was taken at.
 
-The link lives on the record itself, in its ``photos`` list of photo ids
+The link lives on the record itself: in its ``photos`` list of photo ids
 (uploads and NAS ``lib:`` items alike), the same list activities already
-use, so every place that shows a record's photos shows a linked one too.
-A photo belongs to at most one record: linking it again moves it.
+use, so every place that shows a record's photos shows a linked one too. A
+stay keeps them in ``linkedPhotos``, because its ``photos`` are pictures of the
+place itself (paths), not frames from the trip.
+A photo belongs to at most one record: linking it again moves it. It stays an
+ordinary photo of its trip (gallery, counts): the link only says where it was
+taken, so views that show it at its record leave it out elsewhere.
 
 Candidates are read with the same clock rule as the location hints
 (``photo_location_hints``): the photo's moment in UTC against each record's
@@ -29,6 +33,10 @@ TABLES: Dict[str, str] = {
     "activity": "expenses",
     "purchase": "expenses",
 }
+# a stay is embedded in its travel; its trip photos live under this key
+STAY = "stay"
+STAY_KEY = "linkedPhotos"
+KINDS = (*TABLES, STAY)
 # records further than this from the photo are not offered
 WINDOW = timedelta(hours=14)
 
@@ -37,8 +45,14 @@ def _photo_ids(rec: dict) -> List[str]:
     return [p for p in (rec.get("photos") or []) if isinstance(p, str)]
 
 
+def _stay_rows(conn, user_id: int, needle: str):
+    """(travel id, travel data) of every travel whose blob mentions the photo id."""
+    return conn.execute("SELECT id, data FROM travels WHERE user_id = ? AND instr(data, ?) > 0",
+                        (user_id, needle)).fetchall()
+
+
 def linked(user_id: int, photo_id: str) -> List[Dict[str, str]]:
-    """Every record whose ``photos`` list holds this photo."""
+    """Every record whose ``photos`` list holds this photo (stays: ``linkedPhotos``)."""
     needle = json.dumps(photo_id)
     out: List[Dict[str, str]] = []
     with db() as conn:
@@ -51,6 +65,10 @@ def linked(user_id: int, photo_id: str) -> List[Dict[str, str]]:
                 rec = json.loads(raw)
                 if photo_id in _photo_ids(rec):
                     out.append({"kind": _kind(table, rec), "id": rid})
+        for tid, raw in _stay_rows(conn, user_id, needle):
+            for acc in json.loads(raw).get("accommodation") or []:
+                if photo_id in (acc.get(STAY_KEY) or []) and acc.get("id"):
+                    out.append({"kind": STAY, "id": acc["id"], "travelId": tid})
     return out
 
 
@@ -189,7 +207,35 @@ def candidates(ds, photo: Dict[str, Any], everything: bool = False) -> List[Dict
         grow = stretch(item, moment) if moment is not None else None
         add(kind, item, title, detail, start, end, tz, {"stretch": grow} if grow else None)
 
-    out.sort(key=lambda c: (not c["near"], not c["inProgress"],
+    # stays: the place the photo was taken at while sleeping there (the whole stay counts)
+    for travel in ds.travels:
+        if travel_id and travel.get("id") != travel_id:
+            continue
+        for acc in travel.get("accommodation") or []:
+            if not acc.get("id"):
+                continue
+            tz = acc.get("timezone") or _tz_for(_as_coord(acc.get("coordinates")))
+            cin_raw, cout_raw = acc.get("checkIn") or "", acc.get("checkOut") or ""
+            cin, cout = to_utc(_parse_naive(cin_raw), tz), to_utc(_parse_naive(cout_raw), tz)
+            if not cin or not cout:
+                continue
+            if len(cout_raw) <= 10:
+                cout += timedelta(hours=12)  # date-only check-out: the morning still counts
+            inside = moment is not None and cin - timedelta(hours=2) <= moment <= cout + timedelta(hours=2)
+            if not inside and not everything:
+                continue
+            delta = None
+            if moment is not None and not inside:
+                ref = cin if moment < cin else cout
+                delta = round((ref - moment).total_seconds() / 60)
+            place = ", ".join(x for x in (acc.get("city"), acc.get("address")) if x)
+            span = f"{cin_raw[:10]} – {cout_raw[:10]}"
+            out.append({"kind": STAY, "id": acc["id"], "title": acc.get("name") or acc.get("city") or "",
+                        "detail": " · ".join(x for x in (place, span) if x), "at": cin_raw[:10], "until": None,
+                        "inProgress": bool(inside), "deltaMinutes": 0 if inside else delta, "near": bool(inside)})
+
+    # a stay covers whole days: a leg or an activity at that moment says more
+    out.sort(key=lambda c: (not c["near"], not c["inProgress"], c["kind"] == STAY,
                             abs(c["deltaMinutes"]) if c["deltaMinutes"] is not None else 10 ** 6, c["at"]))
     return out
 
@@ -208,8 +254,20 @@ def describe(ds, refs: List[Dict[str, str]]) -> List[Dict[str, Any]]:
         "activity": ds.expense_items, "purchase": ds.expense_items,
     }
     names = {t.get("id"): t.get("name") for t in ds.travels}
+    stays = {acc.get("id"): {**acc, "travelId": t.get("id"), "travelName": t.get("name")}
+             for t in ds.travels for acc in t.get("accommodation") or [] if acc.get("id")}
     out: List[Dict[str, Any]] = []
     for ref in refs:
+        if ref["kind"] == STAY:
+            acc = stays.get(ref["id"])
+            if acc:
+                out.append({
+                    "kind": STAY, "id": ref["id"], "title": acc.get("name") or acc.get("city") or "",
+                    "detail": ", ".join(x for x in (acc.get("city"), acc.get("country")) if x),
+                    "at": (acc.get("checkIn") or "")[:10], "until": (acc.get("checkOut") or "")[:10] or None,
+                    "travelId": acc.get("travelId"), "travelName": acc.get("travelName"), "record": acc,
+                })
+            continue
         rec = next((r for r in pools.get(ref["kind"], []) if r.get("id") == ref["id"]), None)
         if not rec:
             continue
@@ -268,12 +326,28 @@ def stretch_to_photo(user_id: int, ds, photo: Dict[str, Any], record_id: str) ->
     return grow
 
 
+def _stay(user_id: int, acc_id: str) -> Optional[Tuple[str, dict]]:
+    with db() as conn:
+        rows = conn.execute("SELECT id, data FROM travels WHERE user_id = ? AND instr(data, ?) > 0",
+                            (user_id, json.dumps(acc_id))).fetchall()
+    for tid, raw in rows:
+        for acc in json.loads(raw).get("accommodation") or []:
+            if acc.get("id") == acc_id:
+                return tid, acc
+    return None
+
+
 def link(user_id: int, photo_id: str, kind: Optional[str], record_id: Optional[str]) -> bool:
     """Tie the photo to one record (``kind`` None: to none). Returns False when
     the target record does not exist."""
-    target_table = TABLES.get(kind or "")
-    if kind and not target_table:
+    if kind and kind not in KINDS:
         raise ValueError(kind)
+    target_table = TABLES.get(kind or "")
+    target_stay = None
+    if kind == STAY:
+        target_stay = _stay(user_id, record_id or "")
+        if not target_stay:
+            return False
     if target_table:
         with db() as conn:
             row = conn.execute(f"SELECT data FROM {target_table} WHERE id = ? AND user_id = ?",
@@ -282,7 +356,14 @@ def link(user_id: int, photo_id: str, kind: Optional[str], record_id: Optional[s
             return False
         target_photos = _photo_ids(json.loads(row[0]))
     for cur in linked(user_id, photo_id):
-        if target_table and cur["id"] == record_id and TABLES[cur["kind"]] == target_table:
+        if cur["id"] == record_id and (cur["kind"] == kind or (target_table and TABLES.get(cur["kind"]) == target_table)):
+            continue
+        if cur["kind"] == STAY:
+            found = _stay(user_id, cur["id"])
+            if found:
+                tid, acc = found
+                rest = [p for p in acc.get(STAY_KEY) or [] if p != photo_id]
+                editor_service.update_accommodation(user_id, tid, cur["id"], {STAY_KEY: rest})
             continue
         table = TABLES[cur["kind"]]
         with db() as conn:
@@ -292,4 +373,9 @@ def link(user_id: int, photo_id: str, kind: Optional[str], record_id: Optional[s
             editor_service._update_flat_record(table, user_id, cur["id"], {"photos": rest})
     if target_table and photo_id not in target_photos:
         editor_service._update_flat_record(target_table, user_id, record_id, {"photos": [*target_photos, photo_id]})
+    if target_stay:
+        tid, acc = target_stay
+        have = [p for p in acc.get(STAY_KEY) or [] if isinstance(p, str)]
+        if photo_id not in have:
+            editor_service.update_accommodation(user_id, tid, record_id, {STAY_KEY: [*have, photo_id]})
     return True

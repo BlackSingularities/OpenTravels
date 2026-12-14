@@ -713,14 +713,14 @@ async def link_photo(
     body: Dict[str, Any] = Body(default={}),
     current_user: User = Depends(get_current_user),
 ):
-    """Tie a photo (upload or NAS item) to one activity, purchase, flight, ride or
-    car trip — ``{"kind": null}`` unties it. The id goes into the record's ``photos``.
+    """Tie a photo (upload or NAS item) to one activity, purchase, flight, ride,
+    car trip or stay — ``{"kind": null}`` unties it. The id goes into the record's ``photos``.
     An activity whose hours miss the photo's moment is widened to it (``stretch``
     in the answer; ``{"stretch": false}`` keeps the hours)."""
     from ..services import photo_links
     from ..services.data_service import get_data_service
     kind, record_id = body.get("kind"), body.get("id")
-    if kind and (kind not in photo_links.TABLES or not record_id):
+    if kind and (kind not in photo_links.KINDS or not record_id):
         raise HTTPException(400, "Nieznany rodzaj wpisu")
     uid = get_effective_user_id(current_user.id)
     ok = photo_links.link(uid, photo_id, kind or None, record_id)

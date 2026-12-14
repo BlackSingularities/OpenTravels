@@ -1,7 +1,7 @@
 /** GET /api/photos/{id}/links — see backend services/photo_links.py. */
-export type PhotoLinkKind = 'flight' | 'carTrip' | 'transport' | 'activity' | 'purchase'
+export type PhotoLinkKind = 'flight' | 'carTrip' | 'transport' | 'activity' | 'purchase' | 'stay'
 
-export interface PhotoLinkRef { kind: PhotoLinkKind; id: string }
+export interface PhotoLinkRef { kind: PhotoLinkKind; id: string; travelId?: string }
 
 export interface PhotoLinkCandidate extends PhotoLinkRef {
   title: string
@@ -20,7 +20,7 @@ export interface PhotoLinkCandidate extends PhotoLinkRef {
 }
 
 /** A record the photo is tied to, as the viewer shows it (its own local times). */
-export interface PhotoLinkedRecord extends PhotoLinkRef {
+export interface PhotoLinkedRecord extends Omit<PhotoLinkRef, 'travelId'> {
   title: string
   detail: string
   at: string

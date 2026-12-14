@@ -63,6 +63,8 @@ export interface Accommodation extends BookingInfo {
   city: string
   address: string
   timezone?: string
+  /** trip photo ids pinned to this stay (`photos` are pictures of the place) */
+  linkedPhotos?: string[]
   checkIn: string
   checkOut: string
   /** Real arrival time, if it differed from the booked `checkIn`. When set, the

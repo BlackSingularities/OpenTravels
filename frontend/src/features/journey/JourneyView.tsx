@@ -686,7 +686,7 @@ const ItemView = memo(function ItemView({ item, photosById, gps, onOpen, onOpenP
     case 'flight': return <FlightPass item={item} gps={gps.get(item.id)} photosById={photosById} onOpenPhoto={onOpenPhoto} onOpen={() => onOpen({ kind: 'transport', record: { ...item.flight, type: 'flight' } })} />
     case 'transport': return <RideTicket item={item} gps={gps.get(item.id)} photosById={photosById} onOpenPhoto={onOpenPhoto} onOpen={() => onOpen({ kind: 'transport', record: item.ride })} />
     case 'car': return <CarStrip item={item} gps={gps.get(item.id)} photosById={photosById} onOpenPhoto={onOpenPhoto} onOpen={() => onOpen({ kind: 'transport', record: { ...item.car, type: 'car' } })} />
-    case 'checkin': return <StayCard item={item} onOpenPhoto={onOpenImage} onOpen={() => onOpen({ kind: 'accommodation', record: item.stay.acc })} />
+    case 'checkin': return <StayCard item={item} onOpenPhoto={onOpenImage} photosById={photosById} onOpenTripPhoto={onOpenPhoto} onOpen={() => onOpen({ kind: 'accommodation', record: item.stay.acc })} />
     case 'checkout': return <CheckoutRow item={item} />
     case 'arrival': return <ArrivalRow item={item} />
     case 'activity': return <ActivityCard item={item} photosById={photosById} onOpenPhoto={onOpenPhoto} onOpen={() => onOpen({ kind: 'activity', record: { ...item.item, photoItems: (item.item.photos ?? []).map(ref => photosById.get(ref)).filter(Boolean) } })} />
@@ -788,7 +788,7 @@ const Day = memo(function Day({ day, until, merged, photosById, gps, ends, onOpe
   const [hoverId, setHoverId] = useState<string | null>(null)
   // with the pinned side column both the map and the photos live there
   const showMap = map.any && !noMap
-  const hasAside = showMap || (!noMap && day.photos.length > 0)
+  const hasAside = showMap || (!noMap && day.loose.length > 0)
   return (
     <section className={`jr-day${day.inRange ? '' : ' is-outside'}${empty && !day.night ? ' is-empty' : ''}${hasAside ? ' has-aside' : ''}`} id={`day-${day.date}`} data-date={day.date} aria-label={formatDate(day.date, 'EEEE, d MMMM yyyy')}>
       <span className="jr-node" aria-hidden="true" />
@@ -843,7 +843,7 @@ const Day = memo(function Day({ day, until, merged, photosById, gps, ends, onOpe
             <RouteMap layers={map.layers} pins={map.pins} activeId={hoverId} className="jr-daymap-map" />
           </figure>
         )}
-        {!noMap && <DayPhotos photos={day.photos} onOpen={onOpenPhoto} />}
+        {!noMap && <DayPhotos photos={day.loose} onOpen={onOpenPhoto} />}
         </aside>
       )}
     </section>
@@ -888,9 +888,9 @@ function SideMap({ journey, active, gps, ends, open, onToggle, onOpenPhoto }: {
             {t('Ten dzień nie ma nic do pokazania na mapie.')}
           </div>
         ))}
-        {day && day.photos.length > 0 && (
+        {day && day.loose.length > 0 && (
           <section className="jr-side-photos" aria-label={t('Zdjęcia dnia')}>
-            <DayPhotos key={day.date} photos={day.photos} onOpen={onOpenPhoto} fill />
+            <DayPhotos key={day.date} photos={day.loose} onOpen={onOpenPhoto} fill />
           </section>
         )}
       </div>
