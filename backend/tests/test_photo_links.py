@@ -174,17 +174,17 @@ def _photo(uid, travel, pid, date, time, **extra):
 def test_place_comes_from_the_activity_and_the_flight_in_progress(client: TestClient, admin_token: str):
     h = {"Authorization": f"Bearer {admin_token}"}
     uid = client.get("/api/auth/me", headers=h).json()["id"]
-    travel = svc.create_travel(uid, {"name": "Miejsca", "startDate": "2039-03-01", "endDate": "2039-03-03"})
+    travel = svc.create_travel(uid, {"name": "Miejsca", "startDate": "2017-03-01", "endDate": "2017-03-03"})
     act = svc.create_expense_item(uid, travel, {"kind": "activity", "name": "Museo Egizio", "location": "Museo Egizio",
-                                                "city": "Turyn", "date": "2039-03-01", "time": "10:00", "endTime": "12:00",
+                                                "city": "Turyn", "date": "2017-03-01", "time": "10:00", "endTime": "12:00",
                                                 "timezone": "Europe/Rome", "coordinates": [45.0684, 7.6844]})
     flight = svc.create_flight(uid, travel, {
         "from": {"airport": "TRN", "city": "Turyn", "coordinates": [45.2008, 7.6496], "timezone": "Europe/Rome"},
         "to": {"airport": "FCO", "city": "Rzym", "coordinates": [41.8003, 12.2389], "timezone": "Europe/Rome"},
-        "departureTime": "2039-03-02T10:00", "arrivalTime": "2039-03-02T11:00"})
-    _photo(uid, travel, "pl-museum", "2039-03-01", "10:40:00")
-    _photo(uid, travel, "pl-plane", "2039-03-02", "10:30:00")
-    _photo(uid, travel, "pl-gps", "2039-03-01", "11:10:00", coordinates=[45.07, 7.69], location="Plac")
+        "departureTime": "2017-03-02T10:00", "arrivalTime": "2017-03-02T11:00"})
+    _photo(uid, travel, "pl-museum", "2017-03-01", "10:40:00")
+    _photo(uid, travel, "pl-plane", "2017-03-02", "10:30:00")
+    _photo(uid, travel, "pl-gps", "2017-03-01", "11:10:00", coordinates=[45.07, 7.69], location="Plac")
 
     museum = next(c for c in client.get("/api/photos/pl-museum/links", headers=h).json()["candidates"] if c["id"] == act)
     assert museum["place"]["coordinates"] == [45.0684, 7.6844]
