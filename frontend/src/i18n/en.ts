@@ -1457,7 +1457,6 @@ const en: Record<string, string> = {
   'Cena całkowita': 'Total price',
   'Kask': 'Helmet',
   'Dojście': 'Arrival on foot',
-  'Otwórz': 'Open',
   'Edytuj podróż {name}': 'Edit trip {name}',
   'Termin do ustalenia': 'Dates to be set',
   'Łączne wydatki': 'Total expenses',
