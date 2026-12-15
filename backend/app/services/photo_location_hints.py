@@ -435,7 +435,7 @@ def _geotagged_near(user_id: int, ds, moment: datetime, window: timedelta, exclu
         hi = (moment + window).astimezone(ZoneInfo(home_timezone())).strftime("%Y-%m-%dT%H:%M:%S")
         with db() as c:
             rows = c.execute(
-                "SELECT * FROM library_items WHERE user_id=? AND hidden=0 AND lat IS NOT NULL AND taken_at BETWEEN ? AND ?",
+                "SELECT * FROM library_items WHERE user_id=? AND hidden=0 AND travel_id IS NOT NULL AND lat IS NOT NULL AND taken_at BETWEEN ? AND ?",
                 (user_id, lo, hi),
             ).fetchall()
         for r in rows:

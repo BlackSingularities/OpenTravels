@@ -72,7 +72,10 @@ pomijane; folder, który nagle jest pusty, traktowany jest jak odmontowany udzia
 ## Podróże, mapa, GPS
 
 Plik trafia do podróży, której daty obejmują dzień zdjęcia (ponowne dopasowanie
-po każdym zapisie/usunięciu podróży). Zdjęcia bez GPS są w galerii i w podróży,
+po każdym zapisie/usunięciu podróży). Plik, który nie pasuje do żadnej podróży,
+nie jest nigdzie pokazywany: ani w galerii, ani na mapie, ani w edytorze i
+podpowiedziach. Zostaje tylko w indeksie, więc pojawi się sam, gdy dodasz podróż
+z jego datą. Zdjęcia bez GPS są w galerii i w podróży,
 ale nie na mapie. Współrzędne nadane ręcznie (modal zdjęcia albo Edytor zdjęć
 → zaznacz → lokalizacja) mają `gps_source='manual'` i przetrwają każdy skan.
 Plik na NAS-ie nigdy nie jest modyfikowany.

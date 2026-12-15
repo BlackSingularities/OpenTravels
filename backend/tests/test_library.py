@@ -115,6 +115,22 @@ def test_browse_lists_only_directories_under_the_root(library_root):
     assert names == {"DJI Air 3", "Sony A7III"}
 
 
+def _indexed(uid: int):
+    """Every indexed frame: those of trips and those the app leaves out."""
+    shown, n = lib.query_items(uid)
+    left_out, k = lib.query_items(uid, travel_id="none")
+    return shown + left_out, n + k
+
+
+@pytest.fixture
+def may_trip(client: TestClient, headers: dict):
+    """A trip around the Sony frame of 2 May 2023."""
+    body = {"name": "Majówka 2023", "startDate": "2023-05-01", "endDate": "2023-05-03"}
+    tid = client.post("/api/editor/travels", json=body, headers=headers).json()["id"]
+    yield tid
+    client.delete(f"/api/editor/travels/{tid}", headers=headers)
+
+
 # ── scanning ──────────────────────────────────────────────────────────────────
 
 def test_scan_indexes_media_and_skips_raw(uid: int, library_root):
@@ -126,7 +142,7 @@ def test_scan_indexes_media_and_skips_raw(uid: int, library_root):
     assert state["added"] == 3
     assert state["skippedRaw"] == 1
 
-    items, total = lib.query_items(uid)
+    items, total = _indexed(uid)
     assert total == 3
     by_name = {i["filename"]: i for i in items}
     assert by_name["DJI_0001.JPG"]["camera"] == "DJI Air 3"
@@ -141,7 +157,7 @@ def test_rescan_is_a_no_op_and_keeps_manual_coordinates(uid: int, library_root):
     lib.start_scan(uid)
     _wait_for_scan(uid)
 
-    items, _ = lib.query_items(uid)
+    items, _ = _indexed(uid)
     target = items[0]
     assert target["coordinates"] is None  # the fixture frames carry no GPS
 
@@ -159,10 +175,10 @@ def test_removing_a_folder_forgets_the_items_but_not_the_files(uid: int, library
     folder = lib.add_folder(uid, str(library_root / "Fotografia" / "Sony A7III"), "Sony")
     lib.start_scan(uid)
     _wait_for_scan(uid)
-    assert lib.query_items(uid)[1] == 1
+    assert _indexed(uid)[1] == 1
 
     lib.remove_folder(uid, folder["id"])
-    assert lib.query_items(uid)[1] == 0
+    assert _indexed(uid)[1] == 0
     assert (library_root / "Fotografia" / "Sony A7III" / "2023" / "05 - Maj" / "02" / "DSC09000.jpg").is_file()
 
 
@@ -188,6 +204,32 @@ def test_items_attach_to_the_travel_that_covers_their_date(client: TestClient, h
     assert {i["filename"] for i in unlinked} == {"DSC09000.jpg"}
 
 
+def test_frames_outside_every_trip_are_left_out_everywhere(client: TestClient, headers: dict, uid: int, library_root):
+    lib.add_folder(uid, str(library_root / "Fotografia" / "Sony A7III"), "Sony")
+    lib.start_scan(uid)
+    _wait_for_scan(uid)
+    frame = lib.query_items(uid, travel_id="none")[0][0]
+    lib.update_item(uid, frame["id"], {"coordinates": [52.2297, 21.0122]})
+
+    def shown():
+        ids = set()
+        for url, params in (("/api/photos", {"per_page": 200}), ("/api/photos", {"travel_id": "none"}),
+                            ("/api/library", {}), ("/api/library", {"travel_id": "none"})):
+            ids |= {i["id"] for i in client.get(url, params=params, headers=headers).json()["items"]}
+        return ids | {p["id"] for p in lib.map_pins(uid)}
+
+    assert frame["id"] not in shown()
+    meta = lib.meta(uid)
+    assert (meta["total"], meta["indexed"], meta["unlinked"], meta["withGps"]) == (0, 1, 1, 0)
+
+    # a trip added later picks the frame up, deleting it lets the frame go again
+    body = {"name": "Majówka", "startDate": "2023-05-01", "endDate": "2023-05-03"}
+    tid = client.post("/api/editor/travels", json=body, headers=headers).json()["id"]
+    assert frame["id"] in shown() and lib.meta(uid)["total"] == 1
+    client.delete(f"/api/editor/travels/{tid}", headers=headers)
+    assert frame["id"] not in shown()
+
+
 def test_gallery_lists_library_frames_next_to_uploads(client: TestClient, headers: dict, uid: int, library_root):
     lib.add_folder(uid, str(library_root / "Fotografia" / "DJI Air 3"), "Dron")
     lib.start_scan(uid)
@@ -203,7 +245,7 @@ def test_gallery_lists_library_frames_next_to_uploads(client: TestClient, header
     assert "sig=" in items[0]["thumbnailPath"]
 
 
-def test_signed_library_media_serves_a_thumbnail(client: TestClient, headers: dict, uid: int, library_root):
+def test_signed_library_media_serves_a_thumbnail(client: TestClient, headers: dict, uid: int, library_root, may_trip):
     lib.add_folder(uid, str(library_root / "Fotografia" / "Sony A7III"), "Sony")
     lib.start_scan(uid)
     _wait_for_scan(uid)
@@ -227,7 +269,7 @@ def test_an_emptied_folder_is_treated_as_an_unmounted_share(uid: int, library_ro
     lib.add_folder(uid, str(camera), "Sony")
     lib.start_scan(uid)
     _wait_for_scan(uid)
-    assert lib.query_items(uid)[1] == 1
+    assert _indexed(uid)[1] == 1
 
     # an empty mount point looks exactly like this — the index must survive it
     backup = library_root / "_backup"
@@ -235,7 +277,7 @@ def test_an_emptied_folder_is_treated_as_an_unmounted_share(uid: int, library_ro
     lib.start_scan(uid)
     state = _wait_for_scan(uid)
     assert state["removed"] == 0
-    assert lib.query_items(uid)[1] == 1
+    assert _indexed(uid)[1] == 1
     shutil.move(str(backup), str(camera / "2023"))
 
 
@@ -324,7 +366,7 @@ def test_a_scan_can_be_cancelled_without_losing_the_index(uid: int, library_root
     lib.add_folder(uid, str(library_root / "Fotografia" / "Sony A7III"), "Sony")
     lib.start_scan(uid)
     _wait_for_scan(uid)
-    assert lib.query_items(uid)[1] == 1
+    assert _indexed(uid)[1] == 1
 
     # cancel as soon as the next pass starts reading
     original = lib._walk_media
@@ -338,7 +380,7 @@ def test_a_scan_can_be_cancelled_without_losing_the_index(uid: int, library_root
     state = _wait_for_scan(uid)
     assert state["cancelled"] is True
     assert state["removed"] == 0
-    assert lib.query_items(uid)[1] == 1
+    assert _indexed(uid)[1] == 1
 
 
 def test_cancel_endpoint_without_a_running_scan(client: TestClient, headers: dict):
@@ -356,7 +398,7 @@ def test_rows_of_a_removed_folder_never_come_back(uid: int, library_root):
     )])
     assert lib.purge_orphans(uid) == 1
     lib.remove_folder(uid, folder["id"])
-    assert lib.query_items(uid)[1] == 0
+    assert _indexed(uid)[1] == 0
 
 
 def test_portrait_frames_report_their_displayed_size(tmp_path):
@@ -371,7 +413,7 @@ def test_portrait_frames_report_their_displayed_size(tmp_path):
     assert (meta["width"], meta["height"]) == (30, 40)
 
 
-def test_viewer_gets_a_screen_rendition_and_file_metadata(client: TestClient, headers: dict, uid: int, library_root):
+def test_viewer_gets_a_screen_rendition_and_file_metadata(client: TestClient, headers: dict, uid: int, library_root, may_trip):
     lib.add_folder(uid, str(library_root / "Fotografia" / "Sony A7III"), "Sony")
     lib.start_scan(uid)
     _wait_for_scan(uid)
@@ -490,7 +532,7 @@ def test_frames_land_on_the_local_day_of_the_trip(client: TestClient, headers: d
     lib.start_scan(uid)
     _wait_for_scan(uid)
 
-    items = {i["filename"]: i for i in lib.query_items(uid)[0]}
+    items = {i["filename"]: i for i in _indexed(uid)[0]}
     late = items["DSC02138.jpg"]
     assert late["dateSource"] == "exif"
     assert late["datePl"] == "2026-07-23T00:07:22"
@@ -513,7 +555,7 @@ def test_gps_zone_wins_over_the_stay(uid: int, tmp_path_factory, monkeypatch):
     lib.add_folder(uid, str(root / "Cam"), "Cam")
     lib.start_scan(uid)
     _wait_for_scan(uid)
-    item = lib.query_items(uid)[0][0]
+    item = _indexed(uid)[0][0]
     lib.update_item(uid, item["id"], {"coordinates": [13.75, 100.5]})  # Bangkok
     item = lib.get_item(uid, item["id"])
     if item["timezone"] is None or item["timezone"] == "Europe/Warsaw":

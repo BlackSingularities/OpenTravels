@@ -1531,6 +1531,9 @@ def query_items(
     limit: Optional[int] = None,
     offset: int = 0,
 ) -> Tuple[List[Dict[str, Any]], int]:
+    """Frames of the library. One that belongs to no trip is left out everywhere;
+    it stays indexed only so that a trip added later can pick it up
+    (`travel_id="none"` lists those, for maintenance and tests)."""
     if not modules.is_active("library"):
         return [], 0
     where = ["user_id=?"]
@@ -1543,6 +1546,8 @@ def query_items(
         where.append("travel_id IS NULL")
     elif travel_id:
         where.append("travel_id=?"); params.append(travel_id)
+    else:
+        where.append("travel_id IS NOT NULL")
     if camera:
         where.append("camera=?"); params.append(camera)
     if year:
@@ -1577,7 +1582,9 @@ def query_items(
 
 def meta(user_id: int) -> Dict[str, Any]:
     with db() as conn:
-        base = "FROM library_items WHERE user_id=? AND hidden=0"
+        visible = "FROM library_items WHERE user_id=? AND hidden=0"
+        base = f"{visible} AND travel_id IS NOT NULL"
+        indexed = conn.execute(f"SELECT COUNT(*) AS n {visible}", (user_id,)).fetchone()["n"]
         total = conn.execute(f"SELECT COUNT(*) AS n {base}", (user_id,)).fetchone()["n"]
         cameras = [r["camera"] for r in conn.execute(
             f"SELECT camera, COUNT(*) AS n {base} AND camera IS NOT NULL GROUP BY camera ORDER BY camera", (user_id,)
@@ -1587,12 +1594,11 @@ def meta(user_id: int) -> Dict[str, Any]:
             (user_id,),
         ).fetchall() if r["y"]]
         with_gps = conn.execute(f"SELECT COUNT(*) AS n {base} AND lat IS NOT NULL", (user_id,)).fetchone()["n"]
-        linked = conn.execute(f"SELECT COUNT(*) AS n {base} AND travel_id IS NOT NULL", (user_id,)).fetchone()["n"]
         videos = conn.execute(f"SELECT COUNT(*) AS n {base} AND media_type='video'", (user_id,)).fetchone()["n"]
     return {
         "total": total, "cameras": cameras, "years": years,
         "withGps": with_gps, "withoutGps": total - with_gps,
-        "linkedToTravels": linked, "unlinked": total - linked, "videos": videos,
+        "indexed": indexed, "unlinked": indexed - total, "videos": videos,
     }
 
 
@@ -1688,12 +1694,12 @@ def set_coordinates_bulk(user_id: int, item_ids: List[str], coordinates: Optiona
 
 
 def map_pins(user_id: int, travel_ids: Optional[set] = None) -> List[Dict[str, Any]]:
-    """Library frames that carry coordinates, in the shape the map expects."""
+    """Frames of trips that carry coordinates, in the shape the map expects."""
     if not modules.is_active("library"):
         return []
     with db() as conn:
         rows = conn.execute(
-            "SELECT * FROM library_items WHERE user_id=? AND hidden=0 AND lat IS NOT NULL ORDER BY taken_at DESC",
+            "SELECT * FROM library_items WHERE user_id=? AND hidden=0 AND travel_id IS NOT NULL AND lat IS NOT NULL ORDER BY taken_at DESC",
             (user_id,),
         ).fetchall()
     pins = []

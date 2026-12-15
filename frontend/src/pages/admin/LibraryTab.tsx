@@ -208,11 +208,11 @@ export default function LibraryTab() {
         }
       >
         <div className="lib-figures">
-          <Figure icon={<HardDrive size={14} />} label={t('Plików w bibliotece')} value={fmtNum(data?.meta.total ?? 0)} />
+          <Figure icon={<HardDrive size={14} />} label={t('Plików w bibliotece')} value={fmtNum(data?.meta.indexed ?? 0)} />
           <Figure icon={<MapPin size={14} />} label={t('Ze współrzędnymi')} value={fmtNum(data?.meta.withGps ?? 0)}
             hint={t('{withoutGps} bez GPS — nie pokazują się na mapie', { withoutGps: fmtNum(data?.meta.withoutGps ?? 0) })} />
-          <Figure icon={<Link2 size={14} />} label={t('Przypisanych do podróży')} value={fmtNum(data?.meta.linkedToTravels ?? 0)}
-            hint={t('{unlinked} poza datami podróży', { unlinked: fmtNum(data?.meta.unlinked ?? 0) })} />
+          <Figure icon={<Link2 size={14} />} label={t('Przypisanych do podróży')} value={fmtNum(data?.meta.total ?? 0)}
+            hint={t('{unlinked} poza podróżami — pomijane w całej aplikacji', { unlinked: fmtNum(data?.meta.unlinked ?? 0) })} />
           <Figure icon={<FolderTree size={14} />} label={t('Aparatów')} value={fmtNum(data?.meta.cameras.length ?? 0)}
             hint={data?.meta.cameras.slice(0, 4).join(', ')} />
         </div>

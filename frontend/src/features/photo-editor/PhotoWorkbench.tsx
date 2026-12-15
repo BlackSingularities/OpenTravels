@@ -268,7 +268,7 @@ export default function PhotoWorkbench({ travelId }: { travelId?: string }) {
     return out
   }, [photos])
   const located = counts ? counts.all - counts.noGps : undefined
-  const linkTrip = travelId ?? (travelFilter !== 'all' && travelFilter !== 'none' ? travelFilter : undefined)
+  const linkTrip = travelId ?? (travelFilter !== 'all' ? travelFilter : undefined)
   const pct = (n?: number) => (counts && counts.all && n != null ? Math.round((n / counts.all) * 100) : null)
   const filtered = source !== 'all' || gps !== 'all' || !!search || !!year || travelFilter !== 'all'
   const fmtN = (n?: number) => (n == null ? '…' : n.toLocaleString(locale))
@@ -301,7 +301,7 @@ export default function PhotoWorkbench({ travelId }: { travelId?: string }) {
         { key: 'yes', label: t('Z lokalizacją'), count: located },
       ]} />
       {!scoped && <FilterPill label={t('Podróż')} icon="trips" value={travelFilter === 'all' ? undefined : travelFilter} allLabel={t('Wszystkie podróże')}
-        options={[{ value: 'none', label: t('Kadry NAS bez podróży') }, ...travels.map(trip => ({ value: trip.id, label: trip.name }))]}
+        options={travels.map(trip => ({ value: trip.id, label: trip.name }))}
         onChange={v => setTravelFilter(v || 'all')} />}
       {!scoped && years.length > 0 && <FilterPill label={t('Rok')} icon="calendar" value={year || undefined} allLabel={t('Wszystkie lata')}
         options={years.map(y => ({ value: y, label: y }))} onChange={v => setYear(v)} />}

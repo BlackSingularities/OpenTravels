@@ -68,7 +68,7 @@ async def list_photos(
         photos = [{**p, "source": SOURCE_UPLOAD} for p in photos]
 
     library: list = []
-    if source != SOURCE_UPLOAD and not tag:
+    if source != SOURCE_UPLOAD and not tag and travel_id != "none":
         # Library frames carry no tags, so a tag filter excludes them by definition.
         library, _ = lib.query_items(
             uid, travel_id=travel_id, camera=camera, year=year, search=search,

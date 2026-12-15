@@ -31,7 +31,7 @@ export interface LibraryMeta {
   years: string[]
   withGps: number
   withoutGps: number
-  linkedToTravels: number
+  indexed: number
   unlinked: number
   videos: number
 }

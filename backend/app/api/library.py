@@ -143,7 +143,7 @@ async def rematch(current_user: User = Depends(get_current_user)):
 
 @router.get("")
 async def list_items(
-    travel_id: Optional[str] = Query(None, description="travel id, or 'none' for unlinked frames"),
+    travel_id: Optional[str] = Query(None, description="frames outside every trip are never listed"),
     camera: Optional[str] = Query(None),
     year: Optional[int] = Query(None),
     search: Optional[str] = Query(None),
@@ -156,7 +156,7 @@ async def list_items(
     current_user: User = Depends(get_current_user),
 ):
     uid = _uid(current_user)
-    items, total = lib.query_items(
+    items, total = ([], 0) if travel_id == "none" else lib.query_items(
         uid, travel_id=travel_id, camera=camera, year=year, search=search,
         media_type=type, gps=gps, hidden_only=hidden == "only",
         order="missing_location" if sort == "missing_location" else (sort or "date_desc"),
