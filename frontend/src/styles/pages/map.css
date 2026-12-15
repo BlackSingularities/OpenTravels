@@ -271,7 +271,7 @@
   .map-card .acc-photo + .reg-tile-head { padding-right: 0; }
   .map-card-wait { display: grid; place-items: center; min-height: 90px; padding: 16px; border-radius: var(--r-lg); background: var(--surface); color: var(--ink-3); font-size: var(--fs-sm); }
   .map-card-photo { display: grid; gap: 6px; padding-top: 0; overflow: hidden; }
-  .map-card-photo img { width: calc(100% + 36px); max-width: none; margin: 0 -18px; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+  .map-card-photo img { width: calc(100% + 36px); max-width: none; margin: 0 -18px; height: 150px; object-fit: cover; display: block; }
   .map-card.is-below { animation-name: map-card-in-below; }
   @keyframes map-card-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
   @keyframes map-card-in-below { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }

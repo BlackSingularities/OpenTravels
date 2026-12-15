@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { FileText, ImageOff, X } from '../icons/symbols'
 import { mediaUrl } from '../../config/env'
 import MediaImage from './MediaImage'
+import { isPdfUrl, pdfThumbUrl } from '../../utils/pdfThumb'
 import { isImageFile } from '../../utils/fileType'
 import { t } from '../../i18n'
 
@@ -56,7 +57,8 @@ export default function AttachmentPreview({ url, file, label, onRemove }: Attach
     <article className={`attachment-preview${image ? ' attachment-preview--image' : ''}`}>
       {href ? (
         <a className="attachment-preview__visual" href={href} target="_blank" rel="noopener noreferrer" title={t('Otwórz: {name}', { name })}>
-          {image ? <MediaImage sources={[localUrl, url]} alt={name} fallback={fallback} /> : fallback}
+          {image ? <MediaImage sources={[localUrl, url]} alt={name} fallback={fallback} />
+            : url && isPdfUrl(url) ? <MediaImage className="is-page" sources={[pdfThumbUrl(url)]} alt={name} fallback={fallback} /> : fallback}
         </a>
       ) : (
         <div className="attachment-preview__visual">{fallback}</div>

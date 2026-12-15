@@ -77,7 +77,8 @@
     .jr-ticket.has-map, .jr-stay.has-map, .jr-stay.has-photo.has-map { grid-template-columns: minmax(0, 1fr); }
     .jr-ticket.has-map .jr-ticket-map { grid-column: 1; grid-row: auto; margin: 0 16px 12px; height: 160px; }
     .jr-stay.has-photo.has-map .jr-ticket-map { grid-column: 1; }
-    .jr-stay.has-photo.has-map .jr-stay-photo { grid-row: auto; }
+    .jr-stay.has-photo { grid-template-columns: minmax(0, 1fr); }
+    .jr-stay.has-photo .jr-stay-photo, .jr-stay.has-photo.has-map .jr-stay-photo { grid-column: 1; grid-row: auto; height: 140px; border-radius: var(--r-lg) var(--r-lg) 0 0; }
     .jr-ticket.has-map .jr-stub { grid-column: 1; grid-row: auto; }
     .jr-pass-route { column-gap: 8px; }
     .jr-pass-dur { white-space: normal; text-align: center; line-height: 1.25; }

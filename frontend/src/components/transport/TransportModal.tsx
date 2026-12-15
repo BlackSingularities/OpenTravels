@@ -2,16 +2,16 @@ import { useState, useEffect } from 'react'
 import { RecordPhotoGrid } from '../photos/RecordPhotos'
 import { MapContainer, TileLayer, Polyline, CircleMarker, Popup, useMap } from '../../lib/leaflet-react'
 import L from 'leaflet'
-import { X, Maximize2, Minimize2, FileText } from '../icons/symbols'
+import { X, Maximize2, Minimize2 } from '../icons/symbols'
 import { getTransportIcon } from '../../utils/transportIcons'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { TRANSPORT_CONFIG } from '../../config/constants'
 import { formatDate, formatCurrency, transportDisplayPrice } from '../../utils/formatters'
 import { transportApi } from '../../api/index'
-import { mediaUrl } from '../../config/env'
 import { useMapTiles } from '../../hooks/useMapTiles'
 import StructuredNote from '../ui/StructuredNote'
+import FileTiles from '../ui/FileTiles'
 import AppIcon, { type AppIconName } from '../icons/AppIcon'
 import { bookingRows } from '../forms/BookingFields'
 import { locale, t } from '../../i18n'
@@ -61,10 +61,10 @@ function BoundsFitter({ from, to, route }: {
     const pts: [number, number][] = route.length > 0 ? route : [from, to]
     if (pts.length >= 2) {
       try {
-        map.fitBounds(L.latLngBounds(pts), { padding: [40, 40], maxZoom: 12 })
+        map.fitBounds(L.latLngBounds(pts), { padding: [40, 40], maxZoom: 12, animate: false })
       } catch {}
     }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [route.length]) // eslint-disable-line react-hooks/exhaustive-deps
   return null
 }
 
@@ -97,8 +97,9 @@ function TransportRouteMap({ item, typeKey }: { item: any; typeKey: string }) {
   }
 
   // Fetch GPS route data
-  const { data: routeRaw = [] } = useQuery<[number, number][]>({
-    queryKey: ['transport-route', typeKey, item.id],
+  const trackFile = String(item.gpxUrl || item.csvFile || '').split('?')[0]
+  const { data: routeRaw = [], isLoading: routeLoading } = useQuery<[number, number][]>({
+    queryKey: ['transport-route', typeKey, item.id, trackFile],
     queryFn: async () => {
       if (typeKey === 'flight') return transportApi.flightRoute(item.id)
       if (typeKey === 'car') return transportApi.carTripRoute(item.id)
@@ -133,7 +134,7 @@ function TransportRouteMap({ item, typeKey }: { item: any; typeKey: string }) {
 
         {hasGPS
           ? <Polyline positions={routePoints} color={color} weight={3} opacity={0.75} />
-          : <Polyline positions={[fromCoords, toCoords]} color={color} weight={3} opacity={0.7} dashArray="10 10" />
+          : !routeLoading && <Polyline positions={[fromCoords, toCoords]} color={color} weight={3} opacity={0.7} dashArray="10 10" />
         }
 
         <CircleMarker center={fromCoords} radius={10} color="white" fillColor="#10b981" fillOpacity={1} weight={3}>
@@ -450,49 +451,7 @@ export function TransportModal({ item, travelName, travelId, onClose }: Transpor
                 <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.5rem' }}>
                   {t('Bilety')}
                 </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                  {allTickets.map((url, i) => {
-                    const resolved = mediaUrl(url) ?? url
-                    // signed media URLs end in ?expires=…&sig=… — judge the file by its path
-                    const filename = decodeURIComponent(url.split('?')[0].split('/').pop() ?? '') || `bilet-${i + 1}`
-                    const isPdf = filename.toLowerCase().endsWith('.pdf')
-                    return isPdf ? (
-                      <a
-                        key={i}
-                        href={resolved}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{
-                          display: 'flex', alignItems: 'center', gap: '0.4rem',
-                          padding: '0.35rem 0.75rem', borderRadius: 8,
-                          border: '1px solid var(--border-color)',
-                          background: 'var(--bg-secondary)',
-                          color: 'var(--text-primary)',
-                          textDecoration: 'none', fontSize: '0.82rem',
-                        }}
-                      >
-                        <FileText size={14} style={{ color: 'var(--accent-primary)', flexShrink: 0 }} />
-                        <span style={{ maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{filename}</span>
-                        <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', flexShrink: 0 }}>{t('Otwórz')}</span>
-                      </a>
-                    ) : (
-                      <a
-                        key={i}
-                        href={resolved}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{ display: 'inline-block', borderRadius: 8, overflow: 'hidden', border: '1px solid var(--border-color)', flexShrink: 0 }}
-                        title={filename}
-                      >
-                        <img
-                          src={resolved}
-                          alt={filename}
-                          style={{ display: 'block', width: 80, height: 60, objectFit: 'cover' }}
-                        />
-                      </a>
-                    )
-                  })}
-                </div>
+                <FileTiles urls={allTickets} />
               </div>
             )
           })()}

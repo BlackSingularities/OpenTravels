@@ -395,9 +395,8 @@
   .expense-modal-field-value { font-size: var(--fs-sm); font-weight: 600; color: var(--ink); line-height: 1.3; overflow-wrap: anywhere; }
   .expense-modal-description { font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.6; }
 
-  .activity-modal-photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .activity-modal-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 120px)); gap: 6px; }
   .activity-modal-photo { display: block; aspect-ratio: 1; border-radius: var(--r-md); overflow: hidden; background: var(--fill); }
-  .activity-modal-photo:first-child { grid-column: span 2; grid-row: span 2; }
   .activity-modal-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--t-slow) var(--ease-out); }
   .activity-modal-photo:hover img { transform: scale(1.04); }
   /* a record's own trip photos (RecordPhotoGrid): buttons opening the viewer */
@@ -406,15 +405,21 @@
   .record-photos .activity-modal-photo { position: relative; padding: 0; border: 0; cursor: zoom-in; }
   .record-photos-more { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(9, 22, 35, 0.55); color: #fff; font-weight: 700; }
   .record-photos-loading { height: 72px; border-radius: var(--r-md); background: var(--fill); }
-  .activity-modal-photo-pdf { grid-column: span 1 !important; grid-row: span 1 !important; position: relative; }
-  .activity-modal-photo-pdf iframe { width: 100%; height: 100%; border: 0; pointer-events: none; }
-  .activity-modal-photo-pdf-badge {
-    position: absolute; right: 5px; bottom: 5px;
-    display: flex; align-items: center; gap: 5px;
-    padding: 2px 6px; border-radius: var(--r-xs);
-    background: rgba(9, 22, 35, 0.72); color: #fff;
-    font-size: var(--fs-2xs); font-weight: 700;
+  /* tickets and attachments: first page of a PDF or the picture, name below */
+  .file-tiles { display: flex; flex-wrap: wrap; gap: 8px; }
+  .file-tile { display: grid; gap: 4px; width: 104px; color: var(--ink-2); text-decoration: none; }
+  .file-tile-page {
+    position: relative; display: grid; place-items: center;
+    height: 128px; overflow: hidden;
+    border: 1px solid var(--rule); border-radius: var(--r-md);
+    background: var(--fill); color: var(--ink-3);
+    transition: border-color var(--t-fast);
   }
+  .file-tile:hover .file-tile-page { border-color: var(--copper); }
+  .file-tile-page img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  .file-tile-kind { position: absolute; right: 5px; bottom: 5px; padding: 0 5px; border-radius: var(--r-xs); background: rgba(9, 22, 35, 0.7); color: #fff; font-size: var(--fs-2xs); font-weight: 700; }
+  .file-tile-name { overflow: hidden; font-size: var(--fs-2xs); text-overflow: ellipsis; white-space: nowrap; }
+  .activity-modal-photos:not(:empty) + .file-tiles { margin-top: 8px; }
 
   .expense-modal-map-wrapper { position: relative; overflow: hidden; border-radius: var(--r-lg); box-shadow: 0 0 0 1px var(--rule); }
   .expense-modal-map-wrapper .transport-route-map { width: 100%; height: 360px; }

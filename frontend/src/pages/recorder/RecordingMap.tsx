@@ -38,7 +38,7 @@ export default function RecordingMap({
   const moves = useMemo(() => items.filter(i => i.kind === 'move').map(it => {
     const pts = track.filter(p => p[2] >= it.start - 1 && p[2] <= it.end + 1)
     const line = pts.length >= 2 ? pts.map(p => [p[0], p[1]] as [number, number]) : [it.fromCoord!, it.toCoord!]
-    return { it, line, imported: pts.some(p => p[3] === 1) }
+    return { it, line, tracked: pts.length >= 2 }
   }), [items, track])
 
   const focus = useMemo(() => {
@@ -56,7 +56,7 @@ export default function RecordingMap({
       <TileLayer url={tiles.url} attribution={tiles.attribution} />
       <Fit points={all} focus={focus} />
       {items.length === 0 && <Polyline positions={all} pathOptions={{ color: '#cf6a2e', weight: 3 }} />}
-      {moves.map(({ it, line, imported }) => {
+      {moves.map(({ it, line, tracked }) => {
         const on = accepted(it.key) || !!it.match
         const focused = focusKey === it.key
         return (
@@ -66,7 +66,7 @@ export default function RecordingMap({
               color: modeColor(it.mode),
               weight: focused ? 7 : 4,
               opacity: on ? 0.95 : 0.35,
-              dashArray: it.mode === 'flight' || imported ? '6 7' : undefined,
+              dashArray: tracked ? undefined : '6 7',
             }}>
             <Tooltip sticky>{itemTitle(it)}</Tooltip>
           </Polyline>

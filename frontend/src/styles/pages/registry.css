@@ -38,7 +38,7 @@
 
   /* modal carousel */
   .accommodation-carousel { width: 100%; }
-  .carousel-main-image { position: relative; height: 360px; margin-bottom: var(--s-3); border-radius: var(--r-lg); overflow: hidden; background: var(--surface-3); }
+  .carousel-main-image { position: relative; height: 220px; margin-bottom: var(--s-3); border-radius: var(--r-lg); overflow: hidden; background: var(--surface-3); }
   .carousel-main-image img { display: block; width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; }
   .carousel-nav {
     position: absolute; top: 50%; z-index: 2;
@@ -60,7 +60,7 @@
   .carousel-thumbnail img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
   @media (max-width: 767px) {
-    .carousel-main-image { height: 240px; }
+    .carousel-main-image { height: 180px; }
     .carousel-thumbnail { flex-basis: 76px; height: 56px; }
   }
 }

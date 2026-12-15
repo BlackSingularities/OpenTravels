@@ -62,7 +62,7 @@ function Legend({ modes }: { modes: PvMode[] }) {
   </div>
 }
 
-interface Line { id: string; dayActive: boolean; mode: PvMode; pts: [number, number][]; label: string }
+interface Line { id: string; dayActive: boolean; mode: PvMode; dash?: string; pts: [number, number][]; label: string }
 interface Pt { id: string; dayActive: boolean; lat: number; lon: number; name: string; kind: string; n: number; done: boolean }
 
 /** Whole trip on one map; the day in view is drawn strong, the rest stays as a faint context. */
@@ -85,7 +85,8 @@ export default function PlanViewMap({ days, activeDate, onPick }: { days: PvDay[
         const mode = itemMode(it)
         if (mode && located(it.from) && located(it.to)) {
           const a: [number, number] = [it.from.lat, it.from.lon], b: [number, number] = [it.to.lat, it.to.lon]
-          lines.push({ id: it.id, dayActive, mode, pts: it.path?.length ? it.path : mode === 'flight' ? arc(a, b) : [a, b],
+          // solid only along a real path; a connection between two points is dashed
+          lines.push({ id: it.id, dayActive, mode, dash: it.path?.length ? undefined : MODE_STROKE[mode].dash ?? '8 7', pts: it.path?.length ? it.path : mode === 'flight' ? arc(a, b) : [a, b],
             label: `${MODE_LABEL[mode]}: ${it.from.name} → ${it.to.name}${it.duration ? ` · ${minutes(it.duration)}` : ''}` })
           addPt(it, it.from as { name: string; lat: number; lon: number }); addPt(it, it.to as { name: string; lat: number; lon: number })
         } else if (located(it.place)) addPt(it, it.place as { name: string; lat: number; lon: number })
@@ -104,11 +105,11 @@ export default function PlanViewMap({ days, activeDate, onPick }: { days: PvDay[
       <KeepSized />
       <Fit points={fitPts} focus={`${activeDate}|${fitPts.length}`} />
       {lines.filter(l => !l.dayActive).map(l => <Polyline key={`f-${l.id}`} positions={l.pts}
-        pathOptions={{ color: token('var(--ink-4)'), weight: 2, opacity: 0.45, dashArray: MODE_STROKE[l.mode].dash, interactive: false }} />)}
+        pathOptions={{ color: token('var(--ink-4)'), weight: 2, opacity: 0.45, dashArray: l.dash, interactive: false }} />)}
       {lines.filter(l => l.dayActive).map(l => {
         const st = MODE_STROKE[l.mode]
         return <Polyline key={l.id} positions={l.pts} eventHandlers={{ click: () => onPick?.(l.id) }}
-          pathOptions={{ color: token(st.color), weight: st.weight + 1, dashArray: st.dash, lineCap: 'round', opacity: 0.95 }}>
+          pathOptions={{ color: token(st.color), weight: st.weight + 1, dashArray: l.dash, lineCap: 'round', opacity: 0.95 }}>
           <Tooltip sticky>{l.label}</Tooltip>
         </Polyline>
       })}

@@ -90,7 +90,7 @@ export default function TripMap({ places, legs, activeId, onSelect, onMove, onAd
         const st = MODE_STROKE[mode]
         const ab: [[number, number], [number, number]] = [[a.lat!, a.lon!], [b.lat!, b.lon!]]
         const path = mode === 'flight' ? arc(...ab) : ab
-        return <Polyline key={leg.id} positions={path} pathOptions={{ color: getComputedColor(st.color), weight: st.weight, dashArray: st.dash, lineCap: 'round', opacity: 0.9 }}>
+        return <Polyline key={leg.id} positions={path} pathOptions={{ color: getComputedColor(st.color), weight: st.weight, dashArray: st.dash ?? '8 7', lineCap: 'round', opacity: 0.9 }}>
           <Tooltip sticky>{a.name} → {b.name}{opt ? ` · ${MODE_LABEL[mode]}${opt.duration ? `, ${opt.duration}` : ''}` : ''}</Tooltip>
         </Polyline>
       })}

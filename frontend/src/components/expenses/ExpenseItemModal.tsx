@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import {
   Gift, MapPin, CreditCard, X, Calendar, Store, Users, Maximize2,
   Landmark, Utensils, ShoppingBag, Trees, Building2, Music2, Dumbbell, Pin,
-  Briefcase, Trash2, Link2, FileText,
+  Briefcase, Trash2, Link2,
   Magnet, Stamp, Trophy, Shirt, UtensilsCrossed, Diamond, Heart, Palette, Wine,
 } from '../icons/symbols'
 import { formatDate, formatPriceWithPln } from '../../utils/formatters'
@@ -13,6 +13,7 @@ import MarkdownText from '../ui/MarkdownText'
 import StructuredNote from '../ui/StructuredNote'
 import AppModal from '../ui/AppModal'
 import { RecordPhotoGrid } from '../photos/RecordPhotos'
+import FileTiles from '../ui/FileTiles'
 import { getLinkedTransports } from '../../utils/linkedTransports'
 import { getFlagEmoji } from '../../utils/countryFlags'
 import { t } from '../../i18n'
@@ -71,7 +72,7 @@ function ItemMedia({ item, fullscreen = false }: { item: any; fullscreen?: boole
     )
   }
   if (srcImg) {
-    return <img src={srcImg} alt={item.name} style={{ width: '100%', height: fullscreen ? '100%' : 420, objectFit: fullscreen ? 'contain' : 'cover', display: 'block' }} />
+    return <img src={srcImg} alt={item.name} style={{ width: '100%', height: fullscreen ? '100%' : 220, objectFit: 'contain', display: 'block' }} />
   }
   return null
 }
@@ -88,7 +89,7 @@ export function ExpenseItemModal({ item, onClose, onDelete }: { item: any; onClo
   const isPathRef = (r: string) => r.startsWith('/') || /^https?:/.test(r)
   const pathRefs = [...refs.filter(isPathRef), ...(Array.isArray(item.photoUrls) ? item.photoUrls.filter((u: unknown) => typeof u === 'string' && isPathRef(u)) : [])]
   const modalPhotos = [...new Set(pathRefs)]
-    .map((url: string) => ({ src: imgUrl(url), alt: item.name, isPdf: isPdfFile(url) }))
+    .map((url: string) => ({ url, src: imgUrl(url), alt: item.name, isPdf: isPdfFile(url) }))
     .filter(p => p.src)
   const hasMedia = item.kind === 'purchase' && !!(item.model3dPath || item.imagePath)
   const is3d = !!item.model3dPath
@@ -206,19 +207,14 @@ export function ExpenseItemModal({ item, onClose, onDelete }: { item: any; onClo
           {modalPhotos.length > 0 && (
             <div className="expense-modal-section">
               <div className="activity-modal-photos">
-                {modalPhotos.map((photo, index) => (
+                {modalPhotos.filter(p => !p.isPdf).map((photo, index) => (
                   <a key={`${photo.src}-${index}`} href={photo.src} target="_blank" rel="noreferrer"
-                    className={`activity-modal-photo${photo.isPdf ? ' activity-modal-photo-pdf' : ''}`}
-                    title={photo.isPdf ? photo.alt : undefined}>
-                    {photo.isPdf ? (
-                      <>
-                        <iframe src={`${photo.src}#toolbar=0&navpanes=0&view=FitH`} title={photo.alt} />
-                        <span className="activity-modal-photo-pdf-badge"><FileText size={11} />PDF</span>
-                      </>
-                    ) : <img src={photo.src} alt={photo.alt} loading="lazy" />}
+                    className="activity-modal-photo">
+                    <img src={photo.src} alt={photo.alt} loading="lazy" />
                   </a>
                 ))}
               </div>
+              <FileTiles urls={modalPhotos.filter(p => p.isPdf).map(p => p.url)} />
             </div>
           )}
 

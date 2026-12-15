@@ -25,7 +25,8 @@ open-source licence and cannot be combined with the AGPL.
 
 FastAPI, Starlette, Pydantic, Uvicorn, python-jose, bcrypt, python-multipart, python-dotenv,
 Pillow, pillow-heif, slowapi, Sentry SDK, timezonefinder: MIT, BSD or Apache-2.0 (HPND for
-Pillow). PyAV (video frames and metadata): BSD-3-Clause, with the LGPL
+Pillow). pypdfium2 (PDF thumbnails): Apache-2.0 or BSD-3-Clause, with PDFium under
+BSD-3-Clause. PyAV (video frames and metadata): BSD-3-Clause, with the LGPL
 FFmpeg libraries its wheels carry. certifi: MPL-2.0. tzdata: Apache-2.0.
 
 ## Services used at run time

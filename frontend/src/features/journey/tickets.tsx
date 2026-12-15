@@ -171,13 +171,13 @@ const cityOf = (endpoint: unknown): string => {
   return e.city || e.airport || ''
 }
 
-/** Recorded GPS track if any, otherwise the straight / great-circle line. */
+/** Recorded GPS track if any (solid), otherwise the straight / great-circle line (dashed). */
 function routeLayer(gps: LatLng[] | undefined, from: unknown, to: unknown, color: string, arc = false) {
   if (gps && gps.length > 1) return { points: gps, color }
   const a = toLatLng(from)
   const b = toLatLng(to)
   if (!a || !b) return null
-  return { points: arc ? greatCircle(a, b) : [a, b], color, dashed: !arc }
+  return { points: arc ? greatCircle(a, b) : [a, b], color, dashed: true }
 }
 
 type TicketProps<K extends JourneyItem['kind']> = {

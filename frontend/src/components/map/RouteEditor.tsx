@@ -126,7 +126,7 @@ async function fetchGpx(url: string) {
   }
 }
 
-interface ContextLine { id: string; label: string; points: LatLng[] }
+interface ContextLine { id: string; label: string; points: LatLng[]; tracked: boolean }
 interface ContextPin { id: string; kind: 'stay' | 'activity' | 'photo'; label: string; at: LatLng; date?: string }
 
 export default function RouteEditor({
@@ -189,8 +189,9 @@ export default function RouteEditor({
     const out: ContextLine[] = []
     const add = (id: string, label: string, gps: LatLng[] | undefined, a?: LatLng, b?: LatLng) => {
       if (id === itemId) return
-      const pts = gps && gps.length > 1 ? gps : a && b ? [a, b] : null
-      if (pts) out.push({ id, label, points: pts })
+      const tracked = !!gps && gps.length > 1
+      const pts = tracked ? gps : a && b ? [a, b] : null
+      if (pts) out.push({ id, label, points: pts, tracked })
     }
     for (const f of ctx.flights ?? []) add(f.id, `${f.from?.airport ?? ''} → ${f.to?.airport ?? ''}`, f.gpsCoordinates, f.from?.coordinates, f.to?.coordinates)
     for (const c of ctx.carTrips ?? []) add(c.id, `${c.from ?? ''} → ${c.to ?? ''}`, c.gpsCoordinates, c.fromCoordinates, c.toCoordinates)
@@ -391,7 +392,7 @@ export default function RouteEditor({
             <Camera2 fit={fit} fly={fly} />
 
             {showContext && contextLines.map(l => (
-              <Polyline key={`c-${l.id}`} positions={l.points} pathOptions={{ color: '#6b7c8e', weight: 3, opacity: 0.35, dashArray: '4 6', interactive: true, bubblingMouseEvents: false }}>
+              <Polyline key={`c-${l.id}`} positions={l.points} pathOptions={{ color: '#6b7c8e', weight: 3, opacity: 0.35, dashArray: l.tracked ? undefined : '4 6', interactive: true, bubblingMouseEvents: false }}>
                 <LTooltip sticky>{l.label}</LTooltip>
               </Polyline>
             ))}

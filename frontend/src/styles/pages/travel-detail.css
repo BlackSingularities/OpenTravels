@@ -147,7 +147,7 @@
     overflow: hidden;
   }
   .accommodation-gallery { position: relative; background: var(--fill); flex-shrink: 0; }
-  .accommodation-gallery-main { position: relative; height: 260px; overflow: hidden; }
+  .accommodation-gallery-main { position: relative; height: 180px; overflow: hidden; }
   .accommodation-photo-main { width: 100%; height: 100%; object-fit: cover; transition: transform 700ms var(--ease-out); }
   .accommodation-gallery-main:hover .accommodation-photo-main { transform: scale(1.03); }
   .accommodation-photo-clickable { cursor: zoom-in; }
@@ -212,7 +212,7 @@
   .accommodation-slider-dots { display: flex; gap: 6px; }
   .accommodation-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--fill-strong); transition: background var(--t-fast), transform var(--t-base) var(--ease-spring); }
   .accommodation-dot.active { background: var(--copper); transform: scale(1.35); }
-  @media (max-width: 479px) { .accommodation-gallery-main { height: 200px; } }
+  @media (max-width: 479px) { .accommodation-gallery-main { height: 160px; } }
 
   /* full-screen viewer (overview accommodation photos) */
   .fullscreen-image-modal {

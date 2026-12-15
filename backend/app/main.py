@@ -48,6 +48,7 @@ from .api.assistant import router as assistant_router
 from .api.mailbox import router as mailbox_router
 from .api.reminders import router as reminders_router
 from .api.documents import router as documents_router
+from .api.pdf_thumbs import router as pdf_thumbs_router
 from .api.recorder import router as recorder_router
 from .api.library import router as library_router
 from .api.transfer import router as transfer_router
@@ -205,6 +206,7 @@ app.include_router(pool_router)
 app.include_router(assistant_router)
 app.include_router(mailbox_router)
 app.include_router(reminders_router)
+app.include_router(pdf_thumbs_router)
 app.include_router(documents_router)
 app.include_router(recorder_router)
 app.include_router(library_router)

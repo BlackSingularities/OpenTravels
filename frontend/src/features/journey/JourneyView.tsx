@@ -641,7 +641,7 @@ function dayMapData(day: JourneyDay, gps: GpsIndex, ends: EndsIndex, onOpenPhoto
       const b = toLatLng(it.flight.to?.coordinates) ?? ends.get(it.id)?.[1]
       const track = gps.get(it.id)
       if (track && track.length > 1) layers.push({ id: it.id, points: track, color: TRANSPORT_CONFIG.flight.color })
-      else if (a && b) layers.push({ id: it.id, points: greatCircle(a, b), color: TRANSPORT_CONFIG.flight.color })
+      else if (a && b) layers.push({ id: it.id, points: greatCircle(a, b), color: TRANSPORT_CONFIG.flight.color, dashed: true })
     } else if (it.kind === 'transport' || it.kind === 'car') {
       const rec = it.kind === 'car' ? it.car : it.ride
       const color = (TRANSPORT_CONFIG[it.kind === 'car' ? 'car' : it.mode] ?? TRANSPORT_CONFIG.other).color

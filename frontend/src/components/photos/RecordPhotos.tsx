@@ -41,7 +41,9 @@ export function useRecordPhotos(refs?: unknown[] | null, known?: Map<string, Pho
   }, [list, known, q.data, q.isLoading, missing.length])
 }
 
-/** The record's photos as a grid in its detail modal; a click opens the viewer over the modal. */
+const GRID_MAX = 12
+
+/** The record's photos as small tiles in its detail modal; a click opens the viewer over the modal. */
 export function RecordPhotoGrid({ refs, known, title = t('Zdjęcia') }: {
   refs?: unknown[] | null; known?: Map<string, Photo>; title?: string
 }) {
@@ -53,12 +55,12 @@ export function RecordPhotoGrid({ refs, known, title = t('Zdjęcia') }: {
     <div className="expense-modal-section">
       <div className="record-photos-head">{title} <span className="num">{photos.length}</span></div>
       <div className="activity-modal-photos record-photos">
-        {photos.slice(0, 9).map((p, i) => (
+        {photos.slice(0, GRID_MAX).map((p, i) => (
           <button key={p.id} type="button" className="activity-modal-photo" onClick={() => openLightbox(p.id, ids)}
             title={p.description || p.location || p.filename || undefined}>
             <QueuedImage src={imgUrl(p.thumbnailPath || p.imagePath)} alt="" decoding="async" />
             <VideoMark photo={p} compact />
-            {i === 8 && photos.length > 9 && <span className="record-photos-more">+{photos.length - 9}</span>}
+            {i === GRID_MAX - 1 && photos.length > GRID_MAX && <span className="record-photos-more">+{photos.length - GRID_MAX}</span>}
           </button>
         ))}
       </div>

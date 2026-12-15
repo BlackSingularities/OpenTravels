@@ -114,6 +114,15 @@ function pathStyle(props: PathProps): L.PathOptions {
   return { ...own, ...props.pathOptions }
 }
 
+/** `setStyle` only merges, so a key that went away (a dash once the recorded track
+ *  arrives) is deleted first and falls back to Leaflet's own default. */
+function restyle(layer: L.Path, style: L.PathOptions) {
+  const next = defined(style) as Record<string, unknown>
+  const own = layer.options as Record<string, unknown>
+  for (const k of PATH_KEYS) if (!(k in next)) delete own[k]
+  layer.setStyle(next)
+}
+
 export function TileLayer({ url, eventHandlers, ...options }: L.TileLayerOptions & { url: string; eventHandlers?: Handlers }) {
   const layer = useLayer(() => L.tileLayer(url, defined(options)), eventHandlers)
   useUpdate(url, u => layer.setUrl(u))
@@ -126,7 +135,7 @@ export function Polyline({ positions, ...props }: PathProps & L.PolylineOptions 
   const style = pathStyle(props)
   const layer = useLayer(() => L.polyline(positions, defined({ ...style, interactive: props.interactive, smoothFactor: props.smoothFactor })), props.eventHandlers)
   useUpdate(positions, p => layer.setLatLngs(p))
-  useUpdate(style, s => layer.setStyle(defined(s)))
+  useUpdate(style, s => restyle(layer, s))
   return <LayerCtx.Provider value={layer}>{props.children}</LayerCtx.Provider>
 }
 
@@ -135,7 +144,7 @@ export function CircleMarker({ center, radius = 10, ...props }: PathProps & { ce
   const layer = useLayer(() => L.circleMarker(center, defined({ ...style, radius, interactive: props.interactive })), props.eventHandlers)
   useUpdate(center, c => layer.setLatLng(c))
   useUpdate(radius, r => layer.setRadius(r))
-  useUpdate(style, s => layer.setStyle(defined(s)))
+  useUpdate(style, s => restyle(layer, s))
   return <LayerCtx.Provider value={layer}>{props.children}</LayerCtx.Provider>
 }
 
