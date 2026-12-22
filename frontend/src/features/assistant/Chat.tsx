@@ -16,7 +16,7 @@ const STATUS: Record<string, string> = {
   pending: t('czeka'), applied: t('zatwierdzone'), rejected: t('odrzucone'), replaced: t('zastąpione'),
 }
 const TASK_LABEL: Record<AssistantTask['kind'], string> = {
-  planView: t('Plan podróży'), summary: t('Podsumowanie podróży'), analyzeRecording: t('Analiza nagrania'),
+  tripPlan: t('Nowy plan podróży'), planView: t('Plan podróży'), summary: t('Podsumowanie podróży'), analyzeRecording: t('Analiza nagrania'),
 }
 const SECTION_NAMES: Record<string, string> = {
   plan: t('Brudnopis planu'), planView: t('Plan'), planViewDay: t('Dzień planu'), planViewItem: t('Punkt planu'),
@@ -30,7 +30,7 @@ const sectionName = (s: string) => SECTION_LABELS[s as EntitySection] ?? SECTION
 const SUGGESTIONS: Array<{ icon: typeof Ticket; title: string; text: string }> = [
   { icon: Ticket, title: t('Wczytaj bilet'), text: t('Dodaj lot z załączonego biletu') },
   { icon: Wallet, title: t('Policz wydatki'), text: t('Ile wydałem na noclegi we wszystkich podróżach?') },
-  { icon: CalendarDays, title: t('Ułóż plan'), text: t('Zrób plan podróży dzień po dniu') },
+  { icon: CalendarDays, title: t('Zaplanuj wyjazd'), text: t('Zaplanuj 7 dni w Portugalii w maju dla 2 osób, spokojne tempo') },
   { icon: Route, title: t('Opisz nagranie'), text: t('Przeanalizuj ostatnie nagranie') },
 ]
 
@@ -141,9 +141,9 @@ function Tasks({ message, thread, onOpenInbox, onError }: {
           {task.status === 'queued' || task.status === 'running' ? <Loader2 size={16} className="spin-icon" /> : <Sparkles size={16} />}
           <span className="as-task-body">
             <strong>{TASK_LABEL[task.kind]}{task.scope?.startsWith('day:') && ` · ${task.scope.slice(4)}`}</strong>
-            <small>{task.status === 'queued' ? t('W kolejce…') : task.status === 'running' ? t('Trwa, to może potrwać kilka minut…') : task.note}</small>
+            <small>{task.status === 'queued' ? t('W kolejce…') : task.status === 'running' ? (task.note || t('Trwa, to może potrwać kilka minut…')) : task.note}</small>
           </span>
-          {task.status === 'done' && task.kind === 'planView' && task.travelId && (
+          {task.status === 'done' && (task.kind === 'planView' || task.kind === 'tripPlan') && task.travelId && (
             <Link className="btn-quiet" to={`/travel/${task.travelId}/plan`}>{t('Otwórz plan')}</Link>
           )}
           {task.status === 'done' && task.canUndo && (

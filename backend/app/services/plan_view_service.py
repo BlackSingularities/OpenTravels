@@ -472,7 +472,8 @@ _SYSTEM = """Jesteś planistą podróży, który zamienia brudnopis użytkownika
 Zwracasz wyłącznie JSON.
 
 Zasady:
-- Planujesz WYŁĄCZNIE to, co jest w brudnopisie albo w faktach podróży (loty, noclegi, transporty, aktywności). Nie dopisujesz restauracji, kawiarni, sklepów ani atrakcji, których użytkownik nie wymienił.
+- „Polecenie użytkownika”, jeśli jest w zapytaniu, ma pierwszeństwo przed brudnopisem i zasadą niżej: na jego podstawie wolno dodać, usunąć i przestawić punkty. Faktów (loty, noclegi, zarezerwowane przejazdy) nie zmienia.
+- Poza tym planujesz WYŁĄCZNIE to, co jest w brudnopisie albo w faktach podróży (loty, noclegi, transporty, aktywności). Nie dopisujesz restauracji, kawiarni, sklepów ani atrakcji, których użytkownik nie wymienił.
 - Wolno (i trzeba) dodać brakujące przejazdy, bez których plan nie działa: lotnisko ↔ nocleg, nocleg ↔ dworzec/port, powrót na nocleg wieczorem. Podaj środek transportu, czas, orientacyjną cenę i krótką instrukcję (skąd odjeżdża, gdzie kupić bilet).
 - Fakty są nienaruszalne: godziny lotów, zameldowania/wymeldowania i zarezerwowanych transportów przepisujesz dokładnie i oznaczasz "source": {"kind": "...", "id": "..."} z faktów.
 - Liczysz w realiach grupy: liczba osób i wiek (dzieci < 18 często wchodzą za darmo lub taniej — zaznacz to w priceNote i policz priceTotal dla całej grupy).
@@ -571,8 +572,11 @@ def _scratch_for_day(text: str, day: str) -> str:
         return text
     d = date.fromisoformat(day)
     keys = {day, f"{d.day:02d}.{d.month:02d}", f"{d.month:02d}.{d.day:02d}", f"{d.day}.{d.month:02d}"}
-    paras = text.split("\n\n")
-    hits = [p for p in paras if any(k in p for k in keys)]
+    # A day table is one paragraph with a line per item, each starting with its date: take this day's
+    # items and the last ones before it (where the night was spent), not the beginning of the table.
+    paras = [p for para in text.split("\n\n") for p in (re.split(r"\n(?=\d{4}-\d{2}-\d{2} )", para) if len(para) > 3000 else [para])]
+    eve = (d - timedelta(days=1)).isoformat()
+    hits = [p for p in paras if any(k in p for k in keys) or p.startswith(eve)]
     return ("\n\n".join(hits) or text)[:14_000]
 
 
@@ -610,14 +614,25 @@ def _default_geocode() -> Callable[[str], Optional[dict]]:
     return geocode
 
 
+def _instruction_text(instruction: str, current: Optional[dict] = None) -> str:
+    if not instruction.strip():
+        return ""
+    text = f"\nPolecenie użytkownika (stosuj w części, która dotyczy tego zakresu):\n\"\"\"\n{instruction.strip()[:4000]}\n\"\"\"\n"
+    if current and current.get("items"):
+        brief = [{k: i.get(k) for k in ("time", "endTime", "title", "kind", "mode", "note", "source") if i.get(k)} for i in current["items"]]
+        text += f"Obecny plan tego dnia (zmień to, czego dotyczy polecenie, resztę zostaw):\n{json.dumps(brief, ensure_ascii=False)[:8000]}\n"
+    return text
+
+
 def generate_day(user_id: int, travel: dict, facts: dict, day: str, previous: Optional[dict], scratch: str,
-                 images: Optional[List[str]] = None, geocode: Optional[Callable] = None) -> Tuple[dict, str]:
+                 images: Optional[List[str]] = None, geocode: Optional[Callable] = None, instruction: str = "") -> Tuple[dict, str]:
     fixed = _fixed_items(previous)
     prompt = (
         f"Fakty podróży (JSON):\n{_facts_text(facts)}\n\n"
         f"Brudnopis użytkownika:\n\"\"\"\n{_scratch_for_day(scratch, day)}\n\"\"\"\n\n"
         f"Zaplanuj dzień {day} (tylko ten dzień). "
         + (f"Te punkty są już wykonane/odhaczone — nie powtarzaj ich, uwzględnij je w czasie: {json.dumps(fixed, ensure_ascii=False)}\n" if fixed else "")
+        + _instruction_text(instruction, previous)
         + '\nZwróć: {"title": "krótki tytuł dnia", "base": "miasto noclegu", "summary": "2–3 zdania: rytm dnia, na co uważać", '
         '"pace": "lekki|średni|intensywny", "notes": ["uwagi"], "items": [' + _ITEM_SHAPE + ']}'
     )
@@ -656,29 +671,30 @@ _FRAME_PROMPT = (
 )
 
 
-def generate_frame(user_id: int, facts: dict, days: List[dict], scratch: str) -> Tuple[dict, str]:
+def generate_frame(user_id: int, facts: dict, days: List[dict], scratch: str, instruction: str = "") -> Tuple[dict, str]:
     digest = [{"date": d["date"], "title": d.get("title"), "items": [
         {k: i.get(k) for k in ("id", "time", "title", "kind", "booking", "price", "priceTotal", "currency", "source", "optional") if i.get(k) is not None}
         for i in d.get("items", [])]} for d in days]
     prompt = (
         f"Fakty podróży (JSON):\n{_facts_text(facts)}\n\n"
         f"Plan dni (JSON):\n{json.dumps(digest, ensure_ascii=False)[:40_000]}\n\n"
-        f"Brudnopis:\n\"\"\"\n{scratch[:12_000]}\n\"\"\"\n\n{_FRAME_PROMPT}"
+        f"Brudnopis:\n\"\"\"\n{scratch[:12_000]}\n\"\"\"\n{_instruction_text(instruction)}\n{_FRAME_PROMPT}"
     )
     data, model = _ai(_SYSTEM, prompt, user_id, op="plan_view_frame")
     return data, model
 
 
 def generate(user_id: int, travel_id: str, scope: str = "all", geocode: Optional[Callable] = None,
-             runner: Optional[Callable[..., Tuple[dict, str]]] = None) -> dict:
-    """Regenerate the whole view or one module and save it. ``scope``: all | frame | day:RRRR-MM-DD."""
+             runner: Optional[Callable[..., Tuple[dict, str]]] = None, instruction: str = "") -> dict:
+    """Regenerate the whole view or one module and save it. ``scope``: all | frame | day:RRRR-MM-DD.
+    ``instruction``: what the person asked for in their own words; it may add and remove items."""
     from ..database import db
 
     with db() as conn:
         travel = _load(conn, user_id, travel_id)
     facts = trip_facts(user_id, travel_id)
     scratch = scratchpad_text(travel)
-    if not scratch.strip() and not facts["flights"] and not facts["stays"]:
+    if not scratch.strip() and not instruction.strip() and not facts["flights"] and not facts["stays"]:
         raise ValueError("Brudnopis jest pusty, a podróż nie ma lotów ani noclegów — nie ma z czego zrobić planu.")
     view = travel.get("planView") if isinstance(travel.get("planView"), dict) else {"version": 1, "party": [], "modules": {}}
     view = json.loads(json.dumps(view))
@@ -687,6 +703,7 @@ def generate(user_id: int, travel_id: str, scope: str = "all", geocode: Optional
     geocode = geocode if geocode is not None else _default_geocode()
     day_fn = runner or generate_day
     images = _scratch_images(travel)
+    extra = {"instruction": instruction} if instruction.strip() else {}
     model = ""
     # A whole new plan starts its list of web pages afresh; one part adds to it.
     pages = [] if scope == "all" else list(view.get("sources") or [])
@@ -698,7 +715,7 @@ def generate(user_id: int, travel_id: str, scope: str = "all", geocode: Optional
                 raise ValueError("Nieprawidłowa data dnia.")
         with web_search.collecting() as web, ThreadPoolExecutor(max_workers=4) as pool:
             # each worker runs in a copy of this context: the language and the collected web pages
-            jobs = [pool.submit(copy_context().run, day_fn, user_id, travel, facts, d, old_days.get(d), scratch, images, geocode) for d in targets]
+            jobs = [pool.submit(copy_context().run, day_fn, user_id, travel, facts, d, old_days.get(d), scratch, images, geocode, **extra) for d in targets]
             results = [job.result() for job in jobs]
         pages += web.sources
         for day, model in results:
@@ -706,7 +723,7 @@ def generate(user_id: int, travel_id: str, scope: str = "all", geocode: Optional
         view["modules"]["days"] = [old_days[k] for k in sorted(old_days)]
     if scope in ("all", "frame"):
         with web_search.collecting() as web:
-            data, model = generate_frame(user_id, facts, view["modules"].get("days") or [], scratch)
+            data, model = generate_frame(user_id, facts, view["modules"].get("days") or [], scratch, **extra)
         pages += web.sources
         stamp = _now()
         if isinstance(data.get("overview"), dict):

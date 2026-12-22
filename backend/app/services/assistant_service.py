@@ -10,13 +10,14 @@ in ``reply`` and may propose changes:
 * changes of the rest of the app (plan scratchpad, plan view, reminders,
   documents, library, recordings, settings) wait in the message itself and are
   applied from the chat through ``ai_editor_service.apply_ai_draft``;
-* ``tasks`` run what needs its own generator: the trip's Plan (``plan_view_service``),
+* ``tasks`` run what needs its own generator: a trip planned from one sentence
+  (``trip_builder_service``), the trip's Plan (``plan_view_service``),
   the factual summary (``travel_summary_service``, the result goes to the inbox) and
   the analysis of a GPS recording (``recorder_service``, reviewed on its map).
 
 Tasks run in a background thread; the message carries their state, the client
 polls the thread while one is running. Nothing touches a trip before the person
-accepts it, except the Plan, which keeps its previous version for an undo here.
+accepts it, except the Plan (with the trip made for it), which can be undone here.
 """
 from __future__ import annotations
 
@@ -33,7 +34,7 @@ from .ai_app_sections import RECORD_SECTIONS
 
 HISTORY_MESSAGES = 16
 HISTORY_CHARS = 1500
-TASK_KINDS = ("planView", "summary", "analyzeRecording")
+TASK_KINDS = ("tripPlan", "planView", "summary", "analyzeRecording")
 # A task that has been running this long died with the server.
 TASK_TIMEOUT = timedelta(minutes=30)
 _lock = threading.Lock()
@@ -49,11 +50,31 @@ Add these keys to the JSON object (besides travelId, summary, changes, warnings)
            what you understood and what you propose, or answer the question. Proposed
            changes wait for approval in the inbox; never claim anything is saved.
   "tasks": [] or a list of jobs only a dedicated generator does (only when asked):
-     {"kind": "planView", "travelId": "...", "scope": "all" | "frame" | "day:YYYY-MM-DD"}
+     {"kind": "tripPlan", "travelId": "<id of an existing trip>" | null, "planId": null, "request": {
+         "destination": "...", "country": "...", "startDate": "YYYY-MM-DD", "endDate": "YYYY-MM-DD", "days": n,
+         "travelers": n, "participants": ["names, only when known"], "pace": "spokojne|umiarkowane|intensywne",
+         "interests": [], "mustSee": [], "avoid": [], "constraints": [], "budgetPerDayPln": n, "budgetTotalPln": n,
+         "notes": "everything else that matters, also from attached files and earlier messages"}}
+         plans a trip from the person's request: researches the destination, matches the programme to
+         how they travel, writes it to the scratchpad and lays out the full day-by-day Plan. Use it
+         whenever someone wants a trip planned or asks what to do on one: with travelId null it
+         creates the trip (never add a "travel" change for it), with an existing trip it plans
+         around its dates, flights and stays. Omit unknown fields. Turn "in April" or "a long weekend in
+         May" into concrete future dates; without any hint pick a good season and the length they usually
+         travel. Do not ask back about dates, budget or pace: assume, and list the assumptions in
+         the reply, they can be corrected in the next message. Ask only when there is no
+         destination to work with, and then suggest three that suit their history.
+         planId lays out a stored proposal (appState.tripPlans) instead of making a new one.
+         The job starts right after your reply: say that the trip (when new) and its Plan are being
+         prepared now and can be undone here. There is no separate plan generator to mention.
+     {"kind": "planView", "travelId": "...", "scope": "all" | "frame" | "day:YYYY-MM-DD", "instruction": "..."}
          builds the trip's day-by-day Plan from its scratchpad and records
          (frame = overview, bookings and tips; day = one day again). Use it to
-         create or redo the Plan; for a small edit of one plan item or booking use
-         the planView sections instead.
+         create the Plan from what is already written, or to redo it. instruction = what the
+         person wants changed, in their words ("a calmer day, without museums"); omit it when they
+         only want it laid out again. When the scratchpad is empty and they expect ideas,
+         use tripPlan. For a small edit of one plan item or booking use the planView
+         sections instead.
      {"kind": "summary", "travelId": "..."}
          writes the factual trip summary (one model call per city); it waits in
          the inbox for approval. Do not also emit a summary change.
@@ -286,7 +307,7 @@ def start_message(user_id: int, thread_id: Optional[str], text: str, files: list
     return _update(user_id, thread_id, add), answer_id
 
 
-def _clean_tasks(raw: Any, travel_id: Optional[str]) -> list[dict]:
+def _clean_tasks(raw: Any, travel_id: Optional[str], text: str = "") -> list[dict]:
     tasks = []
     for t in raw if isinstance(raw, list) else []:
         if not isinstance(t, dict) or t.get("kind") not in TASK_KINDS:
@@ -296,6 +317,14 @@ def _clean_tasks(raw: Any, travel_id: Optional[str]) -> list[dict]:
             if not t.get("recordingId"):
                 continue
             task["recordingId"] = str(t["recordingId"])
+        elif t["kind"] == "tripPlan":
+            # null means a new trip, also while another one is open in the chat
+            task["travelId"] = str(t["travelId"] or "") if "travelId" in t else (travel_id or "")
+            task["request"] = {**(t["request"] if isinstance(t.get("request"), dict) else {}), "command": text.strip()[:4000]}
+            if t.get("planId"):
+                task["planId"] = str(t["planId"])
+            if not task["travelId"] and not task.get("planId") and not str(task["request"].get("destination") or "").strip():
+                continue
         else:
             task["travelId"] = str(t.get("travelId") or travel_id or "")
             if not task["travelId"]:
@@ -303,6 +332,8 @@ def _clean_tasks(raw: Any, travel_id: Optional[str]) -> list[dict]:
             if t["kind"] == "planView":
                 scope = str(t.get("scope") or "all")
                 task["scope"] = scope if scope in ("all", "frame") or scope.startswith("day:") else "all"
+                if str(t.get("instruction") or "").strip():
+                    task["instruction"] = str(t["instruction"]).strip()[:4000]
         tasks.append(task)
     return tasks[:4]
 
@@ -329,7 +360,7 @@ async def answer(user_id: int, thread_id: str, answer_id: str, text: str, upload
     others = [c for c in changes if c.get("section") not in RECORD_SECTIONS]
     stored = pool_service.store(user_id, {**draft, "changes": records}, kind="assistant",
                                 title=_title_from(text, [])) if records else None
-    tasks = _clean_tasks(draft.get("tasks"), draft.get("travelId") or travel_id)
+    tasks = _clean_tasks(draft.get("tasks"), draft.get("travelId") or travel_id, text)
     reply = (draft.get("reply") or draft.get("summary") or "").strip()
 
     def fill(th: dict) -> None:
@@ -362,12 +393,22 @@ def _set_task(user_id: int, thread_id: str, message_id: str, task_id: str, **fie
     _update(user_id, thread_id, change)
 
 
-def run_task(user_id: int, task: dict) -> dict:
-    """Do one task; returns the fields to store on it."""
-    from . import plan_view_service, recorder_service, travel_summary_service
+def run_task(user_id: int, task: dict, progress: Optional[Callable[[str], None]] = None) -> dict:
+    """Do one task; returns the fields to store on it. ``progress`` hears what is being done."""
+    from . import plan_view_service, recorder_service, travel_summary_service, trip_builder_service
 
+    if task["kind"] == "tripPlan":
+        built = trip_builder_service.build(user_id, task.get("request") or {}, task.get("travelId") or None, task.get("planId"), progress)
+        if built.get("error"):
+            note = f"Program jest w brudnopisie, ale rozpisanie dni się nie udało: {built['error']}"
+        elif built["created"]:
+            note = f"Podróż utworzona, plan rozpisany na {built['days']} dni."
+        else:
+            note = f"Plan rozpisany na {built['days']} dni, program jest też w brudnopisie."
+        return {"note": note, "travelId": built["travelId"], "planId": built["planId"], "canUndo": True}
     if task["kind"] == "planView":
-        view = plan_view_service.generate(user_id, task["travelId"], task.get("scope") or "all")
+        extra = {"instruction": task["instruction"]} if task.get("instruction") else {}
+        view = plan_view_service.generate(user_id, task["travelId"], task.get("scope") or "all", **extra)
         days = len(((view or {}).get("modules") or {}).get("days") or [])
         return {"note": f"Plan zapisany ({days} dni). Poprzednią wersję można przywrócić.", "canUndo": True}
     if task["kind"] == "summary":
@@ -389,22 +430,30 @@ def _run_tasks(user_id: int, thread_id: str, message_id: str) -> None:
     for task in (_message(thread, message_id).get("tasks") or []) if thread else []:
         _set_task(user_id, thread_id, message_id, task["id"], status="running", startedAt=_now())
         try:
-            result = run_task(user_id, task)
+            result = run_task(user_id, task, lambda stage, tid=task["id"]: _set_task(user_id, thread_id, message_id, tid, note=stage))
             _set_task(user_id, thread_id, message_id, task["id"], status="done", finishedAt=_now(), **result)
         except Exception as exc:
             _set_task(user_id, thread_id, message_id, task["id"], status="error", note=str(exc) or exc.__class__.__name__)
 
 
 def undo_task(user_id: int, thread_id: str, message_id: str, task_id: str) -> dict:
-    from . import plan_view_service
+    from . import plan_view_service, trip_builder_service
 
     with db() as conn:
         thread = _load(conn, user_id, thread_id)
     if thread is None:
         raise LookupError("Nie ma takiej rozmowy")
     task = next((t for t in _message(thread, message_id).get("tasks") or [] if t["id"] == task_id), None)
-    if not task or task["kind"] != "planView" or not task.get("canUndo"):
+    if not task or task["kind"] not in ("planView", "tripPlan") or not task.get("canUndo"):
         raise AssistantError("Tego nie można cofnąć")
+    if task["kind"] == "tripPlan":
+        try:
+            removed = trip_builder_service.undo(user_id, task["planId"])["travelRemoved"]
+        except ValueError as exc:
+            raise AssistantError(str(exc))
+        _set_task(user_id, thread_id, message_id, task_id, canUndo=False, travelId=None if removed else task["travelId"],
+                  note="Podróż usunięta, sama propozycja została w planach." if removed else "Przywrócono plan i brudnopis sprzed zmiany.")
+        return get_thread(user_id, thread_id)
     if plan_view_service.restore_previous(user_id, task["travelId"]) is None:
         raise AssistantError("Nie ma poprzedniej wersji planu")
     _set_task(user_id, thread_id, message_id, task_id, canUndo=False, note="Przywrócono poprzednią wersję planu.")

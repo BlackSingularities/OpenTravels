@@ -9,6 +9,7 @@ import { Mail, PanelLeftOpen, Pencil, Trash2, X } from '../components/icons/symb
 import { confirm } from '../components/ui/confirm'
 import { queryKeys } from '../config/queryKeys'
 import Chat from '../features/assistant/Chat'
+import Plans from '../features/assistant/Plans'
 import Recordings from '../features/assistant/Recordings'
 import Threads from '../features/assistant/Threads'
 import Inbox, { type InboxFilter } from '../features/changes/Inbox'
@@ -62,6 +63,9 @@ export default function AssistantPage() {
       qc.invalidateQueries({ queryKey: queryKeys.changes.count() })
       qc.invalidateQueries({ queryKey: queryKeys.assistant.threads() })
       qc.invalidateQueries({ queryKey: queryKeys.recorder.all() })
+      // a planning task may have made a trip
+      qc.invalidateQueries({ queryKey: ['travels'] })
+      qc.invalidateQueries({ queryKey: queryKeys.planner.plans() })
     }
     wasBusy.current = busy
   }, [busy, qc])
@@ -132,6 +136,7 @@ export default function AssistantPage() {
         <aside className="as-side" aria-label={t('Rozmowy')}>
           <div className="as-side-scroll">
             <Threads threads={threads} travels={travels} activeId={threadId} newHref={slot ? undefined : newHref} onOpen={closeList} onRemove={id => remove.mutate(id)} />
+            <Plans travels={travels} onOpen={closeList} onError={fail} />
             {recorder && <Recordings onError={fail} />}
           </div>
           <button type="button" className="as-clear" disabled={clear.isPending} onClick={async () => {

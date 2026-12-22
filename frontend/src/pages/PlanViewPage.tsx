@@ -245,7 +245,7 @@ export default function PlanViewPage() {
     return (
       <div className="info-section">
         <p>{t('Nie znaleziono planu.')}</p>
-        <Link to="/planner" className="btn-secondary">{t('Wróć do generatora')}</Link>
+        <Link to="/assistant" className="btn-secondary">{t('Wróć do Asystenta')}</Link>
       </div>
     )
   }
@@ -279,8 +279,11 @@ export default function PlanViewPage() {
           </div>
         </div>
         <div className="plan-hero-actions">
-          <button type="button" className="btn-primary" onClick={() => setConverting(true)}>
-            <Compass size={15} /> {t('Utwórz podróż z planu')}
+          <Link className="btn-primary" to={`/assistant?prompt=${encodeURIComponent(t('Załóż podróż z gotowego planu „{title}” i rozpisz ją dzień po dniu', { title: meta.title || '' }))}`}>
+            <Sparkles size={15} /> {t('Zrób z tego podróż')}
+          </Link>
+          <button type="button" className="btn-secondary" onClick={() => setConverting(true)}>
+            <Compass size={15} /> {t('Przenieś wybrane punkty')}
           </button>
           <button type="button" className="btn-secondary" onClick={() => window.print()}>
             <Printer size={14} /> {t('Drukuj / PDF')}

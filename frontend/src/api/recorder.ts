@@ -3,6 +3,8 @@ import type { ApplyResult, Recording, RecordingDraft, TrackPoint } from '../type
 
 export interface ApplyBody {
   travelId?: string
+  /** Make a new trip even when one with these dates exists. */
+  newTravel?: boolean
   newTravelName?: string
   items: Record<string, { accepted: boolean; data?: Record<string, unknown>; entity?: string }>
   extras: Record<string, { accepted: boolean; data?: Record<string, unknown> }>

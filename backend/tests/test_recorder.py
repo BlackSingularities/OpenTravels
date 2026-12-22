@@ -342,3 +342,75 @@ def test_merge_legs_through_a_technical_stop(client: TestClient, admin_token: st
         rec["draft"]["items"] = items
         rs._save(conn, uid, rec)
     assert client.post("/api/recorder/recordings/rec-merge-01/merge", headers=h, json={"from": "s0", "to": "s2"}).status_code == 400
+
+
+def _gpx_file(points) -> bytes:
+    body = "".join(f'<trkpt lat="{p["lat"]:.6f}" lon="{p["lon"]:.6f}"><time>{datetime.fromtimestamp(p["t"], timezone.utc):%Y-%m-%dT%H:%M:%SZ}</time></trkpt>'
+                   for p in points)
+    return f'<gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg>{body}</trkseg></trk></gpx>'.encode()
+
+
+def _trip(client, h, name, start, end):
+    return client.post("/api/editor/travels", headers=h, json={"name": name, "startDate": start, "endDate": end, "countries": ["Kanada"]}).json()["id"]
+
+
+CALGARY, BANFF = (51.0493, -114.0591), (51.2250, -115.8207)
+
+
+@pytest.fixture
+def alberta(monkeypatch):
+    for module in (seg, svc):
+        monkeypatch.setattr(module, "timezone_for", lambda lat, lon: "America/Edmonton")
+
+
+def test_track_file_joins_the_trip_with_its_dates(client: TestClient, admin_token: str, alberta):
+    h = _headers(admin_token)
+    long = _trip(client, h, "Ameryka Północna", "2033-07-13", "2033-08-04")
+    after = _trip(client, h, "Po powrocie", "2033-08-05", "2033-08-09")
+    bus = client.post(f"/api/editor/travels/{long}/other-transports", headers=h, json={
+        "type": "bus", "from": "Calgary", "to": "Banff", "departureTime": "2033-07-19T08:00", "arrivalTime": "2033-07-19T09:50"}).json()["id"]
+    before = len(client.get("/api/travels", headers=h).json())
+    # 08:14–09:51 in Calgary is the afternoon in UTC
+    track = _still(CALGARY, _ts(2033, 7, 19, 13, 40), _ts(2033, 7, 19, 14, 13)) + _move(CALGARY, BANFF, _ts(2033, 7, 19, 14, 14), _ts(2033, 7, 19, 15, 51), spd=25)
+    rec = client.post("/api/recorder/recordings", headers=h, json={"name": "20330719-081401", "status": "stopped"}).json()["id"]
+    res = client.post(f"/api/recorder/recordings/{rec}/import", headers=h, files={"file": ("20330719-081401.gpx", _gpx_file(track))}).json()
+    assert res["travelId"] == long
+    got = client.get(f"/api/recorder/recordings/{rec}", headers=h).json()
+    assert got["travelId"] == long and got["travelAuto"] is True
+    draft = client.post(f"/api/recorder/recordings/{rec}/analyze", headers=h, json={}).json()
+    move = next(i for i in draft["items"] if i["kind"] == "move")
+    assert move["match"]["id"] == bus and move["match"]["action"] == "attachTrack"
+
+    # another trip chosen by hand: linked records follow, dates do not overrule the choice
+    client.put(f"/api/recorder/recordings/{rec}", headers=h, json={"travelId": after})
+    moved = client.get(f"/api/recorder/recordings/{rec}", headers=h).json()
+    move = next(i for i in moved["draft"]["items"] if i["kind"] == "move")
+    assert moved["travelId"] == after and not moved.get("travelAuto") and not move.get("match") and move["proposal"]
+    # taken out of trips: saving finds the trip by dates instead of making one
+    client.put(f"/api/recorder/recordings/{rec}", headers=h, json={"travelId": None})
+    assert client.post(f"/api/recorder/recordings/{rec}/analyze", headers=h, json={}).status_code == 200
+    assert client.get(f"/api/recorder/recordings/{rec}", headers=h).json()["travelId"] is None
+    applied = client.post(f"/api/recorder/recordings/{rec}/apply", headers=h, json={"items": {}}).json()
+    assert applied["travelId"] == long and applied["ok"], applied
+    assert len(client.get("/api/travels", headers=h).json()) == before
+    for tid in (long, after):
+        client.delete(f"/api/editor/travels/{tid}", headers=h)
+
+
+def test_dates_decide_by_the_local_day_and_the_better_cover(client: TestClient, admin_token: str, alberta):
+    h = _headers(admin_token)
+    outer, inner = _trip(client, h, "Długa", "2034-07-01", "2034-07-30"), _trip(client, h, "Krótka", "2034-07-10", "2034-07-12")
+    uid = 1
+    late = _still(CALGARY, _ts(2034, 7, 13, 1), _ts(2034, 7, 13, 5))  # evening of the 12th there
+    assert svc.travel_for_points(uid, late) == inner
+    assert svc.travel_for_points(uid, late + _still(CALGARY, _ts(2034, 7, 13, 12), _ts(2034, 7, 14, 1))) == outer
+    assert svc.travel_for_points(uid, _still(CALGARY, _ts(2034, 9, 1, 12), _ts(2034, 9, 1, 13))) is None
+    # asked for a new trip: made even though the dates fit another one
+    rec = client.post("/api/recorder/recordings", headers=h, json={"name": "Osobno", "status": "stopped"}).json()["id"]
+    track = _still(CALGARY, _ts(2034, 7, 11, 15), _ts(2034, 7, 11, 16)) + _move(CALGARY, BANFF, _ts(2034, 7, 11, 16, 1), _ts(2034, 7, 11, 17, 30), spd=25)
+    client.post(f"/api/recorder/recordings/{rec}/points", headers=h, json={"points": track})
+    client.post(f"/api/recorder/recordings/{rec}/analyze", headers=h, json={})
+    made = client.post(f"/api/recorder/recordings/{rec}/apply", headers=h, json={"items": {}, "newTravel": True}).json()["travelId"]
+    assert made not in (outer, inner)
+    for tid in (outer, inner, made):
+        client.delete(f"/api/editor/travels/{tid}", headers=h)

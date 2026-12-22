@@ -186,7 +186,11 @@ _RULES = """ZASADY:
 7. Każdy dzień ma realną liczbę punktów: nie upychaj ośmiu atrakcji w dzień, jeśli profil mówi o dwóch.
 8. Plan da się zamienić na prawdziwe wpisy aplikacji — dlatego blocks[].type to kategoria aktywności
    z listy aplikacji, transportLegs[].mode to slug transportu z listy aplikacji, time to "HH:MM"
-   czasu lokalnego, a coordinates to [lat, lng] konkretnego obiektu (nie środka miasta)."""
+   czasu lokalnego, a coordinates to [lat, lng] konkretnego obiektu (nie środka miasta).
+9. Pole command w zapytaniu to polecenie użytkownika jego słowami: ma pierwszeństwo przed profilem i resztą pól.
+10. tripFacts to loty, noclegi, przejazdy i aktywności, które już są w tej podróży. Układasz program wokół nich:
+   nie zmieniasz ich godzin ani miejsc, nie planujesz niczego w czasie lotu i nie proponujesz noclegu na noce, które go mają.
+11. Gdy startDate jest puste, wybierz konkretny dobry termin w przyszłości (dzisiaj jest today) i wpisz go w meta.startDate."""
 
 
 def _app_lists() -> str:
@@ -263,7 +267,11 @@ def _build_prompt(request: dict, profile: dict, context: dict, day_count: int, s
             "avoid": request.get("avoid"),
             "constraints": request.get("constraints"),
             "notes": request.get("notes"),
+            "command": request.get("command"),
+            "today": date.today().isoformat(),
         }, ensure_ascii=False),
+        "tripFacts (to już jest w podróży):\n" + (json.dumps(request["tripFacts"], ensure_ascii=False, separators=(",", ":"))[:25000]
+                                                  if request.get("tripFacts") else "brak"),
         "PROFIL PODRÓŻNY (z historii użytkownika):\n" + json.dumps(profile, ensure_ascii=False)[:20000],
         "MATERIAŁ ŹRÓDŁOWY O CELU (angielski):\n" + json.dumps({
             "wikipedia": context.get("wikipedia"),
@@ -280,6 +288,36 @@ def _build_prompt(request: dict, profile: dict, context: dict, day_count: int, s
 
 
 # ── generation ──────────────────────────────────────────────────────────────
+
+def _add_missing_days(user_id: int, plan: dict, request: dict, context: dict, day_count: int) -> None:
+    """A long answer can end before the last day; ask for the days that did not fit."""
+    days = [d for d in plan.get("itinerary") or [] if isinstance(d, dict)] if isinstance(plan.get("itinerary"), list) else []
+    for _ in range(3):
+        missing = day_count - len(days)
+        if missing <= 0:
+            break
+        upto = min(len(days) + 10, day_count)
+        prompt = "\n\n".join([
+            _RULES, _app_lists(),
+            f"Program wyjazdu urwał się po dniu {len(days)} z {day_count}. Dopisz dni od {len(days) + 1} do {upto}: "
+            "bez powtarzania miejsc, z sensownym przejazdem z miejsca, w którym skończył się poprzedni dzień.",
+            "ZAPYTANIE UŻYTKOWNIKA:\n" + json.dumps({k: v for k, v in request.items() if k != "tripFacts"}, ensure_ascii=False)[:8000],
+            "tripFacts:\n" + json.dumps(request.get("tripFacts"), ensure_ascii=False)[:20000],
+            "DOTYCHCZASOWY PROGRAM:\n" + json.dumps(days, ensure_ascii=False)[:40000],
+            "MIEJSCA (angielski):\n" + json.dumps((context.get("pois") or [])[:35], ensure_ascii=False)[:12000],
+            'Zwróć obiekt {"itinerary": [...]} z samymi nowymi dniami, w kształcie z tego schematu:\n' + _plan_schema(day_count),
+        ])
+        parsed, _model = complete_json(_SYSTEM_PROMPT, prompt, max_tokens=24000, usage_user_id=user_id,
+                                       usage_operation="planner_generate", web=True)
+        more = parsed.get("itinerary") if isinstance(parsed, dict) else None
+        more = [d for d in more if isinstance(d, dict)][:missing] if isinstance(more, list) else []
+        if not more:
+            break
+        days += more
+    for number, day in enumerate(days[:day_count], 1):
+        day["day"] = number
+    plan["itinerary"] = days[:day_count]
+
 
 def generate_plan(user_id: int, request: dict) -> dict:
     destination = (request.get("destination") or "").strip()
@@ -300,7 +338,9 @@ def generate_plan(user_id: int, request: dict) -> dict:
             web=True,
         )
 
-    plan = dict(parsed)
+        plan = dict(parsed)
+        _add_missing_days(user_id, plan, request, context, day_count)
+
     meta = plan.setdefault("meta", {})
     meta.setdefault("title", f"{destination} — plan na {day_count} dni")
     meta["days"] = day_count

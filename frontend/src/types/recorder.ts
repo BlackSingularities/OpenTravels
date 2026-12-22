@@ -133,6 +133,8 @@ export interface Recording {
   id: string
   name: string | null
   travelId: string | null
+  /** The trip was recognised from the dates of the track, nobody picked it. */
+  travelAuto?: boolean
   status: RecordingStatus
   startedAt: string
   endedAt?: string | null

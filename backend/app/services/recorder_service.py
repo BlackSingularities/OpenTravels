@@ -246,16 +246,26 @@ def update_recording(user_id: int, rec_id: str, patch: dict) -> Optional[dict]:
         rec = _load(conn, user_id, rec_id)
         if not rec:
             return None
+        before = rec.get("travelId")
         for key in _PATCHABLE:
             if key in patch:
                 rec[key] = patch[key] or None
+        if "travelId" in patch:  # a person's choice, also "no trip", is not overruled by dates
+            rec["travelManual"] = True
+            rec.pop("travelAuto", None)
         if rec.get("status") not in ("recording", "stopped", "analyzed", "applied"):
             rec["status"] = "stopped"
         if rec.get("travelId") and not conn.execute(
             "SELECT 1 FROM travels WHERE id=? AND user_id=?", (rec["travelId"], user_id)
         ).fetchone():
             rec["travelId"] = None
+        moved = rec.get("travelId") != before
         _save(conn, user_id, rec)
+    if moved and rec.get("draft"):
+        _rematch(user_id, rec)
+        with db() as conn:
+            _save(conn, user_id, rec)
+    with db() as conn:
         return _public(rec, _stats(conn, user_id, rec_id))
 
 
@@ -342,6 +352,52 @@ def track_preview(user_id: int, rec_id: str, max_points: int = 4000) -> list[lis
         keep = {int(i * step) for i in range(max_points)} | {len(pts) - 1}
         pts = [p for i, p in enumerate(pts) if i in keep]
     return [[round(p["lat"], 6), round(p["lon"], 6), round(p["t"]), 0 if p["src"] == "device" else 1] for p in pts]
+
+
+# ── which trip a track belongs to ───────────────────────────────────────────
+
+def _track_days(points: list[dict]) -> dict[str, int]:
+    """{local day: fixes} of a track; about 200 fixes tell the days well enough."""
+    step = max(1, len(points) // 200)
+    days: dict[str, int] = {}
+    for p in [*points[::step], points[-1]] if points else []:
+        day = to_local(p["t"], timezone_for(p["lat"], p["lon"]), p.get("o")).strftime("%Y-%m-%d")
+        days[day] = days.get(day, 0) + 1
+    return days
+
+
+def travel_for_points(user_id: int, points: list[dict]) -> Optional[str]:
+    """The trip whose dates cover the track, by the day at the place. It has to cover
+    most of the track; of several trips the one covering more wins, then the shorter one."""
+    days = _track_days(points)
+    total = sum(days.values())
+    if not total:
+        return None
+    best, best_rank = None, None
+    with db() as conn:
+        rows = conn.execute("SELECT id, data FROM travels WHERE user_id=?", (user_id,)).fetchall()
+    for row in rows:
+        travel = json.loads(row["data"])
+        start, end = _parse_local(travel.get("startDate")), _parse_local(travel.get("endDate") or travel.get("startDate"))
+        if not start or not end:
+            continue
+        first, last = start.strftime("%Y-%m-%d"), end.strftime("%Y-%m-%d")
+        covered = sum(n for day, n in days.items() if first <= day <= last)
+        if covered * 2 <= total:
+            continue
+        rank = (covered, -(end - start).days, first)
+        if best_rank is None or rank > best_rank:
+            best, best_rank = row["id"], rank
+    return best
+
+
+def _assign_by_date(user_id: int, rec: dict, points: list[dict]) -> None:
+    """Give a recording without a trip the one its dates point at, unless a person took it out of a trip."""
+    if rec.get("travelId") or rec.get("travelManual"):
+        return
+    travel_id = travel_for_points(user_id, points)
+    if travel_id:
+        rec["travelId"], rec["travelAuto"] = travel_id, True
 
 
 # ── imports (GPX / FR24 CSV / generic CSV) ──────────────────────────────────
@@ -470,6 +526,7 @@ def import_track(
     else:
         pts = sorted(timed, key=lambda p: p["t"])
     t0, t1 = pts[0]["t"], pts[-1]["t"]
+    matched = travel_for_points(user_id, pts)
 
     with db() as conn:
         rec = _load(conn, user_id, rec_id)
@@ -486,10 +543,13 @@ def import_track(
             "filename": filename, "source": src, "from": t0, "to": t1,
             "points": len(pts), "replaced": removed, "at": _now_iso(),
         })
+        if matched and not rec.get("travelId") and not rec.get("travelManual"):
+            rec["travelId"], rec["travelAuto"] = matched, True
         _save(conn, user_id, rec)
         # the same transaction: the replaced fixes go only when the new ones are in
         result = _insert_points(conn, user_id, rec_id, pts, src)
-    return {"source": src, "from": t0, "to": t1, "points": len(pts), "replaced": removed, "stats": result["stats"]}
+    return {"source": src, "from": t0, "to": t1, "points": len(pts), "replaced": removed, "stats": result["stats"],
+            "travelId": rec.get("travelId")}
 
 
 # ── notes & photos ──────────────────────────────────────────────────────────
@@ -1013,6 +1073,33 @@ def _summary(items: list[dict], extras: list[dict], geotags: list[dict]) -> dict
     }
 
 
+def _rematch(user_id: int, rec: dict) -> None:
+    """The recording moved to another trip: link the draft's unsaved items to that trip's
+    records instead of the previous one's. Names, modes and other proposals stay."""
+    draft = rec["draft"]
+    items = draft.get("items") or []
+    before = {it["key"]: it.pop("match", None) for it in items if not it.get("applied")}
+    kept = {it["key"]: it.get("accepted", False) for it in items}
+    ctx = _travel_context(user_id, rec.get("travelId"))
+    # an item saved earlier is already a record of its trip
+    saved = {it["applied"]["id"] for it in items if it.get("applied")}
+    for name in ("accommodations", "flights", "carTrips", "others", "activities"):
+        ctx[name] = [r for r in ctx[name] if r.get("id") not in saved]
+    waiting = [it for it in items if it["key"] in before]
+    _match_records(waiting, ctx)
+    notes_by_id = {n["id"]: n for n in rec.get("notes") or []}
+    for it in waiting:
+        if it.get("match"):
+            it["proposal"] = None
+        elif before[it["key"]]:
+            it["proposal"] = build_proposal(it, notes_by_id)
+            it["accepted"] = _default_accept(it) if it["proposal"] else False
+        else:
+            it["accepted"] = kept[it["key"]]
+    draft["generatedAt"] = _now_iso()
+    draft["summary"] = _summary(items, draft.get("extras") or [], draft.get("geotags") or [])
+
+
 def analyze(user_id: int, rec_id: str, use_ai: bool = False, use_network: bool = True) -> dict:
     with db() as conn:
         rec = _load(conn, user_id, rec_id)
@@ -1021,6 +1108,9 @@ def analyze(user_id: int, rec_id: str, use_ai: bool = False, use_network: bool =
     points = load_points(user_id, rec_id)
     if len(points) < 2:
         raise ValueError("Za mało punktów, żeby przeanalizować trasę.")
+
+    # Before matching: only with the trip known are its stays, transports and activities found.
+    _assign_by_date(user_id, rec, points)
 
     segments = segment_track(points)
     items = _make_items(segments)
@@ -1055,7 +1145,10 @@ def analyze(user_id: int, rec_id: str, use_ai: bool = False, use_network: bool =
     }
     draft["summary"] = _summary(items, extras, geotags)
     with db() as conn:
-        rec = _load(conn, user_id, rec_id) or rec
+        fresh = _load(conn, user_id, rec_id) or rec
+        if rec.get("travelAuto") and not fresh.get("travelId") and not fresh.get("travelManual"):
+            fresh["travelId"], fresh["travelAuto"] = rec["travelId"], True
+        rec = fresh
         rec["draft"] = draft
         if rec.get("status") != "recording":
             rec["status"] = "analyzed"
@@ -1331,7 +1424,7 @@ def _create_travel_for(user_id: int, rec: dict, items: list[dict], name: Optiona
 
 def apply_draft(user_id: int, rec_id: str, body: dict) -> dict:
     """Create/update the accepted draft items. ``body``:
-       {"travelId"?: str, "newTravelName"?: str,
+       {"travelId"?: str, "newTravel"?: bool, "newTravelName"?: str,
         "items": {key: {"accepted": bool, "data"?: {...}}},
         "extras": {key: {"accepted": bool, "data"?: {...}}},
         "geotags": [photoId, …]}          # omitted → all proposed geotags
@@ -1343,6 +1436,14 @@ def apply_draft(user_id: int, rec_id: str, body: dict) -> dict:
     draft = rec.get("draft")
     if not draft:
         raise ValueError("Najpierw przeanalizuj rejestrację.")
+    wants_new = bool(body.get("newTravel") or body.get("newTravelName"))
+    travel_id = body.get("travelId") or (None if wants_new else rec.get("travelId"))
+    if not travel_id and not wants_new:
+        # A new trip is made only when asked for or when no trip has these dates.
+        travel_id = travel_for_points(user_id, load_points(user_id, rec_id))
+        if travel_id:
+            rec["travelId"] = travel_id
+            _rematch(user_id, rec)
     items: list[dict] = draft.get("items") or []
     extras: list[dict] = draft.get("extras") or []
     item_edits = body.get("items") or {}
@@ -1370,7 +1471,6 @@ def apply_draft(user_id: int, rec_id: str, body: dict) -> dict:
             if isinstance(e.get("data"), dict):
                 ex["data"] = {**ex["data"], **e["data"]}
 
-    travel_id = body.get("travelId") or rec.get("travelId")
     if travel_id:
         with db() as conn:
             if not conn.execute("SELECT 1 FROM travels WHERE id=? AND user_id=?", (travel_id, user_id)).fetchone():

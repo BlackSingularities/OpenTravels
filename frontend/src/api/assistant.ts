@@ -1,12 +1,13 @@
 import client from './client'
 
-export type TaskKind = 'planView' | 'summary' | 'analyzeRecording'
+export type TaskKind = 'tripPlan' | 'planView' | 'summary' | 'analyzeRecording'
 
 export interface AssistantTask {
   id: string
   kind: TaskKind
   status: 'queued' | 'running' | 'done' | 'error'
-  travelId?: string
+  travelId?: string | null
+  planId?: string
   scope?: string
   recordingId?: string
   note?: string

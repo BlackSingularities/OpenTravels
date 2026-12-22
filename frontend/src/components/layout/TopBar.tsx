@@ -35,7 +35,7 @@ const PAGE_TITLES: Array<[string, string, string?, string?]> = [
   ['/attractions', t('Aktywności i zakupy'), t('Rejestr')],
   ['/expenses', t('Wydatki'), t('Rejestr')],
   ['/countries', t('Kraje'), t('Rejestr')],
-  ['/planner', t('Generator planów'), t('Plany')],
+  ['/planner', t('Propozycja planu'), t('Asystent'), '/assistant?panel=threads'],
   ['/reminders', t('Przypomnienia'), t('Plany')],
   ['/documents', t('Dokumenty'), t('Plany')],
   ['/assistant/recordings', t('Nagranie'), t('Skrzynka'), '/assistant?panel=inbox'],

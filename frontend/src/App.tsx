@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation, useParams } from 'react-router-dom'
+import { planTripHref } from './features/assistant/askAssistant'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useAuthStore } from './stores/authStore'
 import AppLayout from './components/layout/AppLayout'
@@ -32,7 +33,6 @@ const EditorIndexPage = lazy(() => import('./pages/EditorIndexPage'))
 const BulkEditorPage = lazy(() => import('./pages/BulkEditorPage'))
 const AssistantPage = lazy(() => import('./pages/AssistantPage'))
 const PhotoEditorPage = lazy(() => import('./pages/PhotoEditorPage'))
-const PlannerPage = lazy(() => import('./pages/PlannerPage'))
 const RecordingPage = lazy(() => import('./pages/RecordingPage'))
 const PlanViewPage = lazy(() => import('./pages/PlanViewPage'))
 const JourneyPage = lazy(() => import('./pages/JourneyPage'))
@@ -157,7 +157,7 @@ export default function App() {
                   <Route element={<ModuleGate module="ai" />}>
                     <Route path="editor/ai" element={<KeepQuery to="/assistant" />} />
                     <Route path="changes" element={<Navigate to="/assistant?panel=inbox" replace />} />
-                    <Route path="planner" element={<PlannerPage />} />
+                    <Route path="planner" element={<Navigate to={planTripHref()} replace />} />
                     <Route path="planner/:planId" element={<PlanViewPage />} />
                     <Route path="assistant" element={<AssistantPage />} />
                     <Route path="assistant/:threadId" element={<AssistantPage />} />

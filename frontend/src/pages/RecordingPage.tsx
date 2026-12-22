@@ -168,7 +168,7 @@ export default function RecordingPage() {
       const body: ApplyBody = {
         items: edits, extras: extraEdits, geotags: [...geotagSel],
         ...(target && target !== '__new' ? { travelId: target } : {}),
-        ...(target === '__new' && newTravelName.trim() ? { newTravelName: newTravelName.trim() } : {}),
+        ...(target === '__new' ? { newTravel: true, ...(newTravelName.trim() ? { newTravelName: newTravelName.trim() } : {}) } : {}),
       }
       return recorderApi.apply(recordingId, body)
     },
@@ -287,6 +287,8 @@ export default function RecordingPage() {
             {travelList.map(entry => <option key={entry.id} value={entry.id}>{entry.name}{entry.startDate ? ` (${entry.startDate.slice(0, 7)})` : ''}</option>)}
             <option value="__new">{t('+ Utwórz nową podróż przy zapisie')}</option>
           </select>
+          {target === '' && <small className="rec-travel-note">{t('Zapis wybierze podróż po datach śladu, a nową utworzy tylko wtedy, gdy żadna nie pasuje.')}</small>}
+          {rec.travelAuto && target === rec.travelId && <small className="rec-travel-note">{t('Rozpoznana po datach śladu.')}</small>}
         </label>
         {target === '__new' && (
           <label className="field">

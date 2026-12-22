@@ -212,7 +212,6 @@ export default function Sidebar() {
             <NavItem entry={{ to: '/statistics', icon: 'statistics', label: t('Statystyki') }} onClick={closeOnMobile} />
             {modules?.reminders && <NavItem entry={{ to: '/reminders', icon: 'clock', label: t('Przypomnienia') }} count={reminders?.due} onClick={closeOnMobile} />}
             {modules?.documents && <NavItem entry={{ to: '/documents', icon: 'folder', label: t('Dokumenty') }} onClick={closeOnMobile} />}
-            {modules?.ai && <NavItem entry={{ to: '/planner', icon: 'planner', label: t('Generator planów') }} onClick={closeOnMobile} />}
           </div>
         </nav>
 

@@ -57,7 +57,6 @@ export const queryKeys = {
     travel: (id: string) => ['map', 'travel', id] as const,
   },
   planner: {
-    style: () => ['planner', 'style'] as const,
     plans: () => ['planner', 'plans'] as const,
     plan: (id: string) => ['planner', 'plans', id] as const,
   },

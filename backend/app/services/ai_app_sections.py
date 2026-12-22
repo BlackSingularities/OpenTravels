@@ -674,7 +674,7 @@ SECTIONS: Dict[str, Section] = {s.name: s for s in (
 # tests/test_ai_app_knowledge.py fails for a write endpoint that is not listed.
 WRITE_ROUTES: Dict[str, str] = {
     "/api/editor/travels/{travel_id}/plan/ai": "- AI generator of one plan block (returns a draft, saves nothing)",
-    "/api/editor/travels/{travel_id}/plan-view/generate": "- AI regeneration of the plan view (its own screen)",
+    "/api/editor/travels/{travel_id}/plan-view/generate": "- AI regeneration of the plan view (run by the Assistant task tripPlan)",
     "/api/editor/travels/{travel_id}/plan-view/undo": "- undo button of the plan view",
     "/api/editor/travels/{travel_id}/plan-view/items/{item_id}/execute": "planItem (status/recordRef) + the record sections",
     "/api/editor/travels/{travel_id}/plan-view/items/{item_id}/status": "planItem",
@@ -720,11 +720,11 @@ WRITE_ROUTES: Dict[str, str] = {
     "/api/recorder/recordings/{rec_id}/points": "- GPS fixes uploaded by the phone",
     "/api/recorder/recordings/{rec_id}/import": "- track file import",
     "/api/recorder/recordings/{rec_id}/photos": "- photo upload from the phone",
-    "/api/recorder/recordings/{rec_id}/analyze": "- analysis run (its own screen)",
+    "/api/recorder/recordings/{rec_id}/analyze": "- analysis run (run by the Assistant task tripPlan)",
     "/api/recorder/recordings/{rec_id}/apply": "- applying a recorder draft (its own review)",
     "/api/recorder/recordings": "recording",
-    "/api/planner/generate": "- AI trip planner (its own screen)",
-    "/api/planner/plans/{plan_id}/regenerate": "- AI trip planner (its own screen)",
+    "/api/planner/generate": "- AI trip planner (run by the Assistant task tripPlan)",
+    "/api/planner/plans/{plan_id}/regenerate": "- AI trip planner (run by the Assistant task tripPlan)",
     "/api/planner/plans/{plan_id}/convert": "- converting a plan into a travel (its own review)",
     "/api/planner/plans": "tripPlan",
     "/api/settings/instance": "instance",
